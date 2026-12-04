@@ -1,0 +1,82 @@
+"use server";
+
+import { z } from "zod";
+import { refresh, updateTag } from "next/cache";
+import { db } from "@/lib/db";
+import { getMyWedding } from "@/lib/dal";
+import { weddingTag } from "@/lib/public-data";
+import { deleteFile } from "@/lib/storage";
+import { formToObject, invalid, songRequestSchema, trackSchema, type FormState } from "@/lib/validation";
+
+/* ---------------- Khách: yêu cầu bài hát ---------------- */
+
+/** Chặn spam: mỗi thiệp nhận tối đa chừng này yêu cầu */
+const MAX_REQUESTS = 1000;
+
+export async function submitSongRequest(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const raw = formToObject(formData);
+  const parsed = songRequestSchema.safeParse(raw);
+  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+
+  const wedding = await db.wedding.findFirst({
+    where: { slug, hiddenAt: null },
+    select: { id: true, songRequests: true, _count: { select: { songRequestList: true } } },
+  });
+  if (!wedding) return { message: "Thiệp không tồn tại" };
+  if (!wedding.songRequests) return { message: "Cô dâu chú rể đã tắt nhận yêu cầu bài hát." };
+  if (wedding._count.songRequestList >= MAX_REQUESTS) return { message: "Danh sách yêu cầu đã đầy, cảm ơn bạn!" };
+
+  await db.songRequest.create({ data: { ...parsed.data, weddingId: wedding.id } });
+  // Giữ lại tên để khách gửi tiếp bài khác không phải gõ lại
+  return { ok: true, message: "Đã gửi yêu cầu bài hát! 🎶", values: { name: parsed.data.name } };
+}
+
+/* ---------------- Chủ thiệp: quản lý yêu cầu ---------------- */
+
+async function myRequest(weddingId: string, requestId: string) {
+  const wedding = await getMyWedding(weddingId);
+  return db.songRequest.findFirst({ where: { id: requestId, weddingId: wedding.id } });
+}
+
+/** Đánh dấu đã phát / chưa phát */
+export async function toggleSongPlayed(weddingId: string, requestId: string) {
+  const req = await myRequest(weddingId, requestId);
+  if (!req) return;
+  await db.songRequest.update({ where: { id: req.id }, data: { played: !req.played } });
+  refresh();
+}
+
+export async function deleteSongRequest(weddingId: string, requestId: string) {
+  const req = await myRequest(weddingId, requestId);
+  if (!req) return;
+  await db.songRequest.delete({ where: { id: req.id } });
+  refresh();
+}
+
+/* ---------------- Chủ thiệp: nhạc tự tải lên ---------------- */
+
+async function myTrack(weddingId: string, trackId: string) {
+  const wedding = await getMyWedding(weddingId);
+  const track = await db.track.findFirst({ where: { id: trackId, weddingId: wedding.id } });
+  return track ? { wedding, track } : null;
+}
+
+/** Đổi tên bài / ca sĩ của bài tự tải lên */
+export async function renameOwnTrack(weddingId: string, trackId: string, title: string, artist: string) {
+  const found = await myTrack(weddingId, trackId);
+  if (!found) return { error: "Không tìm thấy bài" };
+  const parsed = trackSchema.safeParse({ title, artist });
+  if (!parsed.success) return { error: z.flattenError(parsed.error).fieldErrors.title?.[0] ?? "Tên bài không hợp lệ" };
+  await db.track.update({ where: { id: trackId }, data: { title: parsed.data.title, artist: parsed.data.artist } });
+  updateTag(weddingTag(found.wedding.slug));
+  return { ok: true };
+}
+
+/** Xóa hẳn bài tự tải lên (cả file); bài cũng rời khỏi danh sách phát */
+export async function deleteOwnTrack(weddingId: string, trackId: string) {
+  const found = await myTrack(weddingId, trackId);
+  if (!found) return;
+  await db.track.delete({ where: { id: trackId } });
+  await deleteFile(found.track.storageKey);
+  updateTag(weddingTag(found.wedding.slug));
+}

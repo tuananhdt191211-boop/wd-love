@@ -3,10 +3,10 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { deletePhoto, removeMusic, setCoverPhoto, setPortrait } from "@/app/actions/media";
+import { deletePhoto, setCoverPhoto, setPortrait } from "@/app/actions/media";
 import { setPhotoShared } from "@/app/actions/moments";
 import type { ShareStatus } from "@/generated/prisma/enums";
-import { mediaUrl, photoUrl } from "@/lib/media";
+import { photoUrl } from "@/lib/media";
 
 const SHARE_BADGE: Record<ShareStatus, string | null> = {
   PRIVATE: null,
@@ -19,7 +19,6 @@ type Props = {
   weddingId: string;
   photos: { id: string; storageKey: string; shareStatus: ShareStatus }[];
   maxPhotos: number;
-  musicKey: string | null;
   groomPhotoId: string | null;
   bridePhotoId: string | null;
   upgradeHint?: string;
@@ -45,14 +44,12 @@ export function MediaManager({
   weddingId,
   photos,
   maxPhotos,
-  musicKey,
   groomPhotoId,
   bridePhotoId,
   upgradeHint,
 }: Props) {
   const router = useRouter();
   const photoInput = useRef<HTMLInputElement>(null);
-  const musicInput = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
@@ -76,20 +73,6 @@ export function MediaManager({
     setProgress(null);
     setErrors(errs);
     if (photoInput.current) photoInput.current.value = "";
-    router.refresh();
-  }
-
-  async function onMusic(file: File | undefined) {
-    if (!file) return;
-    setProgress("Đang tải nhạc…");
-    try {
-      await upload(`/api/weddings/${weddingId}/music`, file);
-      setErrors([]);
-    } catch (e) {
-      setErrors([(e as Error).message]);
-    }
-    setProgress(null);
-    if (musicInput.current) musicInput.current.value = "";
     router.refresh();
   }
 
@@ -192,36 +175,6 @@ export function MediaManager({
             <span className="mt-2 text-sm">Thêm ảnh cưới để thiệp sinh động hơn</span>
           </button>
         )}
-      </div>
-
-      <div className="border-t border-stone-100 pt-6">
-        <p className="field-label">Nhạc nền</p>
-        <p className="mb-3 text-sm text-stone-500">
-          Phát khi khách mở thiệp. File MP3/M4A, tối đa 10MB. Chỉ dùng bài hát bạn có quyền sử dụng.
-        </p>
-        {musicKey && <audio src={mediaUrl(musicKey)} controls preload="none" className="mb-3 w-full" />}
-        <div className="flex flex-wrap gap-3">
-          <label className={`btn-secondary cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
-            {musicKey ? "Đổi nhạc" : "🎵 Tải nhạc lên"}
-            <input
-              ref={musicInput}
-              type="file"
-              accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a"
-              className="sr-only"
-              onChange={(e) => onMusic(e.target.files?.[0])}
-            />
-          </label>
-          {musicKey && (
-            <button
-              type="button"
-              disabled={busy}
-              className="text-sm text-red-600"
-              onClick={() => startTransition(() => removeMusic(weddingId))}
-            >
-              Gỡ nhạc
-            </button>
-          )}
-        </div>
       </div>
 
       {(progress || pending) && <p className="text-sm text-brand">{progress ?? "Đang cập nhật…"}</p>}

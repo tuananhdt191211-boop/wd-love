@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin/nguoi-dung", label: "Người dùng", icon: "👤" },
   { href: "/admin/thiep", label: "Thiệp cưới", icon: "💌" },
   { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "🛡️" },
+  { href: "/admin/nhac", label: "Kho nhạc", icon: "🎵" },
 ] as const;
 
 export function AdminNav({ moderation }: { moderation: number }) {

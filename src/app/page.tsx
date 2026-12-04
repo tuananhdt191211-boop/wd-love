@@ -6,6 +6,9 @@ import { SITE_NAME } from "@/lib/site";
 import { TEMPLATES, getTemplate } from "@/templates";
 import { TemplateThumb } from "@/templates/TemplateThumb";
 
+/** Mẫu nổi bật ở trang chủ: đủ phong cách và kiểu mở đầu */
+const FEATURED = ["hong-phan", "xanh-reu", "sen-hong", "den-vang", "hai-quy-trang", "hoa-dao", "han-kem", "mau-don-tim"];
+
 const FAQ: [string, string][] = [
   [
     "Thiệp cưới online là gì?",
@@ -112,7 +115,7 @@ export default function Home() {
               desc="Bấm vào mẫu để xem thiệp mẫu đầy đủ như khách sẽ thấy."
             />
             <div className="mt-12 grid grid-cols-2 gap-5 md:grid-cols-4">
-              {TEMPLATES.slice(0, 8).map((t) => (
+              {FEATURED.map(getTemplate).map((t) => (
                 <Link
                   key={t.id}
                   href={`/mau-thiep/${t.id}`}
@@ -227,7 +230,7 @@ export default function Home() {
                   `${TEMPLATES.filter((t) => !t.premium).length} mẫu thiệp cơ bản`,
                   "Xác nhận tham dự & sổ lưu bút",
                   "Link mời riêng + mã QR",
-                  "Nhạc nền & hiệu ứng động",
+                  `Trạm phát nhạc: ${free.maxTracks} bài + khách yêu cầu bài hát`,
                   `Album tối đa ${free.maxPhotos} ảnh`,
                   `Có dòng "Tạo bởi ${SITE_NAME}"`,
                 ]}
@@ -240,6 +243,7 @@ export default function Home() {
                   "Tất cả mẫu: Điện ảnh, Tạp chí, Hoa hồng…",
                   "Hộp quà mừng với mã QR ngân hàng",
                   `Album tối đa ${premium.maxPhotos} ảnh`,
+                  `Danh sách phát tới ${premium.maxTracks} bài`,
                   "Slide chiếu tại tiệc cưới",
                   "Không có dòng thương hiệu",
                 ]}

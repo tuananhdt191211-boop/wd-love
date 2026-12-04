@@ -1,13 +1,17 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import type { Plan } from "@/generated/prisma/enums";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { MOMENTS_TAG } from "@/lib/moments";
+import { slugsUsingTrack } from "@/lib/music";
 import { PLANS } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
+import { deleteFile } from "@/lib/storage";
+import { formToObject, invalid, trackSchema, type FormState } from "@/lib/validation";
 
 /*
  * Thao tác của admin. Mỗi hàm tự gọi requireAdmin(): server action là endpoint công khai,
@@ -77,6 +81,37 @@ export async function moderatePhoto(photoId: string, approve: boolean) {
   });
   if (!approve) await db.photoReport.updateMany({ where: { photoId, resolvedAt: null }, data: { resolvedAt: new Date() } });
   updateTag(MOMENTS_TAG);
+  refresh();
+}
+
+/* ---------------- Kho nhạc chung ---------------- */
+
+async function libraryTrack(trackId: string) {
+  return db.track.findFirst({ where: { id: trackId, weddingId: null } });
+}
+
+/** Sửa tên bài / ca sĩ / nhóm của bài trong kho */
+export async function updateLibraryTrack(trackId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const raw = formToObject(formData);
+  const parsed = trackSchema.safeParse(raw);
+  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  if (!(await libraryTrack(trackId))) return { message: "Không tìm thấy bài" };
+  await db.track.update({ where: { id: trackId }, data: parsed.data });
+  for (const slug of await slugsUsingTrack(trackId)) updateTag(weddingTag(slug));
+  refresh();
+  return { ok: true, message: "Đã lưu", values: raw };
+}
+
+/** Xóa bài khỏi kho: bài cũng biến mất khỏi danh sách phát của mọi thiệp đang dùng */
+export async function deleteLibraryTrack(trackId: string) {
+  await requireAdmin();
+  const track = await libraryTrack(trackId);
+  if (!track) return;
+  const slugs = await slugsUsingTrack(trackId);
+  await db.track.delete({ where: { id: trackId } });
+  await deleteFile(track.storageKey);
+  for (const slug of slugs) updateTag(weddingTag(slug));
   refresh();
 }
 

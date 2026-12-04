@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { FlowerPic } from "./Decor";
 import type { Template } from "./index";
 import "./skins.css";
 
@@ -27,7 +28,20 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
       aria-hidden
     >
       <Body t={t} />
+      {t.decor && t.layout !== "floral" && <ThumbDecor t={t} />}
     </div>
+  );
+}
+
+/** Hai cụm hoa thật ở góc cho mẫu có decor (floral tự vẽ hoa trong Body) */
+function ThumbDecor({ t }: { t: Template }) {
+  const [a, b] = [t.decor!.flowers[0], t.decor!.flowers[1 % t.decor!.flowers.length]];
+  return (
+    <>
+      <FlowerPic name={a} className="absolute -left-5 -top-4 w-20 -rotate-12 drop-shadow" />
+      <FlowerPic name={b} className="absolute left-8 -top-3 w-9 rotate-12" />
+      <FlowerPic name={a} className="absolute -bottom-5 -right-5 w-20 rotate-[160deg] -scale-x-100 drop-shadow" />
+    </>
   );
 }
 
@@ -264,6 +278,60 @@ function Body({ t }: { t: Template }) {
             </div>
             <p className="text-[6px] tracking-[0.2em] text-[var(--muted)]">20.12.2027</p>
           </div>
+        </>
+      );
+    case "floral": {
+      const fl = t.decor?.flowers ?? ["rose-pink", "peony-blush", "fern"];
+      const [a, b, c] = [fl[0], fl[1 % fl.length], fl[2 % fl.length]];
+      return (
+        <Center className="gap-2">
+          <div className="relative">
+            <span className="absolute -inset-1.5 rounded-t-full border border-[var(--accent)]/40" />
+            <Pic className="relative h-28 w-20 rounded-t-full" />
+            <FlowerPic name={c} className="absolute -right-6 -top-5 w-12 rotate-45" />
+            <FlowerPic name={a} className="absolute -right-8 -top-3 w-16 drop-shadow" />
+            <FlowerPic name={b} className="absolute -right-2 top-8 w-8" />
+            <FlowerPic name={a} className="absolute -bottom-4 -left-8 w-16 -scale-x-100 drop-shadow" />
+            <FlowerPic name={b} className="absolute -left-3 bottom-7 w-8" />
+          </div>
+          <Names t={t} className="mt-3 text-xl text-[var(--accent)]" />
+          <p className="text-[7px] tracking-[0.2em] text-[var(--muted)]">20 . 12 . 2027</p>
+        </Center>
+      );
+    }
+    case "minimal":
+      return (
+        <div className="absolute inset-0 flex flex-col px-[9%] py-[10%]">
+          <div className="flex justify-between text-[5px] uppercase tracking-[0.3em] text-[var(--muted)]">
+            <span>The wedding of</span>
+            <span>20.12</span>
+          </div>
+          <div className="mt-1 h-px w-full bg-[var(--text)]" />
+          <div className={`${t.nameFont} mt-3 text-2xl leading-[0.95]`}>
+            Khang
+            <span className={`${t.headingFont} my-0.5 block text-[10px] italic text-[var(--accent)]`}>and</span>
+            <span className="block text-right">Hà</span>
+          </div>
+          <div className="relative mt-auto self-end">
+            <span className="absolute -left-1.5 -top-1.5 h-full w-full border border-[var(--text)]/50" />
+            <Pic className="relative h-16 w-12 grayscale-[30%]" />
+          </div>
+          <div className="mt-2 h-px w-full bg-[var(--text)]" />
+        </div>
+      );
+    case "luxe":
+      return (
+        <>
+          <div className="absolute inset-[5%] border border-[var(--accent)]/50" />
+          <Center className="gap-2">
+            <p className={`${t.headingFont} shimmer text-3xl leading-none`}>K&amp;H</p>
+            <div className="relative">
+              <span className="luxe-ring absolute -inset-2 rounded-full" />
+              <Pic className="h-16 w-16 rounded-full" />
+            </div>
+            <Names t={t} className="mt-1 text-lg" />
+            <p className="text-[7px] tracking-[0.3em] text-[var(--accent)]">◆ 20.12.2027 ◆</p>
+          </Center>
         </>
       );
     default:

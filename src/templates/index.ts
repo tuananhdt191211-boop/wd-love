@@ -12,6 +12,8 @@ import {
   pinyon,
   playfair,
 } from "./fonts";
+import { CATALOG } from "./catalog";
+import type { Flower } from "./flowers";
 
 /**
  * Mẫu thiệp được định nghĩa trong code (không phải DB). Wedding.templateId trỏ tới `id` ở đây.
@@ -33,9 +35,27 @@ export type Layout =
   | "neon"
   | "vintage"
   | "watercolor"
-  | "split";
+  | "split"
+  | "floral"
+  | "minimal"
+  | "luxe";
 
-export type Opening = "envelope" | "curtain" | "book" | "film" | "doors";
+export type Opening =
+  | "envelope"
+  | "curtain"
+  | "book"
+  | "film"
+  | "doors"
+  | "bloom"
+  | "scroll"
+  | "heart"
+  | "polaroid"
+  | "gift"
+  | "iris"
+  | "fan"
+  | "ticket"
+  | "clouds"
+  | "letter";
 
 export type Effect =
   | "petals"
@@ -51,6 +71,9 @@ export type Effect =
   | "gold"
   | "butterflies"
   | "balloons"
+  | "blossoms"
+  | "dandelion"
+  | "feathers"
   | "none";
 
 export const OPENING_LABEL: Record<Opening, string> = {
@@ -59,6 +82,55 @@ export const OPENING_LABEL: Record<Opening, string> = {
   book: "Lật bìa sách",
   film: "Máy chiếu phim",
   doors: "Mở cổng",
+  bloom: "Hoa nở",
+  scroll: "Cuộn thư",
+  heart: "Trái tim",
+  polaroid: "Ảnh polaroid",
+  gift: "Hộp quà",
+  iris: "Ống kính",
+  fan: "Quạt xòe",
+  ticket: "Vé hành trình",
+  clouds: "Mây bay",
+  letter: "Lá thư gấp",
+};
+
+/** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */
+export type Category =
+  | "hoa-tuoi"
+  | "toi-gian"
+  | "sang-trong"
+  | "truyen-thong"
+  | "han-quoc"
+  | "co-dien"
+  | "lang-man"
+  | "thien-nhien"
+  | "hien-dai"
+  | "vui-tuoi";
+
+export const CATEGORY_LABEL: Record<Category, string> = {
+  "hoa-tuoi": "Hoa tươi",
+  "toi-gian": "Tối giản",
+  "sang-trong": "Sang trọng",
+  "truyen-thong": "Truyền thống",
+  "han-quoc": "Hàn Quốc",
+  "co-dien": "Cổ điển",
+  "lang-man": "Lãng mạn",
+  "thien-nhien": "Thiên nhiên",
+  "hien-dai": "Hiện đại",
+  "vui-tuoi": "Vui tươi",
+};
+
+/**
+ * Trang trí bằng ảnh hoa thật (public/hoa, Decor.tsx): đặt quanh phần mở đầu,
+ * làm hoa văn ngăn cách các mục và (nếu effect = "blossoms") rơi làm hiệu ứng.
+ */
+export type Decor = {
+  /** 2-4 loại hoa; hoa đầu tiên là hoa chính (to nhất) */
+  flowers: Flower[];
+  /** Cách sắp xếp quanh phần mở đầu */
+  style: "corners" | "arch" | "cascade" | "sides" | "wreath" | "bouquet";
+  /** Thêm hai cụm hoa nhỏ cố định ở góc màn hình khi cuộn */
+  frame?: boolean;
 };
 
 export type Template = {
@@ -93,6 +165,10 @@ export type Template = {
   /** className của font cho tiêu đề */
   headingFont: string;
   ornament: "line" | "flowers" | "stars" | "double-happiness" | "clouds" | "leaves" | "deco" | "waves" | "none";
+  /** Phong cách để lọc; mặc định suy từ bố cục */
+  category?: Category;
+  /** Hoa thật trang trí (tùy chọn) */
+  decor?: Decor;
 };
 
 export const LAYOUT_LABEL: Record<Layout, string> = {
@@ -109,9 +185,36 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   vintage: "Thư tay",
   watercolor: "Màu nước",
   split: "Chia đôi",
+  floral: "Hoa thật",
+  minimal: "Tối giản",
+  luxe: "Đen vàng",
 };
 
-export const TEMPLATES: Template[] = [
+const LAYOUT_CATEGORY: Record<Layout, Category> = {
+  classic: "co-dien",
+  cinema: "hien-dai",
+  polaroid: "lang-man",
+  magazine: "hien-dai",
+  oriental: "truyen-thong",
+  botanical: "thien-nhien",
+  deco: "sang-trong",
+  ocean: "thien-nhien",
+  forest: "thien-nhien",
+  neon: "hien-dai",
+  vintage: "co-dien",
+  watercolor: "lang-man",
+  split: "han-quoc",
+  floral: "hoa-tuoi",
+  minimal: "toi-gian",
+  luxe: "sang-trong",
+};
+
+export function categoryOf(t: Template): Category {
+  return t.category ?? LAYOUT_CATEGORY[t.layout];
+}
+
+/** 26 mẫu đầu tiên (giữ nguyên id); các bộ sưu tập sau nằm ở catalog.ts */
+const BASE: Template[] = [
   // ---- Miễn phí ----
   {
     id: "polaroid",
@@ -631,12 +734,16 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
+export const TEMPLATES: Template[] = [...BASE, ...CATALOG];
+
 export const DEFAULT_TEMPLATE_ID = "polaroid";
 
+const BY_ID = new Map(TEMPLATES.map((t) => [t.id, t]));
+
 export function getTemplate(id: string): Template {
-  return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
+  return BY_ID.get(id) ?? TEMPLATES[0];
 }
 
 export function isTemplateId(id: string) {
-  return TEMPLATES.some((t) => t.id === id);
+  return BY_ID.has(id);
 }

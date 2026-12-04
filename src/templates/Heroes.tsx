@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh đã được nén/đổi cỡ sẵn khi tải lên */
 import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
+import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
 import type { Template } from "./index";
 
 export type HeroProps = {
@@ -43,6 +44,12 @@ export function Hero(props: HeroProps) {
       return <WatercolorHero {...props} />;
     case "split":
       return <SplitHero {...props} />;
+    case "floral":
+      return <FloralHero {...props} />;
+    case "minimal":
+      return <MinimalHero {...props} />;
+    case "luxe":
+      return <LuxeHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }

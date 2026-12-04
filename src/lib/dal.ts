@@ -71,6 +71,15 @@ export async function getMyWeddingWishes(id: string) {
   });
 }
 
+/** Yêu cầu bài hát: chưa phát lên trước, mới nhất trước */
+export async function getMyWeddingSongRequests(id: string) {
+  const wedding = await getMyWedding(id);
+  return db.songRequest.findMany({
+    where: { weddingId: wedding.id },
+    orderBy: [{ played: "asc" }, { createdAt: "desc" }],
+  });
+}
+
 export async function getMyWeddingPhotos(id: string) {
   const wedding = await getMyWedding(id);
   return db.photo.findMany({

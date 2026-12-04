@@ -5,7 +5,6 @@ import { db } from "@/lib/db";
 import { getMyWedding } from "@/lib/dal";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { weddingTag } from "@/lib/public-data";
-import { deleteFile } from "@/lib/storage";
 import { deletePhotoFiles } from "@/lib/uploads";
 
 async function myPhoto(weddingId: string, photoId: string) {
@@ -44,14 +43,6 @@ export async function deletePhoto(weddingId: string, photoId: string) {
   await deletePhotoFiles(found.photo.storageKey);
   updateTag(weddingTag(found.wedding.slug));
   if (found.photo.shareStatus === "APPROVED") updateTag(MOMENTS_TAG);
-}
-
-export async function removeMusic(weddingId: string) {
-  const wedding = await getMyWedding(weddingId);
-  if (!wedding.musicKey) return;
-  await db.wedding.update({ where: { id: wedding.id }, data: { musicKey: null } });
-  await deleteFile(wedding.musicKey);
-  updateTag(weddingTag(wedding.slug));
 }
 
 /** Chọn ảnh chân dung cho mục cô dâu & chú rể (bấm lại lần nữa để bỏ chọn) */

@@ -1398,8 +1398,53 @@ html:not([data-inv-open]) .await-open * {
   }
 }
 
+/* ============ Trạm phát nhạc ============ */
+/* Đĩa than quay khi đang phát */
+.vinyl {
+  background:
+    radial-gradient(circle, var(--accent) 0 17%, var(--surface) 17% 20%, transparent 20%),
+    repeating-radial-gradient(circle, #1c1917 0 2px, #292524 2px 4px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+  animation: spin-slow 5s linear infinite;
+}
+/* Cột sóng nhạc cạnh bài đang phát */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.eq span {
+  width: 3px;
+  height: 100%;
+  background: currentColor;
+  border-radius: 1px;
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+.eq span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eq span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.eq[data-paused] span,
+.vinyl[data-paused] {
+  animation-play-state: paused;
+}
+@keyframes eq {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 /* ============ Giảm chuyển động ============ */
 @media (prefers-reduced-motion: reduce) {
+  .vinyl,
+  .eq span,
   .letter,
   .fade-up,
   .drop-in,

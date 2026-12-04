@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { InvitationPhoto } from "@/lib/media";
 import { TEMPLATES, getTemplate, isTemplateId, type Template } from "@/templates";
 import { Invitation, type InvitationData } from "@/templates/Invitation";
+import { SongRequestForm } from "@/app/thiep/[slug]/SongRequestForm";
 
 // Trang xem trước mẫu là tĩnh hoàn toàn: build sẵn cho mọi mẫu
 export function generateStaticParams() {
@@ -65,7 +66,7 @@ const SAMPLE: InvitationData = {
   photos: [],
   groomPhotoId: "groom",
   bridePhotoId: "bride",
-  musicKey: null,
+  tracks: [],
 };
 
 /** Ảnh minh họa trong public/mau (nguồn: public/mau/CREDITS.md) */
@@ -126,6 +127,7 @@ export default async function TemplatePreviewPage({ params }: PageProps<"/mau-th
         guestName="Bạn"
         showBranding={false}
         showGiftBox
+        songRequestForm={<SongRequestForm />}
       />
     </>
   );

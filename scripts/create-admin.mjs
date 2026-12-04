@@ -45,10 +45,13 @@ try {
       `INSERT INTO "User" (id, email, "passwordHash", name, role, "createdAt")
        VALUES ($1, $2, $3, $4, 'ADMIN', now())
        ON CONFLICT (email) DO UPDATE SET role = 'ADMIN', "passwordHash" = EXCLUDED."passwordHash", "blockedAt" = NULL
-       RETURNING (xmax = 0) AS created`,
+       RETURNING id, (xmax = 0) AS created`,
       [randomUUID(), normalized, hash, name],
     );
     console.log(r.rows[0].created ? `Đã tạo admin ${normalized}` : `Đã nâng ${normalized} thành admin và đặt mật khẩu mới`);
+    // Thiệp của admin luôn là Premium (khớp với initialPlan trong src/lib/plans.ts)
+    const w = await pool.query(`UPDATE "Wedding" SET plan = 'PREMIUM' WHERE "ownerId" = $1 AND plan <> 'PREMIUM'`, [r.rows[0].id]);
+    if (w.rowCount) console.log(`Đã nâng ${w.rowCount} thiệp của admin lên Premium`);
     console.log("Đăng nhập tại /admin/dang-nhap");
   }
 } finally {

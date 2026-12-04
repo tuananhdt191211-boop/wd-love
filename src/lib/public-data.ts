@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
+import { mediaUrl } from "./media";
+import type { PlayerTrack } from "./tracks";
 
 export const weddingTag = (slug: string) => `wedding:${slug}`;
 
@@ -15,10 +17,14 @@ export async function getPublicWedding(slug: string) {
   cacheLife("days");
 
   // Thiệp bị admin ẩn thì coi như không tồn tại (404)
-  return db.wedding.findFirst({
+  const wedding = await db.wedding.findFirst({
     where: { slug, hiddenAt: null },
     omit: { ownerId: true, createdAt: true, updatedAt: true, hiddenAt: true },
     include: {
+      playlist: {
+        orderBy: { sortOrder: "asc" },
+        select: { track: { select: { id: true, title: true, artist: true, storageKey: true } } },
+      },
       wishes: {
         where: { hidden: false },
         orderBy: { createdAt: "desc" },
@@ -31,6 +37,15 @@ export async function getPublicWedding(slug: string) {
       },
     },
   });
+  if (!wedding) return null;
+  const { playlist, ...rest } = wedding;
+  const tracks: PlayerTrack[] = playlist.map(({ track: t }) => ({
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+    src: mediaUrl(t.storageKey),
+  }));
+  return { ...rest, tracks };
 }
 
 export type PublicWedding = NonNullable<Awaited<ReturnType<typeof getPublicWedding>>>;

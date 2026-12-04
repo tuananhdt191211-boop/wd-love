@@ -6,16 +6,19 @@ import { formatWeddingTime } from "@/lib/dates";
 import { formatLunarDate } from "@/lib/lunar";
 import { SITE_NAME, TIME_ZONE } from "@/lib/site";
 import { readTimeline } from "@/lib/timeline";
-import { mediaUrl, photoUrl, type InvitationPhoto } from "@/lib/media";
+import { SIDE_LABEL, eventsFor, type Side, type WeddingEvent } from "@/lib/events";
+import { photoUrl, type InvitationPhoto } from "@/lib/media";
+import type { PlayerTrack } from "@/lib/tracks";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { Countdown } from "./Countdown";
+import { DecorDivider, DecorFrame, DecorHero } from "./Decor";
 import { Effects } from "./Effects";
 import { Gallery, type GalleryPhoto } from "./Gallery";
 import { GiftBox, type GiftAccount } from "./GiftBox";
 import { Hero, Photo } from "./Heroes";
 import { Interactions } from "./Interactions";
-import { MusicPlayer } from "./MusicPlayer";
-import { Opening } from "./Opening";
+import { MusicButton, MusicProvider, StationPlayer } from "./MusicPlayer";
+import { AlreadyOpen, Opening } from "./Opening";
 import type { Effect, Template } from "./index";
 import "./skins.css";
 
@@ -49,7 +52,11 @@ export type InvitationData = {
   photos: InvitationPhoto[];
   groomPhotoId: string | null;
   bridePhotoId: string | null;
-  musicKey: string | null;
+  /** Danh sách phát của Trạm phát nhạc (đã xếp thứ tự) */
+  tracks: PlayerTrack[];
+  /** Lễ chính dành cho bên nào; các lễ khác (Json). Xem src/lib/events.ts */
+  eventSide?: string;
+  extraEvents?: unknown;
 };
 
 type Props = {
@@ -63,12 +70,18 @@ type Props = {
   rsvp?: ReactNode;
   /** Form gửi lời chúc; để trống khi xem trước mẫu */
   wishForm?: ReactNode;
+  /** Form yêu cầu bài hát (Trạm phát nhạc); để trống khi chủ thiệp tắt tính năng này */
+  songRequestForm?: ReactNode;
   /** Xem trước mẫu: chưa có ảnh thì hiện ô minh họa để thấy bố cục */
   placeholders?: boolean;
+  /** Xem trước trực tiếp trong form sửa thiệp: bỏ màn mở đầu, không tự cuộn, không tự phát nhạc */
+  preview?: boolean;
+  /** Link mời riêng cho khách nhà trai / nhà gái (?ben=): chỉ hiện lễ của bên đó và lễ chung */
+  side?: Exclude<Side, "both">;
 };
 
 /** Bố cục có lớp giấy nhám phủ toàn trang */
-const GRAIN: Template["layout"][] = ["forest", "polaroid", "botanical", "vintage", "watercolor"];
+const GRAIN: Template["layout"][] = ["forest", "polaroid", "botanical", "vintage", "watercolor", "floral"];
 
 /** Hạt bung ra khi chạm vào thiệp, hợp với hiệu ứng nền */
 const TAP_GLYPH: Record<Effect, string> = {
@@ -85,6 +98,9 @@ const TAP_GLYPH: Record<Effect, string> = {
   gold: "✦",
   butterflies: "❀",
   balloons: "♥",
+  blossoms: "❀",
+  dandelion: "✻",
+  feathers: "❦",
   none: "♥",
 };
 
@@ -94,14 +110,28 @@ const TAP_GLYPH: Record<Effect, string> = {
  */
 export function Invitation({
   template,
-  data,
+  data: rawData,
   showBranding,
   showGiftBox,
   guestName,
   rsvp,
   wishForm,
+  songRequestForm,
   placeholders,
+  preview,
+  side,
 }: Props) {
+  // Nhiều lễ: bìa, khung ngày cưới, đếm ngược, bản đồ dùng lễ chính của bên khách này
+  const events = eventsFor(rawData, side);
+  const p = events.primary;
+  const data: InvitationData = {
+    ...rawData,
+    eventTitle: p.title,
+    eventDate: p.date,
+    venueName: p.venueName,
+    venueAddress: p.venueAddress,
+    mapUrl: p.mapUrl,
+  };
   const { colors, headingFont: hf, nameFont: nf } = template;
   const deep = colors.deep ?? `color-mix(in oklab, ${colors.accent} 55%, black)`;
   const style = {
@@ -142,7 +172,8 @@ export function Invitation({
     bride: portrait(data.bridePhotoId),
     show: usePlaceholders || !!(data.groomPhotoId || data.bridePhotoId),
   };
-  const ornament = <Ornament kind={template.ornament} />;
+  // Mẫu có hoa thật: hoa văn ngăn cách là cụm hoa thật thay cho hoa văn vẽ
+  const ornament = template.decor ? <DecorDivider decor={template.decor} /> : <Ornament kind={template.ornament} />;
 
   return (
     <div
@@ -151,33 +182,47 @@ export function Invitation({
       data-text={template.textFx}
       className={`inv skin-${template.layout} ${GRAIN.includes(template.layout) ? "paper-grain" : ""} min-h-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]`}
     >
-      <Interactions glyph={TAP_GLYPH[template.effect]} />
-      <Opening
-        kind={template.opening}
-        nameFont={nf}
-        headingFont={hf}
-        groomName={data.groomName}
-        brideName={data.brideName}
-        dateText={shortDate}
-        guestName={guestName}
-        coverUrl={heroImages[0] ?? undefined}
-      />
-      <Effects kind={template.effect} />
-      {data.musicKey && <MusicPlayer src={mediaUrl(data.musicKey)} />}
+      <MusicProvider tracks={data.tracks} autoplay={!preview}>
+      {preview ? (
+        <AlreadyOpen />
+      ) : (
+        <>
+          <Interactions glyph={TAP_GLYPH[template.effect]} />
+          <Opening
+            kind={template.opening}
+            nameFont={nf}
+            headingFont={hf}
+            groomName={data.groomName}
+            brideName={data.brideName}
+            dateText={shortDate}
+            guestName={guestName}
+            coverUrl={heroImages[0] ?? undefined}
+            flowers={template.decor?.flowers}
+          />
+        </>
+      )}
+      <Effects kind={template.effect} flowers={template.decor?.flowers} />
+      {template.decor?.frame && <DecorFrame decor={template.decor} />}
+      <MusicButton />
 
       <div className="mx-auto max-w-xl px-6 pb-14 text-center">
-        <Hero
-          template={template}
-          groomName={data.groomName}
-          brideName={data.brideName}
-          shortDate={shortDate}
-          images={heroImages}
-          ornament={ornament}
-        />
+        <div className="relative">
+          {template.decor && template.layout !== "floral" && <DecorHero decor={template.decor} />}
+          <Hero
+            template={template}
+            groomName={data.groomName}
+            brideName={data.brideName}
+            shortDate={shortDate}
+            images={heroImages}
+            ornament={ornament}
+          />
+        </div>
 
         <CoupleSection data={data} hf={hf} nf={nf} portraits={portraits} ornament={ornament} />
 
         <CeremonySection data={data} hf={hf} nf={nf} guestName={guestName} />
+
+        {events.list.length > 1 && <EventsSection events={events.list} primary={p} showSide={!side} hf={hf} />}
 
         {/* Đếm ngược */}
         <Section>
@@ -204,7 +249,7 @@ export function Invitation({
         )}
 
         {/* Địa điểm + bản đồ + lịch trình */}
-        <Section>
+        <Section id="inv-venue">
           <Heading label="Wedding venue" title="Địa điểm tổ chức" hf={hf} />
           <p className={`${hf} text-xl font-semibold`}>{data.venueName}</p>
           <p className="mt-1 text-sm text-[var(--muted)]">{data.venueAddress}</p>
@@ -246,7 +291,7 @@ export function Invitation({
 
         {/* Dress code */}
         {(data.dressCode || data.dressColors.length > 0) && (
-          <Section>
+          <Section id="inv-dress">
             <Heading label="Dress code" title="Trang phục gợi ý" hf={hf} />
             {data.dressCode && <p className="whitespace-pre-line text-[var(--muted)]">{data.dressCode}</p>}
             {data.dressColors.length > 0 && (
@@ -272,6 +317,23 @@ export function Invitation({
         )}
 
         {showGiftBox && <GiftSection data={data} hf={hf} />}
+
+        {/* Trạm phát nhạc: danh sách phát + yêu cầu bài hát */}
+        {(data.tracks.length > 0 || songRequestForm) && (
+          <Section id="inv-music">
+            <Heading label="Music station" title="Trạm phát nhạc" hf={hf} />
+            {data.tracks.length > 0 && <StationPlayer headingFont={hf} />}
+            {songRequestForm && (
+              <div className={`text-left ${data.tracks.length > 0 ? "mt-8 border-t border-[var(--accent)]/20 pt-7" : ""}`}>
+                <p className={`${hf} text-center text-xl`}>Gửi yêu cầu bài hát</p>
+                <p className="mb-5 mt-1 text-center text-sm text-[var(--muted)]">
+                  Bạn muốn nghe bài gì trong tiệc cưới? Cô dâu chú rể sẽ gửi tới ban nhạc nhé!
+                </p>
+                {songRequestForm}
+              </div>
+            )}
+          </Section>
+        )}
 
         {/* Sổ lưu bút */}
         {(wishForm || data.wishes.length > 0) && (
@@ -317,13 +379,18 @@ export function Invitation({
           </p>
         )}
       </div>
+      </MusicProvider>
     </div>
   );
 }
 
-function Section({ children, className = "" }: { children: ReactNode; className?: string }) {
+/**
+ * Mỗi mục có id "inv-*" để trang xem trước trong form cuộn tới đúng mục đang sửa.
+ * scroll-mt: chừa chỗ cho thanh điều hướng dính phía trên (trang xem trước mẫu).
+ */
+function Section({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`inv-card reveal mt-12 rounded-2xl bg-[var(--surface)] px-6 py-9 shadow-sm ${className}`}>
+    <section id={id} className={`inv-card reveal mt-12 scroll-mt-16 rounded-2xl bg-[var(--surface)] px-6 py-9 shadow-sm ${className}`}>
       {children}
     </section>
   );
@@ -390,7 +457,7 @@ function CoupleSection({
   );
 
   return (
-    <Section>
+    <Section id="inv-couple">
       <Heading label="The groom & bride" title="Hai trái tim · Một hành trình" hf={hf} />
       {data.coupleStory && (
         <p className={`${hf} mx-auto max-w-md whitespace-pre-line text-lg italic leading-relaxed text-[var(--muted)]`}>
@@ -434,6 +501,68 @@ function Family(props: { title: string; father: string | null; mother: string | 
   );
 }
 
+/* ---------------- Các lễ cưới (khi có nhiều lễ) ---------------- */
+
+function EventsSection({
+  events,
+  primary,
+  showSide,
+  hf,
+}: {
+  events: WeddingEvent[];
+  primary: WeddingEvent;
+  /** Link chung cho cả hai họ: ghi rõ lễ nào của nhà trai / nhà gái */
+  showSide: boolean;
+  hf: string;
+}) {
+  return (
+    <Section id="inv-events">
+      <Heading label="Wedding events" title="Các lễ cưới" hf={hf} />
+      <ol className="space-y-4 text-left">
+        {events.map((e, i) => {
+          const where = `${e.venueName}, ${e.venueAddress}`;
+          const weekday = new Intl.DateTimeFormat("vi-VN", {
+            timeZone: TIME_ZONE,
+            weekday: "long",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          }).format(e.date);
+          return (
+            <li
+              key={i}
+              className={`rounded-xl border p-5 ${e === primary ? "border-[var(--accent)]" : "border-[var(--accent)]/25"}`}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className={`${hf} text-2xl`}>{e.title}</p>
+                {showSide && e.side !== "both" && (
+                  <span className="rounded-full bg-[var(--accent)]/12 px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-[var(--accent)]">
+                    {SIDE_LABEL[e.side]}
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 font-semibold">
+                {formatWeddingTime(e.date)} · <span className="capitalize">{weekday}</span>
+              </p>
+              <p className="text-xs italic text-[var(--muted)]">Tức {formatLunarDate(e.date)}</p>
+              <p className="mt-3 font-semibold">{e.venueName}</p>
+              <p className="text-sm text-[var(--muted)]">{e.venueAddress}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <OutlineLink
+                  href={e.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`}
+                >
+                  📍 Chỉ đường
+                </OutlineLink>
+                <OutlineLink href={googleCalendarUrl({ title: e.title, start: e.date, location: where })}>📅 Thêm vào lịch</OutlineLink>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Section>
+  );
+}
+
 /* ---------------- Ngày lễ ---------------- */
 
 function CeremonySection({
@@ -453,7 +582,7 @@ function CeremonySection({
   const brideShort = data.brideName.trim().split(/\s+/).slice(-2).join(" ");
 
   return (
-    <section className="reveal mt-12 bg-[var(--panel)] p-2.5 text-[#fffaf0] shadow-lg">
+    <section id="inv-ceremony" className="reveal mt-12 scroll-mt-16 bg-[var(--panel)] p-2.5 text-[#fffaf0] shadow-lg">
       <div className="border border-white/40 px-5 py-10 outline outline-1 -outline-offset-[6px] outline-white/20">
         {guestName && (
           <div className="mb-6">
@@ -547,7 +676,7 @@ async function GiftSection({ data, hf }: { data: InvitationData; hf: string }) {
   );
 
   return (
-    <Section>
+    <Section id="inv-gift">
       <Heading label="Wedding gift" title="Hộp quà mừng cưới" hf={hf} />
       <GiftBox accounts={accounts} headingFont={hf} />
     </Section>

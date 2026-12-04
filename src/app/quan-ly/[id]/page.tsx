@@ -1,7 +1,16 @@
 import Link from "next/link";
 import QRCode from "qrcode";
+import { deleteSongRequest, toggleSongPlayed } from "@/app/actions/music";
 import { deleteWedding, toggleWishHidden, updateWedding } from "@/app/actions/wedding";
-import { getMyWedding, getMyWeddingPhotos, getMyWeddingRsvps, getMyWeddingWishes } from "@/lib/dal";
+import {
+  getMyWedding,
+  getMyWeddingPhotos,
+  getMyWeddingRsvps,
+  getMyWeddingSongRequests,
+  getMyWeddingWishes,
+} from "@/lib/dal";
+import { readExtraEvents } from "@/lib/events";
+import { getLibraryTracks, getOwnTracks, getPlaylistIds } from "@/lib/music";
 import { PLANS, formatVnd } from "@/lib/plans";
 import { siteUrl } from "@/lib/site";
 import { weddingToForm } from "@/lib/wedding-form";
@@ -15,17 +24,25 @@ const ATTENDANCE_LABEL = { ATTENDING: "Sẽ tham dự", DECLINED: "Không tham d
 
 export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[id]">) {
   const { id } = await params;
-  const [wedding, rsvps, wishes, photos] = await Promise.all([
+  const [wedding, rsvps, wishes, photos, songRequests, library] = await Promise.all([
     getMyWedding(id),
     getMyWeddingRsvps(id),
     getMyWeddingWishes(id),
     getMyWeddingPhotos(id),
+    getMyWeddingSongRequests(id),
+    getLibraryTracks(),
   ]);
+  // Sau getMyWedding (đã kiểm tra quyền sở hữu)
+  const [ownTracks, playlistIds] = await Promise.all([getOwnTracks(wedding.id), getPlaylistIds(wedding.id)]);
   const plan = PLANS[wedding.plan];
   const attending = rsvps.filter((r) => r.attendance === "ATTENDING");
   const totalGuests = attending.reduce((sum, r) => sum + r.guestCount, 0);
   const inviteUrl = `${siteUrl()}/thiep/${wedding.slug}`;
   const qrSvg = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 160 });
+  // Bên nào có lễ riêng thì cho tạo link mời riêng cho khách bên đó
+  const sides = (["groom", "bride"] as const).filter((s) =>
+    [wedding.eventSide, ...readExtraEvents(wedding.extraEvents).map((e) => e.side)].includes(s),
+  );
 
   return (
     <div className="space-y-8">
@@ -45,9 +62,10 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
         <div>
           <h2 className="text-lg font-semibold">Gửi thiệp</h2>
           <p className="mb-4 mt-1 text-sm text-stone-500">
-            Gửi link chung qua Zalo/Facebook, hoặc tạo link ghi riêng tên từng khách.
+            Gửi link chung qua Zalo/Facebook, hoặc tạo link ghi riêng tên từng khách
+            {sides.length > 0 ? " và link riêng cho khách nhà trai / nhà gái" : ""}.
           </p>
-          <GuestLink baseUrl={inviteUrl} />
+          <GuestLink baseUrl={inviteUrl} sides={sides} />
         </div>
         <div className="text-center">
           <div
@@ -73,7 +91,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
       )}
 
       <section className="card">
-        <h2 className="text-lg font-semibold">Ảnh cưới &amp; nhạc nền</h2>
+        <h2 className="text-lg font-semibold">Ảnh cưới</h2>
         <p className="mb-6 mt-1 text-sm text-stone-500">
           Ảnh dùng cho ảnh bìa, phong bì và album trên thiệp. Ảnh được tự động nén để thiệp tải nhanh.
         </p>
@@ -81,7 +99,6 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           weddingId={wedding.id}
           photos={photos}
           maxPhotos={plan.maxPhotos}
-          musicKey={wedding.musicKey}
           groomPhotoId={wedding.groomPhotoId}
           bridePhotoId={wedding.bridePhotoId}
           upgradeHint={
@@ -93,13 +110,58 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
       </section>
 
       <section className="card">
-        <h2 className="mb-6 text-lg font-semibold">Thông tin thiệp</h2>
+        <h2 className="mb-6 text-lg font-semibold">Thông tin thiệp, nhạc &amp; quà mừng</h2>
         <WeddingForm
           action={updateWedding.bind(null, wedding.id)}
           plan={wedding.plan}
           submitLabel="Lưu thay đổi"
-          defaults={weddingToForm(wedding)}
+          defaults={weddingToForm(wedding, playlistIds)}
+          weddingId={wedding.id}
+          library={library}
+          ownTracks={ownTracks}
         />
+      </section>
+
+      <section className="card">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">🎵 Yêu cầu bài hát ({songRequests.length})</h2>
+          {songRequests.length > 0 && (
+            <p className="text-sm text-stone-600">
+              Chưa phát: <b>{songRequests.filter((r) => !r.played).length}</b>
+            </p>
+          )}
+        </div>
+        {!wedding.songRequests && (
+          <p className="mb-3 text-sm text-stone-500">Đang tắt nhận yêu cầu (bật lại ở bước Nhạc trong form trên).</p>
+        )}
+        {songRequests.length === 0 ? (
+          <p className="text-sm text-stone-500">Chưa có yêu cầu nào. Khách gửi ở mục Trạm phát nhạc trên thiệp.</p>
+        ) : (
+          <ul className="divide-y divide-stone-100">
+            {songRequests.map((r) => (
+              <li key={r.id} className={`flex items-start justify-between gap-4 py-3 ${r.played ? "opacity-50" : ""}`}>
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {r.played && "✓ "}
+                    {r.song}
+                  </p>
+                  <p className="text-sm text-stone-600">
+                    {r.name}
+                    {r.message && <span className="text-stone-500"> · “{r.message}”</span>}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-3 text-sm">
+                  <form action={toggleSongPlayed.bind(null, wedding.id, r.id)}>
+                    <button className="text-stone-600 hover:text-stone-900">{r.played ? "Chưa phát" : "Đã phát"}</button>
+                  </form>
+                  <form action={deleteSongRequest.bind(null, wedding.id, r.id)}>
+                    <button className="text-red-600 hover:underline">Xóa</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card">

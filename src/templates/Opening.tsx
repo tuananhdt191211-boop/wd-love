@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import type { Flower } from "./flowers";
 import type { Opening as OpeningKind } from "./index";
+import { MoreOpening } from "./OpeningsMore";
 import { OPEN_EVENT } from "./MusicPlayer";
 
 export type OpeningProps = {
@@ -14,6 +16,8 @@ export type OpeningProps = {
   guestName?: string;
   /** Ảnh bìa (nếu có) làm nền mờ */
   coverUrl?: string;
+  /** Hoa thật của mẫu (nếu có) để trang trí màn mở đầu */
+  flowers?: Flower[];
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";
@@ -33,13 +37,16 @@ export function Opening(props: OpeningProps) {
       return <Film {...props} />;
     case "doors":
       return <Doors {...props} />;
-    default:
+    case "envelope":
       return <Envelope {...props} />;
+    // Các màn mở đầu bổ sung: OpeningsMore.tsx
+    default:
+      return <MoreOpening {...props} />;
   }
 }
 
 /** Trạng thái chung: khóa cuộn trang khi chưa mở; `leaveAt`: lúc màn bắt đầu rời đi, `doneAt`: lúc gỡ hẳn */
-function useOpening(leaveAt: number, doneAt: number) {
+export function useOpening(leaveAt: number, doneAt: number) {
   const [stage, setStage] = useState<Stage>("closed");
 
   useEffect(() => {
@@ -68,14 +75,23 @@ function useOpening(leaveAt: number, doneAt: number) {
   return { stage, open };
 }
 
-function initial(name: string) {
+/** Trang xem trước trong form: không có màn mở đầu, coi như thiệp đã mở để animation phần đầu chạy luôn */
+export function AlreadyOpen() {
+  useEffect(() => {
+    document.documentElement.dataset.invOpen = "";
+    return () => void delete document.documentElement.dataset.invOpen;
+  }, []);
+  return null;
+}
+
+export function initial(name: string) {
   const word = name.trim().split(/\s+/).pop() ?? "";
   return [...word][0]?.toUpperCase() ?? "";
 }
 
-const LIGHT = "color-mix(in oklab, var(--accent) 45%, white)";
+export const LIGHT = "color-mix(in oklab, var(--accent) 45%, white)";
 
-function Guest({ nameFont, guestName, className = "" }: { nameFont: string; guestName?: string; className?: string }) {
+export function Guest({ nameFont, guestName, className = "" }: { nameFont: string; guestName?: string; className?: string }) {
   return (
     <div className={className}>
       <p className="text-xs uppercase tracking-[0.3em] opacity-80">Trân trọng kính mời</p>
@@ -84,13 +100,13 @@ function Guest({ nameFont, guestName, className = "" }: { nameFont: string; gues
   );
 }
 
-function Cover({ url, opacity = "opacity-20" }: { url?: string; opacity?: string }) {
+export function Cover({ url, opacity = "opacity-20" }: { url?: string; opacity?: string }) {
   if (!url) return null;
   // eslint-disable-next-line @next/next/no-img-element -- ảnh đã được nén sẵn ở server
   return <img src={url} alt="" className={`absolute inset-0 h-full w-full scale-110 object-cover blur-sm ${opacity}`} />;
 }
 
-function Hint({ children }: { children: ReactNode }) {
+export function Hint({ children }: { children: ReactNode }) {
   return <p className="pulse-text mt-8 text-[10px] uppercase tracking-[0.35em]">{children}</p>;
 }
 
@@ -158,7 +174,7 @@ function Envelope({ nameFont, headingFont, groomName, brideName, dateText, guest
   );
 }
 
-function Frame() {
+export function Frame() {
   return (
     <div
       className="pointer-events-none absolute inset-3 border sm:inset-5"
@@ -170,7 +186,7 @@ function Frame() {
   );
 }
 
-function Sparkle() {
+export function Sparkle() {
   return (
     <div className="mx-auto mb-10 mt-3 flex items-center justify-center gap-3 text-xs text-[var(--accent)]" aria-hidden>
       <span className="h-px w-12 bg-gradient-to-r from-transparent to-current" />✦

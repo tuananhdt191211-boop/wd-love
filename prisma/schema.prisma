@@ -83,11 +83,16 @@ model Wedding {
   dressCode String?
   /// Bảng màu trang phục gợi ý, mã hex: ["#111111", "#a8c2a5"]
   dressColors String[] @default([])
-  /// Khóa file nhạc nền trong kho lưu trữ (src/lib/storage.ts)
-  musicKey  String?
+  /// Trạm phát nhạc: khách được gửi yêu cầu bài hát qua thiệp
+  songRequests Boolean @default(true)
 
   /// Tên lễ: Lễ Thành Hôn / Lễ Vu Quy / Tiệc Cưới...
   eventTitle  String  @default("Lễ Thành Hôn")
+  /// Lễ chính dành cho khách nào: "both" | "groom" (nhà trai) | "bride" (nhà gái)
+  eventSide   String  @default("both")
+  /// Các lễ khác (VD lễ Vu Quy nhà gái + lễ Thành Hôn nhà trai khác ngày, khác nơi):
+  /// [{ title, date (ISO), venueName, venueAddress, mapUrl, side }], xem src/lib/events.ts
+  extraEvents Json    @default("[]")
   /// Đoạn giới thiệu cặp đôi (mục "Cô dâu & chú rể")
   coupleStory String?
   /// Ảnh chân dung (id của Photo) cho mục cô dâu & chú rể
@@ -113,8 +118,58 @@ model Wedding {
   wishes       Wish[]
   photos       Photo[]
   orders       Order[]
+  /// Danh sách phát trên thiệp (thứ tự theo sortOrder)
+  playlist     WeddingTrack[]
+  /// Nhạc riêng chủ thiệp tự tải lên
+  ownTracks    Track[]
+  songRequestList SongRequest[]
 
   @@index([ownerId])
+}
+
+/// Bài nhạc. weddingId null = kho nhạc chung do admin quản lý (/admin/nhac);
+/// có weddingId = nhạc riêng chủ thiệp tự tải lên, chỉ thiệp đó dùng được.
+model Track {
+  id         String   @id @default(cuid())
+  title      String
+  artist     String?
+  /// Nhóm trong kho nhạc: "Nhạc cưới Việt", "Không lời"...
+  category   String?
+  storageKey String   @unique
+  sizeBytes  Int
+  weddingId  String?
+  wedding    Wedding? @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  playlists  WeddingTrack[]
+
+  @@index([weddingId])
+}
+
+/// Một bài trong danh sách phát của thiệp
+model WeddingTrack {
+  weddingId String
+  wedding   Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  trackId   String
+  track     Track   @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  sortOrder Int
+
+  @@id([weddingId, trackId])
+  @@index([trackId])
+}
+
+/// Khách yêu cầu bài hát qua Trạm phát nhạc; chỉ chủ thiệp xem (để gửi DJ/ban nhạc)
+model SongRequest {
+  id        String   @id @default(cuid())
+  weddingId String
+  wedding   Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  name      String
+  song      String
+  /// Lời nhắn / lời tặng kèm bài hát
+  message   String?
+  played    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([weddingId, createdAt])
 }
 
 model Rsvp {

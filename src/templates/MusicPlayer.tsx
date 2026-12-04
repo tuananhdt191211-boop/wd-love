@@ -1,49 +1,251 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { PlayerTrack } from "@/lib/tracks";
 
 /** Sự kiện phát ra khi khách bấm "Mở thiệp": lúc đó trình duyệt cho phép tự phát nhạc */
 export const OPEN_EVENT = "invitation:open";
 
-export function MusicPlayer({ src }: { src: string }) {
+type Music = {
+  tracks: PlayerTrack[];
+  index: number;
+  playing: boolean;
+  time: number;
+  duration: number;
+  toggle: () => void;
+  playAt: (i: number) => void;
+  next: () => void;
+  prev: () => void;
+  seek: (t: number) => void;
+};
+
+const MusicContext = createContext<Music | null>(null);
+
+/**
+ * Trạm phát nhạc: một thẻ <audio> dùng chung cho nút nhạc nổi và trình phát trong thiệp.
+ * Đổi bài bằng cách gán src rồi play() ngay trong cú chạm của khách (iOS chỉ cho phát trong cú chạm).
+ * `autoplay`: phát bài đầu khi khách mở thiệp (tắt ở trang xem trước).
+ */
+export function MusicProvider({
+  tracks,
+  autoplay = true,
+  children,
+}: {
+  tracks: PlayerTrack[];
+  autoplay?: boolean;
+  children: ReactNode;
+}) {
   const audio = useRef<HTMLAudioElement>(null);
+  const indexRef = useRef(0);
+  const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const load = (i: number) => {
+    const a = audio.current!;
+    const n = ((i % tracks.length) + tracks.length) % tracks.length;
+    indexRef.current = n;
+    setIndex(n);
+    setTime(0);
+    setDuration(0);
+    a.src = tracks[n].src;
+    return a;
+  };
+  const music: Music = {
+    tracks,
+    index,
+    playing,
+    time,
+    duration,
+    toggle: () => {
+      const a = audio.current;
+      if (!a) return;
+      if (!a.getAttribute("src")) load(0);
+      if (a.paused) a.play().catch(() => {});
+      else a.pause();
+    },
+    playAt: (i) => void load(i).play().catch(() => {}),
+    next: () => music.playAt(indexRef.current + 1),
+    prev: () => {
+      const a = audio.current;
+      if (a && a.currentTime > 3) a.currentTime = 0;
+      else music.playAt(indexRef.current - 1);
+    },
+    seek: (t) => {
+      if (audio.current) audio.current.currentTime = t;
+    },
+  };
+  // Hàm mới nhất cho các listener gắn một lần
+  const latest = useRef(music);
+  useEffect(() => {
+    latest.current = music;
+  });
+
+  // Gán bài đầu (chưa tải: preload="none")
+  useEffect(() => {
+    if (audio.current && tracks.length > 0 && !audio.current.getAttribute("src")) audio.current.src = tracks[0].src;
+  }, [tracks]);
 
   useEffect(() => {
-    const start = () => {
-      audio.current?.play().catch(() => {
-        // Trình duyệt chặn tự phát: khách tự bấm nút nhạc
-      });
-    };
+    if (!autoplay || tracks.length === 0) return;
+    const start = () => audio.current?.play().catch(() => {}); // bị chặn thì khách tự bấm nút nhạc
     window.addEventListener(OPEN_EVENT, start);
     return () => window.removeEventListener(OPEN_EVENT, start);
-  }, []);
+  }, [autoplay, tracks.length]);
 
-  const toggle = () => {
-    const a = audio.current;
-    if (!a) return;
-    if (a.paused) a.play().catch(() => {});
-    else a.pause();
-  };
+  // Màn hình khóa / tai nghe bluetooth: tên bài + nút chuyển bài
+  const current = tracks[index];
+  useEffect(() => {
+    if (!current || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: current.title, artist: current.artist ?? "" });
+    if (tracks.length > 1) {
+      navigator.mediaSession.setActionHandler("nexttrack", () => latest.current.next());
+      navigator.mediaSession.setActionHandler("previoustrack", () => latest.current.prev());
+    }
+  }, [current, tracks.length]);
+
+  if (tracks.length === 0) return <>{children}</>;
 
   return (
-    <>
+    <MusicContext value={music}>
       <audio
         ref={audio}
-        src={src}
-        loop
         preload="none"
+        loop={tracks.length === 1}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onEnded={() => tracks.length > 1 && latest.current.next()}
       />
+      {children}
+    </MusicContext>
+  );
+}
+
+export const useMusic = () => useContext(MusicContext);
+
+/** Nút nhạc nổi góc phải + tên bài đang phát (chạm để tới Trạm phát nhạc) */
+export function MusicButton() {
+  const m = useMusic();
+  if (!m) return null;
+  const current = m.tracks[m.index];
+  return (
+    <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2">
+      {m.playing && (
+        <a
+          href="#inv-music"
+          className="max-w-[40vw] truncate rounded-full bg-[var(--surface)]/90 px-3 py-1.5 text-xs text-[var(--text)] shadow-lg ring-1 ring-[var(--accent)]/30 backdrop-blur"
+          title="Mở Trạm phát nhạc"
+        >
+          ♫ {current.title}
+        </a>
+      )}
       <button
         type="button"
-        onClick={toggle}
-        aria-label={playing ? "Tắt nhạc" : "Bật nhạc"}
-        className="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-xl text-[var(--surface)] shadow-lg transition hover:scale-105"
+        onClick={m.toggle}
+        aria-label={m.playing ? "Tắt nhạc" : "Bật nhạc"}
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xl text-[var(--surface)] shadow-lg transition hover:scale-105"
       >
-        <span className={playing ? "spin-slow" : ""}>{playing ? "♫" : "🔇"}</span>
+        <span className={m.playing ? "spin-slow" : ""}>{m.playing ? "♫" : "🔇"}</span>
       </button>
-    </>
+    </div>
+  );
+}
+
+function fmt(s: number) {
+  if (!Number.isFinite(s) || s < 0) return "0:00";
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+
+/** Trình phát đầy đủ trong mục Trạm phát nhạc: đĩa than, thanh tua, chuyển bài, danh sách phát */
+export function StationPlayer({ headingFont }: { headingFont: string }) {
+  const m = useMusic();
+  if (!m) return null;
+  const current = m.tracks[m.index];
+  const many = m.tracks.length > 1;
+  const btn = "flex items-center justify-center rounded-full transition hover:scale-105 disabled:opacity-40";
+
+  return (
+    <div data-no-tap>
+      <div className="flex items-center gap-5 text-left">
+        <div className="vinyl h-24 w-24 shrink-0 rounded-full" data-paused={m.playing ? undefined : ""} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--accent)]">
+            {m.playing ? "Đang phát" : "Sẵn sàng phát"}
+            {many && ` · ${m.index + 1}/${m.tracks.length}`}
+          </p>
+          <p className={`${headingFont} mt-1 truncate text-xl`}>{current.title}</p>
+          {current.artist && <p className="truncate text-sm text-[var(--muted)]">{current.artist}</p>}
+        </div>
+      </div>
+
+      <input
+        type="range"
+        min={0}
+        max={m.duration || 0}
+        step={1}
+        value={Math.min(m.time, m.duration || 0)}
+        onChange={(e) => m.seek(Number(e.target.value))}
+        disabled={!m.duration}
+        aria-label="Tua bài hát"
+        className="mt-5 w-full accent-[var(--accent)]"
+      />
+      <div className="flex justify-between text-xs tabular-nums text-[var(--muted)]">
+        <span>{fmt(m.time)}</span>
+        <span>{fmt(m.duration)}</span>
+      </div>
+
+      <div className="mt-2 flex items-center justify-center gap-6">
+        <button type="button" onClick={m.prev} disabled={!many} aria-label="Bài trước" className={`${btn} h-10 w-10 text-lg`}>
+          ⏮
+        </button>
+        <button
+          type="button"
+          onClick={m.toggle}
+          aria-label={m.playing ? "Tạm dừng" : "Phát"}
+          className={`${btn} h-14 w-14 bg-[var(--accent)] text-2xl text-[var(--surface)] shadow-lg`}
+        >
+          {m.playing ? "⏸" : "▶"}
+        </button>
+        <button type="button" onClick={m.next} disabled={!many} aria-label="Bài sau" className={`${btn} h-10 w-10 text-lg`}>
+          ⏭
+        </button>
+      </div>
+
+      {many && (
+        <ol className="mt-6 divide-y divide-[var(--accent)]/15 rounded-xl border border-[var(--accent)]/25 text-left">
+          {m.tracks.map((t, i) => {
+            const active = i === m.index;
+            return (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => (active ? m.toggle() : m.playAt(i))}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-[var(--accent)]/10 ${active ? "text-[var(--accent)]" : ""}`}
+                >
+                  <span className="w-5 shrink-0 text-center text-xs tabular-nums text-[var(--muted)]">
+                    {active ? (
+                      <span className="eq text-[var(--accent)]" data-paused={m.playing ? undefined : ""} aria-hidden>
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    ) : (
+                      i + 1
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate ${active ? "font-semibold" : ""}`}>{t.title}</span>
+                    {t.artist && <span className="block truncate text-xs text-[var(--muted)]">{t.artist}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
   );
 }

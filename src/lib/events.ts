@@ -1,0 +1,103 @@
+import { toVietnamInputValue } from "./dates";
+
+/**
+ * Nhiều lễ cưới: lễ chính nằm ở các cột eventTitle/eventDate/venue... của Wedding, các lễ khác ở Wedding.extraEvents.
+ * Mỗi lễ dành cho một bên khách: link /thiep/{slug}?ben=nha-trai chỉ hiện lễ của nhà trai (và lễ chung).
+ * Dùng được ở cả server lẫn client.
+ */
+
+export type Side = "both" | "groom" | "bride";
+
+export const SIDES: [Side, string][] = [
+  ["both", "Cả hai họ"],
+  ["groom", "Khách nhà trai"],
+  ["bride", "Khách nhà gái"],
+];
+export const SIDE_LABEL: Record<Side, string> = { both: "Hai họ", groom: "Nhà trai", bride: "Nhà gái" };
+
+/** Giá trị ?ben= trên link mời */
+export const SIDE_PARAM: Record<Exclude<Side, "both">, string> = { groom: "nha-trai", bride: "nha-gai" };
+
+export function sideFromParam(value: string | undefined): Exclude<Side, "both"> | undefined {
+  if (value === SIDE_PARAM.groom) return "groom";
+  if (value === SIDE_PARAM.bride) return "bride";
+  return undefined;
+}
+
+export const isSide = (v: unknown): v is Side => v === "both" || v === "groom" || v === "bride";
+
+export type WeddingEvent = {
+  title: string;
+  date: Date;
+  venueName: string;
+  venueAddress: string;
+  mapUrl: string | null;
+  side: Side;
+};
+
+/** Lễ phụ trong form: date là chuỗi datetime-local (giờ Việt Nam) */
+export type EventInput = { title: string; date: string; venueName: string; venueAddress: string; mapUrl: string; side: Side };
+
+export const MAX_EXTRA_EVENTS = 4;
+
+/** Đọc an toàn Wedding.extraEvents (Json, date là chuỗi ISO) */
+export function readExtraEvents(value: unknown): WeddingEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((e) => {
+    const date = new Date(typeof e?.date === "string" ? e.date : NaN);
+    if (typeof e?.title !== "string" || Number.isNaN(date.getTime())) return [];
+    return [
+      {
+        title: e.title,
+        date,
+        venueName: typeof e.venueName === "string" ? e.venueName : "",
+        venueAddress: typeof e.venueAddress === "string" ? e.venueAddress : "",
+        mapUrl: typeof e.mapUrl === "string" && e.mapUrl ? e.mapUrl : null,
+        side: isSide(e.side) ? e.side : "both",
+      },
+    ];
+  });
+}
+
+/** Giá trị cho form (input ẩn extraEvents): JSON các EventInput */
+export function extraEventsToForm(value: unknown) {
+  const list: EventInput[] = readExtraEvents(value).map((e) => ({
+    title: e.title,
+    date: toVietnamInputValue(e.date),
+    venueName: e.venueName,
+    venueAddress: e.venueAddress,
+    mapUrl: e.mapUrl ?? "",
+    side: e.side,
+  }));
+  return list.length ? JSON.stringify(list) : "";
+}
+
+type EventSource = {
+  eventTitle: string;
+  eventDate: Date;
+  venueName: string;
+  venueAddress: string;
+  mapUrl: string | null;
+  eventSide?: string;
+  extraEvents?: unknown;
+};
+
+/**
+ * Các lễ khách này được xem. `primary`: lễ hiện ở bìa, đếm ngược, khung ngày cưới (lễ chính nếu khách được mời,
+ * không thì lễ sớm nhất của bên khách). `list`: mọi lễ khách được xem, xếp theo thời gian.
+ */
+export function eventsFor(data: EventSource, side?: Exclude<Side, "both">) {
+  const main: WeddingEvent = {
+    title: data.eventTitle,
+    date: data.eventDate,
+    venueName: data.venueName,
+    venueAddress: data.venueAddress,
+    mapUrl: data.mapUrl,
+    side: isSide(data.eventSide) ? data.eventSide : "both",
+  };
+  const all = [main, ...readExtraEvents(data.extraEvents)];
+  const visible = side ? all.filter((e) => e.side === "both" || e.side === side) : all;
+  const list = [...(visible.length ? visible : all)].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const primary = visible.includes(main) || visible.length === 0 ? main : list[0];
+  return { primary, list };
+}

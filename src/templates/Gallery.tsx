@@ -20,9 +20,9 @@ export function Gallery({ photos, layout, captionFont }: Props) {
         <Filmstrip photos={photos} onOpen={show} />
       ) : layout === "polaroid" || layout === "vintage" ? (
         <Polaroids photos={photos} onOpen={show} captionFont={captionFont} />
-      ) : layout === "magazine" || layout === "deco" || layout === "split" ? (
+      ) : layout === "magazine" || layout === "deco" || layout === "split" || layout === "minimal" ? (
         <Editorial photos={photos} onOpen={show} />
-      ) : layout === "forest" || layout === "oriental" || layout === "neon" ? (
+      ) : layout === "forest" || layout === "oriental" || layout === "neon" || layout === "luxe" ? (
         <Coverflow photos={photos} onOpen={show} />
       ) : (
         <Masonry photos={photos} onOpen={show} />

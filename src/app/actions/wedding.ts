@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { getMyWedding, requireUser } from "@/lib/dal";
-import { PLANS } from "@/lib/plans";
+import { resolvePlaylist } from "@/lib/music";
+import { initialPlan, PLANS } from "@/lib/plans";
 import { weddingSlug } from "@/lib/slug";
 import { formToObject, invalid, rsvpSchema, weddingSchema, wishSchema, type FormState } from "@/lib/validation";
 import { getTemplate } from "@/templates";
@@ -30,15 +31,23 @@ export async function createWedding(_prev: FormState, formData: FormData): Promi
   const parsed = weddingSchema.safeParse(raw);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
 
-  // Đám cưới mới luôn bắt đầu ở gói Miễn phí
-  const denied = checkTemplateAllowed(parsed.data.templateId, "FREE", raw);
+  // Đám cưới mới bắt đầu ở gói Miễn phí; admin được Premium ngay
+  const plan = initialPlan(user.role);
+  const denied = checkTemplateAllowed(parsed.data.templateId, plan, raw);
   if (denied) return denied;
+
+  // Thiệp mới chưa có nhạc riêng: danh sách phát chỉ gồm bài trong kho chung
+  const { tracks, ...data } = parsed.data;
+  const playlist = await resolvePlaylist(null, tracks, plan);
+  if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
 
   const wedding = await db.wedding.create({
     data: {
-      ...parsed.data,
+      ...data,
+      plan,
       ownerId: user.id,
-      slug: weddingSlug(parsed.data.groomName, parsed.data.brideName),
+      slug: weddingSlug(data.groomName, data.brideName),
+      playlist: { create: playlist.ids.map((trackId, sortOrder) => ({ trackId, sortOrder })) },
     },
     select: { id: true },
   });
@@ -58,7 +67,17 @@ export async function updateWedding(
   const denied = checkTemplateAllowed(parsed.data.templateId, wedding.plan, raw);
   if (denied) return denied;
 
-  await db.wedding.update({ where: { id: wedding.id }, data: parsed.data });
+  const { tracks, ...data } = parsed.data;
+  const playlist = await resolvePlaylist(wedding.id, tracks, wedding.plan);
+  if ("error" in playlist) return invalid({ tracks: [playlist.error] }, raw);
+
+  await db.$transaction([
+    db.wedding.update({ where: { id: wedding.id }, data }),
+    db.weddingTrack.deleteMany({ where: { weddingId: wedding.id } }),
+    db.weddingTrack.createMany({
+      data: playlist.ids.map((trackId, sortOrder) => ({ weddingId: wedding.id, trackId, sortOrder })),
+    }),
+  ]);
   updateTag(weddingTag(wedding.slug));
   return { ok: true, message: "Đã lưu thay đổi", values: raw };
 }

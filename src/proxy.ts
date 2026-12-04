@@ -17,5 +17,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/quan-ly/:path*", "/admin/:path*"],
+  matcher: ["/quan-ly/:path*", "/admin/:path*", "/xem-truoc"],
 };
