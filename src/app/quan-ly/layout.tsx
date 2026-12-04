@@ -16,6 +16,11 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
             {SITE_NAME}
           </Link>
           <div className="flex items-center gap-4 text-sm">
+            {user.role === "ADMIN" && (
+              <Link href="/admin" className="rounded-full bg-stone-900 px-3 py-1 text-xs font-semibold text-white">
+                Quản trị
+              </Link>
+            )}
             <span className="hidden text-stone-600 sm:inline">{user.name}</span>
             <form action={logout}>
               <button className="font-semibold text-stone-600 hover:text-stone-900">Đăng xuất</button>

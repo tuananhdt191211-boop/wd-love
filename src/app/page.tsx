@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeaderAccount } from "@/components/HeaderAccount";
 import type { ReactNode } from "react";
 import { PLANS, formatVnd } from "@/lib/plans";
 import { SITE_NAME } from "@/lib/site";
@@ -64,14 +65,7 @@ export default function Home() {
               Hỏi đáp
             </a>
           </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <Link href="/dang-nhap" className="font-semibold text-stone-600 hover:text-stone-900">
-              Đăng nhập
-            </Link>
-            <Link href="/dang-ky" className="btn-primary px-4 py-2 text-sm">
-              Tạo thiệp
-            </Link>
-          </div>
+          <HeaderAccount />
         </div>
       </header>
 

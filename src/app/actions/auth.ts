@@ -4,13 +4,16 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { clientIp, hit, reset } from "@/lib/rate-limit";
+import { afterLogin } from "@/lib/auth-redirect";
+import { blocked, clientIp, hit, reset } from "@/lib/rate-limit";
 import { createSession, deleteSession } from "@/lib/session";
 import { formToObject, invalid, loginSchema, signupSchema, type FormState } from "@/lib/validation";
 
 const NO_PASSWORD = ["password"];
 const LOGIN_LIMIT = 8; // lần thử sai
 const LOGIN_WINDOW = 15 * 60_000; // trong 15 phút
+/** Hash giả để so sánh khi email không tồn tại: thời gian phản hồi như nhau, không dò được email nào đã đăng ký */
+const DUMMY_HASH = "$2b$10$KsnBEEPue7hupPoP5id8YuecHzg.K2gxuXvRMbMWVOuvG97OJparu";
 
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
@@ -30,21 +33,25 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
     select: { id: true },
   });
   await createSession(user.id);
-  redirect("/quan-ly");
+  redirect(afterLogin("USER", formData.get("next")));
 }
 
 /**
- * Kiểm tra email + mật khẩu, có giới hạn số lần sai theo IP và theo email.
+ * Kiểm tra email + mật khẩu, có giới hạn số lần SAI theo IP và theo email.
+ * Chỉ đếm lần sai: nhiều người dùng chung một IP (mạng di động, wifi công ty) không chặn nhau khi đăng nhập đúng.
  * Trả về user hoặc thông báo lỗi (không nói rõ sai email hay mật khẩu).
  */
 async function checkCredentials(email: string, password: string, scope: string) {
   const ipKey = `${scope}:ip:${await clientIp()}`;
   const emailKey = `${scope}:email:${email}`;
-  if (!hit(ipKey, LOGIN_LIMIT * 3, LOGIN_WINDOW) || !hit(emailKey, LOGIN_LIMIT, LOGIN_WINDOW)) {
+  if (blocked(ipKey, LOGIN_LIMIT * 3, LOGIN_WINDOW) || blocked(emailKey, LOGIN_LIMIT, LOGIN_WINDOW)) {
     return { error: "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút." } as const;
   }
   const user = await db.user.findUnique({ where: { email } });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) {
+    hit(ipKey, LOGIN_LIMIT * 3, LOGIN_WINDOW);
+    hit(emailKey, LOGIN_LIMIT, LOGIN_WINDOW);
     return { error: "Email hoặc mật khẩu không đúng" } as const;
   }
   reset(emailKey);
@@ -62,7 +69,8 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     return { ...invalid({}, raw, NO_PASSWORD), message: "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ." };
   }
   await createSession(result.user.id);
-  redirect("/quan-ly");
+  // Admin đăng nhập ở trang thường cũng được đưa vào khu quản trị
+  redirect(afterLogin(result.user.role, formData.get("next")));
 }
 
 /** Đăng nhập khu quản trị: chỉ tài khoản có role ADMIN (tạo bằng `npm run admin:create`). */
@@ -79,7 +87,8 @@ export async function adminLogin(_prev: FormState, formData: FormData): Promise<
     return { ...invalid({}, raw, NO_PASSWORD), message: limited ? result.error : "Thông tin đăng nhập không hợp lệ" };
   }
   await createSession(user.id);
-  redirect("/admin");
+  const next = afterLogin("ADMIN", formData.get("next"));
+  redirect(next.startsWith("/admin") ? next : "/admin");
 }
 
 export async function logout() {

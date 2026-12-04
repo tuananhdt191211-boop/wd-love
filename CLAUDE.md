@@ -35,6 +35,10 @@ No test runner is configured yet.
 - **Data access:** reads that need a logged-in user go through `src/lib/dal.ts` (`requireUser`, `getMyWedding` …). These functions check ownership right next to the query. `src/proxy.ts` is only an optimistic cookie-presence redirect for `/quan-ly` and `/admin`. Server actions in `src/app/actions/` must re-check auth themselves (via the DAL).
 - **Sessions:** a jose HS256 JWT holding `{ userId }` in the httpOnly `session` cookie (`src/lib/session.ts`). Passwords are hashed with bcryptjs.
   - `getCurrentUser` treats a user with `blockedAt` set as logged out.
+  - Where users land after login comes from `src/lib/auth-redirect.ts`. `homeFor(role)` sends USER to `/quan-ly` and ADMIN to `/admin`. `afterLogin` honors `?next=` only through `safeNext`, which accepts internal paths only and allows `/admin` only for admins.
+  - `proxy.ts` adds `?next=` when it redirects to login. The forms send it back as a hidden field (`useNextParam`).
+  - `<RedirectIfSignedIn>` sits inside `<Suspense>` on the login and signup pages. It moves a logged-in user to their home and keeps those pages static.
+  - Login failures are counted per email and per IP; successful logins are not counted. A missing email is compared against a dummy hash, so its response takes as long as a wrong password.
   - Login and signup are rate-limited by `src/lib/rate-limit.ts`. It is in memory, so it only holds on a single server; move it to Redis if you scale out.
 - **Admin:** `User.role` is `USER` or `ADMIN`.
   - Every admin page and every action in `src/app/actions/admin.ts` calls `requireAdmin()`. It redirects to the admin login when logged out and returns `notFound()` for non-admins.

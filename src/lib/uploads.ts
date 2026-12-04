@@ -4,7 +4,7 @@ import sharp, { type OutputInfo } from "sharp";
 import { db } from "./db";
 import { photoFileKey } from "./media";
 import { PLANS } from "./plans";
-import { getSession } from "./session";
+import { getCurrentUser } from "./dal";
 import { deleteFile, putFile } from "./storage";
 
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
@@ -21,10 +21,11 @@ export class UploadError extends Error {
 
 /** Dùng trong Route Handler: kiểm tra đăng nhập + quyền sở hữu đám cưới */
 export async function requireOwnedWedding(weddingId: string) {
-  const session = await getSession();
-  if (!session) throw new UploadError("Vui lòng đăng nhập lại", 401);
+  // getCurrentUser coi tài khoản bị khóa là chưa đăng nhập
+  const user = await getCurrentUser();
+  if (!user) throw new UploadError("Vui lòng đăng nhập lại", 401);
   const wedding = await db.wedding.findFirst({
-    where: { id: weddingId, ownerId: session.userId },
+    where: { id: weddingId, ownerId: user.id },
     include: { _count: { select: { photos: true } } },
   });
   if (!wedding) throw new UploadError("Không tìm thấy thiệp", 404);

@@ -25,6 +25,12 @@ export function hit(key: string, limit: number, windowMs: number) {
   return recent.length <= limit;
 }
 
+/** Đã vượt giới hạn chưa (không ghi thêm lần thử). Dùng cùng hit() khi chỉ muốn đếm lần thất bại. */
+export function blocked(key: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  return (hits.get(key) ?? []).filter((t) => now - t < windowMs).length >= limit;
+}
+
 export function reset(key: string) {
   hits.delete(key);
 }
