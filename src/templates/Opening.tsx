@@ -2,8 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { Flower } from "./flowers";
+import type { SealDesign, SealFinish } from "./Europe";
 import type { Opening as OpeningKind } from "./index";
 import { MoreOpening } from "./OpeningsMore";
+import { EuropeOpening } from "./OpeningsEurope";
 import { OPEN_EVENT } from "./MusicPlayer";
 
 export type OpeningProps = {
@@ -18,6 +20,9 @@ export type OpeningProps = {
   coverUrl?: string;
   /** Hoa thật của mẫu (nếu có) để trang trí màn mở đầu */
   flowers?: Flower[];
+  /** Con dấu sáp (màn seal/vellum) */
+  sealDesign?: SealDesign;
+  sealFinish?: SealFinish;
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";
@@ -39,6 +44,10 @@ export function Opening(props: OpeningProps) {
       return <Doors {...props} />;
     case "envelope":
       return <Envelope {...props} />;
+    // Phong cách châu Âu: OpeningsEurope.tsx
+    case "seal":
+    case "vellum":
+      return <EuropeOpening {...props} />;
     // Các màn mở đầu bổ sung: OpeningsMore.tsx
     default:
       return <MoreOpening {...props} />;

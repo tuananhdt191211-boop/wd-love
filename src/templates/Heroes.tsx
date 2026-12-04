@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
 import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
+import { AtelierHero } from "./HeroesEurope";
 import type { Template } from "./index";
 
 export type HeroProps = {
@@ -50,6 +51,8 @@ export function Hero(props: HeroProps) {
       return <MinimalHero {...props} />;
     case "luxe":
       return <LuxeHero {...props} />;
+    case "atelier":
+      return <AtelierHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }

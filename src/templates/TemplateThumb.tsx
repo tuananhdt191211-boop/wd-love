@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { FlowerPic } from "./Decor";
 import type { Template } from "./index";
 import "./skins.css";
+import "./europe.css";
 
 /**
  * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
@@ -17,6 +18,8 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
     "--accent": c.accent,
     "--deep": c.deep ?? `color-mix(in oklab, ${c.accent} 55%, black)`,
     "--panel": c.panel ?? `color-mix(in oklab, ${c.accent} 80%, black)`,
+    "--seal": t.seal ?? c.accent,
+    "--paper": t.paper ?? c.surface,
     // Ảnh minh họa trong public/mau (xem CREDITS.md)
     "--thumb-photo": `url(/mau/${t.layout === "oriental" ? "red" : "white"}-sm.webp)`,
   } as CSSProperties;
@@ -28,7 +31,7 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
       aria-hidden
     >
       <Body t={t} />
-      {t.decor && t.layout !== "floral" && <ThumbDecor t={t} />}
+      {t.decor && t.layout !== "floral" && t.layout !== "atelier" && <ThumbDecor t={t} />}
     </div>
   );
 }
@@ -334,6 +337,36 @@ function Body({ t }: { t: Template }) {
           </Center>
         </>
       );
+    case "atelier": {
+      const fl = t.decor?.flowers ?? ["rose-cream", "peony-blush", "fern"];
+      return (
+        <div className="eu-linen absolute inset-0">
+          <FlowerPic name={fl[2 % fl.length]} className="eu-object absolute -left-6 -top-5 w-20 -rotate-[30deg]" />
+          <FlowerPic name={fl[0]} className="eu-object absolute -left-4 top-0 w-16" />
+          <div className="eu-paper eu-card-shadow absolute left-[20%] top-[14%] h-[70%] w-[62%] rotate-[5deg]" />
+          <div className="eu-paper eu-card-shadow absolute left-[16%] top-[12%] flex h-[72%] w-[64%] -rotate-[2deg] flex-col items-center px-2 pt-2.5">
+            <span className="absolute inset-1 border border-[var(--accent)]/30" />
+            <Pic className="aspect-[4/5] w-[72%] border-2 border-white" />
+            <p className={`${t.headingFont} mt-1.5 text-center text-[7px] uppercase leading-tight tracking-[0.25em]`}>
+              Khang
+              <br />
+              <span className={`${t.nameFont} text-[10px] normal-case tracking-normal text-[var(--accent)]`}>&amp;</span>
+              <br />
+              Hà
+            </p>
+          </div>
+          <FlowerPic name={fl[1 % fl.length]} className="eu-object absolute -bottom-4 -right-5 w-16 rotate-[150deg]" />
+          <span
+            className="absolute bottom-[10%] right-[12%] h-9 w-9 rounded-full shadow-[0_3px_5px_rgba(0,0,0,0.35)]"
+            style={{
+              background: `radial-gradient(circle at 35% 30%, color-mix(in oklab, ${t.seal ?? t.colors.accent} 70%, white), ${t.seal ?? t.colors.accent} 45%, color-mix(in oklab, ${t.seal ?? t.colors.accent} 60%, black))`,
+            }}
+          >
+            <span className="absolute inset-[18%] rounded-full border border-white/30" />
+          </span>
+        </div>
+      );
+    }
     default:
       return (
         <Center className="gap-2 px-4">

@@ -14,6 +14,7 @@ import {
 } from "./fonts";
 import { CATALOG } from "./catalog";
 import type { Flower } from "./flowers";
+import type { SealDesign, SealFinish } from "./Europe";
 
 /**
  * Mẫu thiệp được định nghĩa trong code (không phải DB). Wedding.templateId trỏ tới `id` ở đây.
@@ -38,7 +39,17 @@ export type Layout =
   | "split"
   | "floral"
   | "minimal"
-  | "luxe";
+  | "luxe"
+  | "atelier";
+
+/**
+ * Kiểu thân thiệp (các mục sau phần mở đầu), Invitation.tsx + bodies.css:
+ * - cards: khung bo góc (kiểu cũ)
+ * - suite: từng mục là một tấm thiệp giấy in rời đặt trên nền vải lanh
+ * - editorial: kiểu tạp chí, không khung, đánh số mục, chữ căn trái, ngày cưới chữ lớn
+ * - story: một đường chỉ dọc nối các mục như các chương của câu chuyện
+ */
+export type Body = "cards" | "suite" | "editorial" | "story";
 
 export type Opening =
   | "envelope"
@@ -55,7 +66,9 @@ export type Opening =
   | "fan"
   | "ticket"
   | "clouds"
-  | "letter";
+  | "letter"
+  | "seal"
+  | "vellum";
 
 export type Effect =
   | "petals"
@@ -92,6 +105,8 @@ export const OPENING_LABEL: Record<Opening, string> = {
   ticket: "Vé hành trình",
   clouds: "Mây bay",
   letter: "Lá thư gấp",
+  seal: "Phong bì sáp niêm phong",
+  vellum: "Giấy lụa & ruy băng",
 };
 
 /** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */
@@ -105,9 +120,11 @@ export type Category =
   | "lang-man"
   | "thien-nhien"
   | "hien-dai"
-  | "vui-tuoi";
+  | "vui-tuoi"
+  | "chau-au";
 
 export const CATEGORY_LABEL: Record<Category, string> = {
+  "chau-au": "Châu Âu",
   "hoa-tuoi": "Hoa tươi",
   "toi-gian": "Tối giản",
   "sang-trong": "Sang trọng",
@@ -169,6 +186,16 @@ export type Template = {
   category?: Category;
   /** Hoa thật trang trí (tùy chọn) */
   decor?: Decor;
+  /** Kiểu thân thiệp; mặc định suy từ bố cục (bodyOf) */
+  body?: Body;
+  /** Màu sáp niêm phong (màn mở seal/vellum, bố cục atelier); mặc định = accent */
+  seal?: string;
+  /** Màu giấy phong bì / thiệp in; mặc định = surface */
+  paper?: string;
+  /** Hoa văn khắc trên con dấu sáp (Europe.tsx); mặc định chữ lồng */
+  sealDesign?: SealDesign;
+  /** Chất sáp: mờ / ánh ngọc / nhũ kim loại; mặc định ánh ngọc */
+  sealFinish?: SealFinish;
 };
 
 export const LAYOUT_LABEL: Record<Layout, string> = {
@@ -188,6 +215,7 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   floral: "Hoa thật",
   minimal: "Tối giản",
   luxe: "Đen vàng",
+  atelier: "Thiệp in châu Âu",
 };
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
@@ -207,10 +235,43 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   floral: "hoa-tuoi",
   minimal: "toi-gian",
   luxe: "sang-trong",
+  atelier: "chau-au",
 };
 
 export function categoryOf(t: Template): Category {
   return t.category ?? LAYOUT_CATEGORY[t.layout];
+}
+
+/** Mỗi bố cục một kiểu thân mặc định, để các mẫu khác bố cục thì phần thân cũng khác nhau */
+const LAYOUT_BODY: Record<Layout, Body> = {
+  classic: "suite",
+  cinema: "editorial",
+  polaroid: "story",
+  magazine: "editorial",
+  oriental: "cards",
+  botanical: "story",
+  deco: "editorial",
+  ocean: "story",
+  forest: "cards",
+  neon: "cards",
+  vintage: "suite",
+  watercolor: "story",
+  split: "editorial",
+  floral: "suite",
+  minimal: "editorial",
+  luxe: "cards",
+  atelier: "suite",
+};
+
+export const BODY_LABEL: Record<Body, string> = {
+  cards: "Khung thẻ",
+  suite: "Bộ thiệp giấy",
+  editorial: "Tạp chí",
+  story: "Câu chuyện",
+};
+
+export function bodyOf(t: Template): Body {
+  return t.body ?? LAYOUT_BODY[t.layout];
 }
 
 /** 26 mẫu đầu tiên (giữ nguyên id); các bộ sưu tập sau nằm ở catalog.ts */

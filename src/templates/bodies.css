@@ -1,0 +1,176 @@
+/*
+ * Kiểu thân thiệp (Template.body, gốc thiệp có class body-{kiểu}). Kiểu "cards" dùng .inv-card trong skins.css.
+ * Các mục dùng .inv-sec + .inv-head (.inv-label, .inv-title), xem Section/Heading trong Invitation.tsx.
+ */
+
+.inv-head {
+  text-align: center;
+}
+
+/* ---------- suite: từng mục là một tấm thiệp in rời trên nền vải lanh ---------- */
+
+.body-suite .inv-sec-suite {
+  position: relative;
+  margin-top: 3.5rem;
+  padding: 3rem 1.75rem 2.75rem;
+  border-radius: 2px;
+}
+/* Viền in mảnh bên trong mép giấy */
+.body-suite .inv-sec-suite::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  pointer-events: none;
+}
+/* Các tấm thiệp đặt hơi lệch nhau như bày trên bàn */
+.body-suite .inv-sec-suite:nth-of-type(odd) {
+  rotate: -0.6deg;
+}
+.body-suite .inv-sec-suite:nth-of-type(even) {
+  rotate: 0.5deg;
+}
+.body-suite .inv-sec-plain {
+  margin-top: 3.5rem;
+}
+.body-suite .inv-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.body-suite .inv-label::before,
+.body-suite .inv-label::after {
+  content: "";
+  height: 1px;
+  width: 1.75rem;
+  background: currentColor;
+  opacity: 0.55;
+}
+.body-suite .inv-title {
+  font-size: 1.3rem;
+  line-height: 1.5;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* ---------- editorial: kiểu tạp chí, đánh số mục, chữ căn trái ---------- */
+
+.body-editorial {
+  counter-reset: inv-sec;
+}
+.body-editorial .inv-sec {
+  margin-top: 4.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--text);
+  text-align: left;
+}
+.body-editorial .inv-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 1rem;
+  align-items: end;
+  margin-bottom: 2rem;
+  text-align: left;
+}
+.body-editorial .inv-head::before {
+  counter-increment: inv-sec;
+  content: counter(inv-sec, decimal-leading-zero);
+  grid-row: span 2;
+  font-size: 4rem;
+  font-weight: 300;
+  line-height: 0.8;
+  color: var(--accent);
+}
+.body-editorial .inv-label,
+.body-editorial .inv-title {
+  grid-column: 2;
+}
+.body-editorial .inv-title {
+  margin-top: 0.3rem;
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  line-height: 1;
+}
+/* Nút viền tròn thành nút chữ nhật gạch chân */
+.body-editorial .inv-sec a[target="_blank"] {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding-inline: 0;
+  margin-right: 1.25rem;
+}
+
+/* ---------- story: đường chỉ dọc nối các chương ---------- */
+
+.body-story {
+  counter-reset: inv-sec;
+}
+.body-story .inv-sec {
+  position: relative;
+  margin-top: 0;
+  padding: 3.5rem 0 0.5rem 2.9rem;
+  text-align: left;
+}
+.body-story .inv-sec::before {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--accent) 55%, transparent) 2.5rem, color-mix(in oklab, var(--accent) 55%, transparent));
+}
+.body-story .inv-head {
+  position: relative;
+  text-align: left;
+}
+/* Nút chương trên đường chỉ */
+.body-story .inv-head::before {
+  counter-increment: inv-sec;
+  content: counter(inv-sec);
+  position: absolute;
+  left: -2.9rem;
+  top: 0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 9999px;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 0.8rem;
+  box-shadow: 0 0 0 5px var(--bg);
+}
+.body-story .inv-label::before {
+  content: "Chương " counter(inv-sec) " · ";
+}
+.body-story .inv-title {
+  font-size: 2rem;
+}
+/* Ảnh, bản đồ, trình phát nhạc… nằm trên nền như dán vào sổ */
+.body-story .inv-sec iframe {
+  border-radius: 0.25rem;
+}
+
+/* Ảnh chuyển cảnh tràn màn hình trượt chậm hơn trang (parallax bằng scroll-driven animation) */
+@supports (animation-timeline: view()) {
+  .inv-parallax > img {
+    height: 120%;
+    top: -10%;
+    animation: inv-parallax linear both;
+    animation-timeline: view();
+  }
+  @keyframes inv-parallax {
+    from { transform: translateY(-8%); }
+    to { transform: translateY(8%); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body-suite .inv-sec-suite {
+    rotate: none;
+  }
+  .inv-parallax > img {
+    animation: none !important;
+  }
+}
