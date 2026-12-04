@@ -1,0 +1,636 @@
+import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
+import QRCode from "qrcode";
+import { googleCalendarUrl, monthGrid, vietnamParts } from "@/lib/calendar";
+import { formatWeddingTime } from "@/lib/dates";
+import { formatLunarDate } from "@/lib/lunar";
+import { SITE_NAME, TIME_ZONE } from "@/lib/site";
+import { readTimeline } from "@/lib/timeline";
+import { mediaUrl, photoUrl, type InvitationPhoto } from "@/lib/media";
+import { bankName, vietQrPayload } from "@/lib/vietqr";
+import { Countdown } from "./Countdown";
+import { Effects } from "./Effects";
+import { Gallery, type GalleryPhoto } from "./Gallery";
+import { GiftBox, type GiftAccount } from "./GiftBox";
+import { Hero, Photo } from "./Heroes";
+import { Interactions } from "./Interactions";
+import { MusicPlayer } from "./MusicPlayer";
+import { Opening } from "./Opening";
+import type { Effect, Template } from "./index";
+import "./skins.css";
+
+export type InvitationData = {
+  groomName: string;
+  brideName: string;
+  eventTitle: string;
+  eventDate: Date;
+  venueName: string;
+  venueAddress: string;
+  mapUrl: string | null;
+  message: string | null;
+  coupleStory: string | null;
+  groomFather: string | null;
+  groomMother: string | null;
+  groomFamilyAddress: string | null;
+  brideFather: string | null;
+  brideMother: string | null;
+  brideFamilyAddress: string | null;
+  dressCode: string | null;
+  dressColors: string[];
+  timeline: unknown;
+  groomBankBin: string | null;
+  groomBankAccount: string | null;
+  groomBankHolder: string | null;
+  brideBankBin: string | null;
+  brideBankAccount: string | null;
+  brideBankHolder: string | null;
+  wishes: { id: string; name: string; message: string; createdAt: Date }[];
+  /** Ảnh đã sắp xếp; ảnh đầu tiên là ảnh bìa */
+  photos: InvitationPhoto[];
+  groomPhotoId: string | null;
+  bridePhotoId: string | null;
+  musicKey: string | null;
+};
+
+type Props = {
+  template: Template;
+  data: InvitationData;
+  showBranding: boolean;
+  showGiftBox: boolean;
+  /** Tên khách lấy từ link mời riêng (?khach=...) */
+  guestName?: string;
+  /** Form xác nhận tham dự; để trống khi xem trước mẫu */
+  rsvp?: ReactNode;
+  /** Form gửi lời chúc; để trống khi xem trước mẫu */
+  wishForm?: ReactNode;
+  /** Xem trước mẫu: chưa có ảnh thì hiện ô minh họa để thấy bố cục */
+  placeholders?: boolean;
+};
+
+/** Bố cục có lớp giấy nhám phủ toàn trang */
+const GRAIN: Template["layout"][] = ["forest", "polaroid", "botanical", "vintage", "watercolor"];
+
+/** Hạt bung ra khi chạm vào thiệp, hợp với hiệu ứng nền */
+const TAP_GLYPH: Record<Effect, string> = {
+  petals: "♥",
+  hearts: "♥",
+  sparkles: "✦",
+  stars: "✦",
+  snow: "❄",
+  leaves: "❦",
+  fireflies: "✦",
+  bubbles: "○",
+  confetti: "✦",
+  lanterns: "✦",
+  gold: "✦",
+  butterflies: "❀",
+  balloons: "♥",
+  none: "♥",
+};
+
+/**
+ * Bố cục chung cho mọi mẫu thiệp. Màu, font, hoa văn lấy từ `template`;
+ * phần mở đầu và album theo `template.layout`; kiểu khung các mục ở skins.css (.skin-{layout}).
+ */
+export function Invitation({
+  template,
+  data,
+  showBranding,
+  showGiftBox,
+  guestName,
+  rsvp,
+  wishForm,
+  placeholders,
+}: Props) {
+  const { colors, headingFont: hf, nameFont: nf } = template;
+  const deep = colors.deep ?? `color-mix(in oklab, ${colors.accent} 55%, black)`;
+  const style = {
+    "--bg": colors.bg,
+    "--surface": colors.surface,
+    "--text": colors.text,
+    "--muted": colors.muted,
+    "--accent": colors.accent,
+    "--deep": deep,
+    "--env": deep,
+    "--panel": colors.panel ?? `color-mix(in oklab, ${colors.accent} 80%, black)`,
+    "--fx": template.effectColor ?? colors.accent,
+  } as CSSProperties;
+
+  const d = vietnamParts(data.eventDate);
+  const shortDate = `${String(d.day).padStart(2, "0")} . ${String(d.month).padStart(2, "0")} . ${d.year}`;
+  const timeline = readTimeline(data.timeline);
+
+  // Ảnh: [0] là ảnh bìa. Xem trước mẫu mà chưa có ảnh thì dùng ô minh họa (null).
+  const usePlaceholders = !!placeholders && data.photos.length === 0;
+  const heroImages: (string | null)[] = usePlaceholders
+    ? [null, null, null]
+    : data.photos.slice(0, 3).map((p) => photoUrl(p.storageKey, "lg"));
+  const gallery: GalleryPhoto[] = usePlaceholders
+    ? Array(7).fill(null)
+    : data.photos.map((p) => ({
+        sm: photoUrl(p.storageKey, "sm"),
+        lg: photoUrl(p.storageKey, "lg"),
+        width: p.width,
+        height: p.height,
+      }));
+  const portrait = (id: string | null) => {
+    const p = id ? data.photos.find((x) => x.id === id) : undefined;
+    return p ? photoUrl(p.storageKey, "lg") : null;
+  };
+  const portraits = {
+    groom: portrait(data.groomPhotoId),
+    bride: portrait(data.bridePhotoId),
+    show: usePlaceholders || !!(data.groomPhotoId || data.bridePhotoId),
+  };
+  const ornament = <Ornament kind={template.ornament} />;
+
+  return (
+    <div
+      style={style}
+      data-reveal={template.reveal}
+      data-text={template.textFx}
+      className={`inv skin-${template.layout} ${GRAIN.includes(template.layout) ? "paper-grain" : ""} min-h-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]`}
+    >
+      <Interactions glyph={TAP_GLYPH[template.effect]} />
+      <Opening
+        kind={template.opening}
+        nameFont={nf}
+        headingFont={hf}
+        groomName={data.groomName}
+        brideName={data.brideName}
+        dateText={shortDate}
+        guestName={guestName}
+        coverUrl={heroImages[0] ?? undefined}
+      />
+      <Effects kind={template.effect} />
+      {data.musicKey && <MusicPlayer src={mediaUrl(data.musicKey)} />}
+
+      <div className="mx-auto max-w-xl px-6 pb-14 text-center">
+        <Hero
+          template={template}
+          groomName={data.groomName}
+          brideName={data.brideName}
+          shortDate={shortDate}
+          images={heroImages}
+          ornament={ornament}
+        />
+
+        <CoupleSection data={data} hf={hf} nf={nf} portraits={portraits} ornament={ornament} />
+
+        <CeremonySection data={data} hf={hf} nf={nf} guestName={guestName} />
+
+        {/* Đếm ngược */}
+        <Section>
+          <Heading label="Save the date" title="Đếm ngược đến ngày vui" hf={hf} />
+          <Countdown target={data.eventDate.toISOString()} />
+          <OutlineLink
+            className="mt-7"
+            href={googleCalendarUrl({
+              title: `Đám cưới ${data.groomName} & ${data.brideName}`,
+              start: data.eventDate,
+              location: `${data.venueName}, ${data.venueAddress}`,
+            })}
+          >
+            📅 Thêm vào lịch
+          </OutlineLink>
+        </Section>
+
+        {/* Album ảnh */}
+        {gallery.length > 1 && (
+          <section className="reveal mt-14">
+            <Heading label="Our moments" title="Album ảnh cưới" hf={hf} />
+            <Gallery photos={gallery} layout={template.layout} captionFont={nf} />
+          </section>
+        )}
+
+        {/* Địa điểm + bản đồ + lịch trình */}
+        <Section>
+          <Heading label="Wedding venue" title="Địa điểm tổ chức" hf={hf} />
+          <p className={`${hf} text-xl font-semibold`}>{data.venueName}</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">{data.venueAddress}</p>
+          <div className="mt-6 overflow-hidden rounded-xl border border-[var(--accent)]/30">
+            <iframe
+              title={`Bản đồ đến ${data.venueName}`}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(`${data.venueName}, ${data.venueAddress}`)}&output=embed`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="block h-64 w-full border-0"
+            />
+          </div>
+          <OutlineLink
+            className="mt-5"
+            href={
+              data.mapUrl ||
+              `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.venueName}, ${data.venueAddress}`)}`
+            }
+          >
+            📍 Chỉ đường
+          </OutlineLink>
+
+          {timeline.length > 0 && (
+            <>
+              <Divider />
+              <p className={`${hf} mb-6 text-xl`}>Lịch trình ngày cưới</p>
+              <ol className="relative mx-auto max-w-xs border-l-2 border-[var(--accent)]/40 text-left">
+                {timeline.map((item, i) => (
+                  <li key={i} className="relative mb-5 pl-6 last:mb-0">
+                    <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-[var(--accent)] ring-4 ring-[var(--surface)]" />
+                    {item.time && <div className={`${hf} text-lg font-semibold text-[var(--accent)]`}>{item.time}</div>}
+                    <div>{item.title}</div>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </Section>
+
+        {/* Dress code */}
+        {(data.dressCode || data.dressColors.length > 0) && (
+          <Section>
+            <Heading label="Dress code" title="Trang phục gợi ý" hf={hf} />
+            {data.dressCode && <p className="whitespace-pre-line text-[var(--muted)]">{data.dressCode}</p>}
+            {data.dressColors.length > 0 && (
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                {data.dressColors.map((c, i) => (
+                  <span
+                    key={i}
+                    className="pop h-12 w-12 rounded-full border-2 border-[var(--surface)] shadow-[0_4px_12px_rgba(0,0,0,0.18)] ring-1 ring-[var(--accent)]/40"
+                    style={{ background: c, animationDelay: `${i * 0.12}s` }}
+                    title={c}
+                  />
+                ))}
+              </div>
+            )}
+          </Section>
+        )}
+
+        {rsvp && (
+          <Section className="text-left">
+            <Heading label="RSVP" title="Xác nhận tham dự" hf={hf} />
+            {rsvp}
+          </Section>
+        )}
+
+        {showGiftBox && <GiftSection data={data} hf={hf} />}
+
+        {/* Sổ lưu bút */}
+        {(wishForm || data.wishes.length > 0) && (
+          <Section className="text-left">
+            <Heading label="Guestbook" title="Sổ lưu bút" hf={hf} />
+            {wishForm}
+            {data.wishes.length > 0 && (
+              <ul className="mt-6 max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+                {data.wishes.map((w) => (
+                  <li
+                    key={w.id}
+                    className="rounded-xl border border-[var(--accent)]/25 bg-[color-mix(in_oklab,var(--bg)_60%,transparent)] p-4"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-semibold text-[var(--accent)]">{w.name}</span>
+                      <time className="shrink-0 text-xs text-[var(--muted)]">
+                        {new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE }).format(w.createdAt)}
+                      </time>
+                    </div>
+                    <p className="mt-1 whitespace-pre-line text-sm">{w.message}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
+
+        <footer className="reveal mt-16">
+          {ornament}
+          <p className={`${nf} mt-6 text-4xl text-[var(--accent)]`}>Thank you!</p>
+          <p className="mt-3 text-[var(--muted)]">Rất hân hạnh được đón tiếp</p>
+          <p className={`${nf} mt-4 text-2xl`}>
+            {data.groomName} &amp; {data.brideName}
+          </p>
+        </footer>
+
+        {showBranding && (
+          <p className="mt-10 text-xs text-[var(--muted)] opacity-70">
+            Thiệp được tạo bởi{" "}
+            <Link href="/" className="underline">
+              {SITE_NAME}
+            </Link>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Section({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={`inv-card reveal mt-12 rounded-2xl bg-[var(--surface)] px-6 py-9 shadow-sm ${className}`}>
+      {children}
+    </section>
+  );
+}
+
+/** Nhãn nhỏ (tiếng Anh, chữ hoa giãn) + tiêu đề lớn */
+function Heading({ label, title, hf }: { label: string; title: string; hf: string }) {
+  return (
+    <div className="mb-6 text-center">
+      <p className="text-[10px] uppercase tracking-[0.4em] text-[var(--accent)]">{label}</p>
+      <h2 className={`${hf} inv-title mt-2 text-3xl`}>{title}</h2>
+    </div>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="mx-auto my-7 flex items-center justify-center gap-3 text-xs text-[var(--accent)]" aria-hidden>
+      <span className="h-px w-14 bg-gradient-to-r from-transparent to-current" />✿
+      <span className="h-px w-14 bg-gradient-to-l from-transparent to-current" />
+    </div>
+  );
+}
+
+function OutlineLink({ href, children, className = "" }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-block rounded-full border border-[var(--accent)] px-5 py-2 text-sm text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-[var(--surface)] ${className}`}
+    >
+      {children}
+    </a>
+  );
+}
+
+/* ---------------- Cô dâu & chú rể ---------------- */
+
+function CoupleSection({
+  data,
+  hf,
+  nf,
+  portraits,
+  ornament,
+}: {
+  data: InvitationData;
+  hf: string;
+  nf: string;
+  portraits: { groom: string | null; bride: string | null; show: boolean };
+  ornament: ReactNode;
+}) {
+  const hasFamilies = data.groomFather || data.groomMother || data.brideFather || data.brideMother;
+  const person = (name: string, role: string, src: string | null, tilt: string) => (
+    <div className="min-w-0 flex-1">
+      {portraits.show && (
+        <div className={`mx-auto w-full max-w-[11rem] ${tilt}`}>
+          <Photo src={src} className="aspect-[3/4] w-full rounded-t-full border-4 border-[var(--surface)] shadow-lg" />
+        </div>
+      )}
+      <p className={`${nf} mt-4 text-3xl leading-tight`}>{name}</p>
+      <p className="mt-1 text-[10px] uppercase tracking-[0.35em] text-[var(--accent)]">{role}</p>
+    </div>
+  );
+
+  return (
+    <Section>
+      <Heading label="The groom & bride" title="Hai trái tim · Một hành trình" hf={hf} />
+      {data.coupleStory && (
+        <p className={`${hf} mx-auto max-w-md whitespace-pre-line text-lg italic leading-relaxed text-[var(--muted)]`}>
+          {data.coupleStory}
+        </p>
+      )}
+      <div className="mt-8 flex items-center gap-3">
+        {person(data.groomName, "Chú rể", portraits.groom, "-rotate-2")}
+        <span className="heartbeat shrink-0 text-3xl text-[var(--accent)]" aria-hidden>
+          ♥
+        </span>
+        {person(data.brideName, "Cô dâu", portraits.bride, "rotate-2")}
+      </div>
+
+      {hasFamilies && (
+        <>
+          <div className="my-8">{ornament}</div>
+          <p className="text-[10px] uppercase tracking-[0.4em] text-[var(--accent)]">With the blessing of</p>
+          <p className={`${hf} mx-auto mt-2 max-w-xs text-lg italic`}>
+            Trong sự yêu thương và chúc phúc của hai bên gia đình
+          </p>
+          <div className="mt-6 grid grid-cols-[1fr_auto_1fr] gap-4 text-sm">
+            <Family title="Nhà trai" father={data.groomFather} mother={data.groomMother} address={data.groomFamilyAddress} />
+            <span className="w-px bg-[var(--accent)]/40" aria-hidden />
+            <Family title="Nhà gái" father={data.brideFather} mother={data.brideMother} address={data.brideFamilyAddress} />
+          </div>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Family(props: { title: string; father: string | null; mother: string | null; address: string | null }) {
+  return (
+    <div>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-[var(--accent)]">{props.title}</p>
+      {props.father && <p>Ông {props.father}</p>}
+      {props.mother && <p>Bà {props.mother}</p>}
+      {props.address && <p className="mt-1 text-xs text-[var(--muted)]">{props.address}</p>}
+    </div>
+  );
+}
+
+/* ---------------- Ngày lễ ---------------- */
+
+function CeremonySection({
+  data,
+  hf,
+  nf,
+  guestName,
+}: {
+  data: InvitationData;
+  hf: string;
+  nf: string;
+  guestName?: string;
+}) {
+  const { day, month, year } = vietnamParts(data.eventDate);
+  const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, weekday: "long" }).format(data.eventDate);
+  const groomShort = data.groomName.trim().split(/\s+/).slice(-2).join(" ");
+  const brideShort = data.brideName.trim().split(/\s+/).slice(-2).join(" ");
+
+  return (
+    <section className="reveal mt-12 bg-[var(--panel)] p-2.5 text-[#fffaf0] shadow-lg">
+      <div className="border border-white/40 px-5 py-10 outline outline-1 -outline-offset-[6px] outline-white/20">
+        {guestName && (
+          <div className="mb-6">
+            <p className="text-[11px] uppercase tracking-[0.35em] opacity-85">Trân trọng kính mời</p>
+            <p className={`${nf} mt-2 text-3xl`}>{guestName}</p>
+          </div>
+        )}
+        <p className="text-[11px] uppercase leading-relaxed tracking-[0.3em] opacity-85">
+          Đến dự bữa tiệc chung vui
+          <br />
+          cùng {groomShort} &amp; {brideShort}
+        </p>
+        <div className="mx-auto my-6 flex items-center justify-center gap-3 text-xs" aria-hidden>
+          <span className="h-px w-12 bg-gradient-to-r from-transparent to-current" />✿
+          <span className="h-px w-12 bg-gradient-to-l from-transparent to-current" />
+        </div>
+        <h2 className={`${hf} text-3xl uppercase tracking-[0.15em] sm:text-4xl`}>{data.eventTitle}</h2>
+        <p className={`${hf} mt-3 text-lg capitalize italic opacity-90`}>{weekday}</p>
+        <div className="mt-4 flex items-center justify-center gap-4">
+          <span className="w-20 border-y border-white/50 py-1.5 text-xs uppercase tracking-[0.25em]">Tháng {month}</span>
+          <span className={`${hf} text-7xl leading-none`}>{String(day).padStart(2, "0")}</span>
+          <span className="w-20 border-y border-white/50 py-1.5 text-xs uppercase tracking-[0.25em]">Năm {year}</span>
+        </div>
+        <p className={`${hf} mt-4 text-3xl`}>{formatWeddingTime(data.eventDate)}</p>
+        <p className="mt-1 text-sm italic opacity-80">(Tức {formatLunarDate(data.eventDate)})</p>
+        <p className={`${hf} mt-6 text-lg font-semibold uppercase tracking-wider`}>Tại {data.venueName}</p>
+        <p className="mt-1 text-sm opacity-85">{data.venueAddress}</p>
+        {data.message && <p className="mt-6 whitespace-pre-line text-sm italic leading-relaxed opacity-90">{data.message}</p>}
+
+        <HeartCalendar date={data.eventDate} hf={hf} />
+      </div>
+    </section>
+  );
+}
+
+const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+/** Lịch tháng cưới, ngày cưới là trái tim đập */
+function HeartCalendar({ date, hf }: { date: Date; hf: string }) {
+  const { day, month, year } = vietnamParts(date);
+  return (
+    <div className="mx-auto mt-10 max-w-xs rounded-xl bg-white/10 p-4">
+      <p className={`${hf} mb-3 text-xl`}>
+        Tháng {month} · {year}
+      </p>
+      <div className="grid grid-cols-7 gap-1 text-sm">
+        {WEEKDAYS.map((w) => (
+          <div key={w} className="py-1 text-[10px] uppercase tracking-wider opacity-70">
+            {w}
+          </div>
+        ))}
+        {monthGrid(date).map((n, i) => (
+          <div key={i} className="relative flex aspect-square items-center justify-center">
+            {n === day ? (
+              <>
+                <svg viewBox="0 0 24 24" className="heartbeat absolute inset-0 h-full w-full scale-125 text-[var(--accent)]" aria-hidden>
+                  <path
+                    fill="currentColor"
+                    d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"
+                  />
+                </svg>
+                <span className="relative text-xs font-bold text-white">{n}</span>
+              </>
+            ) : (
+              <span className="opacity-90">{n ?? ""}</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Hộp quà ---------------- */
+
+async function GiftSection({ data, hf }: { data: InvitationData; hf: string }) {
+  const list = [
+    { side: "chú rể", bin: data.groomBankBin, account: data.groomBankAccount, holder: data.groomBankHolder },
+    { side: "cô dâu", bin: data.brideBankBin, account: data.brideBankAccount, holder: data.brideBankHolder },
+  ].filter((a): a is typeof a & { bin: string; account: string } => !!a.bin && !!a.account);
+  if (list.length === 0) return null;
+
+  const accounts: GiftAccount[] = await Promise.all(
+    list.map(async (a) => ({
+      side: a.side,
+      bank: bankName(a.bin),
+      account: a.account,
+      holder: a.holder,
+      qrSvg: await QRCode.toString(vietQrPayload(a.bin, a.account, "Mung cuoi"), { type: "svg", margin: 1, width: 180 }),
+    })),
+  );
+
+  return (
+    <Section>
+      <Heading label="Wedding gift" title="Hộp quà mừng cưới" hf={hf} />
+      <GiftBox accounts={accounts} headingFont={hf} />
+    </Section>
+  );
+}
+
+/* ---------------- Hoa văn ---------------- */
+
+function Ornament({ kind }: { kind: Template["ornament"] }) {
+  const line = (children: ReactNode) => (
+    <div className="flex items-center justify-center gap-3 text-[var(--accent)]" aria-hidden>
+      <span className="h-px w-14 bg-gradient-to-r from-transparent to-current" />
+      {children}
+      <span className="h-px w-14 bg-gradient-to-l from-transparent to-current" />
+    </div>
+  );
+  switch (kind) {
+    case "none":
+      return <div className="mx-auto h-px w-10 bg-[var(--accent)]" aria-hidden />;
+    case "line":
+      return line(<span className="text-lg">❖</span>);
+    case "stars":
+      return (
+        <div className="tracking-[1em] text-[var(--accent)]" aria-hidden>
+          ✦ ✧ ✦
+        </div>
+      );
+    case "double-happiness":
+      return line(
+        <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-current text-2xl font-bold">
+          囍
+        </span>,
+      );
+    case "deco":
+      return line(<span className="text-sm tracking-[0.4em]">◆◇◆</span>);
+    case "clouds":
+      return (
+        <svg viewBox="0 0 200 40" className="mx-auto h-10 w-52 text-[var(--accent)]" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
+          <path d="M0 20 H62 M138 20 H200" />
+          <path d="M70 26 c-8 0 -8 -12 2 -12 c2 -10 18 -10 20 0 c4 -6 14 -6 16 2 c2 -8 16 -8 18 2 c8 -2 10 8 2 8 Z" />
+          <path d="M92 20 c0 -4 6 -4 6 0" />
+        </svg>
+      );
+    case "leaves":
+      return (
+        <svg viewBox="0 0 200 40" className="mx-auto h-10 w-52 text-[var(--accent)]" aria-hidden>
+          <path d="M10 20 H190" stroke="currentColor" strokeWidth="1" />
+          {[40, 70, 130, 160].map((x, i) => (
+            <ellipse
+              key={x}
+              cx={x}
+              cy={i % 2 ? 26 : 14}
+              rx="10"
+              ry="3.6"
+              fill="currentColor"
+              opacity="0.75"
+              transform={`rotate(${x < 100 ? -25 : 25} ${x} ${i % 2 ? 26 : 14})`}
+            />
+          ))}
+          <circle cx="100" cy="20" r="5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="100" cy="20" r="2" fill="currentColor" />
+        </svg>
+      );
+    case "waves":
+      return (
+        <svg viewBox="0 0 200 24" className="mx-auto h-6 w-52 text-[var(--accent)]" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+          <path d="M0 12 Q 12.5 2 25 12 T 50 12 T 75 12 T 100 12 T 125 12 T 150 12 T 175 12 T 200 12" />
+          <path d="M20 20 Q 32.5 12 45 20 T 70 20 M130 20 Q 142.5 12 155 20 T 180 20" opacity="0.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 200 40" className="mx-auto h-10 w-48 text-[var(--accent)]" aria-hidden>
+          <path d="M10 20 Q 50 0 100 20 T 190 20" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          {[40, 100, 160].map((x) => (
+            <g key={x} transform={`translate(${x} 20)`} fill="currentColor">
+              {[0, 72, 144, 216, 288].map((r) => (
+                <ellipse key={r} rx="3" ry="6" transform={`rotate(${r}) translate(0 -5)`} opacity="0.75" />
+              ))}
+              <circle r="2.5" fill="#fff" />
+            </g>
+          ))}
+        </svg>
+      );
+  }
+}

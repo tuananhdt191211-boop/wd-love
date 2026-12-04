@@ -1,0 +1,388 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import type { Opening as OpeningKind } from "./index";
+import { OPEN_EVENT } from "./MusicPlayer";
+
+export type OpeningProps = {
+  kind: OpeningKind;
+  nameFont: string;
+  headingFont: string;
+  groomName: string;
+  brideName: string;
+  dateText: string;
+  guestName?: string;
+  /** Ảnh bìa (nếu có) làm nền mờ */
+  coverUrl?: string;
+};
+
+type Stage = "closed" | "opening" | "leaving" | "open";
+
+/**
+ * Màn mở đầu phủ lên thiệp. Khách chạm để mở: phát OPEN_EVENT ngay trong cú chạm (để trình duyệt
+ * cho phát nhạc), chạy animation mở, rồi gắn html[data-inv-open] để animation của thiệp (.await-open)
+ * bắt đầu chạy. Nội dung thiệp vẫn render sẵn bên dưới (tốt cho SEO).
+ */
+export function Opening(props: OpeningProps) {
+  switch (props.kind) {
+    case "curtain":
+      return <Curtain {...props} />;
+    case "book":
+      return <Book {...props} />;
+    case "film":
+      return <Film {...props} />;
+    case "doors":
+      return <Doors {...props} />;
+    default:
+      return <Envelope {...props} />;
+  }
+}
+
+/** Trạng thái chung: khóa cuộn trang khi chưa mở; `leaveAt`: lúc màn bắt đầu rời đi, `doneAt`: lúc gỡ hẳn */
+function useOpening(leaveAt: number, doneAt: number) {
+  const [stage, setStage] = useState<Stage>("closed");
+
+  useEffect(() => {
+    if (stage === "open") return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [stage]);
+
+  // Rời trang thiệp (điều hướng phía client) thì bỏ cờ đã mở
+  useEffect(() => () => void delete document.documentElement.dataset.invOpen, []);
+
+  const open = () => {
+    if (stage !== "closed") return;
+    window.dispatchEvent(new Event(OPEN_EVENT));
+    setStage("opening");
+    setTimeout(() => {
+      document.documentElement.dataset.invOpen = "";
+      setStage("leaving");
+    }, leaveAt);
+    setTimeout(() => setStage("open"), doneAt);
+  };
+
+  return { stage, open };
+}
+
+function initial(name: string) {
+  const word = name.trim().split(/\s+/).pop() ?? "";
+  return [...word][0]?.toUpperCase() ?? "";
+}
+
+const LIGHT = "color-mix(in oklab, var(--accent) 45%, white)";
+
+function Guest({ nameFont, guestName, className = "" }: { nameFont: string; guestName?: string; className?: string }) {
+  return (
+    <div className={className}>
+      <p className="text-xs uppercase tracking-[0.3em] opacity-80">Trân trọng kính mời</p>
+      <p className={`${nameFont} mt-2 text-3xl text-white`}>{guestName || "Quý khách"}</p>
+    </div>
+  );
+}
+
+function Cover({ url, opacity = "opacity-20" }: { url?: string; opacity?: string }) {
+  if (!url) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- ảnh đã được nén sẵn ở server
+  return <img src={url} alt="" className={`absolute inset-0 h-full w-full scale-110 object-cover blur-sm ${opacity}`} />;
+}
+
+function Hint({ children }: { children: ReactNode }) {
+  return <p className="pulse-text mt-8 text-[10px] uppercase tracking-[0.35em]">{children}</p>;
+}
+
+/* ---------------- Phong bì 3D ---------------- */
+
+function Envelope({ nameFont, headingFont, groomName, brideName, dateText, guestName, coverUrl }: OpeningProps) {
+  const { stage, open } = useOpening(1500, 2300);
+  if (stage === "open") return null;
+  const g = initial(groomName);
+  const b = initial(brideName);
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[var(--env)] transition duration-700 ease-in-out ${
+        stage === "leaving" ? "-translate-y-full opacity-60" : ""
+      }`}
+      style={{ color: LIGHT }}
+    >
+      <Cover url={coverUrl} />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.45))]" aria-hidden />
+      <Frame />
+
+      <div className="relative z-10 w-full max-w-md px-6 text-center">
+        <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
+        <Sparkle />
+
+        <div className="env-stage relative flex justify-center py-4">
+          <div
+            className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-80 -translate-x-1/2 -translate-y-1/2 blur-2xl"
+            style={{ background: "radial-gradient(ellipse, color-mix(in oklab, var(--accent) 30%, transparent), transparent 70%)" }}
+            aria-hidden
+          />
+          <button type="button" onClick={open} aria-label="Mở thiệp" className={`env cursor-pointer ${stage !== "closed" ? "is-open" : ""}`}>
+            <span className="env-back" />
+            <span className="env-letter">
+              <span className="env-letter-inner">
+                <span className="text-[8px] uppercase tracking-[0.3em] text-[color-mix(in_oklab,var(--accent)_75%,black)]">
+                  Save the date
+                </span>
+                <span className={`${headingFont} text-4xl leading-none`}>
+                  {g}
+                  <em className="mx-1 text-3xl text-[var(--accent)]">&amp;</em>
+                  {b}
+                </span>
+                <span className={`${nameFont} text-base italic opacity-80`}>
+                  {groomName} &amp; {brideName}
+                </span>
+                <span className="text-[9px] tracking-[0.3em] text-[color-mix(in_oklab,var(--accent)_75%,black)]">{dateText}</span>
+              </span>
+            </span>
+            <span className="env-front" />
+            <span className="env-flap" />
+            <span className="env-seal">
+              <span className={`${headingFont} relative z-10 text-sm font-semibold tracking-wide text-[color-mix(in_oklab,var(--accent)_25%,black)]`}>
+                {g}&amp;{b}
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <Guest nameFont={nameFont} guestName={guestName} className="mt-12 min-h-16" />
+        <Hint>Chạm vào con dấu để mở thiệp</Hint>
+      </div>
+    </div>
+  );
+}
+
+function Frame() {
+  return (
+    <div
+      className="pointer-events-none absolute inset-3 border sm:inset-5"
+      style={{ borderColor: "color-mix(in oklab, var(--accent) 45%, transparent)" }}
+      aria-hidden
+    >
+      <div className="absolute inset-1.5 border" style={{ borderColor: "color-mix(in oklab, var(--accent) 18%, transparent)" }} />
+    </div>
+  );
+}
+
+function Sparkle() {
+  return (
+    <div className="mx-auto mb-10 mt-3 flex items-center justify-center gap-3 text-xs text-[var(--accent)]" aria-hidden>
+      <span className="h-px w-12 bg-gradient-to-r from-transparent to-current" />✦
+      <span className="h-px w-12 bg-gradient-to-l from-transparent to-current" />
+    </div>
+  );
+}
+
+/* ---------------- Kéo rèm sân khấu ---------------- */
+
+function Curtain({ nameFont, headingFont, groomName, brideName, dateText, guestName }: OpeningProps) {
+  const { stage, open } = useOpening(1500, 2300);
+  if (stage === "open") return null;
+
+  return (
+    <div
+      className={`curtain-stage fixed inset-0 z-50 overflow-hidden transition-opacity duration-700 ${stage !== "closed" ? "is-open" : ""} ${
+        stage === "leaving" ? "opacity-0" : ""
+      }`}
+      style={{ color: LIGHT }}
+    >
+      <div className="curtain curtain-l" aria-hidden />
+      <div className="curtain curtain-r" aria-hidden />
+      <div className="curtain-valance" aria-hidden />
+
+      <div className="curtain-content relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
+        <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
+        <Sparkle />
+        <h1 className={`${nameFont} text-5xl leading-tight sm:text-6xl`}>
+          <span className="shimmer block">{groomName}</span>
+          <span className="my-1 block text-3xl text-white/80">&amp;</span>
+          <span className="shimmer block">{brideName}</span>
+        </h1>
+        <p className={`${headingFont} mt-5 tracking-[0.35em] text-white/90`}>{dateText}</p>
+        <Guest nameFont={nameFont} guestName={guestName} className="mt-10" />
+        <button
+          type="button"
+          onClick={open}
+          className="mt-10 flex items-center gap-3 rounded-full border border-[var(--accent)] bg-black/20 px-6 py-3 text-sm uppercase tracking-[0.3em] text-white backdrop-blur transition hover:bg-[var(--accent)] hover:text-[var(--env)]"
+        >
+          <span className="tassel" aria-hidden />
+          Kéo rèm mở thiệp
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Lật bìa sách ---------------- */
+
+function Book({ nameFont, headingFont, groomName, brideName, dateText, guestName, coverUrl }: OpeningProps) {
+  const { stage, open } = useOpening(1500, 2300);
+  if (stage === "open") return null;
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[var(--env)] px-6 transition duration-700 ${
+        stage === "leaving" ? "scale-125 opacity-0" : ""
+      }`}
+      style={{ color: LIGHT }}
+    >
+      <Cover url={coverUrl} opacity="opacity-15" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.5))]" aria-hidden />
+
+      <div className="book-stage relative">
+        <button type="button" onClick={open} aria-label="Lật bìa mở thiệp" className={`book ${stage !== "closed" ? "is-open" : ""}`}>
+          {/* Trang trong */}
+          <span className="book-page">
+            <span className="text-[9px] uppercase tracking-[0.35em] text-[color-mix(in_oklab,var(--accent)_70%,black)]">
+              Trân trọng kính mời
+            </span>
+            <span className={`${nameFont} text-3xl`}>{guestName || "Quý khách"}</span>
+            <span className="my-2 h-px w-16 bg-[var(--accent)]" />
+            <span className="text-[10px] uppercase tracking-[0.25em] opacity-70">đến dự lễ cưới của</span>
+            <span className={`${headingFont} text-2xl leading-tight`}>
+              {groomName}
+              <br />
+              <em className="text-[var(--accent)]">&amp;</em>
+              <br />
+              {brideName}
+            </span>
+            <span className="mt-2 text-[10px] tracking-[0.3em] opacity-70">{dateText}</span>
+          </span>
+          {/* Bìa: mặt trước + mặt sau */}
+          <span className="book-cover">
+            <span className="book-face book-front">
+              <span className="book-frame" />
+              <span className="text-[9px] uppercase tracking-[0.45em]">Wedding invitation</span>
+              <span className={`${headingFont} shimmer my-4 text-6xl leading-none`}>
+                {initial(groomName)}
+                <em className="text-4xl">&amp;</em>
+                {initial(brideName)}
+              </span>
+              <span className={`${nameFont} text-xl text-white/90`}>
+                {groomName} &amp; {brideName}
+              </span>
+              <span className="mt-3 text-[10px] tracking-[0.35em]">{dateText}</span>
+            </span>
+            <span className="book-face book-back" />
+          </span>
+        </button>
+      </div>
+      <Hint>Chạm vào bìa để lật mở</Hint>
+    </div>
+  );
+}
+
+/* ---------------- Máy chiếu phim ---------------- */
+
+function Film({ nameFont, headingFont, groomName, brideName, dateText, guestName, coverUrl }: OpeningProps) {
+  const { stage, open } = useOpening(2300, 3000);
+  const [count, setCount] = useState(3);
+  if (stage === "open") return null;
+
+  const play = () => {
+    if (stage !== "closed") return;
+    open();
+    setTimeout(() => setCount(2), 750);
+    setTimeout(() => setCount(1), 1500);
+  };
+
+  return (
+    <div
+      className={`film-screen fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#0b0b0b] text-[#efe7d6] transition-opacity duration-700 ${
+        stage === "leaving" ? "opacity-0" : ""
+      }`}
+    >
+      <Cover url={coverUrl} opacity="opacity-25 grayscale" />
+      <div className="film-grain" aria-hidden />
+      <div className="film-scratch" aria-hidden />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.85))]" aria-hidden />
+      <div className="absolute inset-x-0 top-0 h-[8vh] bg-black" aria-hidden />
+      <div className="absolute inset-x-0 bottom-0 h-[8vh] bg-black" aria-hidden />
+
+      {stage === "closed" ? (
+        <div className="film-flicker relative z-10 px-6 text-center">
+          <p className={`${headingFont} text-[11px] uppercase tracking-[0.5em] opacity-70`}>Một câu chuyện tình yêu</p>
+          <h1 className={`${nameFont} mt-6 text-6xl leading-none sm:text-7xl`}>
+            {groomName}
+            <span className="mx-3 text-4xl text-[var(--accent)]">&amp;</span>
+            {brideName}
+          </h1>
+          <p className={`${headingFont} mt-6 tracking-[0.4em] text-[var(--accent)]`}>{dateText}</p>
+          <Guest nameFont={nameFont} guestName={guestName} className="mt-10" />
+          <button
+            type="button"
+            onClick={play}
+            aria-label="Công chiếu"
+            className="mx-auto mt-10 flex h-20 w-20 items-center justify-center rounded-full border-2 border-[var(--accent)] text-3xl text-[var(--accent)] transition hover:scale-110 hover:bg-[var(--accent)] hover:text-black"
+          >
+            ▶
+          </button>
+          <Hint>Bấm để công chiếu</Hint>
+        </div>
+      ) : (
+        <div className="relative z-10 flex h-64 w-64 items-center justify-center" aria-live="polite">
+          <span className="film-sweep absolute inset-0 rounded-full" aria-hidden />
+          <span className="absolute inset-3 rounded-full border-2 border-[#efe7d6]/70" aria-hidden />
+          <span className="absolute inset-8 rounded-full border border-[#efe7d6]/50" aria-hidden />
+          <span className="absolute inset-y-0 left-1/2 w-px bg-[#efe7d6]/50" aria-hidden />
+          <span className="absolute inset-x-0 top-1/2 h-px bg-[#efe7d6]/50" aria-hidden />
+          <span key={count} className={`${headingFont} film-num relative text-8xl font-bold`}>
+            {count}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Mở cổng (hai cánh cửa son) ---------------- */
+
+function Doors({ nameFont, headingFont, groomName, brideName, dateText, guestName }: OpeningProps) {
+  const { stage, open } = useOpening(1500, 2300);
+  if (stage === "open") return null;
+
+  return (
+    <div
+      className={`doors-stage fixed inset-0 z-50 overflow-hidden transition-opacity duration-700 ${stage !== "closed" ? "is-open" : ""} ${
+        stage === "leaving" ? "opacity-0" : ""
+      }`}
+      style={{ color: LIGHT }}
+    >
+      {(["l", "r"] as const).map((side) => (
+        <div key={side} className={`door door-${side}`} aria-hidden>
+          <span className="door-panel top-[7%] h-[38%]" />
+          <span className="door-panel bottom-[7%] h-[38%]" />
+          <span className={`door-ring ${side === "l" ? "right-3" : "left-3"}`} />
+        </div>
+      ))}
+
+      <div className="doors-content relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
+        <div className="rounded-full border-2 border-[var(--accent)] bg-[var(--env)] p-1.5 shadow-[0_0_40px_rgba(0,0,0,0.5)]">
+          <div className="flex h-56 w-56 flex-col items-center justify-center rounded-full border border-[var(--accent)]/60 px-6">
+            <p className={`${headingFont} text-[10px] uppercase tracking-[0.4em]`}>Thiệp mời cưới</p>
+            <p className={`${nameFont} shimmer my-2 text-3xl leading-tight`}>
+              {groomName}
+              <br />
+              &amp; {brideName}
+            </p>
+            <p className="text-[10px] tracking-[0.3em]">{dateText}</p>
+          </div>
+        </div>
+        <Guest nameFont={nameFont} guestName={guestName} className="mt-8" />
+        <button
+          type="button"
+          onClick={open}
+          className="mt-8 rounded-full border border-[var(--accent)] bg-black/25 px-7 py-3 text-sm uppercase tracking-[0.3em] text-white backdrop-blur transition hover:bg-[var(--accent)] hover:text-[var(--env)]"
+        >
+          Mở cổng
+        </button>
+      </div>
+    </div>
+  );
+}

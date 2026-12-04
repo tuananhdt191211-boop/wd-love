@@ -1,0 +1,37 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const ITEMS = [
+  { href: "/admin", label: "Tổng quan", icon: "📊" },
+  { href: "/admin/nguoi-dung", label: "Người dùng", icon: "👤" },
+  { href: "/admin/thiep", label: "Thiệp cưới", icon: "💌" },
+  { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "🛡️" },
+] as const;
+
+export function AdminNav({ moderation }: { moderation: number }) {
+  const path = usePathname();
+  return (
+    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:pb-6">
+      {ITEMS.map((item) => {
+        const active = item.href === "/admin" ? path === "/admin" : path.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
+              active ? "bg-stone-800 font-semibold text-white" : "hover:bg-stone-900 hover:text-white"
+            }`}
+          >
+            <span aria-hidden>{item.icon}</span>
+            {item.label}
+            {item.href === "/admin/kiem-duyet" && moderation > 0 && (
+              <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">{moderation}</span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

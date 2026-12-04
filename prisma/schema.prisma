@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Plan {
+  FREE
+  PREMIUM
+}
+
+enum Attendance {
+  ATTENDING
+  DECLINED
+  MAYBE
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+/// Trạng thái chia sẻ ảnh lên trang Khoảnh khắc (/khoanh-khac)
+enum ShareStatus {
+  /// Chỉ hiện trong thiệp (mặc định)
+  PRIVATE
+  /// Chủ thiệp xin công khai, chờ admin duyệt
+  PENDING
+  /// Đã duyệt, đang hiện công khai
+  APPROVED
+  /// Admin từ chối / gỡ xuống
+  REJECTED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role      @default(USER)
+  /// Bị admin khóa: không đăng nhập được, thiệp vẫn giữ nguyên
+  blockedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  weddings     Wedding[]
+  orders       Order[]
+}
+
+/// Một đám cưới = một thiệp + một album + một slide chiếu. Gói (plan) tính theo từng đám cưới.
+model Wedding {
+  id           String   @id @default(cuid())
+  /// Đường dẫn công khai của thiệp: /thiep/{slug}
+  slug         String   @unique
+  ownerId      String
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Khóa của mẫu thiệp, định nghĩa trong src/templates (không lưu trong DB)
+  templateId   String
+  plan         Plan     @default(FREE)
+  groomName    String
+  brideName    String
+  eventDate    DateTime
+  venueName    String
+  venueAddress String
+  mapUrl       String?
+  message      String?
+
+  // Thông tin hai họ (không bắt buộc)
+  groomFather        String?
+  groomMother        String?
+  groomFamilyAddress String?
+  brideFather        String?
+  brideMother        String?
+  brideFamilyAddress String?
+
+  dressCode String?
+  /// Bảng màu trang phục gợi ý, mã hex: ["#111111", "#a8c2a5"]
+  dressColors String[] @default([])
+  /// Khóa file nhạc nền trong kho lưu trữ (src/lib/storage.ts)
+  musicKey  String?
+
+  /// Tên lễ: Lễ Thành Hôn / Lễ Vu Quy / Tiệc Cưới...
+  eventTitle  String  @default("Lễ Thành Hôn")
+  /// Đoạn giới thiệu cặp đôi (mục "Cô dâu & chú rể")
+  coupleStory String?
+  /// Ảnh chân dung (id của Photo) cho mục cô dâu & chú rể
+  groomPhotoId String?
+  bridePhotoId String?
+  /// Lịch trình ngày cưới: [{ time: "17:00", title: "Đón khách" }, ...]
+  timeline  Json    @default("[]")
+
+  // Hộp quà mừng: tài khoản nhận mừng cưới (mã BIN ngân hàng theo chuẩn VietQR)
+  groomBankBin     String?
+  groomBankAccount String?
+  groomBankHolder  String?
+  brideBankBin     String?
+  brideBankAccount String?
+  brideBankHolder  String?
+
+  /// Admin ẩn thiệp vi phạm: trang công khai trả 404
+  hiddenAt     DateTime?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  rsvps        Rsvp[]
+  wishes       Wish[]
+  photos       Photo[]
+  orders       Order[]
+
+  @@index([ownerId])
+}
+
+model Rsvp {
+  id         String     @id @default(cuid())
+  weddingId  String
+  wedding    Wedding    @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String?
+  attendance Attendance
+  guestCount Int        @default(1)
+  note       String?
+  createdAt  DateTime   @default(now())
+
+  @@index([weddingId])
+}
+
+/// Sổ lưu bút: lời chúc khách để lại, hiển thị công khai trên thiệp.
+model Wish {
+  id        String   @id @default(cuid())
+  weddingId String
+  wedding   Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  name      String
+  message   String
+  /// Chủ thiệp có thể ẩn lời chúc không phù hợp
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([weddingId, createdAt])
+}
+
+/// Ảnh album. File nằm ở kho lưu ảnh (R2/ổ đĩa), DB chỉ giữ khóa.
+model Photo {
+  id         String   @id @default(cuid())
+  weddingId  String
+  wedding    Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  storageKey String   @unique
+  width      Int
+  height     Int
+  sizeBytes  Int
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  shareStatus ShareStatus @default(PRIVATE)
+  /// Lúc chủ thiệp xin công khai / lúc được duyệt
+  sharedAt    DateTime?
+  likeCount   Int         @default(0)
+  likes       PhotoLike[]
+  reports     PhotoReport[]
+
+  @@index([weddingId, sortOrder])
+  @@index([shareStatus, sharedAt])
+}
+
+/// Lượt thả tim ảnh công khai. visitorId là cookie ngẫu nhiên của trình duyệt (không cần đăng nhập).
+model PhotoLike {
+  photoId   String
+  photo     Photo    @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  visitorId String
+  createdAt DateTime @default(now())
+
+  @@id([photoId, visitorId])
+}
+
+/// Báo cáo ảnh công khai vi phạm, admin xử lý ở /admin/kiem-duyet
+model PhotoReport {
+  id         String    @id @default(cuid())
+  photoId    String
+  photo      Photo     @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  visitorId  String
+  reason     String
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@unique([photoId, visitorId])
+  @@index([resolvedAt])
+}
+
+/// Đơn nâng cấp Premium cho một đám cưới.
+model Order {
+  id        String      @id @default(cuid())
+  /// Mã ghi trong nội dung chuyển khoản để đối soát tự động
+  code      String      @unique
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weddingId String
+  wedding   Wedding     @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  /// Số tiền VND
+  amount    Int
+  status    OrderStatus @default(PENDING)
+  paidAt    DateTime?
+  /// Ghi chú khi admin nâng cấp thủ công
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([userId])
+  @@index([weddingId])
+}

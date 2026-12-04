@@ -1,0 +1,642 @@
+import {
+  beVietnam,
+  cormorant,
+  dancing,
+  greatVibes,
+  lobster,
+  lora,
+  montserrat,
+  oswald,
+  pacifico,
+  patrickHand,
+  pinyon,
+  playfair,
+} from "./fonts";
+
+/**
+ * Mẫu thiệp được định nghĩa trong code (không phải DB). Wedding.templateId trỏ tới `id` ở đây.
+ * Thêm mẫu mới: thêm một phần tử vào TEMPLATES. Đổi `id` của mẫu đã có sẽ làm hỏng thiệp cũ.
+ *
+ * Một mẫu = bố cục (layout) + bảng màu + font + hiệu ứng. Bố cục quyết định phần mở đầu
+ * (Heroes.tsx), kiểu khung nội dung (skins.css: .skin-{layout}) và kiểu album (Gallery.tsx).
+ */
+export type Layout =
+  | "classic"
+  | "cinema"
+  | "polaroid"
+  | "magazine"
+  | "oriental"
+  | "botanical"
+  | "deco"
+  | "ocean"
+  | "forest"
+  | "neon"
+  | "vintage"
+  | "watercolor"
+  | "split";
+
+export type Opening = "envelope" | "curtain" | "book" | "film" | "doors";
+
+export type Effect =
+  | "petals"
+  | "hearts"
+  | "sparkles"
+  | "stars"
+  | "snow"
+  | "leaves"
+  | "fireflies"
+  | "bubbles"
+  | "confetti"
+  | "lanterns"
+  | "gold"
+  | "butterflies"
+  | "balloons"
+  | "none";
+
+export const OPENING_LABEL: Record<Opening, string> = {
+  envelope: "Mở phong bì",
+  curtain: "Kéo rèm",
+  book: "Lật bìa sách",
+  film: "Máy chiếu phim",
+  doors: "Mở cổng",
+};
+
+export type Template = {
+  id: string;
+  name: string;
+  description: string;
+  premium: boolean;
+  layout: Layout;
+  /** Màn mở đầu (Opening.tsx) */
+  opening: Opening;
+  /** Kiểu các mục hiện ra khi cuộn tới (skins.css: [data-reveal]) */
+  reveal: "up" | "zoom" | "blur" | "slide" | "flip";
+  /** Kiểu chữ tên hiện từng ký tự (skins.css: [data-text]) */
+  textFx: "rise" | "drop" | "glow" | "flip";
+  /** Hiệu ứng hạt phủ lên thiệp (Effects.tsx); màu theo effectColor */
+  effect: Effect;
+  /** Màu hạt hiệu ứng; mặc định = accent */
+  effectColor?: string;
+  colors: {
+    bg: string;
+    surface: string;
+    text: string;
+    muted: string;
+    accent: string;
+    /** Nền màn hình phong bì; mặc định pha từ accent */
+    deep?: string;
+    /** Nền khung ngày lễ; mặc định pha từ accent */
+    panel?: string;
+  };
+  /** className của font cho tên cô dâu chú rể */
+  nameFont: string;
+  /** className của font cho tiêu đề */
+  headingFont: string;
+  ornament: "line" | "flowers" | "stars" | "double-happiness" | "clouds" | "leaves" | "deco" | "waves" | "none";
+};
+
+export const LAYOUT_LABEL: Record<Layout, string> = {
+  classic: "Cổ điển",
+  cinema: "Điện ảnh",
+  polaroid: "Polaroid",
+  magazine: "Tạp chí",
+  oriental: "Truyền thống",
+  botanical: "Vườn hoa",
+  deco: "Sang trọng",
+  ocean: "Biển",
+  forest: "Xanh rêu",
+  neon: "Neon",
+  vintage: "Thư tay",
+  watercolor: "Màu nước",
+  split: "Chia đôi",
+};
+
+export const TEMPLATES: Template[] = [
+  // ---- Miễn phí ----
+  {
+    id: "polaroid",
+    name: "Polaroid",
+    description: "Sổ ảnh polaroid lật bìa, ảnh rơi xuống bàn, tim bay",
+    premium: false,
+    layout: "polaroid",
+    opening: "book",
+    reveal: "slide",
+    textFx: "drop",
+    effect: "hearts",
+    colors: { bg: "#efe5d5", surface: "#fffcf6", text: "#3b3027", muted: "#84725f", accent: "#c0563f" },
+    nameFont: patrickHand.className,
+    headingFont: cormorant.className,
+    ornament: "line",
+  },
+  {
+    id: "vuon-hoa",
+    name: "Vườn hoa",
+    description: "Cành lá tự vẽ quanh ảnh, lá xanh rơi",
+    premium: false,
+    layout: "botanical",
+    opening: "envelope",
+    reveal: "blur",
+    textFx: "rise",
+    effect: "leaves",
+    colors: { bg: "#f2f1e6", surface: "#fbfaf3", text: "#32402e", muted: "#6c7a65", accent: "#6b8f5e" },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "leaves",
+  },
+  {
+    id: "co-dien",
+    name: "Cổ điển",
+    description: "Kéo rèm nhung, viền vàng, bụi vàng lấp lánh",
+    premium: false,
+    layout: "classic",
+    opening: "curtain",
+    reveal: "up",
+    textFx: "glow",
+    effect: "gold",
+    colors: { bg: "#f7f1e5", surface: "#fffaf0", text: "#3d3224", muted: "#7a6a55", accent: "#b08d57" },
+    nameFont: playfair.className,
+    headingFont: playfair.className,
+    ornament: "line",
+  },
+  {
+    id: "toi-gian",
+    name: "Tối giản",
+    description: "Trắng đen hiện đại, sạch sẽ",
+    premium: false,
+    layout: "classic",
+    opening: "envelope",
+    reveal: "up",
+    textFx: "rise",
+    effect: "none",
+    colors: { bg: "#ffffff", surface: "#f5f5f4", text: "#1c1917", muted: "#78716c", accent: "#1c1917" },
+    nameFont: beVietnam.className,
+    headingFont: beVietnam.className,
+    ornament: "none",
+  },
+
+  {
+    id: "thu-tay",
+    name: "Thư tay",
+    description: "Lá thư cổ điển, tem bưu điện, dấu mộc đóng ngày cưới",
+    premium: false,
+    layout: "vintage",
+    opening: "envelope",
+    reveal: "blur",
+    textFx: "rise",
+    effect: "petals",
+    effectColor: "#c9a27e",
+    colors: {
+      bg: "#efe6d6",
+      surface: "#f8f2e6",
+      text: "#4a3b2c",
+      muted: "#85725c",
+      accent: "#9c4a32",
+      deep: "#6e4b33",
+      panel: "#7a5236",
+    },
+    nameFont: dancing.className,
+    headingFont: lora.className,
+    ornament: "line",
+  },
+  {
+    id: "den-trang",
+    name: "Đen trắng",
+    description: "Chia đôi kiểu Hàn, đen trắng tối giản, máy chiếu phim",
+    premium: false,
+    layout: "split",
+    opening: "film",
+    reveal: "slide",
+    textFx: "flip",
+    effect: "none",
+    colors: {
+      bg: "#f4f4f2",
+      surface: "#ffffff",
+      text: "#111111",
+      muted: "#6b6b6b",
+      accent: "#111111",
+      deep: "#111111",
+      panel: "#1f1f1f",
+    },
+    nameFont: playfair.className,
+    headingFont: montserrat.className,
+    ornament: "none",
+  },
+
+  // ---- Premium ----
+  {
+    id: "xanh-reu",
+    name: "Xanh Rêu",
+    description: "Xanh rêu ánh kim, phong bì 3D, carousel ảnh xoay",
+    premium: true,
+    layout: "forest",
+    opening: "envelope",
+    reveal: "up",
+    textFx: "rise",
+    effect: "petals",
+    effectColor: "#a8c2a5",
+    colors: {
+      bg: "#315b40",
+      surface: "#2a4e37",
+      text: "#ffffff",
+      muted: "#e1eae0",
+      accent: "#c5a66d",
+      deep: "#1a3223",
+      panel: "#6d7650",
+    },
+    nameFont: cormorant.className,
+    headingFont: cormorant.className,
+    ornament: "leaves",
+  },
+  {
+    id: "hy-su",
+    name: "Hỷ Sự",
+    description: "Rèm đỏ, đèn lồng đung đưa, đèn trời bay lên",
+    premium: true,
+    layout: "oriental",
+    opening: "curtain",
+    reveal: "zoom",
+    textFx: "glow",
+    effect: "lanterns",
+    colors: {
+      bg: "#8d1118",
+      surface: "#7a0e14",
+      text: "#fbe8c6",
+      muted: "#e8c58c",
+      accent: "#e6b04a",
+      deep: "#5c0a0f",
+      panel: "#a3171c",
+    },
+    nameFont: dancing.className,
+    headingFont: playfair.className,
+    ornament: "clouds",
+  },
+  {
+    id: "song-hy",
+    name: "Song Hỷ",
+    description: "Nền kem, đỏ truyền thống, chữ Hỷ",
+    premium: true,
+    layout: "oriental",
+    opening: "envelope",
+    reveal: "zoom",
+    textFx: "rise",
+    effect: "petals",
+    colors: { bg: "#fbf1e3", surface: "#fffaf2", text: "#5b1a12", muted: "#8a5a4a", accent: "#a3171c" },
+    nameFont: dancing.className,
+    headingFont: playfair.className,
+    ornament: "double-happiness",
+  },
+  {
+    id: "dien-anh",
+    name: "Điện ảnh",
+    description: "Máy chiếu đếm ngược 3-2-1, ảnh toàn màn hình, dải phim",
+    premium: true,
+    layout: "cinema",
+    opening: "film",
+    reveal: "blur",
+    textFx: "flip",
+    effect: "sparkles",
+    colors: { bg: "#0e0e10", surface: "#19191c", text: "#f2ede4", muted: "#a39d93", accent: "#d6b67a" },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "line",
+  },
+  {
+    id: "hoang-gia",
+    name: "Hoàng gia",
+    description: "Rèm sân khấu, tia nắng xoay, chữ ánh kim",
+    premium: true,
+    layout: "deco",
+    opening: "curtain",
+    reveal: "flip",
+    textFx: "glow",
+    effect: "gold",
+    colors: { bg: "#0b0b0c", surface: "#141416", text: "#f4ead3", muted: "#b5a684", accent: "#cfa64b" },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "deco",
+  },
+  {
+    id: "tap-chi",
+    name: "Tạp chí",
+    description: "Lật bìa tạp chí, bố cục báo chí, pháo giấy",
+    premium: true,
+    layout: "magazine",
+    opening: "book",
+    reveal: "slide",
+    textFx: "flip",
+    effect: "confetti",
+    colors: { bg: "#f4f1ec", surface: "#ffffff", text: "#141414", muted: "#6b6b6b", accent: "#b3122e" },
+    nameFont: cormorant.className,
+    headingFont: oswald.className,
+    ornament: "none",
+  },
+  {
+    id: "bien-xanh",
+    name: "Biển xanh",
+    description: "Sóng biển chuyển động, bong bóng nổi",
+    premium: true,
+    layout: "ocean",
+    opening: "envelope",
+    reveal: "up",
+    textFx: "drop",
+    effect: "bubbles",
+    colors: { bg: "#eaf4f5", surface: "#ffffff", text: "#12343b", muted: "#557a82", accent: "#2a8ca0" },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "waves",
+  },
+  {
+    id: "mua-thu",
+    name: "Mùa thu",
+    description: "Lật bìa sách, cam đất ấm áp, lá thu rơi",
+    premium: true,
+    layout: "botanical",
+    opening: "book",
+    reveal: "blur",
+    textFx: "rise",
+    effect: "leaves",
+    colors: { bg: "#f7eee3", surface: "#fffaf3", text: "#4a2e1d", muted: "#8b6a55", accent: "#c0703a" },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "leaves",
+  },
+  {
+    id: "hoa-hong",
+    name: "Hoa hồng",
+    description: "Hồng phấn lãng mạn, cánh hoa rơi",
+    premium: true,
+    layout: "classic",
+    opening: "envelope",
+    reveal: "zoom",
+    textFx: "rise",
+    effect: "petals",
+    colors: { bg: "#fbeef0", surface: "#fff7f8", text: "#5a2a35", muted: "#9b6b75", accent: "#d4738a" },
+    nameFont: greatVibes.className,
+    headingFont: playfair.className,
+    ornament: "flowers",
+  },
+  {
+    id: "dem-sao",
+    name: "Đêm sao",
+    description: "Máy chiếu phim, xanh đêm, sao lấp lánh",
+    premium: true,
+    layout: "classic",
+    opening: "film",
+    reveal: "blur",
+    textFx: "glow",
+    effect: "stars",
+    colors: { bg: "#141c33", surface: "#1d2745", text: "#f3ead3", muted: "#b9b29c", accent: "#d9b45a" },
+    nameFont: pinyon.className,
+    headingFont: playfair.className,
+    ornament: "stars",
+  },
+  {
+    id: "neon-party",
+    name: "Neon Party",
+    description: "Biển hiệu neon nhấp nháy, lưới retro, pháo giấy",
+    premium: true,
+    layout: "neon",
+    opening: "film",
+    reveal: "zoom",
+    textFx: "glow",
+    effect: "confetti",
+    effectColor: "#7cf7ff",
+    colors: {
+      bg: "#0d0a1a",
+      surface: "#17122b",
+      text: "#f5f0ff",
+      muted: "#b7a9d6",
+      accent: "#ff4fa3",
+      deep: "#08060f",
+      panel: "#2a1747",
+    },
+    nameFont: pacifico.className,
+    headingFont: montserrat.className,
+    ornament: "stars",
+  },
+  {
+    id: "mau-nuoc",
+    name: "Màu nước",
+    description: "Mảng màu nước loang chuyển động, bướm bay, lật bìa",
+    premium: true,
+    layout: "watercolor",
+    opening: "book",
+    reveal: "zoom",
+    textFx: "rise",
+    effect: "butterflies",
+    effectColor: "#e7a8c6",
+    colors: {
+      bg: "#fbf7f4",
+      surface: "#ffffff",
+      text: "#4b3f48",
+      muted: "#8d7f88",
+      accent: "#c27ba0",
+      deep: "#7d4d68",
+      panel: "#9a6585",
+    },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "flowers",
+  },
+  {
+    id: "keo-ngot",
+    name: "Kẹo ngọt",
+    description: "Pastel ngọt ngào, bóng bay bay lên, chữ rơi nảy",
+    premium: true,
+    layout: "watercolor",
+    opening: "envelope",
+    reveal: "slide",
+    textFx: "drop",
+    effect: "balloons",
+    effectColor: "#ffb3c7",
+    colors: {
+      bg: "#fff6f2",
+      surface: "#ffffff",
+      text: "#5a4150",
+      muted: "#9a8291",
+      accent: "#f08aa8",
+      deep: "#c25c7d",
+      panel: "#d9718f",
+    },
+    nameFont: lobster.className,
+    headingFont: lora.className,
+    ornament: "flowers",
+  },
+  {
+    id: "cung-dinh",
+    name: "Cung đình",
+    description: "Vàng hoàng cung, cổng son mở ra, bụi vàng",
+    premium: true,
+    layout: "oriental",
+    opening: "doors",
+    reveal: "zoom",
+    textFx: "glow",
+    effect: "gold",
+    effectColor: "#e0b64f",
+    colors: {
+      bg: "#f6e7b8",
+      surface: "#fff6da",
+      text: "#5a2a0c",
+      muted: "#8c6232",
+      accent: "#b8862b",
+      deep: "#6b1d14",
+      panel: "#7d2318",
+    },
+    nameFont: dancing.className,
+    headingFont: playfair.className,
+    ornament: "clouds",
+  },
+  {
+    id: "pho-co",
+    name: "Phố cổ",
+    description: "Tường vàng phố cổ, cánh cửa gỗ mở ra, lá me bay",
+    premium: true,
+    layout: "vintage",
+    opening: "doors",
+    reveal: "blur",
+    textFx: "rise",
+    effect: "leaves",
+    effectColor: "#c9a227",
+    colors: {
+      bg: "#f3e3b5",
+      surface: "#fbf1d4",
+      text: "#4a3518",
+      muted: "#806434",
+      accent: "#8a5a2b",
+      deep: "#5a3a1e",
+      panel: "#6b4423",
+    },
+    nameFont: dancing.className,
+    headingFont: lora.className,
+    ornament: "leaves",
+  },
+  {
+    id: "mua-dong",
+    name: "Mùa đông",
+    description: "Xanh băng giá, tuyết rơi, lật bìa sách",
+    premium: true,
+    layout: "classic",
+    opening: "book",
+    reveal: "blur",
+    textFx: "glow",
+    effect: "snow",
+    colors: {
+      bg: "#eaf1f7",
+      surface: "#f8fbfe",
+      text: "#23384d",
+      muted: "#64798d",
+      accent: "#5b88b2",
+      deep: "#1d3550",
+      panel: "#33587e",
+    },
+    nameFont: pinyon.className,
+    headingFont: cormorant.className,
+    ornament: "stars",
+  },
+  {
+    id: "buom-xuan",
+    name: "Bướm xuân",
+    description: "Tím lilac, bướm bay quanh cành hoa tự vẽ",
+    premium: true,
+    layout: "botanical",
+    opening: "envelope",
+    reveal: "zoom",
+    textFx: "rise",
+    effect: "butterflies",
+    effectColor: "#c4a8e8",
+    colors: {
+      bg: "#f5f0fa",
+      surface: "#fdfbff",
+      text: "#47385a",
+      muted: "#85779a",
+      accent: "#9a79c4",
+      deep: "#4f3a72",
+      panel: "#6d55a0",
+    },
+    nameFont: greatVibes.className,
+    headingFont: cormorant.className,
+    ornament: "leaves",
+  },
+  {
+    id: "hoang-hon",
+    name: "Hoàng hôn",
+    description: "Biển lúc hoàng hôn, sóng cam, bụi nắng",
+    premium: true,
+    layout: "ocean",
+    opening: "book",
+    reveal: "up",
+    textFx: "drop",
+    effect: "gold",
+    effectColor: "#ffc27a",
+    colors: {
+      bg: "#fff1e6",
+      surface: "#fffaf5",
+      text: "#5a2e1f",
+      muted: "#9a6a55",
+      accent: "#e0703f",
+      deep: "#7a2e2a",
+      panel: "#c4563a",
+    },
+    nameFont: dancing.className,
+    headingFont: cormorant.className,
+    ornament: "waves",
+  },
+  {
+    id: "co-tich",
+    name: "Cổ tích",
+    description: "Đêm cổ tích tím vàng, cổng lâu đài mở, bướm phát sáng",
+    premium: true,
+    layout: "deco",
+    opening: "doors",
+    reveal: "flip",
+    textFx: "glow",
+    effect: "butterflies",
+    effectColor: "#f3d98b",
+    colors: {
+      bg: "#1b1535",
+      surface: "#241c45",
+      text: "#f6efff",
+      muted: "#b8acd8",
+      accent: "#e8c46a",
+      deep: "#120d26",
+      panel: "#3a2c6b",
+    },
+    nameFont: pinyon.className,
+    headingFont: playfair.className,
+    ornament: "stars",
+  },
+  {
+    id: "seoul",
+    name: "Seoul",
+    description: "Chia đôi kiểu Hàn, be ấm, chữ thanh mảnh",
+    premium: true,
+    layout: "split",
+    opening: "envelope",
+    reveal: "slide",
+    textFx: "rise",
+    effect: "petals",
+    effectColor: "#e6cdb5",
+    colors: {
+      bg: "#f3ede6",
+      surface: "#faf7f3",
+      text: "#3d342c",
+      muted: "#847565",
+      accent: "#a88b6a",
+      deep: "#5c4a38",
+      panel: "#7a6550",
+    },
+    nameFont: cormorant.className,
+    headingFont: montserrat.className,
+    ornament: "line",
+  },
+];
+
+export const DEFAULT_TEMPLATE_ID = "polaroid";
+
+export function getTemplate(id: string): Template {
+  return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
+}
+
+export function isTemplateId(id: string) {
+  return TEMPLATES.some((t) => t.id === id);
+}

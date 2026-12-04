@@ -1,0 +1,158 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- ảnh đã được nén/đổi cỡ sẵn khi tải lên */
+
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import { reportPhoto, toggleLike } from "@/app/actions/moments";
+import { REPORT_REASONS } from "@/lib/report-reasons";
+
+const LIKED_KEY = "liked-moments";
+
+function readLiked(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(LIKED_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+type Props = {
+  id: string;
+  sm: string;
+  lg: string;
+  width: number;
+  height: number;
+  likes: number;
+  couple: string;
+  templateId: string;
+  templateName: string;
+};
+
+export function MomentCard({ id, sm, lg, width, height, likes, couple, templateId, templateName }: Props) {
+  const [liked, setLiked] = useState(false);
+  const [count, setCount] = useState(likes);
+  const [pop, setPop] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [, start] = useTransition();
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- trạng thái đã thích lưu ở trình duyệt, chỉ đọc sau khi mount
+    setLiked(readLiked().includes(id));
+  }, [id]);
+
+  const like = () => {
+    const next = !liked;
+    setLiked(next);
+    setCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    if (next) setPop((n) => n + 1);
+    start(async () => {
+      const r = await toggleLike(id);
+      if (!r) return;
+      setLiked(r.liked);
+      setCount(r.count);
+      const set = new Set(readLiked());
+      if (r.liked) set.add(id);
+      else set.delete(id);
+      localStorage.setItem(LIKED_KEY, JSON.stringify([...set].slice(-500)));
+    });
+  };
+
+  return (
+    <figure className="group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm">
+      <button type="button" onClick={() => setOpen(true)} onDoubleClick={() => !liked && like()} className="block w-full">
+        <img
+          src={sm}
+          alt={`Ảnh cưới của ${couple}`}
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
+          className="w-full transition duration-500 group-hover:scale-[1.03]"
+        />
+      </button>
+      {pop > 0 && (
+        <span key={pop} className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl text-white" aria-hidden>
+          <span className="animate-[moment-heart_0.8s_ease-out_forwards]">♥</span>
+        </span>
+      )}
+      <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 pt-10 text-white">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{couple}</p>
+          <Link href={`/mau-thiep/${templateId}`} className="text-[11px] text-white/80 hover:underline">
+            Mẫu {templateName} →
+          </Link>
+        </div>
+        <button
+          type="button"
+          onClick={like}
+          aria-pressed={liked}
+          aria-label={liked ? "Bỏ thích" : "Thả tim"}
+          className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 px-2.5 py-1 text-sm backdrop-blur transition active:scale-90"
+        >
+          <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
+          <span className="tabular-nums">{count}</span>
+        </button>
+      </figcaption>
+
+      <div className="absolute right-2 top-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+        <button
+          type="button"
+          onClick={() => setMenu((m) => !m)}
+          aria-label="Báo cáo ảnh"
+          className="rounded-full bg-black/40 px-2 text-white backdrop-blur"
+        >
+          ⋯
+        </button>
+        {menu && (
+          <div className="absolute right-0 z-10 mt-1 w-56 rounded-xl bg-white p-2 text-sm text-stone-700 shadow-lg">
+            {reported ? (
+              <p className="p-2 text-emerald-700">Cảm ơn bạn, chúng tôi sẽ xem xét.</p>
+            ) : (
+              <>
+                <p className="px-2 py-1 text-xs font-semibold text-stone-500">Báo cáo ảnh này</p>
+                {REPORT_REASONS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-stone-100"
+                    onClick={() =>
+                      start(async () => {
+                        await reportPhoto(id, r);
+                        setReported(true);
+                      })
+                    }
+                  >
+                    {r}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-modal
+          aria-label={`Ảnh cưới của ${couple}`}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 p-4"
+          onClick={() => setOpen(false)}
+        >
+          <img src={lg} alt="" className="max-h-[82vh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+          <div className="mt-4 flex items-center gap-4 text-white" onClick={(e) => e.stopPropagation()}>
+            <span className="font-semibold">{couple}</span>
+            <button type="button" onClick={like} className="rounded-full bg-white/15 px-3 py-1">
+              {liked ? "♥" : "♡"} {count}
+            </button>
+          </div>
+          <button type="button" aria-label="Đóng" className="absolute right-4 top-3 text-3xl text-white">
+            ×
+          </button>
+        </div>
+      )}
+    </figure>
+  );
+}

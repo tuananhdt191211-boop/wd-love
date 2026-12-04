@@ -1,0 +1,293 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Template } from "./index";
+import "./skins.css";
+
+/**
+ * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
+ * Không dùng hook nên dùng được cả ở server lẫn client component.
+ */
+export function TemplateThumb({ template: t, className = "" }: { template: Template; className?: string }) {
+  const c = t.colors;
+  const style = {
+    "--bg": c.bg,
+    "--surface": c.surface,
+    "--text": c.text,
+    "--muted": c.muted,
+    "--accent": c.accent,
+    "--deep": c.deep ?? `color-mix(in oklab, ${c.accent} 55%, black)`,
+    "--panel": c.panel ?? `color-mix(in oklab, ${c.accent} 80%, black)`,
+    // Ảnh minh họa trong public/mau (xem CREDITS.md)
+    "--thumb-photo": `url(/mau/${t.layout === "oriental" ? "red" : "white"}-sm.webp)`,
+  } as CSSProperties;
+
+  return (
+    <div
+      style={style}
+      className={`relative aspect-[3/4] w-full overflow-hidden bg-[var(--bg)] text-[var(--text)] ${className}`}
+      aria-hidden
+    >
+      <Body t={t} />
+    </div>
+  );
+}
+
+/** Khối ảnh giả */
+function Pic({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <div
+      className={`bg-cover bg-center ${className}`}
+      style={{
+        backgroundImage:
+          "var(--thumb-photo), linear-gradient(160deg, color-mix(in oklab, var(--accent) 55%, var(--surface)), color-mix(in oklab, var(--accent) 15%, var(--bg)))",
+        ...style,
+      }}
+    />
+  );
+}
+
+function Names({ t, className = "" }: { t: Template; className?: string }) {
+  return <div className={`${t.nameFont} text-center leading-tight ${className}`}>Khang &amp; Hà</div>;
+}
+
+function Lines({ n = 3, className = "" }: { n?: number; className?: string }) {
+  return (
+    <div className={`space-y-1 ${className}`}>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="mx-auto h-[3px] rounded bg-current opacity-25" style={{ width: `${80 - i * 15}%` }} />
+      ))}
+    </div>
+  );
+}
+
+function Center({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`absolute inset-0 flex flex-col items-center justify-center ${className}`}>{children}</div>;
+}
+
+function Body({ t }: { t: Template }) {
+  switch (t.layout) {
+    case "forest":
+      return (
+        <>
+          <Pic className="absolute inset-0 opacity-50" />
+          <div className="absolute inset-0 bg-[color-mix(in_oklab,var(--bg)_70%,transparent)]" />
+          <div className="absolute inset-[6%] border border-[var(--accent)]/60" />
+          <Center className="gap-1.5 px-3">
+            <p className="text-[6px] uppercase tracking-[0.3em] text-[var(--accent)]">Welcome to our wedding</p>
+            <Names t={t} className="text-2xl" />
+            <div className="mt-1 flex items-center gap-2 text-[8px] text-[var(--accent)]">
+              <span>20</span>
+              <span className="h-3 w-px bg-current" />
+              <span>12</span>
+              <span className="h-3 w-px bg-current" />
+              <span>2027</span>
+            </div>
+          </Center>
+        </>
+      );
+    case "oriental":
+      return (
+        <>
+          <div className="absolute inset-[5%] rounded border-2 border-[var(--accent)]" />
+          <div className="absolute inset-[9%] rounded border border-[var(--accent)]/50" />
+          {[18, 82].map((x) => (
+            <div key={x} className="absolute top-0 flex flex-col items-center" style={{ left: `${x}%`, translate: "-50% 0" }}>
+              <span className="h-3 w-px bg-[var(--accent)]" />
+              <span className="h-5 w-4 rounded-[45%] bg-[#d42a2a] shadow-[0_0_6px_#f59e0b]" />
+            </div>
+          ))}
+          <Center className="gap-2">
+            <span className="shimmer text-4xl font-bold">囍</span>
+            <Names t={t} className="text-lg text-[var(--accent)]" />
+            <p className="text-[7px] tracking-[0.2em]">20 . 12 . 2027</p>
+          </Center>
+        </>
+      );
+    case "botanical":
+      return (
+        <>
+          <Center className="gap-2 pt-2">
+            <div className="relative">
+              <Pic className="h-24 w-16 rounded-t-full" />
+              <Leaf className="absolute -left-4 -top-2 h-10 w-10 text-[var(--accent)]" />
+              <Leaf className="absolute -bottom-3 -right-4 h-10 w-10 rotate-180 text-[var(--accent)]" />
+            </div>
+            <Names t={t} className="mt-1 text-xl text-[var(--accent)]" />
+            <p className="text-[7px] tracking-[0.2em] text-[var(--muted)]">20 . 12 . 2027</p>
+          </Center>
+        </>
+      );
+    case "deco":
+      return (
+        <>
+          <div
+            className="absolute left-1/2 top-[38%] h-[160%] w-[160%] -translate-x-1/2 -translate-y-1/2 opacity-20"
+            style={{ background: "repeating-conic-gradient(var(--accent) 0 4deg, transparent 4deg 14deg)" }}
+          />
+          <div className="absolute inset-[6%] border border-[var(--accent)]" />
+          <Center className="gap-2">
+            <Pic
+              className="h-20 w-16"
+              style={{ clipPath: "polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)" }}
+            />
+            <Names t={t} className="shimmer text-xl" />
+            <p className="text-[7px] uppercase tracking-[0.3em] text-[var(--accent)]">◆ 20.12.2027 ◆</p>
+          </Center>
+        </>
+      );
+    case "ocean":
+      return (
+        <>
+          <Pic className="absolute inset-x-0 top-0 h-[58%]" />
+          <svg viewBox="0 0 120 20" preserveAspectRatio="none" className="absolute inset-x-0 top-[50%] h-6 w-full">
+            <path d="M0 10 Q15 0 30 10 T60 10 T90 10 T120 10 V20 H0Z" fill="var(--bg)" />
+          </svg>
+          <div className="absolute inset-x-0 bottom-[8%] text-center">
+            <Names t={t} className="text-xl text-[var(--accent)]" />
+            <p className="mt-1 text-[7px] tracking-[0.2em] text-[var(--muted)]">20 . 12 . 2027</p>
+          </div>
+        </>
+      );
+    case "cinema":
+      return (
+        <>
+          <Pic className="absolute inset-0 opacity-70" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/40" />
+          <div className="absolute inset-x-0 top-0 h-[8%] bg-black" />
+          <div className="absolute inset-x-0 bottom-0 h-[8%] bg-black" />
+          <div className="absolute inset-x-0 bottom-[14%] text-center text-white">
+            <p className="text-[6px] uppercase tracking-[0.4em] opacity-70">A love story</p>
+            <Names t={t} className="text-2xl" />
+            <p className="text-[7px] tracking-[0.3em] text-[var(--accent)]">20 . 12 . 2027</p>
+          </div>
+        </>
+      );
+    case "polaroid":
+      return (
+        <Center className="gap-3">
+          <div className="relative h-24 w-full">
+            {[
+              "-rotate-12 -translate-x-8",
+              "rotate-[10deg] translate-x-8",
+              "z-10 rotate-1",
+            ].map((pos, i) => (
+              <div
+                key={i}
+                className={`absolute left-1/2 top-0 -ml-9 w-[4.5rem] bg-white p-1 pb-4 shadow-md ${pos}`}
+              >
+                <Pic className="aspect-square w-full" />
+              </div>
+            ))}
+          </div>
+          <Names t={t} className="text-lg" />
+        </Center>
+      );
+    case "magazine":
+      return (
+        <>
+          <Pic className="absolute inset-0" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/60" />
+          <p className={`${t.headingFont} absolute inset-x-0 top-[6%] text-center text-5xl font-bold uppercase leading-none text-white`}>
+            Love
+          </p>
+          <div className="absolute bottom-[7%] left-[8%] text-white">
+            <p className="mb-1 w-fit bg-[var(--accent)] px-1 text-[6px] uppercase tracking-widest">Độc quyền</p>
+            <div className={`${t.nameFont} text-lg italic leading-tight`}>
+              Khang
+              <br />&amp; Hà
+            </div>
+          </div>
+        </>
+      );
+    case "neon":
+      return (
+        <>
+          <div
+            className="absolute inset-x-0 bottom-0 h-[45%] opacity-60"
+            style={{
+              background:
+                "repeating-linear-gradient(90deg, var(--accent) 0 1px, transparent 1px 14px), repeating-linear-gradient(0deg, var(--accent) 0 1px, transparent 1px 10px)",
+              maskImage: "linear-gradient(to top, black, transparent)",
+            }}
+          />
+          <div className="absolute left-1/2 top-[22%] h-16 w-16 -translate-x-1/2 rounded-full bg-gradient-to-b from-[#ffd36e] to-[#ff4fa3] opacity-80" />
+          <Center className="gap-1 pt-10">
+            <Names t={t} className="text-2xl text-white [text-shadow:0_0_6px_var(--accent),0_0_14px_var(--accent)]" />
+            <p className="text-[7px] uppercase tracking-[0.3em] text-[#7cf7ff] [text-shadow:0_0_6px_#7cf7ff]">20 . 12 . 2027</p>
+          </Center>
+        </>
+      );
+    case "vintage":
+      return (
+        <>
+          <div
+            className="absolute inset-[5%] border-[3px] border-transparent"
+            style={{
+              borderImage:
+                "repeating-linear-gradient(45deg, #c0392b 0 6px, var(--surface) 6px 12px, #2c5aa0 12px 18px, var(--surface) 18px 24px) 3",
+            }}
+          />
+          <div className="absolute right-[12%] top-[11%] h-9 w-8 rotate-6 border-2 border-dotted border-[var(--muted)] bg-[var(--surface)] p-0.5">
+            <Pic className="h-full w-full" />
+          </div>
+          <div className="absolute right-[26%] top-[18%] h-8 w-8 rounded-full border border-[var(--accent)]/60" />
+          <Center className="gap-1.5 px-4 pt-6">
+            <Names t={t} className="text-2xl text-[var(--accent)]" />
+            <Lines n={3} className="w-full text-[var(--muted)]" />
+            <p className="text-[7px] tracking-[0.2em] text-[var(--muted)]">20 . 12 . 2027</p>
+          </Center>
+        </>
+      );
+    case "watercolor":
+      return (
+        <>
+          <div className="absolute -left-6 -top-6 h-24 w-24 rounded-full bg-[var(--accent)] opacity-25 blur-xl" />
+          <div className="absolute -bottom-6 -right-4 h-24 w-28 rounded-full bg-[var(--fx,var(--accent))] opacity-20 blur-xl" />
+          <Center className="gap-2">
+            <Pic className="h-24 w-20 rounded-[48%_52%_45%_55%/55%_45%_55%_45%]" />
+            <Names t={t} className="text-xl text-[var(--accent)]" />
+            <p className="text-[7px] tracking-[0.2em] text-[var(--muted)]">20 . 12 . 2027</p>
+          </Center>
+        </>
+      );
+    case "split":
+      return (
+        <>
+          <Pic className="absolute inset-y-0 left-0 w-1/2" />
+          <div className="absolute inset-y-[10%] left-1/2 w-px bg-[var(--accent)]" />
+          <div className="absolute inset-y-0 right-0 flex w-1/2 flex-col items-center justify-center gap-2 px-2">
+            <div className={`${t.nameFont} text-center text-lg leading-tight`}>
+              Khang
+              <br />
+              <span className="text-[var(--accent)]">&amp;</span>
+              <br />
+              Hà
+            </div>
+            <p className="text-[6px] tracking-[0.2em] text-[var(--muted)]">20.12.2027</p>
+          </div>
+        </>
+      );
+    default:
+      return (
+        <Center className="gap-2 px-4">
+          <div className="relative">
+            <span className="absolute -inset-1.5 rounded-t-full border border-[var(--accent)]/50" />
+            <Pic className="relative h-24 w-[4.5rem] rounded-t-full border-2 border-[var(--surface)]" />
+          </div>
+          <Names t={t} className="mt-1 text-xl" />
+          <p className="text-[7px] tracking-[0.2em] text-[var(--accent)]">20 . 12 . 2027</p>
+          <Lines n={2} className="w-full text-[var(--muted)]" />
+        </Center>
+      );
+  }
+}
+
+function Leaf({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} fill="currentColor">
+      <path d="M4 36 C 14 26, 22 18, 36 4" stroke="currentColor" strokeWidth="1.2" fill="none" />
+      <ellipse cx="13" cy="27" rx="6" ry="2.4" transform="rotate(-55 13 27)" />
+      <ellipse cx="20" cy="18" rx="6" ry="2.4" transform="rotate(-25 20 18)" />
+      <ellipse cx="28" cy="12" rx="5" ry="2" transform="rotate(-60 28 12)" />
+    </svg>
+  );
+}

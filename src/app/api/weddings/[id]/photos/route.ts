@@ -1,0 +1,20 @@
+import { revalidateTag } from "next/cache";
+import { weddingTag } from "@/lib/public-data";
+import { UploadError, savePhoto } from "@/lib/uploads";
+
+/** Tải lên MỘT ảnh mỗi request (client gửi lần lượt để có tiến độ và tránh request quá lớn) */
+export async function POST(req: Request, ctx: RouteContext<"/api/weddings/[id]/photos">) {
+  const { id } = await ctx.params;
+  try {
+    const form = await req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) throw new UploadError("Thiếu file ảnh");
+    const wedding = await savePhoto(id, file);
+    revalidateTag(weddingTag(wedding.slug), { expire: 0 });
+    return Response.json({ ok: true });
+  } catch (err) {
+    if (err instanceof UploadError) return Response.json({ error: err.message }, { status: err.status });
+    console.error(err);
+    return Response.json({ error: "Có lỗi xảy ra, vui lòng thử lại" }, { status: 500 });
+  }
+}

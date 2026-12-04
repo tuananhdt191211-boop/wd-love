@@ -1,0 +1,137 @@
+import Link from "next/link";
+import type { Prisma } from "@/generated/prisma/client";
+import { setWeddingHidden, setWeddingPlan } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { TIME_ZONE } from "@/lib/site";
+import { getTemplate } from "@/templates";
+import { ActionButton } from "../ActionButton";
+import { Pagination, PlanBadge, Pill, SearchBox, pageParam, strParam } from "../ui";
+import { UpgradeButton } from "./UpgradeButton";
+
+export const metadata = { title: "Thiệp cưới" };
+
+const PAGE = 25;
+const date = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, dateStyle: "short" });
+
+export default async function AdminWeddingsPage({ searchParams }: PageProps<"/admin/thiep">) {
+  await requireAdmin();
+  const sp = await searchParams;
+  const q = strParam(sp.q);
+  const filter = strParam(sp.loc); // "" | "premium" | "free" | "an"
+  const page = pageParam(sp.trang);
+
+  const where: Prisma.WeddingWhereInput = {
+    ...(q && {
+      OR: [
+        { slug: { contains: q, mode: "insensitive" } },
+        { groomName: { contains: q, mode: "insensitive" } },
+        { brideName: { contains: q, mode: "insensitive" } },
+        { owner: { email: { contains: q, mode: "insensitive" } } },
+      ],
+    }),
+    ...(filter === "premium" && { plan: "PREMIUM" }),
+    ...(filter === "free" && { plan: "FREE" }),
+    ...(filter === "an" && { hiddenAt: { not: null } }),
+  };
+  const [rows, total] = await Promise.all([
+    db.wedding.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE,
+      take: PAGE + 1,
+      select: {
+        id: true,
+        slug: true,
+        groomName: true,
+        brideName: true,
+        templateId: true,
+        plan: true,
+        hiddenAt: true,
+        eventDate: true,
+        createdAt: true,
+        owner: { select: { id: true, email: true } },
+        _count: { select: { photos: true, rsvps: true } },
+      },
+    }),
+    db.wedding.count({ where }),
+  ]);
+  const weddings = rows.slice(0, PAGE);
+  const href = (p: number) => `/admin/thiep?${new URLSearchParams({ q, loc: filter, trang: String(p) })}`;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-2xl font-bold">Thiệp cưới</h1>
+        <span className="text-sm text-stone-500">{total.toLocaleString("vi-VN")} thiệp</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox placeholder="Tên cô dâu/chú rể, slug, email chủ thiệp…" q={q} hidden={filter ? { loc: filter } : {}} />
+        <div className="flex gap-1 text-sm">
+          {[
+            ["", "Tất cả"],
+            ["premium", "Premium"],
+            ["free", "Miễn phí"],
+            ["an", "Đã ẩn"],
+          ].map(([v, label]) => (
+            <Link
+              key={v}
+              href={`/admin/thiep?${new URLSearchParams({ q, loc: v })}`}
+              className={`rounded-full px-3 py-1 ${filter === v ? "bg-stone-900 text-white" : "bg-white text-stone-600"}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <ul className="space-y-3">
+        {weddings.map((w) => (
+          <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <a href={`/thiep/${w.slug}`} target="_blank" rel="noopener" className="font-semibold hover:underline">
+                  {w.groomName} &amp; {w.brideName}
+                </a>
+                <PlanBadge plan={w.plan} />
+                {w.hiddenAt && <Pill tone="red">Đã ẩn</Pill>}
+              </div>
+              <p className="mt-0.5 text-xs text-stone-500">
+                /{w.slug} · {getTemplate(w.templateId).name} · cưới {date.format(w.eventDate)} · {w._count.photos} ảnh · {w._count.rsvps}{" "}
+                RSVP · tạo {date.format(w.createdAt)}
+              </p>
+              <Link href={`/admin/nguoi-dung/${w.owner.id}`} className="text-xs text-brand hover:underline">
+                {w.owner.email}
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {w.plan === "FREE" ? (
+                <UpgradeButton weddingId={w.id} label={`${w.groomName} & ${w.brideName}`} />
+              ) : (
+                <ActionButton
+                  confirm="Hạ thiệp này về gói Miễn phí? (Đơn đã thanh toán vẫn được giữ trong lịch sử)"
+                  action={setWeddingPlan.bind(null, w.id, "FREE", "")}
+                >
+                  Hạ về Miễn phí
+                </ActionButton>
+              )}
+              {w.hiddenAt ? (
+                <ActionButton action={setWeddingHidden.bind(null, w.id, false)}>Hiện lại</ActionButton>
+              ) : (
+                <ActionButton
+                  tone="danger"
+                  confirm="Ẩn thiệp này? Khách mở link sẽ thấy trang không tồn tại."
+                  action={setWeddingHidden.bind(null, w.id, true)}
+                >
+                  Ẩn thiệp
+                </ActionButton>
+              )}
+            </div>
+          </li>
+        ))}
+        {weddings.length === 0 && <li className="rounded-2xl bg-white p-10 text-center text-stone-500">Không tìm thấy thiệp nào</li>}
+      </ul>
+      <Pagination page={page} hasMore={rows.length > PAGE} href={href} />
+    </div>
+  );
+}
