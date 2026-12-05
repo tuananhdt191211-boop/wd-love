@@ -1,0 +1,6 @@
+# Script chạy trên máy chủ Linux: luôn xuống dòng kiểu LF
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.env.example text eol=lf
