@@ -245,10 +245,11 @@ html[data-inv-open] .sd-card[data-active] .sd-rise {
 
 /* ---------- Màn mở phong bì hai cánh ---------- */
 
+/* Nền nhung tối theo màu panel/deep của mẫu (không theo --bg: trang thiệp phía sau có thể là nền sáng) */
 .gf-screen {
-  background-color: var(--bg);
+  background-color: var(--panel);
   background-image:
-    radial-gradient(ellipse at 50% 38%, color-mix(in oklab, var(--bg) 78%, white), transparent 62%),
+    radial-gradient(ellipse at 50% 38%, color-mix(in oklab, var(--panel) 78%, white), transparent 62%),
     radial-gradient(ellipse at 50% 115%, var(--env), transparent 70%);
 }
 .gf-in {
