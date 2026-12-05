@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { setWeddingHidden, setWeddingPlan } from "@/app/actions/admin";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { upgradesFrom } from "@/lib/plans";
 import { TIME_ZONE } from "@/lib/site";
 import { getTemplate } from "@/templates";
 import { ActionButton } from "../ActionButton";
@@ -31,6 +32,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
       ],
     }),
     ...(filter === "premium" && { plan: "PREMIUM" }),
+    ...(filter === "vip" && { plan: "VIP" }),
     ...(filter === "free" && { plan: "FREE" }),
     ...(filter === "an" && { hiddenAt: { not: null } }),
   };
@@ -71,6 +73,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
           {[
             ["", "Tất cả"],
             ["premium", "Premium"],
+            ["vip", "VIP"],
             ["free", "Miễn phí"],
             ["an", "Đã ẩn"],
           ].map(([v, label]) => (
@@ -105,9 +108,10 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
               </Link>
             </div>
             <div className="flex flex-wrap gap-2">
-              {w.plan === "FREE" ? (
-                <UpgradeButton weddingId={w.id} label={`${w.groomName} & ${w.brideName}`} />
-              ) : (
+              {upgradesFrom(w.plan).map((p) => (
+                <UpgradeButton key={p} weddingId={w.id} from={w.plan} to={p} label={`${w.groomName} & ${w.brideName}`} />
+              ))}
+              {w.plan !== "FREE" && (
                 <ActionButton
                   confirm="Hạ thiệp này về gói Miễn phí? (Đơn đã thanh toán vẫn được giữ trong lịch sử)"
                   action={setWeddingPlan.bind(null, w.id, "FREE", "")}

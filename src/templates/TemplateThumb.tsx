@@ -3,6 +3,7 @@ import { FlowerPic } from "./Decor";
 import type { Template } from "./index";
 import "./skins.css";
 import "./europe.css";
+import "./bodies.css";
 
 /**
  * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
@@ -21,7 +22,7 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
     "--seal": t.seal ?? c.accent,
     "--paper": t.paper ?? c.surface,
     // Ảnh minh họa trong public/mau (xem CREDITS.md)
-    "--thumb-photo": `url(/mau/${t.layout === "oriental" ? "red" : "white"}-sm.webp)`,
+    "--thumb-photo": `url(/mau/${t.layout === "oriental" || t.layout === "songhy" ? "red" : "white"}-sm.webp)`,
   } as CSSProperties;
 
   return (
@@ -367,6 +368,63 @@ function Body({ t }: { t: Template }) {
         </div>
       );
     }
+    case "arch":
+      return (
+        <div className="vn-paper absolute inset-0">
+          <Center className="gap-1.5 px-4">
+            <p className="text-[5px] font-semibold uppercase tracking-[0.4em] text-[var(--accent)]">The wedding of</p>
+            <Names t={t} className="text-lg" />
+            <div className="relative mt-1">
+              <span className="absolute -inset-1.5 rounded-t-full border border-[var(--accent)]/50" />
+              <span className="absolute -inset-[11px] rounded-t-full border border-[var(--accent)]/20" />
+              <Pic className="relative h-20 w-[3.75rem] rounded-t-full" />
+            </div>
+            <div className={`${t.headingFont} mt-2 flex items-center gap-1.5 text-[6px] uppercase`}>
+              <span className="border-y border-current/40 px-0.5 py-0.5">Thứ 2</span>
+              <span className="text-base leading-none">20</span>
+              <span className="border-y border-current/40 px-0.5 py-0.5">12.2027</span>
+            </div>
+          </Center>
+        </div>
+      );
+    case "songhy":
+      return (
+        <div className="absolute inset-0 bg-[var(--panel)] text-[#e8c77e]">
+          <span className="vn-songhy-pattern absolute inset-0" />
+          <div className="absolute inset-[5%] border border-current/50" />
+          <Center className="gap-1.5">
+            <p className="text-[5px] font-semibold uppercase tracking-[0.4em]">Lễ thành hôn</p>
+            <div className="relative">
+              <Pic className="h-16 w-16 rounded-full border-2 border-[#e8c77e]" />
+              <span className="absolute -bottom-2 left-1/2 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border border-[#e8c77e] bg-[var(--panel)] text-[10px] font-bold">
+                囍
+              </span>
+            </div>
+            <div className="mt-2 flex items-center gap-1.5">
+              <span className={`${t.nameFont} text-sm text-[#fff4dc]`}>Khang</span>
+              <span className="text-lg font-bold">囍</span>
+              <span className={`${t.nameFont} text-sm text-[#fff4dc]`}>Hà</span>
+            </div>
+            <p className="text-[6px] tracking-[0.25em]">20 . 12 . 2027</p>
+          </Center>
+        </div>
+      );
+    case "cover":
+      return (
+        <>
+          <Pic className="absolute inset-x-0 top-0 h-[72%]" />
+          <div className="absolute inset-x-0 top-0 h-[72%] bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+          <p className="absolute inset-x-0 top-[6%] text-center text-[5px] font-semibold uppercase tracking-[0.45em] text-white">Thiệp mời cưới</p>
+          <div className="absolute inset-x-0 top-[48%] text-center text-white">
+            <Names t={t} className="text-xl" />
+            <p className="mt-0.5 text-[6px] tracking-[0.35em]">20.12.2027</p>
+          </div>
+          <div className="vn-paper absolute inset-x-0 bottom-0 flex h-[28%] flex-col items-center justify-center gap-1">
+            <p className={`${t.nameFont} text-sm text-[var(--accent)]`}>Forever &amp; Always</p>
+            <Lines n={2} className="w-2/3 text-[var(--muted)]" />
+          </div>
+        </>
+      );
     default:
       return (
         <Center className="gap-2 px-4">

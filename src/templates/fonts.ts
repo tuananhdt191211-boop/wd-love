@@ -25,6 +25,7 @@ import {
   Playfair_Display_SC,
   Prata,
   Quicksand,
+  Xanh_Mono,
   Yeseva_One,
 } from "next/font/google";
 
@@ -62,4 +63,6 @@ export const quicksand = Quicksand({ subsets: ["latin", "vietnamese"], weight: [
 export const notoDisplay = Noto_Serif_Display({ subsets: ["latin", "vietnamese"], weight: ["300", "500"], style: ["normal", "italic"], display: "swap", preload: false });
 export const fraunces = Fraunces({ subsets: ["latin", "vietnamese"], style: ["normal", "italic"], display: "swap", preload: false });
 export const yeseva = Yeseva_One({ subsets: ["latin", "vietnamese"], weight: "400", display: "swap", preload: false });
-export const playfairSC = Playfair_Display_SC({ subsets: ["latin", "vietnamese"], weight: "400", display: "swap", preload: false });
+// Máy đánh chữ (thiệp cách tân): Xanh Mono do người Việt thiết kế, đủ dấu tiếng Việt
+export const xanhMono = Xanh_Mono({ subsets: ["latin", "vietnamese"], weight: "400", display: "swap", preload: false });
+export const playfairSC =Playfair_Display_SC({ subsets: ["latin", "vietnamese"], weight: "400", display: "swap", preload: false });

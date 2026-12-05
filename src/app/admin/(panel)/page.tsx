@@ -25,7 +25,7 @@ export default async function AdminDashboard() {
       db.user.count({ where: { role: "USER" } }),
       db.user.count({ where: { role: "USER", createdAt: { gte: week } } }),
       db.wedding.count(),
-      db.wedding.count({ where: { plan: "PREMIUM" } }),
+      db.wedding.count({ where: { plan: { not: "FREE" } } }),
       db.order.aggregate({ where: { status: "PAID" }, _sum: { amount: true } }),
       db.order.aggregate({ where: { status: "PAID", paidAt: { gte: monthStart } }, _sum: { amount: true } }),
       db.photo.count({ where: { shareStatus: "PENDING" } }),
@@ -64,7 +64,7 @@ export default async function AdminDashboard() {
         <Stat
           label="Thiệp cưới"
           value={weddings.toLocaleString("vi-VN")}
-          sub={`${premium} Premium (${weddings ? Math.round((premium / weddings) * 100) : 0}%)`}
+          sub={`${premium} trả phí (${weddings ? Math.round((premium / weddings) * 100) : 0}%)`}
           href="/admin/thiep"
         />
         <Stat label="Doanh thu" value={formatVnd(revenue._sum.amount ?? 0)} sub={`Tháng này: ${formatVnd(monthRevenue._sum.amount ?? 0)}`} />
@@ -147,7 +147,12 @@ export default async function AdminDashboard() {
           </ul>
         </section>
         <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="mb-3 font-semibold">Thanh toán gần đây</h2>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-semibold">Thanh toán gần đây</h2>
+            <Link href="/admin/don-hang" className="text-xs text-brand hover:underline">
+              Tất cả đơn →
+            </Link>
+          </div>
           <ul className="divide-y divide-stone-100 text-sm">
             {orders.map((o) => (
               <li key={o.id} className="py-2">

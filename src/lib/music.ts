@@ -2,7 +2,7 @@ import "server-only";
 import type { Plan } from "@/generated/prisma/enums";
 import { db } from "./db";
 import { mediaUrl } from "./media";
-import { PLANS } from "./plans";
+import { PLANS, limitMessage } from "./plans";
 import type { PickerTrack, PlayerTrack } from "./tracks";
 
 /*
@@ -50,10 +50,7 @@ export async function resolvePlaylist(
   const max = PLANS[plan].maxTracks;
   if (ids.length > max) {
     return {
-      error:
-        plan === "FREE"
-          ? `Gói Miễn phí được ${max} bài. Nâng cấp Premium để có danh sách phát tới ${PLANS.PREMIUM.maxTracks} bài.`
-          : `Danh sách phát tối đa ${max} bài.`,
+      error: limitMessage(plan, "maxTracks", "trong danh sách phát"),
     };
   }
   const allowed = await db.track.findMany({

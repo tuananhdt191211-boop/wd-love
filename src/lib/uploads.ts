@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import sharp, { type OutputInfo } from "sharp";
 import { db } from "./db";
 import { photoFileKey } from "./media";
-import { PLANS } from "./plans";
+import { PLANS, limitMessage } from "./plans";
 import { getCurrentUser } from "./dal";
 import { deleteFile, putFile } from "./storage";
 
@@ -42,9 +42,7 @@ export async function savePhoto(weddingId: string, file: File) {
   const limit = PLANS[wedding.plan].maxPhotos;
   if (wedding._count.photos >= limit) {
     throw new UploadError(
-      wedding.plan === "FREE"
-        ? `Gói Miễn phí tối đa ${limit} ảnh. Nâng cấp Premium để tải tới ${PLANS.PREMIUM.maxPhotos} ảnh.`
-        : `Đã đạt giới hạn ${limit} ảnh.`,
+      limitMessage(wedding.plan, "maxPhotos", ""),
     );
   }
   if (!file.type.startsWith("image/")) throw new UploadError("File không phải ảnh");
@@ -128,9 +126,7 @@ export async function saveOwnTrack(weddingId: string, file: File, meta: TrackMet
   ]);
   if (ownCount >= max) {
     throw new UploadError(
-      wedding.plan === "FREE"
-        ? `Gói Miễn phí được tải lên ${max} bài. Xóa bài cũ hoặc nâng cấp Premium (tới ${PLANS.PREMIUM.maxTracks} bài).`
-        : `Đã đạt giới hạn ${max} bài tự tải lên.`,
+      limitMessage(wedding.plan, "maxTracks", "tự tải lên"),
     );
   }
 

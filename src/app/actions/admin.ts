@@ -8,7 +8,10 @@ import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { slugsUsingTrack } from "@/lib/music";
-import { PLANS } from "@/lib/plans";
+import { recordPayment } from "@/lib/payments";
+import { saveSettings } from "@/lib/settings";
+import { isBankBin } from "@/lib/vietqr";
+import { PLANS, upgradePrice } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, trackSchema, type FormState } from "@/lib/validation";
@@ -30,8 +33,8 @@ export async function setUserBlocked(userId: string, blocked: boolean) {
 }
 
 /**
- * Đổi gói của một đám cưới. Nâng lên Premium thủ công (VD khách đã chuyển khoản) thì ghi một
- * Order đã thanh toán để thống kê doanh thu khớp.
+ * Đổi gói của một đám cưới. Nâng gói thủ công (VD khách đã chuyển khoản ngoài hệ thống) thì ghi một
+ * Order đã thanh toán (phần chênh lệch giá) để thống kê doanh thu khớp.
  */
 export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = "") {
   const admin = await requireAdmin();
@@ -41,13 +44,14 @@ export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = ""
 
   await db.$transaction(async (tx) => {
     await tx.wedding.update({ where: { id: weddingId }, data: { plan } });
-    if (plan === "PREMIUM") {
+    if (PLANS[plan].rank > PLANS[wedding.plan].rank) {
       await tx.order.create({
         data: {
           code: `AD${randomBytes(4).toString("hex").toUpperCase()}`,
           userId: wedding.ownerId,
           weddingId,
-          amount: PLANS.PREMIUM.price,
+          plan,
+          amount: upgradePrice(wedding.plan, plan),
           status: "PAID",
           paidAt: new Date(),
           note: `Nâng cấp thủ công bởi ${admin.email}${note ? `: ${note}` : ""}`,
@@ -56,6 +60,31 @@ export async function setWeddingPlan(weddingId: string, plan: Plan, rawNote = ""
     }
   });
   updateTag(weddingTag(wedding.slug));
+  refresh();
+}
+
+/**
+ * Admin xác nhận đã nhận tiền cho một đơn (đối chiếu sao kê, VD webhook chưa cấu hình hoặc khách ghi sai nội dung).
+ * Đơn chuyển PAID và thiệp được nâng gói, dù số tiền ghi nhận tự động còn thiếu.
+ */
+export async function confirmOrder(orderId: string, rawNote = "") {
+  const admin = await requireAdmin();
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { amount: true, paidAmount: true } });
+  if (!order) return;
+  const note = String(rawNote).trim().slice(0, 200);
+  const { slug } = await recordPayment(orderId, {
+    amount: Math.max(0, order.amount - (order.paidAmount ?? 0)),
+    force: true,
+    note: `Xác nhận tay bởi ${admin.email}${note ? `: ${note}` : ""}`,
+  });
+  if (slug) updateTag(weddingTag(slug));
+  refresh();
+}
+
+/** Hủy một đơn đang chờ (khách bỏ ngang, tạo nhầm). Đơn đã thanh toán không hủy được. */
+export async function cancelOrder(orderId: string) {
+  await requireAdmin();
+  await db.order.updateMany({ where: { id: orderId, status: "PENDING" }, data: { status: "CANCELLED" } });
   refresh();
 }
 
@@ -122,4 +151,55 @@ export async function resolveReports(photoId: string, removePhoto: boolean) {
   await db.photoReport.updateMany({ where: { photoId, resolvedAt: null }, data: { resolvedAt: new Date() } });
   updateTag(MOMENTS_TAG);
   refresh();
+}
+
+/** Bỏ dấu tiếng Việt, viết hoa: tên chủ tài khoản như ngân hàng in trên thẻ */
+function bankHolderName(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "D")
+    .toUpperCase()
+    .replace(/[^A-Z ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const settingsSchema = z.object({
+  PAYMENT_BANK_BIN: z.string().refine((v) => !v || isBankBin(v), "Chọn ngân hàng trong danh sách"),
+  PAYMENT_ACCOUNT_NO: z.string().regex(/^(\d{4,20})?$/, "Số tài khoản chỉ gồm 4–20 chữ số"),
+  PAYMENT_ACCOUNT_NAME: z.string().max(60, "Tên quá dài"),
+  SUPPORT_ZALO: z.string().regex(/^(0\d{8,10})?$/, "Số Zalo dạng 09xxxxxxxx"),
+  SEPAY_API_KEY: z.string().regex(/^([A-Za-z0-9_-]{16,128})?$/, "Khóa gồm 16–128 chữ, số, - hoặc _"),
+});
+
+/** Admin lưu cài đặt thanh toán (tài khoản nhận tiền, khóa SePay, Zalo hỗ trợ). Có hiệu lực ngay, không cần khởi động lại. */
+export async function updatePaymentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const raw = formToObject(formData);
+  const clean = {
+    PAYMENT_BANK_BIN: (raw.PAYMENT_BANK_BIN ?? "").trim(),
+    PAYMENT_ACCOUNT_NO: (raw.PAYMENT_ACCOUNT_NO ?? "").replace(/[\s.-]/g, ""),
+    PAYMENT_ACCOUNT_NAME: bankHolderName(raw.PAYMENT_ACCOUNT_NAME ?? ""),
+    SUPPORT_ZALO: (raw.SUPPORT_ZALO ?? "").replace(/[\s.+-]/g, "").replace(/^84/, "0"),
+    SEPAY_API_KEY: (raw.SEPAY_API_KEY ?? "").trim(),
+  };
+  const parsed = settingsSchema.safeParse(clean);
+  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  const d = parsed.data;
+  // Tài khoản nhận tiền: hoặc đủ cả ba ô, hoặc để trống cả ba (tạm dừng nhận thanh toán)
+  const filled = [d.PAYMENT_BANK_BIN, d.PAYMENT_ACCOUNT_NO, d.PAYMENT_ACCOUNT_NAME].filter(Boolean).length;
+  if (filled > 0 && filled < 3) {
+    return invalid(
+      {
+        ...(!d.PAYMENT_BANK_BIN && { PAYMENT_BANK_BIN: ["Chọn ngân hàng"] }),
+        ...(!d.PAYMENT_ACCOUNT_NO && { PAYMENT_ACCOUNT_NO: ["Nhập số tài khoản"] }),
+        ...(!d.PAYMENT_ACCOUNT_NAME && { PAYMENT_ACCOUNT_NAME: ["Nhập tên chủ tài khoản"] }),
+      },
+      raw,
+    );
+  }
+  await saveSettings(d);
+  refresh();
+  return { ok: true, message: "Đã lưu. Khách thanh toán được ngay với thông tin này.", values: d };
 }

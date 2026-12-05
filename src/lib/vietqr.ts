@@ -56,10 +56,15 @@ function crc16(data: string) {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
-/** Nội dung QR chuyển khoản tới (bin, account). `note` chỉ nên dùng chữ không dấu. */
-export function vietQrPayload(bin: string, account: string, note?: string) {
+/**
+ * Nội dung QR chuyển khoản tới (bin, account). `note` chỉ nên dùng chữ không dấu.
+ * Có `amount` (VND) thì là QR động: app ngân hàng điền sẵn số tiền.
+ */
+export function vietQrPayload(bin: string, account: string, note?: string, amount?: number) {
   const merchant = tlv("00", "A000000727") + tlv("01", tlv("00", bin) + tlv("01", account)) + tlv("02", "QRIBFTTA");
-  let payload = tlv("00", "01") + tlv("01", "11") + tlv("38", merchant) + tlv("53", "704") + tlv("58", "VN");
+  let payload = tlv("00", "01") + tlv("01", amount ? "12" : "11") + tlv("38", merchant) + tlv("53", "704");
+  if (amount) payload += tlv("54", String(Math.round(amount)));
+  payload += tlv("58", "VN");
   if (note) payload += tlv("62", tlv("08", note.slice(0, 25)));
   payload += "6304";
   return payload + crc16(payload);

@@ -3,6 +3,7 @@ import { inflateRawSync } from "node:zlib";
 import type { z } from "zod";
 import { DEFAULT_TEMPLATE_ID, isTemplateId } from "@/templates";
 import type { InvitationData } from "@/templates/Invitation";
+import { ALBUM_SECONDS_DEFAULT } from "./album";
 import { parseVietnamDateTime } from "./dates";
 import { MAX_EXTRA_EVENTS, isSide } from "./events";
 import { weddingBase } from "./validation";
@@ -107,5 +108,9 @@ export function draftToInvitation(raw: Record<string, string>) {
     data,
     trackIds: p(s.tracks, raw.tracks, []),
     songRequests: p(s.songRequests, raw.songRequests, true),
+    album: {
+      style: p(s.albumStyle, raw.albumStyle, "auto"),
+      seconds: p(s.albumSeconds, raw.albumSeconds, ALBUM_SECONDS_DEFAULT),
+    },
   };
 }

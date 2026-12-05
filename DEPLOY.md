@@ -122,6 +122,21 @@ Khi web đã chạy HTTPS:
 2. **DNS**: bấm vào hai bản ghi A, chuyển sang **Proxied** (mây cam).
 3. SSL/TLS → Edge Certificates: **tắt** *Always Use HTTPS* (Caddy đã tự chuyển sang HTTPS; để bật sẽ cản việc gia hạn chứng chỉ).
 
+## 7b. Bật thanh toán (nâng gói Premium / VIP)
+
+Làm hoàn toàn trên trang web, không cần sửa gì trên máy chủ:
+
+1. Đăng nhập trang quản trị → **⚙️ Cài đặt**. Chọn ngân hàng, nhập số tài khoản và tên chủ tài khoản (gõ có dấu cũng được), thêm số Zalo hỗ trợ nếu muốn, bấm **Lưu cài đặt**. Từ lúc đó khách đã quét mã QR thanh toán được.
+2. Khi khách chuyển khoản, vào **💳 Đơn hàng**, đối chiếu mã đơn (VD `WDL7K3QPM`) với nội dung trên sao kê rồi bấm **✓ Đã nhận tiền**.
+3. Muốn **tự động** (tiền về là thiệp lên gói ngay):
+   - Đăng ký [sepay.vn](https://sepay.vn) (có gói miễn phí), liên kết tài khoản ngân hàng nhận tiền ở trên.
+   - Ở trang **Cài đặt**, bấm **Tạo khóa** rồi **Lưu cài đặt**.
+   - Trên SePay tạo webhook cho sự kiện có tiền vào: dán **URL webhook** và **Khóa API** chép từ trang Cài đặt, chứng thực kiểu **API Key**.
+   - Trang **Đơn hàng** báo "Tự động đối soát: đang bật" là xong. Thử chuyển một đơn nhỏ để kiểm tra.
+
+Khách chuyển thiếu thì hệ thống cộng dồn và chờ phần còn lại. Khách ghi sai nội dung thì đơn vẫn ở trạng thái chờ: đối chiếu sao kê rồi bấm xác nhận tay.
+(Các biến `PAYMENT_*`, `SEPAY_API_KEY`, `SUPPORT_ZALO` trong `deploy/prod.env` vẫn dùng được làm dự phòng, nhưng không cần.)
+
 ## 8. Cập nhật phiên bản mới
 
 Mỗi khi code mới đã vào nhánh `main` trên GitHub:

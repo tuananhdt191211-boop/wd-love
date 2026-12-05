@@ -21,18 +21,43 @@ type Music = {
 
 const MusicContext = createContext<Music | null>(null);
 
+const LAST_FIRST_KEY = "inv-music-first";
+
+/** Xáo ngẫu nhiên (Fisher–Yates); tránh để bài mở đầu lần trước tiếp tục mở đầu lần này */
+function shuffled(tracks: PlayerTrack[]) {
+  const out = [...tracks];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  try {
+    const last = localStorage.getItem(LAST_FIRST_KEY);
+    if (out.length > 1 && out[0].id === last) {
+      const j = 1 + Math.floor(Math.random() * (out.length - 1));
+      [out[0], out[j]] = [out[j], out[0]];
+    }
+    localStorage.setItem(LAST_FIRST_KEY, out[0].id);
+  } catch {
+    // Trình duyệt chặn localStorage: vẫn xáo bình thường
+  }
+  return out;
+}
+
 /**
  * Trạm phát nhạc: một thẻ <audio> dùng chung cho nút nhạc nổi và trình phát trong thiệp.
  * Đổi bài bằng cách gán src rồi play() ngay trong cú chạm của khách (iOS chỉ cho phát trong cú chạm).
  * `autoplay`: phát bài đầu khi khách mở thiệp (tắt ở trang xem trước).
+ * `shuffle`: xáo thứ tự bài ngay lúc khách mở thiệp (không xáo lúc render: HTML server và trình duyệt phải khớp).
  */
 export function MusicProvider({
-  tracks,
+  tracks: initialTracks,
   autoplay = true,
+  shuffle = false,
   children,
 }: {
   tracks: PlayerTrack[];
   autoplay?: boolean;
+  shuffle?: boolean;
   children: ReactNode;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -42,14 +67,27 @@ export function MusicProvider({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
+  // Thứ tự phát hiện tại (đã xáo nếu bật); danh sách mới từ server thì quay về thứ tự gốc
+  const [tracks, setTracks] = useState(initialTracks);
+  const [seenTracks, setSeenTracks] = useState(initialTracks);
+  if (seenTracks !== initialTracks) {
+    setSeenTracks(initialTracks);
+    setTracks(initialTracks);
+  }
+  const tracksRef = useRef(tracks);
+  useEffect(() => {
+    tracksRef.current = tracks;
+  }, [tracks]);
+
   const load = (i: number) => {
     const a = audio.current!;
-    const n = ((i % tracks.length) + tracks.length) % tracks.length;
+    const list = tracksRef.current;
+    const n = ((i % list.length) + list.length) % list.length;
     indexRef.current = n;
     setIndex(n);
     setTime(0);
     setDuration(0);
-    a.src = tracks[n].src;
+    a.src = list[n].src;
     return a;
   };
   const music: Music = {
@@ -88,11 +126,21 @@ export function MusicProvider({
   }, [tracks]);
 
   useEffect(() => {
-    if (!autoplay || tracks.length === 0) return;
-    const start = () => audio.current?.play().catch(() => {}); // bị chặn thì khách tự bấm nút nhạc
+    if ((!autoplay && !shuffle) || tracks.length === 0) return;
+    const start = () => {
+      const a = audio.current;
+      if (!a) return;
+      if (shuffle && tracks.length > 1 && a.paused) {
+        const order = shuffled(tracksRef.current);
+        tracksRef.current = order;
+        setTracks(order);
+        load(0);
+      }
+      if (autoplay) a.play().catch(() => {}); // bị chặn thì khách tự bấm nút nhạc
+    };
     window.addEventListener(OPEN_EVENT, start);
     return () => window.removeEventListener(OPEN_EVENT, start);
-  }, [autoplay, tracks.length]);
+  }, [autoplay, shuffle, tracks.length]);
 
   // Màn hình khóa / tai nghe bluetooth: tên bài + nút chuyển bài
   const current = tracks[index];

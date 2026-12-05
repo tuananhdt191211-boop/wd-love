@@ -34,7 +34,7 @@ export default async function DashboardPage() {
                   </h2>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      w.plan === "PREMIUM" ? "bg-amber-100 text-amber-800" : "bg-stone-100 text-stone-600"
+                      w.plan === "FREE" ? "bg-stone-100 text-stone-600" : "bg-amber-100 text-amber-800"
                     }`}
                   >
                     {PLANS[w.plan].label}

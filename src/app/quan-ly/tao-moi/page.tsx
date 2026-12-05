@@ -13,10 +13,9 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/quan-
   // Người dùng thường bắt đầu ở FREE, admin ở PREMIUM
   const plan = initialPlan(user.role);
   const defaults = emptyWeddingForm();
-  // ?mau=<id> từ trang xem trước mẫu: chọn sẵn mẫu đó nếu gói được phép dùng
-  if (typeof mau === "string" && isTemplateId(mau) && (!getTemplate(mau).premium || PLANS[plan].premiumTemplates)) {
-    defaults.templateId = mau;
-  }
+  // ?mau=<id> từ trang xem trước mẫu: chọn sẵn mẫu đó nếu gói được phép dùng (cả khi khôi phục bản nháp)
+  const picked = typeof mau === "string" && isTemplateId(mau) && (!getTemplate(mau).premium || PLANS[plan].premiumTemplates);
+  if (picked) defaults.templateId = mau;
 
   return (
     <>
@@ -26,7 +25,15 @@ export default async function NewWeddingPage({ searchParams }: PageProps<"/quan-
         phần còn lại bổ sung sau cũng được.
       </p>
       <div className="card">
-        <WeddingForm action={createWedding} plan={plan} submitLabel="Tạo thiệp" defaults={defaults} library={library} />
+        <WeddingForm
+          action={createWedding}
+          plan={plan}
+          submitLabel="Tạo thiệp"
+          defaults={defaults}
+          library={library}
+          draftKey={`wedding-draft:${user.id}:new`}
+          pickedTemplate={picked}
+        />
       </div>
     </>
   );

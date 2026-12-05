@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
+import { ALBUM_SECONDS_DEFAULT, type AlbumStyle } from "@/lib/album";
 import { googleCalendarUrl, monthGrid, vietnamParts } from "@/lib/calendar";
 import { formatWeddingTime } from "@/lib/dates";
 import { formatLunarDate } from "@/lib/lunar";
@@ -20,6 +21,9 @@ import { Interactions } from "./Interactions";
 import { MusicButton, MusicProvider, StationPlayer } from "./MusicPlayer";
 import { AlreadyOpen, Opening } from "./Opening";
 import { bodyOf, type Body, type Effect, type Template } from "./index";
+import * as FONTS from "./fonts";
+import { flowerUrl, type Flower } from "./flowers";
+import { DateRow } from "./HeroesVN";
 import "./skins.css";
 import "./europe.css";
 import "./bodies.css";
@@ -74,6 +78,10 @@ type Props = {
   wishForm?: ReactNode;
   /** Form yêu cầu bài hát (Trạm phát nhạc); để trống khi chủ thiệp tắt tính năng này */
   songRequestForm?: ReactNode;
+  /** Xáo thứ tự danh sách phát mỗi lần khách mở thiệp (Wedding.musicShuffle) */
+  shuffleMusic?: boolean;
+  /** Kiểu album và số giây tự chuyển ảnh (Wedding.albumStyle / albumSeconds); bỏ trống = theo mẫu, 4 giây */
+  album?: { style: AlbumStyle; seconds: number };
   /** Xem trước mẫu: chưa có ảnh thì hiện ô minh họa để thấy bố cục */
   placeholders?: boolean;
   /** Xem trước trực tiếp trong form sửa thiệp: bỏ màn mở đầu, không tự cuộn, không tự phát nhạc */
@@ -84,6 +92,21 @@ type Props = {
 
 /** Bố cục có lớp giấy nhám phủ toàn trang */
 const GRAIN: Template["layout"][] = ["forest", "polaroid", "botanical", "vintage", "watercolor", "floral"];
+
+/** font-family thật của một class next/font (để CSS dùng font tên cho nhãn chữ thảo: var(--nf)) */
+function fontFamilyOf(className: string) {
+  for (const f of Object.values(FONTS) as { className?: string; style?: { fontFamily?: string } }[]) {
+    if (f?.className === className) return f.style?.fontFamily;
+  }
+  return undefined;
+}
+
+/** Nhánh lá/hoa thật đặt đầu mỗi mục của thân "vn": ưu tiên lá, không có thì lấy hoa chính */
+const FOLIAGE: Flower[] = ["fern", "leaf-dark", "anemone-leaf"];
+function sprigOf(t: Template) {
+  const list = t.decor?.flowers ?? [];
+  return list.find((f) => FOLIAGE.includes(f)) ?? list[0];
+}
 
 /** Hạt bung ra khi chạm vào thiệp, hợp với hiệu ứng nền */
 const TAP_GLYPH: Record<Effect, string> = {
@@ -119,6 +142,8 @@ export function Invitation({
   rsvp,
   wishForm,
   songRequestForm,
+  shuffleMusic,
+  album,
   placeholders,
   preview,
   side,
@@ -148,9 +173,12 @@ export function Invitation({
     "--fx": template.effectColor ?? colors.accent,
     "--seal": template.seal ?? colors.accent,
     "--paper": template.paper ?? colors.surface,
+    "--nf": fontFamilyOf(nf),
   } as CSSProperties;
   // Kiểu thân thiệp: mỗi kiểu một cấu trúc mục khác nhau (bodies.css)
   const body = bodyOf(template);
+  const sprig = sprigOf(template);
+  if (body === "vn" && sprig) (style as Record<string, string>)["--vn-sprig"] = `url(${flowerUrl(sprig)})`;
   // Thân "bộ thiệp giấy" và bố cục atelier đặt trên nền vải lanh
   const linen = body === "suite" || template.layout === "atelier";
 
@@ -192,9 +220,9 @@ export function Invitation({
       style={style}
       data-reveal={template.reveal}
       data-text={template.textFx}
-      className={`inv skin-${template.layout} body-${body} ${linen ? "eu-linen-page" : GRAIN.includes(template.layout) ? "paper-grain" : ""} min-h-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]`}
+      className={`inv skin-${template.layout} body-${body} ${linen ? "eu-linen-page" : body === "vn" ? "vn-paper" : GRAIN.includes(template.layout) ? "paper-grain" : ""} min-h-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]`}
     >
-      <MusicProvider tracks={data.tracks} autoplay={!preview}>
+      <MusicProvider tracks={data.tracks} autoplay={!preview} shuffle={shuffleMusic && !preview}>
       {preview ? (
         <AlreadyOpen />
       ) : (
@@ -213,6 +241,7 @@ export function Invitation({
             flowers={template.decor?.flowers}
             sealDesign={template.sealDesign}
             sealFinish={template.sealFinish}
+            emboss={template.emboss}
           />
         </>
       )}
@@ -222,7 +251,8 @@ export function Invitation({
 
       <div className={`mx-auto ${body === "editorial" ? "max-w-2xl" : "max-w-xl"} px-6 pb-14 text-center`}>
         <div className="relative">
-          {template.decor && template.layout !== "floral" && <DecorHero decor={template.decor} />}
+          {/* floral tự vẽ hoa; cover là ảnh tràn màn hình, không rải hoa lên ảnh */}
+          {template.decor && template.layout !== "floral" && template.layout !== "cover" && template.layout !== "songhy" && <DecorHero decor={template.decor} />}
           <Hero
             template={template}
             groomName={data.groomName}
@@ -268,10 +298,12 @@ export function Invitation({
 
         {/* Album ảnh */}
         {gallery.length > 1 && (
-          <section className={`reveal mt-14 ${body === "cards" ? "" : `inv-sec inv-sec-plain`}`}>
+          <section id="inv-album" className={`reveal mt-14 ${body === "cards" ? "" : `inv-sec inv-sec-plain`}`}>
             <Heading label="Our moments" title="Album ảnh cưới" hf={hf} />
             <Gallery
               photos={gallery}
+              kind={album?.style ?? "auto"}
+              seconds={album?.seconds ?? ALBUM_SECONDS_DEFAULT}
               layout={
                 // atelier không có kiểu album riêng: chọn theo kiểu thân (tạp chí = lưới báo, giấy = ảnh in rời)
                 template.layout === "atelier"
@@ -443,6 +475,7 @@ function Section({
   body: Body;
 }) {
   // cards: khung bo góc (skins.css tạo kiểu .inv-card theo bố cục); các kiểu khác: bodies.css (.inv-sec-*)
+  // vn: mục không khung trên nền giấy, nhánh lá thật ở đầu mục (bodies.css .inv-sec-vn)
   const look =
     body === "cards"
       ? "inv-card mt-12 rounded-2xl bg-[var(--surface)] px-6 py-9 shadow-sm"
@@ -534,6 +567,23 @@ function Interlude({
       </figure>
     );
   }
+  /* Thiệp Việt: ảnh in viền trắng lồng khung lệch, lời trích chữ nghiêng và chữ ký chữ thảo */
+  if (body === "vn") {
+    return (
+      <figure className="reveal relative mx-auto mt-16 w-[82%] max-w-sm">
+        <div className="relative">
+          <span className="absolute inset-0 -translate-x-3 translate-y-3 border border-[var(--accent)]/50" aria-hidden />
+          <div className="relative bg-[var(--surface)] p-2.5 shadow-[0_20px_40px_-24px_rgba(0,0,0,0.5)]">
+            <Photo src={src} className="aspect-[4/5] w-full" />
+          </div>
+        </div>
+        <figcaption className="mt-8">
+          <p className={`${hf} mx-auto max-w-xs text-lg italic leading-relaxed text-[var(--muted)]`}>“{quote}”</p>
+          <p className={`${nf} -mx-4 mt-2 text-[1.65rem] leading-snug text-balance text-[var(--accent)]`}>{note}</p>
+        </figcaption>
+      </figure>
+    );
+  }
   if (body === "story") {
     return (
       <figure className="inv-sec reveal text-left">
@@ -586,9 +636,15 @@ function CoupleSection({
     },
     editorial: { photo: "aspect-[3/4] grayscale-[20%]", tilt: ["", "mt-10"] },
     story: { photo: "aspect-square rounded-full border-4 border-[var(--bg)] shadow-[0_0_0_1px_var(--accent)]", tilt: ["", ""] },
+    vn: {
+      photo:
+        "aspect-[3/4] rounded-t-full border-[5px] border-[var(--surface)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_16px_30px_-16px_rgba(0,0,0,0.45)]",
+      tilt: ["", "mt-10"],
+    },
   };
   const f = frame[body];
   const editorial = body === "editorial";
+  const vn = body === "vn";
   const person = (name: string, role: string, src: string | null, tilt: string) => (
     <div className={`min-w-0 flex-1 ${editorial ? "text-left" : ""}`}>
       {portraits.show && (
@@ -598,7 +654,12 @@ function CoupleSection({
       )}
       {editorial && <p className="mt-4 text-[10px] uppercase tracking-[0.35em] text-[var(--accent)]">{role}</p>}
       <p className={`${body === "suite" ? `${hf} eu-spaced text-lg` : `${nf} text-3xl`} ${editorial ? "mt-1" : "mt-4"} leading-tight`}>{name}</p>
-      {!editorial && <p className="mt-1 text-[10px] uppercase tracking-[0.35em] text-[var(--accent)]">{role}</p>}
+      {!editorial && (
+        <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--accent)]">
+          {role}
+          {vn && <span className={`${nf} ml-1.5 text-base normal-case tracking-normal`}>{role === "Chú rể" ? "Groom" : "Bride"}</span>}
+        </p>
+      )}
     </div>
   );
 
@@ -624,7 +685,8 @@ function CoupleSection({
         {person(data.brideName, "Cô dâu", portraits.bride, f.tilt[1])}
       </div>
 
-      {hasFamilies && (
+      {/* vn: hai họ nằm trong khối "Thông tin lễ cưới" (CeremonySection) */}
+      {hasFamilies && !vn && (
         <>
           <div className="my-8">{ornament}</div>
           <p className="text-[10px] uppercase tracking-[0.4em] text-[var(--accent)]">With the blessing of</p>
@@ -736,6 +798,55 @@ function CeremonySection({
   const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, weekday: "long" }).format(data.eventDate);
   const groomShort = data.groomName.trim().split(/\s+/).slice(-2).join(" ");
   const brideShort = data.brideName.trim().split(/\s+/).slice(-2).join(" ");
+
+  /*
+   * Thiệp Việt: "Thông tin lễ cưới" như thiệp in: hai họ hai cột, lời báo tin, tên hai con,
+   * lời mời khách, rồi khối ngày THỨ | NGÀY | THÁNG, giờ, âm lịch, nơi tổ chức và lịch tháng có trái tim.
+   */
+  if (body === "vn") {
+    const hasFamilies = data.groomFather || data.groomMother || data.brideFather || data.brideMother;
+    const shortDate = `${String(day).padStart(2, "0")} . ${String(month).padStart(2, "0")} . ${year}`;
+    return (
+      <section id="inv-ceremony" className="inv-sec inv-sec-vn reveal scroll-mt-16">
+        <Heading label="Wedding information" title="Thông tin lễ cưới" hf={hf} />
+        {hasFamilies && (
+          <div className="grid grid-cols-[1fr_auto_1fr] gap-4 text-sm">
+            <Family title="Nhà trai" father={data.groomFather} mother={data.groomMother} address={data.groomFamilyAddress} />
+            <span className="w-px bg-[var(--accent)]/40" aria-hidden />
+            <Family title="Nhà gái" father={data.brideFather} mother={data.brideMother} address={data.brideFamilyAddress} />
+          </div>
+        )}
+        <p className={`${hf} mx-auto mt-8 max-w-xs text-[11px] font-semibold uppercase leading-loose tracking-[0.3em] text-[var(--muted)]`}>
+          Trân trọng báo tin lễ thành hôn
+          <br />
+          của con chúng tôi
+        </p>
+        <div className={`${nf} mt-4 text-4xl leading-tight`}>
+          <p>{data.groomName}</p>
+          <p className="my-1 text-2xl text-[var(--accent)]">&amp;</p>
+          <p>{data.brideName}</p>
+        </div>
+        {guestName && (
+          <div className="mx-auto mt-8 max-w-xs border-y border-[var(--accent)]/30 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[var(--muted)]">Trân trọng kính mời</p>
+            <p className={`${nf} mt-1 text-3xl text-[var(--accent)]`}>{guestName}</p>
+          </div>
+        )}
+        <p className={`${hf} mt-9 text-sm font-semibold uppercase tracking-[0.3em] text-[var(--accent)]`}>{data.eventTitle}</p>
+        <p className={`${hf} mt-2 text-sm italic text-[var(--muted)]`}>được tổ chức vào lúc</p>
+        <p className={`${hf} mt-2 text-4xl`}>{formatWeddingTime(data.eventDate)}</p>
+        <DateRow shortDate={shortDate} hf={hf} className="mt-5" />
+        <p className="mt-4 text-sm italic text-[var(--muted)]">(Tức {formatLunarDate(data.eventDate)})</p>
+        <p className={`${hf} mt-7 text-xs font-semibold uppercase tracking-[0.3em] text-[var(--muted)]`}>Tại</p>
+        <p className={`${hf} mt-1 text-xl font-semibold`}>{data.venueName}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{data.venueAddress}</p>
+        {data.message && <p className={`${hf} mx-auto mt-7 max-w-sm whitespace-pre-line text-base italic leading-relaxed`}>{data.message}</p>}
+        <div className="vn-calendar">
+          <HeartCalendar date={data.eventDate} hf={hf} />
+        </div>
+      </section>
+    );
+  }
 
   /* Bộ thiệp giấy: tấm thiệp mời in nổi, chữ hoa giãn cách, ngày kẹp giữa hai vạch dọc */
   if (body === "suite") {

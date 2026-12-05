@@ -1,0 +1,46 @@
+import "server-only";
+import { cache } from "react";
+import { db } from "./db";
+
+/*
+ * Cấu hình admin sửa trên giao diện (/admin/cai-dat), lưu ở bảng Setting dạng key → value.
+ * Mỗi khóa có thể đặt bằng biến môi trường cùng tên làm dự phòng; giá trị trong DB (khác rỗng) được ưu tiên.
+ * Đọc mỗi request (trang dùng nó đều là trang động), không cache, để lưu xong là có hiệu lực ngay.
+ */
+
+export const SETTING_KEYS = [
+  "PAYMENT_BANK_BIN",
+  "PAYMENT_ACCOUNT_NO",
+  "PAYMENT_ACCOUNT_NAME",
+  "SEPAY_API_KEY",
+  "SUPPORT_ZALO",
+] as const;
+
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export type Settings = Record<SettingKey, string>;
+
+/** Cấu hình hiện hành (DB, rồi tới biến môi trường), dùng chung trong một request */
+export const getSettings = cache(async (): Promise<Settings> => {
+  const rows = await db.setting.findMany({ where: { key: { in: [...SETTING_KEYS] } } });
+  const fromDb = new Map(rows.map((r) => [r.key, r.value.trim()]));
+  return Object.fromEntries(
+    SETTING_KEYS.map((k) => [k, fromDb.get(k) || process.env[k]?.trim() || ""]),
+  ) as Settings;
+});
+
+/** Ghi các khóa; chuỗi rỗng thì xóa khỏi DB (quay về biến môi trường nếu có) */
+export async function saveSettings(values: Partial<Settings>) {
+  await db.$transaction(
+    Object.entries(values).map(([key, value]) =>
+      value
+        ? db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })
+        : db.setting.deleteMany({ where: { key } }),
+    ),
+  );
+}
+
+/** Số Zalo hỗ trợ khách (gói VIP, sự cố thanh toán); chưa nhập thì không hiện */
+export async function supportZalo() {
+  const phone = (await getSettings()).SUPPORT_ZALO.replace(/[^\d]/g, "");
+  return phone.length >= 9 ? { phone, url: `https://zalo.me/${phone}` } : null;
+}

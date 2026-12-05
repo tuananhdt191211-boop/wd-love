@@ -61,6 +61,7 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/xem-
       rsvp={note("Khách điền xác nhận tham dự tại đây.")}
       wishForm={note("Khách gửi lời chúc vào sổ lưu bút tại đây.")}
       songRequestForm={draft.songRequests ? <SongRequestForm /> : undefined}
+      album={draft.album}
     />
   );
 }
