@@ -1,30 +1,39 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- ảnh bìa đã nén sẵn */
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { FlowerPic } from "./Decor";
 import type { Flower } from "./flowers";
 import { Cover, Guest, Hint, LIGHT, initial, useOpening, type OpeningProps } from "./Opening";
+import { Opening3D } from "./Opening3D";
+import { is3D } from "./three/kinds";
 import "./extras.css";
+
+/** Màn 3D đã có bản dự phòng CSS riêng (xử lý ở switch bên dưới hoặc Opening.tsx) */
+const LEGACY_3D: string[] = ["envelope", "heart", "gift", "curtain", "iris"];
 
 /**
  * Các màn mở đầu bổ sung. Cùng khuôn với Opening.tsx: useOpening(leaveAt, doneAt) lo khóa cuộn,
  * phát OPEN_EVENT trong cú chạm (để phát nhạc) và gắn html[data-inv-open] khi màn bắt đầu rời đi.
  */
 export function MoreOpening(props: OpeningProps) {
+  // Các màn 3D mới (three/*): máy không có WebGL thì dùng lá thư gấp
+  if (is3D(props.kind) && !LEGACY_3D.includes(props.kind))
+    return <Opening3D {...props} kind={props.kind} fallback={<Letter {...props} kind="letter" />} />;
   switch (props.kind) {
     case "bloom":
       return <Bloom {...props} />;
     case "scroll":
       return <ScrollOpen {...props} />;
+    // Dựng 3D (WebGL); bản CSS chỉ làm dự phòng khi máy không có WebGL
     case "heart":
-      return <Heart {...props} />;
+      return <Opening3D {...props} kind="heart" fallback={<Heart {...props} />} />;
     case "polaroid":
       return <PolaroidOpen {...props} />;
     case "gift":
-      return <GiftOpen {...props} />;
+      return <Opening3D {...props} kind="gift" fallback={<GiftOpen {...props} />} />;
     case "iris":
-      return <Iris {...props} />;
+      return <Opening3D {...props} kind="iris" fallback={<Iris {...props} />} />;
     case "fan":
       return <Fan {...props} />;
     case "ticket":
@@ -66,11 +75,24 @@ function Screen({
   );
 }
 
-function Names({ nameFont, groomName, brideName, className = "" }: { nameFont: string; groomName: string; brideName: string; className?: string }) {
+/** `dark`: tên nằm trên nền tối, "&" dùng màu nhấn pha sáng (màu nhấn gốc có thể chìm vào nền) */
+function Names({
+  nameFont,
+  groomName,
+  brideName,
+  className = "",
+  dark = false,
+}: {
+  nameFont: string;
+  groomName: string;
+  brideName: string;
+  className?: string;
+  dark?: boolean;
+}) {
   return (
-    <p className={`${nameFont} leading-tight ${className}`}>
+    <p className={`${nameFont} leading-tight ${dark ? "op-on-dark" : ""} ${className}`}>
       {groomName}
-      <span className="mx-2 text-[0.6em] text-[var(--accent)]">&amp;</span>
+      <span className={`mx-2 text-[0.6em] ${dark ? "op-accent" : "text-[var(--accent)]"}`}>&amp;</span>
       {brideName}
     </p>
   );
@@ -110,19 +132,20 @@ function Bloom({ nameFont, headingFont, groomName, brideName, dateText, guestNam
           aria-label="Mở thiệp"
           className="bloom-core relative z-10 flex h-48 w-48 flex-col items-center justify-center rounded-full bg-[var(--surface)] shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)] sm:h-56 sm:w-56"
         >
-          <span className={`${headingFont} text-[9px] uppercase tracking-[0.4em] text-[var(--muted)]`}>Thiệp mời cưới</span>
+          <span className={`${headingFont} op-soft text-[10px] font-semibold uppercase tracking-[0.35em]`}>Thiệp mời cưới</span>
           <span className={`${nameFont} my-2 text-3xl leading-tight text-[var(--accent)]`}>
             {groomName}
             <br />
             <span className="text-xl">&amp;</span> {brideName}
           </span>
-          <span className="text-[10px] tracking-[0.3em] text-[var(--muted)]">{dateText}</span>
+          <span className="op-soft text-[11px] font-semibold tracking-[0.3em]">{dateText}</span>
         </button>
       </div>
-      <div className="bloom-text">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--muted)]">Trân trọng kính mời</p>
+      {/* Nằm ngay dưới vòng hoa: quầng sáng tách chữ khỏi cánh hoa đè lên */}
+      <div className="bloom-text op-on-light relative z-20">
+        <p className="op-soft text-xs font-semibold uppercase tracking-[0.3em]">Trân trọng kính mời</p>
         <p className={`${nameFont} mt-1 text-3xl text-[var(--accent)]`}>{guestName || "Quý khách"}</p>
-        <p className="pulse-text mt-6 text-[10px] uppercase tracking-[0.35em] text-[var(--muted)]">Chạm vào bông hoa để mở thiệp</p>
+        <p className="op-soft pulse-text mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]">Chạm vào bông hoa để mở thiệp</p>
       </div>
     </Screen>
   );
@@ -140,13 +163,13 @@ function ScrollOpen({ nameFont, headingFont, groomName, brideName, dateText, gue
         <span className="scroll-rod" />
         <span className="scroll-paper">
           <span className="scroll-inner">
-            <span className={`${headingFont} text-[10px] uppercase tracking-[0.4em] text-[var(--accent)]`}>Hỷ sự</span>
+            <span className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.35em] text-[var(--accent)]`}>Hỷ sự</span>
             <span className="my-3 text-4xl text-[var(--accent)]">囍</span>
-            <span className="text-[10px] uppercase tracking-[0.3em] opacity-70">Trân trọng kính mời</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.3em]">Trân trọng kính mời</span>
             <span className={`${nameFont} text-2xl`}>{guestName || "Quý khách"}</span>
-            <span className="mt-3 text-[10px] uppercase tracking-[0.25em] opacity-70">đến dự lễ thành hôn của</span>
+            <span className="mt-3 text-[10px] font-semibold uppercase tracking-[0.25em]">đến dự lễ thành hôn của</span>
             <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-1 text-3xl" />
-            <span className="mt-2 text-[10px] tracking-[0.3em] opacity-70">{dateText}</span>
+            <span className="mt-2 text-[11px] font-semibold tracking-[0.3em]">{dateText}</span>
           </span>
         </span>
         <span className="scroll-rod scroll-rod-b" />
@@ -157,33 +180,48 @@ function ScrollOpen({ nameFont, headingFont, groomName, brideName, dateText, gue
   );
 }
 
-/* ---------------- Trái tim: đập nhẹ rồi tách đôi ---------------- */
+/* ---------------- Trái tim: đập nhẹ, chạm vào thì tim lớn dần phủ màn hình ---------------- */
 
-function HeartShape({ className }: { className: string }) {
-  return (
-    <svg viewBox="0 0 100 92" className={className} aria-hidden>
-      <path d="M50 90C20 66 0 48 0 26 0 11 11 0 26 0c10 0 18 5 24 14C56 5 64 0 74 0c15 0 26 11 26 26 0 22-20 40-50 64z" />
-    </svg>
-  );
-}
+const HEART_PATH = "M50 90C20 66 0 48 0 26 0 11 11 0 26 0c10 0 18 5 24 14C56 5 64 0 74 0c15 0 26 11 26 26 0 22-20 40-50 64z";
 
 function Heart({ nameFont, headingFont, groomName, brideName, dateText, guestName, coverUrl }: OpeningProps) {
   const { stage, open } = useOpening(1300, 2100);
+  const gid = `hg${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   if (stage === "open") return null;
   return (
     <Screen stage={stage} className="bg-[var(--env)]">
       <Cover url={coverUrl} opacity="opacity-15" />
       <button type="button" onClick={open} aria-label="Mở thiệp" className="heart-wrap relative h-72 w-80">
-        <HeartShape className="heart-half heart-l absolute inset-0 h-full w-full" />
-        <HeartShape className="heart-half heart-r absolute inset-0 h-full w-full" />
-        <span className="heart-text absolute inset-0 flex flex-col items-center justify-center pb-10 text-white">
-          <span className={`${headingFont} text-[9px] uppercase tracking-[0.4em] opacity-80`}>Save the date</span>
+        {[0, 1].map((i) => (
+          <svg key={i} viewBox="0 0 100 92" className="heart-halo absolute inset-0 h-full w-full" style={{ animationDelay: `${i * 0.8}s` }} aria-hidden>
+            <path d={HEART_PATH} />
+          </svg>
+        ))}
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={i} className="heart-spark" style={{ "--a": `${i * 30}deg`, transitionDelay: `${(i % 3) * 0.05}s` } as CSSProperties} aria-hidden>
+            ♥
+          </span>
+        ))}
+        <svg viewBox="-4 -4 108 100" className="heart-body absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          <defs>
+            <linearGradient id={gid} x1="0.2" y1="0" x2="0.8" y2="1">
+              <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--accent) 72%, white)" }} />
+              <stop offset="0.55" style={{ stopColor: "var(--accent)" }} />
+              <stop offset="1" style={{ stopColor: "color-mix(in oklab, var(--accent) 78%, black)" }} />
+            </linearGradient>
+          </defs>
+          <path d={HEART_PATH} fill={`url(#${gid})`} />
+          <path d={HEART_PATH} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.5" strokeDasharray="1.5 1.5" transform="translate(50 46) scale(0.88) translate(-50 -46)" />
+          <ellipse cx="27" cy="20" rx="14" ry="8" fill="white" opacity="0.16" transform="rotate(-30 27 20)" />
+        </svg>
+        <span className="heart-text op-on-dark absolute inset-0 flex flex-col items-center justify-center pb-10 text-white">
+          <span className={`${headingFont} text-[10px] font-semibold uppercase tracking-[0.35em]`}>Save the date</span>
           <span className={`${nameFont} mt-2 text-3xl leading-tight`}>
             {groomName}
             <br />
             &amp; {brideName}
           </span>
-          <span className="mt-2 text-[10px] tracking-[0.3em] opacity-80">{dateText}</span>
+          <span className="mt-2 text-[11px] font-semibold tracking-[0.3em]">{dateText}</span>
         </span>
       </button>
       <Guest nameFont={nameFont} guestName={guestName} className="mt-8" />
@@ -199,7 +237,7 @@ function PolaroidOpen({ nameFont, headingFont, groomName, brideName, dateText, g
   if (stage === "open") return null;
   return (
     <Screen stage={stage} className="polaroid-table" leaving="opacity-0">
-      <p className={`${headingFont} mb-8 text-[11px] uppercase tracking-[0.45em] text-white/80`}>Một khoảnh khắc</p>
+      <p className={`${headingFont} op-on-dark mb-8 text-xs font-semibold uppercase tracking-[0.4em] text-white`}>Một khoảnh khắc</p>
       <button type="button" onClick={open} aria-label="Lắc ảnh để xem" className="pola-card relative w-64 bg-[#fbf8f1] p-3 pb-16 text-left shadow-2xl">
         <span className="pola-photo block aspect-square w-full overflow-hidden bg-[#2a2520]">
           {coverUrl ? (
@@ -212,7 +250,7 @@ function PolaroidOpen({ nameFont, headingFont, groomName, brideName, dateText, g
           {groomName} &amp; {brideName}
         </span>
       </button>
-      <p className="mt-6 text-[11px] tracking-[0.35em] text-white/80">{dateText}</p>
+      <p className="op-on-dark mt-6 text-xs font-semibold tracking-[0.35em] text-white">{dateText}</p>
       <Guest nameFont={nameFont} guestName={guestName} className="mt-6" />
       {stage === "closed" && <Hint>Chạm để lắc ảnh</Hint>}
     </Screen>
@@ -227,9 +265,9 @@ function GiftOpen({ nameFont, headingFont, groomName, brideName, dateText, guest
   return (
     <Screen stage={stage} className="bg-[var(--env)]">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--accent)_25%,transparent),transparent_60%)]" aria-hidden />
-      <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>Một món quà cho bạn</p>
-      <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-4 text-4xl text-white" />
-      <p className="mt-2 text-[11px] tracking-[0.35em]">{dateText}</p>
+      <p className={`${headingFont} op-on-dark text-xs font-semibold uppercase tracking-[0.4em]`}>Một món quà cho bạn</p>
+      <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-4 text-4xl text-white" dark />
+      <p className="op-on-dark mt-2 text-xs font-semibold tracking-[0.35em]">{dateText}</p>
       <button type="button" onClick={open} aria-label="Mở hộp quà" className="gbox relative mt-12 h-44 w-48">
         {Array.from({ length: 8 }, (_, i) => (
           <span key={i} className="gbox-heart" style={{ "--a": `${i * 45}deg`, animationDelay: `${i * 0.04}s` } as CSSProperties}>
@@ -257,14 +295,14 @@ function Iris({ nameFont, headingFont, groomName, brideName, dateText, guestName
       <div className="iris-content flex h-full flex-col items-center justify-center px-6 text-center">
         <div className="iris-lens relative flex h-56 w-56 items-center justify-center rounded-full">
           <span className="iris-ring absolute inset-0 rounded-full" aria-hidden />
-          <span className={`${headingFont} text-6xl text-white`}>
+          <span className={`${headingFont} op-on-dark text-6xl text-white`}>
             {initial(groomName)}
-            <span className="text-3xl text-[var(--accent)]">&amp;</span>
+            <span className="op-accent text-3xl">&amp;</span>
             {initial(brideName)}
           </span>
         </div>
-        <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-10 text-4xl text-white" />
-        <p className={`${headingFont} mt-3 text-xs tracking-[0.4em]`}>{dateText}</p>
+        <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-10 text-4xl text-white" dark />
+        <p className={`${headingFont} op-on-dark mt-3 text-xs font-semibold tracking-[0.4em]`}>{dateText}</p>
         <Guest nameFont={nameFont} guestName={guestName} className="mt-8" />
         <button
           type="button"
@@ -294,9 +332,9 @@ function Fan({ nameFont, headingFont, groomName, brideName, dateText, guestName 
         <span className="fan-pin" />
         <span className={`fan-text ${headingFont} absolute inset-x-0 top-10 text-4xl text-[var(--env)]`}>囍</span>
       </button>
-      <p className={`${headingFont} mt-10 text-[11px] uppercase tracking-[0.45em]`}>Lễ thành hôn</p>
-      <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-3 text-4xl text-white" />
-      <p className="mt-2 text-[11px] tracking-[0.35em]">{dateText}</p>
+      <p className={`${headingFont} op-on-dark mt-10 text-xs font-semibold uppercase tracking-[0.4em]`}>Lễ thành hôn</p>
+      <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-3 text-4xl text-white" dark />
+      <p className="op-on-dark mt-2 text-xs font-semibold tracking-[0.35em]">{dateText}</p>
       <Guest nameFont={nameFont} guestName={guestName} className="mt-8" />
       <Hint>Chạm vào quạt</Hint>
     </Screen>
@@ -311,21 +349,21 @@ function Ticket({ nameFont, headingFont, groomName, brideName, dateText, guestNa
   const short = (n: string) => n.trim().split(/\s+/).slice(-1)[0] ?? n;
   return (
     <Screen stage={stage} className="bg-[var(--env)]" leaving="-translate-y-full">
-      <p className={`${headingFont} mb-8 text-[11px] uppercase tracking-[0.45em]`}>Boarding pass · Chuyến bay hạnh phúc</p>
+      <p className={`${headingFont} op-on-dark mb-8 text-xs font-semibold uppercase tracking-[0.35em]`}>Boarding pass · Chuyến bay hạnh phúc</p>
       <button type="button" onClick={open} aria-label="Xé vé lên máy bay" className="ticket relative flex w-[21rem] text-left text-[var(--text)]">
         <span className="ticket-main flex-1 rounded-l-2xl bg-[var(--surface)] p-5">
           <span className="flex items-end justify-between">
             <span>
-              <span className="block text-[9px] uppercase tracking-[0.25em] text-[var(--muted)]">Từ</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] op-soft">Từ</span>
               <span className={`${headingFont} block text-3xl`}>{short(groomName)}</span>
             </span>
             <span className="pb-2 text-xl text-[var(--accent)]">✈</span>
             <span className="text-right">
-              <span className="block text-[9px] uppercase tracking-[0.25em] text-[var(--muted)]">Đến</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] op-soft">Đến</span>
               <span className={`${headingFont} block text-3xl`}>{short(brideName)}</span>
             </span>
           </span>
-          <span className="mt-4 grid grid-cols-[1.35fr_1fr_1fr] gap-2 border-t border-dashed border-[var(--muted)]/40 pt-3 text-[9px] uppercase tracking-[0.15em] text-[var(--muted)]">
+          <span className="mt-4 grid grid-cols-[1.35fr_1fr_1fr] gap-2 border-t border-dashed border-[var(--muted)]/40 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] op-soft">
             <span>
               Ngày<b className="block text-[11px] text-[var(--text)]">{dateText.replaceAll(" ", "")}</b>
             </span>
@@ -336,13 +374,13 @@ function Ticket({ nameFont, headingFont, groomName, brideName, dateText, guestNa
               Ghế<b className="block text-[11px] text-[var(--text)]">Bên nhau</b>
             </span>
           </span>
-          <span className="mt-3 block text-[9px] uppercase tracking-[0.25em] text-[var(--muted)]">
+          <span className="mt-3 block text-[10px] font-semibold uppercase tracking-[0.2em] op-soft">
             Hành khách: <b className={`${nameFont} text-base normal-case tracking-normal text-[var(--accent)]`}>{guestName || "Quý khách"}</b>
           </span>
         </span>
         <span className="ticket-stub flex w-20 flex-col items-center justify-center rounded-r-2xl bg-[var(--accent)] text-white">
           <span className="ticket-barcode" />
-          <span className="mt-2 text-[8px] uppercase tracking-[0.3em] [writing-mode:vertical-rl]">Xé để mở</span>
+          <span className="mt-2 text-[10px] font-semibold uppercase tracking-[0.25em] [writing-mode:vertical-rl]">Xé để mở</span>
         </span>
       </button>
       <Hint>Chạm vào cuống vé</Hint>
@@ -360,18 +398,18 @@ function Clouds({ nameFont, headingFont, groomName, brideName, dateText, guestNa
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <span key={i} className={`cloud cloud-${i}`} aria-hidden />
       ))}
-      <div className="clouds-content relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-[var(--text)]">
-        <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em] text-[var(--muted)]`}>Trên chín tầng mây</p>
+      <div className="clouds-content op-on-light relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-[var(--text)]">
+        <p className={`${headingFont} op-soft text-xs font-semibold uppercase tracking-[0.4em]`}>Trên chín tầng mây</p>
         <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-5 text-5xl text-[var(--accent)]" />
-        <p className={`${headingFont} mt-4 tracking-[0.35em]`}>{dateText}</p>
+        <p className={`${headingFont} mt-4 font-semibold tracking-[0.35em]`}>{dateText}</p>
         <div className="mt-8">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--muted)]">Trân trọng kính mời</p>
+          <p className="op-soft text-xs font-semibold uppercase tracking-[0.3em]">Trân trọng kính mời</p>
           <p className={`${nameFont} mt-1 text-3xl`}>{guestName || "Quý khách"}</p>
         </div>
         <button
           type="button"
           onClick={open}
-          className="mt-10 rounded-full bg-[var(--accent)] px-8 py-3 text-xs uppercase tracking-[0.35em] text-white shadow-lg transition hover:scale-105"
+          className="op-plain mt-10 rounded-full bg-[var(--accent)] px-8 py-3 text-xs font-semibold uppercase tracking-[0.35em] text-white shadow-lg transition hover:scale-105"
         >
           Bay vào thiệp
         </button>
@@ -390,17 +428,17 @@ function Letter({ nameFont, headingFont, groomName, brideName, dateText, guestNa
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.45))]" aria-hidden />
       <button type="button" onClick={open} aria-label="Mở lá thư" className="letter-stage relative h-[17rem] w-[19rem]">
         <span className="letter-mid">
-          <span className="text-[9px] uppercase tracking-[0.35em] text-[var(--muted)]">Trân trọng kính mời</span>
+          <span className="op-soft text-[10px] font-semibold uppercase tracking-[0.3em]">Trân trọng kính mời</span>
           <span className={`${nameFont} text-2xl text-[var(--accent)]`}>{guestName || "Quý khách"}</span>
           <span className="my-1 h-px w-12 bg-[var(--accent)]/50" />
           <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="text-2xl text-[var(--text)]" />
-          <span className="text-[10px] tracking-[0.3em] text-[var(--muted)]">{dateText}</span>
+          <span className="op-soft text-[11px] font-semibold tracking-[0.3em]">{dateText}</span>
         </span>
         <span className="letter-flap letter-top" />
         {/* Nếp dưới nằm trên cùng khi thư còn gấp: mặt ngoài của lá thư */}
         <span className="letter-flap letter-bottom">
-          <span className={`${headingFont} text-[9px] uppercase tracking-[0.4em] text-[var(--muted)]`}>Thiệp mời cưới</span>
-          <span className="text-[9px] tracking-[0.25em] text-[var(--muted)]">
+          <span className={`${headingFont} op-soft text-[10px] font-semibold uppercase tracking-[0.35em]`}>Thiệp mời cưới</span>
+          <span className="op-soft text-[10px] font-semibold tracking-[0.2em]">
             Gửi <b className={`${nameFont} text-sm normal-case tracking-normal text-[var(--accent)]`}>{guestName || "Quý khách"}</b>
           </span>
         </span>

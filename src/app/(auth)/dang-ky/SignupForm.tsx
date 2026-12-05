@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, type CSSProperties } from "react";
+import { display } from "@/app/landing-fonts";
 import { signup } from "@/app/actions/auth";
 import { Field, FormMessage, SubmitButton } from "@/components/ui";
 import { useNextParam } from "@/components/useNextParam";
@@ -12,8 +13,11 @@ export function SignupForm() {
   // Giữ ?next= khi chuyển qua lại giữa đăng nhập và đăng ký
   const other = next ? `/dang-nhap?next=${encodeURIComponent(next)}` : "/dang-nhap";
   return (
-    <form action={action} className="space-y-4">
-      <h1 className="text-xl font-bold">Tạo tài khoản</h1>
+    <form action={action} className="ui-stagger space-y-4" style={{ "--d0": "0.25s" } as CSSProperties}>
+      <div>
+        <h1 className={`${display.className} text-3xl font-semibold text-[#3f1a2a]`}>Tạo tài khoản</h1>
+        <p className="mt-1 text-sm text-stone-500">Miễn phí, không cần thẻ. Gửi thiệp đầu tiên chỉ sau vài phút.</p>
+      </div>
       <input type="hidden" name="next" value={next} />
       <FormMessage message={state.message} />
       <Field label="Họ tên" name="name" defaultValue={state.values?.name} autoComplete="name" required errors={state.errors?.name} />

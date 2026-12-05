@@ -315,7 +315,7 @@
 @keyframes pulse-text {
   0%,
   100% {
-    opacity: 0.55;
+    opacity: 0.8;
   }
   50% {
     opacity: 1;

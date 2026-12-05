@@ -27,7 +27,7 @@ function Table({ stage, flowers, children }: { stage: Stage; flowers: Flower[]; 
   const [a, b, c] = [flowers[0], flowers[1 % flowers.length], flowers[2 % flowers.length]];
   return (
     <div
-      className={`eu-linen fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center text-[var(--text)] transition-opacity duration-700 ${
+      className={`eu-linen op-on-light fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center text-[var(--text)] transition-opacity duration-700 ${
         stage !== "closed" ? "is-open" : ""
       } ${stage === "leaving" ? "opacity-0" : ""}`}
     >
@@ -46,7 +46,7 @@ function Table({ stage, flowers, children }: { stage: Stage; flowers: Flower[]; 
 function Invite({ headingFont, nameFont, guestName, delay }: { headingFont: string; nameFont: string; guestName?: string; delay: number }) {
   return (
     <div className="eu-fade relative mt-8 min-h-16" style={{ animationDelay: `${delay}s` }}>
-      <p className={`${headingFont} eu-spaced text-[10px] text-[var(--muted)]`}>Trân trọng kính mời</p>
+      <p className={`${headingFont} eu-spaced op-soft text-xs font-semibold`}>Trân trọng kính mời</p>
       <p className={`${nameFont} mt-1 text-3xl text-[var(--accent)]`}>{guestName || "Quý khách"}</p>
     </div>
   );
@@ -54,7 +54,7 @@ function Invite({ headingFont, nameFont, guestName, delay }: { headingFont: stri
 
 function Hint({ children, delay }: { children: ReactNode; delay: number }) {
   return (
-    <p className="eu-fade pulse-text relative mt-6 text-[10px] uppercase tracking-[0.35em] text-[var(--muted)]" style={{ animationDelay: `${delay}s` }}>
+    <p className="eu-fade pulse-text op-soft relative mt-6 text-[11px] font-semibold uppercase tracking-[0.3em]" style={{ animationDelay: `${delay}s` }}>
       {children}
     </p>
   );
@@ -64,12 +64,12 @@ function Hint({ children, delay }: { children: ReactNode; delay: number }) {
 function CardFace({ headingFont, nameFont, groomName, brideName, dateText, small }: OpeningProps & { small?: boolean }) {
   return (
     <div className="absolute inset-[6%] flex flex-col items-center justify-center border border-[color-mix(in_oklab,var(--accent)_35%,transparent)] px-3 text-[var(--text)]">
-      <p className={`${headingFont} eu-spaced ${small ? "text-[7px]" : "text-[9px]"} text-[var(--muted)]`}>Thiệp mời cưới</p>
+      <p className={`${headingFont} eu-spaced op-soft font-semibold ${small ? "text-[8px]" : "text-[10px]"}`}>Thiệp mời cưới</p>
       <p className={`${headingFont} eu-spaced mt-3 ${small ? "text-sm" : "text-lg"} leading-snug`}>{groomName}</p>
       <p className={`${nameFont} ${small ? "text-xl" : "text-3xl"} leading-none text-[var(--accent)]`}>&amp;</p>
       <p className={`${headingFont} eu-spaced ${small ? "text-sm" : "text-lg"} leading-snug`}>{brideName}</p>
       <span className="my-3 h-px w-10 bg-[var(--accent)] opacity-60" />
-      <p className={`${headingFont} ${small ? "text-[9px]" : "text-xs"} tracking-[0.35em] text-[var(--muted)]`}>{dateText}</p>
+      <p className={`${headingFont} op-soft font-semibold ${small ? "text-[9px]" : "text-xs"} tracking-[0.35em]`}>{dateText}</p>
     </div>
   );
 }
@@ -115,7 +115,7 @@ function SealEnvelope(props: OpeningProps) {
   return (
     <Table stage={stage} flowers={flowers}>
       <div className="eu-leave relative">
-        <p className={`${headingFont} eu-spaced eu-fade text-[11px] text-[var(--muted)]`}>Thiệp mời cưới</p>
+        <p className={`${headingFont} eu-spaced eu-fade op-soft text-xs font-semibold`}>Thiệp mời cưới</p>
       </div>
 
       <div className="eu-stage eu-enter relative mt-10" style={{ animationDelay: "0.15s" }}>
@@ -177,12 +177,13 @@ function SealEnvelope(props: OpeningProps) {
 
       <div className="eu-leave relative">
         <div className="eu-fade relative mt-10" style={{ animationDelay: "0.7s" }}>
-          <p className={`${headingFont} eu-spaced text-xl leading-relaxed sm:text-2xl`}>
-            {groomName}
+          {/* Mỗi tên giữ trọn một dòng: không để "THU / HÀ" bị ngắt giữa tên */}
+          <p className={`${headingFont} eu-spaced text-balance text-xl font-medium leading-relaxed sm:text-2xl`}>
+            <span className="whitespace-nowrap">{groomName}</span>
             <span className={`${nameFont} mx-3 text-3xl normal-case tracking-normal text-[var(--accent)]`}>&amp;</span>
-            {brideName}
+            <span className="whitespace-nowrap">{brideName}</span>
           </p>
-          <p className={`${headingFont} mt-2 text-sm tracking-[0.4em] text-[var(--muted)]`}>{dateText}</p>
+          <p className={`${headingFont} op-soft mt-2 text-sm font-semibold tracking-[0.4em]`}>{dateText}</p>
         </div>
         <Invite headingFont={headingFont} nameFont={nameFont} guestName={guestName} delay={0.9} />
         <Hint delay={1.2}>Chạm vào con dấu sáp để mở thiệp</Hint>
@@ -214,7 +215,7 @@ function Vellum(props: OpeningProps) {
             </div>
             {/* Tờ giấy lụa in tên, phủ lên thiệp */}
             <span className="eu-v-sheet absolute flex flex-col items-center justify-start pt-[18%]">
-              <span className={`${headingFont} eu-spaced text-[9px] text-[var(--muted)]`}>Save the date</span>
+              <span className={`${headingFont} eu-spaced op-soft text-[10px] font-semibold`}>Save the date</span>
               <span className={`${nameFont} mt-3 text-4xl leading-tight text-[var(--accent)]`}>
                 {groomName.trim().split(/\s+/).pop()}
                 <span className="mx-2 text-2xl">&amp;</span>
@@ -241,7 +242,7 @@ function Vellum(props: OpeningProps) {
       </div>
       <div className="eu-leave relative">
         <Invite headingFont={headingFont} nameFont={nameFont} guestName={guestName} delay={0.6} />
-        <p className={`${headingFont} eu-fade relative mt-1 text-xs tracking-[0.4em] text-[var(--muted)]`} style={{ animationDelay: "0.8s" }}>
+        <p className={`${headingFont} eu-fade op-soft relative mt-1 text-xs font-semibold tracking-[0.4em]`} style={{ animationDelay: "0.8s" }}>
           {dateText}
         </p>
         <Hint delay={1}>Chạm vào thiệp để tháo ruy băng</Hint>

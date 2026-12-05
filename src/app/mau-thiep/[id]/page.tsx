@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { InvitationPhoto } from "@/lib/media";
 import { TEMPLATES, getTemplate, isTemplateId, type Template } from "@/templates";
@@ -90,7 +91,30 @@ function samplePhotos(layout: Template["layout"]) {
   return [SAMPLE_PHOTOS[1], SAMPLE_PHOTOS[0], ...SAMPLE_PHOTOS.slice(2)];
 }
 
-export default async function TemplatePreviewPage({ params }: PageProps<"/mau-thiep/[id]">) {
+/**
+ * `params` chỉ được đọc trong <Suspense> (component con) để mọi link tới /mau-thiep/[id]
+ * dùng chung một App Shell khi prefetch; khung chờ giữ đúng thanh điều hướng để không nhảy bố cục.
+ */
+export default function TemplatePreviewPage({ params }: PageProps<"/mau-thiep/[id]">) {
+  return (
+    <Suspense fallback={<PreviewFallback />}>
+      <TemplatePreview params={params} />
+    </Suspense>
+  );
+}
+
+function PreviewFallback() {
+  return (
+    <>
+      <div className="sticky top-0 z-40 flex h-[52px] items-center justify-center bg-stone-900/90 text-sm text-white/60">
+        Đang mở mẫu…
+      </div>
+      <div className="min-h-dvh bg-stone-100" />
+    </>
+  );
+}
+
+async function TemplatePreview({ params }: { params: PageProps<"/mau-thiep/[id]">["params"] }) {
   const { id } = await params;
   if (!isTemplateId(id)) notFound();
   const template = getTemplate(id);

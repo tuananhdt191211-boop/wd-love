@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { SITE_NAME } from "@/lib/site";
 import "./globals.css";
+import "./site.css";
 
 const beVietnam = Be_Vietnam_Pro({
   variable: "--font-be-vietnam",

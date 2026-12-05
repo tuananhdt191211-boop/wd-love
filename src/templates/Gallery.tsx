@@ -55,7 +55,7 @@ function Tile({ photo, onOpen, className = "" }: { photo: GalleryPhoto; onOpen: 
         decoding="async"
         width={photo.width}
         height={photo.height}
-        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+        className="h-full w-full object-cover object-[50%_25%] transition duration-500 group-hover:scale-105"
       />
     </button>
   );

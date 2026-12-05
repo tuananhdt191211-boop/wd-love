@@ -159,7 +159,7 @@ export default function Home() {
                   ["0đ", "để bắt đầu"],
                 ].map(([n, l]) => (
                   <div key={l} className="rounded-2xl border border-white bg-white/60 px-3 py-3 text-center shadow-sm backdrop-blur">
-                    <dt className={`${display.className} text-3xl font-semibold text-[#8f3550]`}>{n}</dt>
+                    <dt className={`${display.className} text-3xl font-semibold lining-nums text-[#8f3550]`}>{n}</dt>
                     <dd className="mt-0.5 text-xs text-stone-500">{l}</dd>
                   </div>
                 ))}
@@ -850,7 +850,7 @@ function PriceCard({
       )}
       <h3 className={`${display.className} text-2xl font-semibold text-[#3f1a2a]`}>{name}</h3>
       <div className="mt-3 flex items-baseline gap-1">
-        <span className={`${display.className} text-5xl font-semibold ${highlight ? "lp-shimmer" : "text-[#3f1a2a]"}`}>{price}</span>
+        <span className={`${display.className} text-5xl font-semibold lining-nums ${highlight ? "lp-shimmer" : "text-[#3f1a2a]"}`}>{price}</span>
         <span className="text-stone-500">/ đám cưới</span>
       </div>
       <ul className="mt-7 flex-1 space-y-3 text-sm text-stone-700">

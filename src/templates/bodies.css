@@ -152,9 +152,122 @@
   border-radius: 0.25rem;
 }
 
+/* ---------- Đếm ngược (Countdown.tsx), mỗi kiểu thân một dáng ---------- */
+
+/* Mặc định (cards): 4 ô bo góc căn giữa */
+.inv-cd {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+.inv-cd-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 4.75rem;
+  min-width: 0;
+  padding: 0.95rem 0.25rem 0.8rem;
+  border-radius: 1rem;
+  background: var(--bg);
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, transparent);
+  text-align: center;
+}
+.inv-cd-num {
+  font-size: 1.85rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.inv-cd-label {
+  margin-top: 0.45rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* suite: dải chữ in trên giấy, các cột ngăn bằng vạch mảnh, không có ô */
+.body-suite .inv-cd {
+  gap: 0;
+}
+.body-suite .inv-cd-item {
+  flex: 1 1 0;
+  max-width: 5.5rem;
+  padding: 0.3rem 0.25rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.body-suite .inv-cd-item + .inv-cd-item {
+  border-left: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+}
+.body-suite .inv-cd-num {
+  font-size: 2rem;
+  font-weight: 300;
+}
+
+/* editorial: số rất lớn căn trái, gạch dọc giữa các cột như bảng số liệu tạp chí */
+.body-editorial .inv-cd {
+  justify-content: flex-start;
+  gap: 0;
+  margin-top: 0;
+}
+.body-editorial .inv-cd-item {
+  flex: 0 1 auto;
+  align-items: flex-start;
+  padding: 0 1.1rem;
+  border: 0;
+  border-left: 1px solid var(--text);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.body-editorial .inv-cd-item:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.body-editorial .inv-cd-num {
+  font-size: clamp(2.2rem, 9vw, 3rem);
+  font-weight: 300;
+  color: var(--text);
+}
+.body-editorial .inv-cd-item:first-child .inv-cd-num {
+  color: var(--accent);
+}
+.body-editorial .inv-cd-label {
+  margin-top: 0.5rem;
+}
+
+/* story: căn trái theo đường chỉ chương, ô nhỏ như nhãn dán trong sổ */
+.body-story .inv-cd {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+.body-story .inv-cd-item {
+  flex: 0 1 4.25rem;
+  border-radius: 0.6rem;
+  background: var(--surface);
+  border-color: color-mix(in oklab, var(--accent) 22%, transparent);
+  box-shadow: 0 6px 16px -10px color-mix(in oklab, var(--text) 45%, transparent);
+}
+.body-story .inv-cd-num {
+  font-size: 1.65rem;
+}
+
+@media (max-width: 360px) {
+  .inv-cd-num {
+    font-size: 1.5rem;
+  }
+  .body-editorial .inv-cd-item {
+    padding: 0 0.7rem;
+  }
+}
+
 /* Ảnh chuyển cảnh tràn màn hình trượt chậm hơn trang (parallax bằng scroll-driven animation) */
 @supports (animation-timeline: view()) {
-  .inv-parallax > img {
+  .inv-parallax > [data-photo-fit] {
     height: 120%;
     top: -10%;
     animation: inv-parallax linear both;
@@ -170,7 +283,7 @@
   .body-suite .inv-sec-suite {
     rotate: none;
   }
-  .inv-parallax > img {
+  .inv-parallax > [data-photo-fit] {
     animation: none !important;
   }
 }

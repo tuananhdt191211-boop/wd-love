@@ -5,19 +5,25 @@ import { db } from "./db";
 import { getSession } from "./session";
 
 /**
- * Data Access Layer: mọi truy cập dữ liệu cần đăng nhập đi qua đây,
- * để việc kiểm tra quyền nằm sát dữ liệu chứ không phụ thuộc giao diện.
+- Data Access Layer: mọi truy cập dữ liệu cần đăng nhập đi qua đây,
+- để việc kiểm tra quyền nằm sát dữ liệu chứ không phụ thuộc giao diện.
  */
 
 /** Người đang đăng nhập; tài khoản bị khóa coi như chưa đăng nhập. */
 export const getCurrentUser = cache(async () => {
   const session = await getSession();
-  if (!session) return null;
-  const user = await db.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, name: true, email: true, role: true, blockedAt: true },
-  });
-  return user && !user.blockedAt ? user : null;
+  if (!session?.userId) return null;
+
+  try {
+    const user = await db.user.findUnique({
+      where: { id: session.userId },
+      select: { id: true, name: true, email: true, role: true, blockedAt: true },
+    });
+    return user && !user.blockedAt ? user : null;
+  } catch (error) {
+    console.error("Temp bypass getCurrentUser:", error);
+    return null;
+  }
 });
 
 export async function requireUser() {
@@ -27,9 +33,9 @@ export async function requireUser() {
 }
 
 /**
- * Bắt buộc là admin. Chưa đăng nhập: về trang đăng nhập admin.
- * Đăng nhập bằng tài khoản thường: 404 (không để lộ khu quản trị).
- * Mọi trang và server action của /admin phải gọi hàm này.
+- Bắt buộc là admin. Chưa đăng nhập: về trang đăng nhập admin.
+- Đăng nhập bằng tài khoản thường: 404 (không để lộ khu quản trị).
+- Mọi trang và server action của /admin phải gọi hàm này.
  */
 export async function requireAdmin() {
   const user = await getCurrentUser();

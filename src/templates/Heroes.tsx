@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- ảnh đã được nén/đổi cỡ sẵn khi tải lên */
 import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
 import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
 import { AtelierHero } from "./HeroesEurope";
+import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
 
 export type HeroProps = {
@@ -70,7 +70,7 @@ export function Photo({ src, className = "" }: { src: string | null | undefined;
       </div>
     );
   }
-  return <img src={src} alt="" className={`object-cover ${className}`} />;
+  return <SmartPhoto src={src} className={className} />;
 }
 
 function ScrollHint({ className = "" }: { className?: string }) {

@@ -1,0 +1,180 @@
+/* eslint-disable @next/next/no-img-element -- ảnh hoa tĩnh đã nén sẵn trong public/hoa */
+import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
+import { display, script } from "@/app/landing-fonts";
+import { HeaderAccount } from "@/components/HeaderAccount";
+import { SITE_NAME } from "@/lib/site";
+
+/**
+ * Các mảnh giao diện dùng chung cho mọi trang không phải thiệp: logo, header, nền trang trí, phần mở đầu trang, footer.
+ * Kiểu dáng nằm trong src/app/site.css (lớp ui-*), cùng bảng màu với trang chủ.
+ */
+
+export function HeartIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z" />
+    </svg>
+  );
+}
+
+export function Logo({ href = "/", light = false, size = "md" }: { href?: string; light?: boolean; size?: "md" | "lg" }) {
+  return (
+    <Link href={href} className="flex items-center gap-2">
+      <span className="ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e48ba0] to-[#8f3550] text-white shadow-md">
+        <HeartIcon className="h-4 w-4" />
+      </span>
+      <span
+        className={`${script.className} whitespace-nowrap leading-none ${size === "lg" ? "text-4xl" : "text-[26px] sm:text-3xl"} ${
+          light ? "text-white" : "text-[#8f3550]"
+        }`}
+      >
+        {SITE_NAME}
+      </span>
+    </Link>
+  );
+}
+
+type Section = "mau-thiep" | "khoanh-khac";
+
+/** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
+export function SiteHeader({ active }: { active?: Section }) {
+  const links: [string, string, Section | null][] = [
+    ["/mau-thiep", "Mẫu thiệp", "mau-thiep"],
+    ["/khoanh-khac", "Khoảnh khắc", "khoanh-khac"],
+    ["/#tinh-nang", "Tính năng", null],
+    ["/#bang-gia", "Bảng giá", null],
+  ];
+  return (
+    <header className="ui-header sticky top-0 z-40 h-[64px]">
+      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-4 px-5">
+        <Logo />
+        <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold text-stone-600 md:flex">
+          {links.map(([href, label, key]) => (
+            <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} className="hover:text-stone-900">
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <HeaderAccount />
+      </div>
+      <span className="ui-progress" aria-hidden />
+    </header>
+  );
+}
+
+/** Cánh hoa rơi: vị trí cố định để HTML tĩnh giống nhau mỗi lần render */
+const PETALS = [
+  [6, 13, 14, 0, 40],
+  [18, 10, 18, 4, -30],
+  [31, 15, 16, 8, 60],
+  [45, 9, 20, 2, -50],
+  [58, 12, 15, 11, 30],
+  [70, 11, 19, 6, -40],
+  [82, 14, 17, 1, 50],
+  [93, 10, 21, 9, -20],
+].map(([x, s, t, d, dx]) => ({ "--x": `${x}%`, "--s": `${s}px`, "--t": `${t}s`, "--d": `-${d}s`, "--dx": `${dx}px` }) as CSSProperties);
+
+/** Nền trang trí: các quầng màu trôi chậm, lưới chấm mờ, tùy chọn cánh hoa rơi */
+export function Backdrop({ petals = false, fixed = false }: { petals?: boolean; fixed?: boolean }) {
+  return (
+    <div className="ui-backdrop" style={fixed ? { position: "fixed" } : undefined} aria-hidden>
+      <span className="ui-blob left-[-8%] top-[-12%] h-[420px] w-[420px] bg-[#f6c1cd]" />
+      <span className="ui-blob right-[-6%] top-[6%] h-[360px] w-[360px] bg-[#f3dcb8]" style={{ animationDelay: "-6s" }} />
+      <span className="ui-blob bottom-[-20%] left-[35%] h-[340px] w-[340px] bg-[#e9c6e3]" style={{ animationDelay: "-12s" }} />
+      <span className="ui-dots" />
+      {petals && PETALS.map((style, i) => <span key={i} className="ui-petal" style={style} />)}
+    </div>
+  );
+}
+
+/** Hoa thật cắt nền (public/hoa) đặt trang trí, nở ra rồi đung đưa */
+export function Flower({ name, className = "", delay = 0.3 }: { name: string; className?: string; delay?: number }) {
+  return (
+    <img
+      src={`/hoa/${name}.webp`}
+      alt=""
+      aria-hidden
+      loading="lazy"
+      className={`ui-flower pointer-events-none absolute select-none ${className}`}
+      style={{ "--d": `${delay}s` } as CSSProperties}
+    />
+  );
+}
+
+/** Phần mở đầu trang: dòng nhỏ, tiêu đề có chữ viết tay ánh kim, mô tả */
+export function PageIntro({
+  eyebrow,
+  title,
+  accent,
+  children,
+  align = "center",
+  className = "",
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  accent?: string;
+  children?: ReactNode;
+  align?: "center" | "left";
+  className?: string;
+}) {
+  const center = align === "center";
+  return (
+    <div className={`${center ? "text-center" : ""} ${className}`}>
+      <p className="ui-in ui-eyebrow" style={{ "--d": "0.05s" } as CSSProperties}>
+        {eyebrow}
+      </p>
+      <h1 className={`${display.className} ui-in mt-4 text-[2.4rem] font-semibold leading-[1.1] text-[#3f1a2a] sm:text-5xl`} style={{ "--d": "0.15s" } as CSSProperties}>
+        {title}
+        {accent && (
+          <>
+            {" "}
+            <span className="relative inline-block">
+              <span className={`${script.className} ui-shimmer px-1 text-[3.1rem] font-normal leading-[1.2] sm:text-[4.2rem]`}>{accent}</span>
+              <svg viewBox="0 0 400 24" preserveAspectRatio="none" className="ui-underline absolute -bottom-1 left-0 h-4 w-full" aria-hidden>
+                <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#c9a36a" strokeWidth="2.5" strokeLinecap="round" />
+              </svg>
+            </span>
+          </>
+        )}
+      </h1>
+      {children && (
+        <div className={`ui-in mt-5 text-lg leading-relaxed text-stone-600 ${center ? "mx-auto max-w-2xl" : "max-w-2xl"}`} style={{ "--d": "0.3s" } as CSSProperties}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="relative mt-auto overflow-hidden bg-[#2a1019] py-12 text-sm text-white/60">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
+        <Logo light />
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <Link href="/mau-thiep" className="transition hover:text-white">
+            Mẫu thiệp
+          </Link>
+          <Link href="/khoanh-khac" className="transition hover:text-white">
+            Khoảnh khắc
+          </Link>
+          <Link href="/#bang-gia" className="transition hover:text-white">
+            Bảng giá
+          </Link>
+          <Link href="/#hoi-dap" className="transition hover:text-white">
+            Hỏi đáp
+          </Link>
+          <Link href="/dang-ky" className="transition hover:text-white">
+            Tạo thiệp miễn phí
+          </Link>
+        </nav>
+        <p className="flex items-center gap-1.5">
+          Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-[#e48ba0]" /> cho những ngày vui
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+export { display, script };

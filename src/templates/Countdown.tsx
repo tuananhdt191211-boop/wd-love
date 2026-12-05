@@ -13,8 +13,15 @@ function remaining(target: number) {
   };
 }
 
-/** Đếm ngược tới ngày cưới. Chỉ tính ở trình duyệt để tránh lệch giờ khi render server. */
-export function Countdown({ target }: { target: string }) {
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Đếm ngược tới ngày cưới. Chỉ tính ở trình duyệt để tránh lệch giờ khi render server.
+ * Hình dạng theo kiểu thân thiệp (.inv-cd trong bodies.css): cards = ô bo góc, suite = dải in chữ có vạch ngăn,
+ * editorial = số lớn căn trái kiểu tạp chí, story = các ô nhỏ căn theo đường chỉ chương.
+ * `nf` là font của số (font tiêu đề của mẫu).
+ */
+export function Countdown({ target, nf = "" }: { target: string; nf?: string }) {
   const [left, setLeft] = useState<ReturnType<typeof remaining> | null>(null);
 
   useEffect(() => {
@@ -25,25 +32,25 @@ export function Countdown({ target }: { target: string }) {
     return () => clearInterval(id);
   }, [target]);
 
-  if (!left || left.done) return null;
+  if (left?.done) return null;
 
   const items = [
-    [left.days, "Ngày"],
-    [left.hours, "Giờ"],
-    [left.minutes, "Phút"],
-    [left.seconds, "Giây"],
+    [left ? String(left.days) : "–", "Ngày"],
+    [left ? pad(left.hours) : "–", "Giờ"],
+    [left ? pad(left.minutes) : "–", "Phút"],
+    [left ? pad(left.seconds) : "–", "Giây"],
   ] as const;
 
   return (
-    <div className="mt-8 flex justify-center gap-3">
+    <div className="inv-cd" role="timer" aria-live="off">
       {items.map(([value, label]) => (
-        <div key={label} className="w-16 rounded-xl bg-[var(--surface)] py-3 shadow-sm">
-          <div className="text-2xl tabular-nums text-[var(--accent)]">
+        <div key={label} className="inv-cd-item">
+          <span className={`inv-cd-num ${nf}`}>
             <span key={value} className="tick inline-block">
               {value}
             </span>
-          </div>
-          <div className="text-xs text-[var(--muted)]">{label}</div>
+          </span>
+          <span className="inv-cd-label">{label}</span>
         </div>
       ))}
     </div>

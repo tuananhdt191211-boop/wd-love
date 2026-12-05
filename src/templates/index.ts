@@ -68,7 +68,18 @@ export type Opening =
   | "clouds"
   | "letter"
   | "seal"
-  | "vellum";
+  | "vellum"
+  // Màn 3D (three/*)
+  | "ringbox"
+  | "vinyl"
+  | "snowglobe"
+  | "lanterns"
+  | "silk"
+  | "champagne"
+  | "balloons"
+  | "lacquer"
+  | "photos"
+  | "foldcard";
 
 export type Effect =
   | "petals"
@@ -107,6 +118,16 @@ export const OPENING_LABEL: Record<Opening, string> = {
   letter: "Lá thư gấp",
   seal: "Phong bì sáp niêm phong",
   vellum: "Giấy lụa & ruy băng",
+  ringbox: "Hộp nhẫn nhung",
+  vinyl: "Đĩa than tình ca",
+  snowglobe: "Quả cầu tuyết",
+  lanterns: "Thả đèn trời",
+  silk: "Vén khăn lụa",
+  champagne: "Nâng ly champagne",
+  balloons: "Bóng bay",
+  lacquer: "Tráp sơn mài",
+  photos: "Xấp ảnh kỷ niệm",
+  foldcard: "Thiệp gập ruy băng",
 };
 
 /** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */

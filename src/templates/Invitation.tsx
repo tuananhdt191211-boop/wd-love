@@ -209,6 +209,7 @@ export function Invitation({
             dateText={shortDate}
             guestName={guestName}
             coverUrl={heroImages[0] ?? undefined}
+            photoUrls={heroImages.filter((u): u is string => !!u)}
             flowers={template.decor?.flowers}
             sealDesign={template.sealDesign}
             sealFinish={template.sealFinish}
@@ -252,9 +253,9 @@ export function Invitation({
         {/* Đếm ngược */}
         <Section body={body}>
           <Heading label="Save the date" title="Đếm ngược đến ngày vui" hf={hf} />
-          <Countdown target={data.eventDate.toISOString()} />
+          <Countdown target={data.eventDate.toISOString()} nf={hf} />
           <OutlineLink
-            className="mt-7"
+            className="mt-8"
             href={googleCalendarUrl({
               title: `Đám cưới ${data.groomName} & ${data.brideName}`,
               start: data.eventDate,
