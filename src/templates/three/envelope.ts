@@ -6,6 +6,7 @@ import {
   initialOf,
   lerp,
   linenMaterial,
+  luminance,
   loadImage,
   mix,
   normalizeUV,
@@ -30,9 +31,9 @@ const PX = 64; // điểm ảnh / đơn vị cho texture giấy
 
 /* ---------------- Con dấu sáp ---------------- */
 
-const SEAL_R = 1.3; // bán kính vũng sáp
-const SEAL_T = 0.3; // độ dày sáp
-const SEAL_GLOW = 7; // đèn nhỏ chiếu xiên vào con dấu
+const SEAL_R = 1.45; // bán kính vũng sáp
+const SEAL_T = 0.42; // độ dày sáp: sáp thật dày, mép tròn mập
+const SEAL_GLOW = 4; // đèn nhỏ chiếu xiên vào con dấu
 
 /** Mép vũng sáp: loang không đều, có vài giọt sáp tràn ra ngoài như khi nhỏ sáp nóng */
 function sealEdge(a: number) {
@@ -115,11 +116,10 @@ function sealFaceCanvas(ctx: Ctx) {
 }
 
 /** Màu sáp có chiều sâu: chỗ lõm sẫm, chỗ nổi sáng, mép mỏng hơi trong */
-function sealColorCanvas(ctx: Ctx, face: HTMLCanvasElement) {
+function sealColorCanvas(wax: THREE.Color, face: HTMLCanvasElement) {
   const S = face.width;
-  // Sáp thật đậm và sâu màu hơn giấy: nếu màu dấu trùng màu phong bì thì nhuộm đậm hẳn để nổi lên
-  const same = ctx.palette.seal.getHex() === ctx.palette.env.getHex() || ctx.palette.seal.getHex() === ctx.palette.accent.getHex();
-  const base = mix(ctx.palette.seal, "#1a0c08", same ? 0.58 : 0.2);  const c = document.createElement("canvas");
+  const base = wax;
+  const c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d")!;
   // Vũng sáp: tâm đậm, mép sáng hơn một chút (sáp mỏng)
@@ -131,6 +131,20 @@ function sealColorCanvas(ctx: Ctx, face: HTMLCanvasElement) {
   rad.addColorStop(1, rgbCss(mix(base, "#ffffff", 0.14)));
   g.fillStyle = rad;
   g.fillRect(0, 0, S, S);
+  // Sáp thật không đều màu: vân loang sáng/tối rất nhẹ như sáp chảy chưa trộn đều
+  {
+    const rand = rng(41);
+    g.save();
+    g.filter = "blur(28px)";
+    for (let i = 0; i < 18; i++) {
+      const light = rand() > 0.5;
+      g.fillStyle = light ? "rgba(255,240,225,0.1)" : "rgba(0,0,0,0.12)";
+      g.beginPath();
+      g.ellipse(rand() * S, rand() * S, 40 + rand() * 120, 20 + rand() * 60, rand() * Math.PI, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+  }
   // Hoa văn nổi sáng hơn, chỗ lõm tối hơn
   g.globalCompositeOperation = "overlay";
   g.globalAlpha = 1;
@@ -179,25 +193,35 @@ function sealGeometry() {
   return geo;
 }
 
-function waxSeal(ctx: Ctx) {
+/** Sáp màu đậm, tươi như sáp thật (đỏ rượu, xanh rừng, lam đậm…) lấy theo sắc màu của mẫu; tránh màu xám đục */
+function deepWax(from: THREE.Color) {
+  const hsl = { h: 0, s: 0, l: 0 };
+  from.getHSL(hsl, THREE.SRGBColorSpace);
+  return new THREE.Color().setHSL(hsl.h, Math.min(0.6, Math.max(0.35, hsl.s * 1.4)), 0.2, THREE.SRGBColorSpace);
+}
+
+function waxSeal(ctx: Ctx, wax: THREE.Color) {
   const { data } = ctx;
   const face = sealFaceCanvas(ctx);
   const bump = new THREE.CanvasTexture(face);
-  const map = sealColorCanvas(ctx, face);
+  const map = sealColorCanvas(wax, face);
 
   const finish = data.sealFinish ?? "pearl";
   const mat = new THREE.MeshPhysicalMaterial({
     map,
-    roughness: finish === "matte" ? 0.62 : 0.42,
+    roughness: finish === "matte" ? 0.55 : 0.34,
     metalness: finish === "metallic" ? 0.5 : 0,
-    clearcoat: finish === "matte" ? 0.05 : 0.3,
-    clearcoatRoughness: finish === "matte" ? 0.5 : 0.22,
-    sheen: finish === "pearl" ? 0.08 : 0,
+    clearcoat: finish === "matte" ? 0.05 : 0.22,
+    clearcoatRoughness: finish === "matte" ? 0.5 : 0.28,
+    // Phòng sáng (scene.environment) phản chiếu lên mặt ấn lõm làm sáp bạc trắng như nhựa: giảm hẳn,
+    // để màu sáp đậm và chỉ còn điểm bóng của đèn
+    envMapIntensity: finish === "metallic" ? 0.6 : 0.12,
+    sheen: finish === "pearl" ? 0.03 : 0,
     sheenColor: new THREE.Color("#fff4ec"),
     // Giảm phản xạ phòng sáng (scene.environment) để sáp giữ màu đậm, không bạc như nhựa
     specularIntensity: finish === "metallic" ? 1 : 0.35,
     bumpMap: bump,
-    bumpScale: 5,
+    bumpScale: 7,
   });
   const mesh = new THREE.Mesh(sealGeometry(), mat);
   mesh.castShadow = true;
@@ -255,7 +279,6 @@ function waxSeal(ctx: Ctx) {
 
 export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   const { scene, camera, renderer, palette, data, tex } = ctx;
-  const accentCss = rgbCss(palette.accent);
   const paperCss = rgbCss(mix(palette.paper, "#ffffff", 0.15));
   const inkCss = rgbCss(mix(palette.text, palette.accent, 0.15));
 
@@ -283,8 +306,19 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   const env = new THREE.Group();
   scene.add(env);
 
-  /* ---- Giấy phong bì ---- */
-  const envColor = accentCss;
+  /*
+   * Màu giấy phong bì và màu sáp như thiệp thật: màu nhấn sáng (vàng, cam, hồng nhạt) in thẳng lên giấy trông như
+   * giấy màu rẻ tiền, nên pha với giấy cotton ngà; màu đậm (đỏ, xanh) giữ nguyên như phong bì giấy màu.
+   * Sáp phải khác hẳn màu giấy: mẫu tự đặt màu sáp thì dùng màu đó, không thì phong bì sáng dùng sáp màu đậm
+   * của mẫu, phong bì đậm dùng sáp vàng đồng.
+   */
+  const lightEnv = luminance(palette.accent) > 0.18;
+  const envTone = lightEnv ? mix(palette.accent, "#f5eee1", 0.52) : palette.accent;
+  const envColor = rgbCss(envTone);
+  const sealSet = palette.seal.getHex() !== palette.accent.getHex();
+  let wax = sealSet ? palette.seal.clone() : lightEnv ? deepWax(palette.panel) : mix(palette.accent, "#b98f4a", 0.7);
+  // Sáp quá sáng (gần màu giấy) thì nhuộm sâu hơn để con dấu nổi lên
+  if (Math.abs(luminance(wax) - luminance(envTone)) < 0.12) wax = mix(wax, "#1a0c08", 0.45);
   const backPrint = new Print(W * PX, H * PX, envColor, tex.paperImg, 0.6);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), backPrint.material(renderer, 0.8));
   back.position.z = 0.02;
@@ -349,8 +383,10 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   pocketShape.moveTo(-W / 2, -H / 2);
   pocketShape.lineTo(W / 2, -H / 2);
   pocketShape.lineTo(W / 2, H / 2);
-  pocketShape.quadraticCurveTo(W * 0.12, H * 0.02, 0, -H * 0.06);
-  pocketShape.quadraticCurveTo(-W * 0.12, H * 0.02, -W / 2, H / 2);
+  // Hai vạt bên gấp chéo từ góc trên vào giữa (hơi võng như giấy thật), gặp nhau ở mũi tù
+  pocketShape.quadraticCurveTo(W * 0.2, H * 0.12, W * 0.04, -H * 0.05);
+  pocketShape.quadraticCurveTo(0, -H * 0.075, -W * 0.04, -H * 0.05);
+  pocketShape.quadraticCurveTo(-W * 0.2, H * 0.12, -W / 2, H / 2);
   pocketShape.closePath();
   const pocketGeo = normalizeUV(new THREE.ShapeGeometry(pocketShape, 32));
   const pp = new Print(W * PX, H * PX, envColor, tex.paperImg, 0.6);
@@ -359,10 +395,13 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
     const g = pp.g;
     const w = pp.W;
     const h = pp.H;
+    // Mép vạt dưới: hai đường chéo từ góc dưới lên, mũi bo tròn dưới mũi nắp (không phải vòm cong)
     const edge = (ctx2: CanvasRenderingContext2D) => {
       ctx2.beginPath();
       ctx2.moveTo(0, h);
-      ctx2.quadraticCurveTo(w * 0.5, h * 0.12, w, h);
+      ctx2.quadraticCurveTo(w * 0.24, h * 0.86, w * 0.455, h * 0.715);
+      ctx2.quadraticCurveTo(w * 0.5, h * 0.685, w * 0.545, h * 0.715);
+      ctx2.quadraticCurveTo(w * 0.76, h * 0.86, w, h);
     };
     g.save();
     g.filter = "blur(6px)";
@@ -399,6 +438,37 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   flapShape.closePath();
   const flapGeo = normalizeUV(new THREE.ShapeGeometry(flapShape, 32));
   const fp = new Print(W * PX, Math.round(L * PX), envColor, tex.paperImg, 0.6);
+  flapGeo.computeBoundingBox();
+  const fb = flapGeo.boundingBox!;
+  /** Vẽ viền nắp (hai cạnh chéo + mũi bo) trên một canvas: đổi toạ độ nắp sang điểm ảnh */
+  const flapPath = (g: CanvasRenderingContext2D, cw: number, ch: number, pad = 0) => {
+    const X = (x: number) => pad + ((x - fb.min.x) / (fb.max.x - fb.min.x)) * (cw - 2 * pad);
+    const Y = (y: number) => pad + ((fb.max.y - y) / (fb.max.y - fb.min.y)) * (ch - 2 * pad);
+    g.beginPath();
+    g.moveTo(X(-W / 2), Y(0));
+    g.lineTo(X(W / 2), Y(0));
+    g.lineTo(X(1.1), Y(-L + 0.55));
+    g.quadraticCurveTo(X(0), Y(-L - 0.15), X(-1.1), Y(-L + 0.55));
+    g.closePath();
+  };
+  {
+    // Mép giấy dày: gờ sáng mảnh ngay mép, vệt tối mờ phía trong (giấy cong nhẹ ở mép gấp)
+    const g = fp.g;
+    g.save();
+    flapPath(g, fp.W, fp.H);
+    g.clip();
+    g.filter = "blur(5px)";
+    g.strokeStyle = "rgba(0,0,0,0.16)";
+    g.lineWidth = 26;
+    flapPath(g, fp.W, fp.H);
+    g.stroke();
+    g.filter = "none";
+    g.strokeStyle = "rgba(255,255,255,0.45)";
+    g.lineWidth = 5;
+    flapPath(g, fp.W, fp.H);
+    g.stroke();
+    g.restore();
+  }
   const flapFront = new THREE.Mesh(flapGeo, fp.material(renderer, 0.8));
   const flapBackMat = linerMat.clone();
   flapBackMat.side = THREE.BackSide;
@@ -409,7 +479,34 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
   pivot.add(flapFront, flapBack);
   env.add(pivot);
 
-  const seal = waxSeal(ctx);
+  // Bóng mềm của nắp đổ lên túi phong bì: thấy rõ nắp nằm trên, như phong bì thật dưới đèn
+  const SH_PAD = 1;
+  const shW = fb.max.x - fb.min.x + SH_PAD * 2;
+  const shH = fb.max.y - fb.min.y + SH_PAD * 2;
+  const shCanvas = document.createElement("canvas");
+  shCanvas.width = Math.round(shW * 32);
+  shCanvas.height = Math.round(shH * 32);
+  {
+    const g = shCanvas.getContext("2d")!;
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, shCanvas.width, shCanvas.height);
+    g.filter = "blur(9px)";
+    g.fillStyle = "#fff";
+    flapPath(g, shCanvas.width, shCanvas.height, SH_PAD * 32);
+    g.fill();
+  }
+  const flapShadowMat = new THREE.MeshBasicMaterial({
+    color: 0x000000,
+    transparent: true,
+    opacity: 0.38,
+    alphaMap: new THREE.CanvasTexture(shCanvas),
+    depthWrite: false,
+  });
+  const flapShadow = new THREE.Mesh(new THREE.PlaneGeometry(shW, shH), flapShadowMat);
+  flapShadow.position.set(0.16, (fb.min.y + fb.max.y) / 2 - 0.22, -0.025);
+  pivot.add(flapShadow);
+
+  const seal = waxSeal(ctx, wax);
   const sealHome = new THREE.Vector3(0, -L + 1.35, 0.02);
   seal.group.position.copy(sealHome);
   pivot.add(seal.group);
@@ -448,6 +545,7 @@ export async function envelopeScene(ctx: Ctx): Promise<Handle> {
     const p1 = openAt < 0 ? 0 : easeInOut(phase(s, 0.25, 0.8));
     const theta = lerp(CLOSED, -Math.PI, p1);
     pivot.rotation.x = theta;
+    flapShadowMat.opacity = 0.38 * (1 - phase(s, 0.25, 0.3));
     // Khi nắp đã dựng qua phương thẳng đứng, hạ bản lề xuống sát mặt bàn để nắp nằm dưới thiệp
     const down = phase(-theta, Math.PI / 2, Math.PI / 2);
     pivot.position.z = lerp(0.24, 0.03, down);
