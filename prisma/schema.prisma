@@ -84,6 +84,10 @@ model Wedding {
   dressCode String?
   /// Bảng màu trang phục gợi ý, mã hex: ["#111111", "#a8c2a5"]
   dressColors String[] @default([])
+  /// Khách sạn gợi ý cho khách ở xa (không bắt buộc)
+  hotelName    String?
+  hotelAddress String?
+  hotelUrl     String?
   /// Trạm phát nhạc: khách được gửi yêu cầu bài hát qua thiệp
   songRequests Boolean @default(true)
   /// Trạm phát nhạc: xáo thứ tự danh sách phát mỗi lần khách mở thiệp

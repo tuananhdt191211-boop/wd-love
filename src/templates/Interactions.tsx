@@ -13,7 +13,7 @@ const SPEED = 45; // px mỗi giây
  * - Chạm vào chỗ trống: bung hạt `glyph` tại chỗ chạm và bật/tắt tự cuộn.
  * Tắt hết khi khách bật "giảm chuyển động".
  */
-export function Interactions({ glyph }: { glyph: string }) {
+export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** false: thân "deck" không cuộn, chỉ giữ hạt bung khi chạm */ autoScroll?: boolean }) {
   const [opened, setOpened] = useState(false);
   const [auto, setAuto] = useState(false);
   const frame = useRef<number | null>(null);
@@ -44,7 +44,7 @@ export function Interactions({ glyph }: { glyph: string }) {
       frame.current = requestAnimationFrame(step);
     };
     const start = () => {
-      if (frame.current !== null) return;
+      if (!autoScroll || frame.current !== null) return;
       if (window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 2) return;
       y = applied = window.scrollY;
       lastT = null;
@@ -88,9 +88,9 @@ export function Interactions({ glyph }: { glyph: string }) {
       document.removeEventListener("click", onClick);
       window.removeEventListener(TOGGLE_EVENT, toggle);
     };
-  }, [glyph]);
+  }, [glyph, autoScroll]);
 
-  if (!opened) return null;
+  if (!opened || !autoScroll) return null;
   return (
     <button
       type="button"

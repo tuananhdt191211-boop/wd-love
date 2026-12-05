@@ -21,6 +21,8 @@ export function LivePreview({ src, section }: { src: string | null; section: str
     if (!win) return;
     shownSection.current = section;
     const behavior = smooth ? "smooth" : "instant";
+    // Thiệp xem từng tấm (thân "deck") không cuộn: báo cho nó lật tới tấm chứa mục này
+    win.dispatchEvent(new CustomEvent("invitation:section", { detail: section }));
     if (section === "top") return win.scrollTo({ top: 0, behavior });
     win.document.getElementById(section)?.scrollIntoView({ behavior, block: "start" });
   };

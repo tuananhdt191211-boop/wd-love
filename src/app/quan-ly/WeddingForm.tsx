@@ -84,7 +84,13 @@ const STEPS: Step[] = [
     section: "inv-music",
     fields: ["tracks", "musicShuffle", "songRequests"],
   },
-  { title: "Trang phục", icon: "👗", hint: "Gợi ý trang phục cho khách. Không bắt buộc.", section: "inv-dress", fields: ["dressCode", "dressColors"] },
+  {
+    title: "Trang phục",
+    icon: "👗",
+    hint: "Gợi ý trang phục và khách sạn cho khách ở xa. Không bắt buộc.",
+    section: "inv-dress",
+    fields: ["dressCode", "dressColors", "hotelName", "hotelAddress", "hotelUrl"],
+  },
   { title: "Quà mừng", icon: "🎁", hint: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", section: "inv-gift", fields: BANK_FIELDS },
 ];
 
@@ -603,6 +609,12 @@ function WeddingFormInner({
               <div className="space-y-5">
                 <Field label="Dress code" placeholder="VD: Tông màu pastel, trắng, kem" {...f("dressCode")} />
                 <DressColors defaultValue={v.dressColors} onChange={refresh} />
+                <div className="space-y-3 border-t border-stone-200 pt-5">
+                  <p className="text-sm font-semibold text-brand">Khách sạn gợi ý (cho khách ở xa)</p>
+                  <Field label="Tên khách sạn" placeholder="VD: Khách sạn Hoa Sen" {...f("hotelName")} />
+                  <Field label="Địa chỉ / ghi chú" placeholder="VD: Cách nhà hàng 5 phút, báo tên cô dâu để được giá ưu đãi" {...f("hotelAddress")} />
+                  <Field label="Link đặt phòng hoặc bản đồ" placeholder="https://..." {...f("hotelUrl")} />
+                </div>
               </div>
             )}
 

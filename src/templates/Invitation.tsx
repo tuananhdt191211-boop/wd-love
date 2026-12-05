@@ -24,9 +24,11 @@ import { bodyOf, type Body, type Effect, type Template } from "./index";
 import * as FONTS from "./fonts";
 import { flowerUrl, type Flower } from "./flowers";
 import { DateRow } from "./HeroesVN";
+import { BodyDeck } from "./BodyDeck";
 import "./skins.css";
 import "./europe.css";
 import "./bodies.css";
+import "./story.css";
 
 export type InvitationData = {
   groomName: string;
@@ -46,6 +48,10 @@ export type InvitationData = {
   brideFamilyAddress: string | null;
   dressCode: string | null;
   dressColors: string[];
+  /** Khách sạn gợi ý (không bắt buộc) */
+  hotelName?: string | null;
+  hotelAddress?: string | null;
+  hotelUrl?: string | null;
   timeline: unknown;
   groomBankBin: string | null;
   groomBankAccount: string | null;
@@ -180,7 +186,7 @@ export function Invitation({
   const sprig = sprigOf(template);
   if (body === "vn" && sprig) (style as Record<string, string>)["--vn-sprig"] = `url(${flowerUrl(sprig)})`;
   // Thân "bộ thiệp giấy" và bố cục atelier đặt trên nền vải lanh
-  const linen = body === "suite" || template.layout === "atelier";
+  const linen = body === "suite" || (template.layout === "atelier" && body !== "deck");
 
   const d = vietnamParts(data.eventDate);
   const shortDate = `${String(d.day).padStart(2, "0")} . ${String(d.month).padStart(2, "0")} . ${d.year}`;
@@ -227,7 +233,7 @@ export function Invitation({
         <AlreadyOpen />
       ) : (
         <>
-          <Interactions glyph={TAP_GLYPH[template.effect]} />
+          <Interactions glyph={TAP_GLYPH[template.effect]} autoScroll={body !== "deck"} />
           <Opening
             kind={template.opening}
             nameFont={nf}
@@ -249,6 +255,32 @@ export function Invitation({
       {template.decor?.frame && <DecorFrame decor={template.decor} />}
       <MusicButton />
 
+      {body === "deck" ? (
+        <BodyDeck
+          data={data}
+          hf={hf}
+          nf={nf}
+          guestName={guestName}
+          shortDate={shortDate}
+          cover={heroImages[0]}
+          timeline={timeline}
+          events={events.list}
+          primary={p}
+          showSide={!side}
+          gallery={gallery}
+          album={album}
+          albumSeconds={album?.seconds ?? ALBUM_SECONDS_DEFAULT}
+          rsvp={rsvp}
+          wishForm={wishForm}
+          songRequestForm={songRequestForm}
+          gift={
+            showGiftBox && ((data.groomBankBin && data.groomBankAccount) || (data.brideBankBin && data.brideBankAccount)) ? (
+              <GiftContent data={data} hf={hf} />
+            ) : null
+          }
+          showBranding={showBranding}
+        />
+      ) : (
       <div className={`mx-auto ${body === "editorial" ? "max-w-2xl" : "max-w-xl"} px-6 pb-14 text-center`}>
         <div className="relative">
           {/* floral tự vẽ hoa; cover là ảnh tràn màn hình, không rải hoa lên ảnh */}
@@ -380,6 +412,23 @@ export function Invitation({
           </Section>
         )}
 
+        {data.hotelName && (
+          <Section id="inv-hotel" body={body}>
+            <Heading label="Where to stay" title="Khách sạn gợi ý" hf={hf} />
+            <p className={`${hf} text-xl font-semibold`}>{data.hotelName}</p>
+            {data.hotelAddress && <p className="mt-1 whitespace-pre-line text-sm text-[var(--muted)]">{data.hotelAddress}</p>}
+            <OutlineLink
+              className="mt-5"
+              href={
+                data.hotelUrl ||
+                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.hotelName} ${data.hotelAddress ?? ""}`)}`
+              }
+            >
+              🏨 Xem khách sạn
+            </OutlineLink>
+          </Section>
+        )}
+
         {interludes.length > 1 && (
           <Interlude src={interludes[1]} body={body} hf={hf} nf={nf} quote="Hẹn gặp bạn trong ngày vui của chúng mình" note={shortDate} />
         )}
@@ -454,6 +503,7 @@ export function Invitation({
           </p>
         )}
       </div>
+      )}
       </MusicProvider>
     </div>
   );
@@ -636,6 +686,7 @@ function CoupleSection({
     },
     editorial: { photo: "aspect-[3/4] grayscale-[20%]", tilt: ["", "mt-10"] },
     story: { photo: "aspect-square rounded-full border-4 border-[var(--bg)] shadow-[0_0_0_1px_var(--accent)]", tilt: ["", ""] },
+    deck: { photo: "aspect-[3/4] rounded-t-full", tilt: ["", ""] },
     vn: {
       photo:
         "aspect-[3/4] rounded-t-full border-[5px] border-[var(--surface)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_16px_30px_-16px_rgba(0,0,0,0.45)]",
@@ -1006,6 +1057,18 @@ function HeartCalendar({ date, hf }: { date: Date; hf: string }) {
 /* ---------------- Hộp quà ---------------- */
 
 async function GiftSection({ data, hf, body }: { data: InvitationData; hf: string; body: Body }) {
+  const box = await GiftContent({ data, hf });
+  if (!box) return null;
+  return (
+    <Section id="inv-gift" body={body}>
+      <Heading label="Wedding gift" title="Hộp quà mừng cưới" hf={hf} />
+      {box}
+    </Section>
+  );
+}
+
+/** Hộp quà (QR chuyển khoản); null khi chưa nhập tài khoản nào */
+async function GiftContent({ data, hf }: { data: InvitationData; hf: string }) {
   const list = [
     { side: "chú rể", bin: data.groomBankBin, account: data.groomBankAccount, holder: data.groomBankHolder },
     { side: "cô dâu", bin: data.brideBankBin, account: data.brideBankAccount, holder: data.brideBankHolder },
@@ -1022,12 +1085,7 @@ async function GiftSection({ data, hf, body }: { data: InvitationData; hf: strin
     })),
   );
 
-  return (
-    <Section id="inv-gift" body={body}>
-      <Heading label="Wedding gift" title="Hộp quà mừng cưới" hf={hf} />
-      <GiftBox accounts={accounts} headingFont={hf} />
-    </Section>
-  );
+  return <GiftBox accounts={accounts} headingFont={hf} />;
 }
 
 /* ---------------- Hoa văn ---------------- */
