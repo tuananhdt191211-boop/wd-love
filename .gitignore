@@ -45,3 +45,6 @@ next-env.d.ts
 
 # file upload (anh cuoi, nhac nen)
 /storage
+# production: bí mật và dữ liệu trên máy chủ
+/deploy/prod.env
+/data

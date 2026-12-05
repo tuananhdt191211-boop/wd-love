@@ -1,0 +1,70 @@
+# Production trên một máy chủ (Oracle Cloud Always Free). Biến lấy từ deploy/prod.env.
+# Đừng chạy tay: dùng deploy/deploy.sh (đúng thứ tự: database → tạo bảng → build → chạy). Xem DEPLOY.md.
+name: thiepcuoi
+
+x-db-url: &db-url postgresql://thiepcuoi:${POSTGRES_PASSWORD:?thiếu POSTGRES_PASSWORD}@db:5432/thiepcuoi?schema=public
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: thiepcuoi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: thiepcuoi
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    # Chỉ mở cho chính máy chủ (bước build app cần đọc database), không lộ ra Internet
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thiepcuoi -d thiepcuoi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Tạo/cập nhật bảng: `docker compose run --rm migrate` (deploy.sh tự chạy)
+  migrate:
+    build:
+      context: .
+      target: deps
+    profiles: ["tools"]
+    environment:
+      DATABASE_URL: *db-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      network: host
+      args:
+        DATABASE_URL: postgresql://thiepcuoi:${POSTGRES_PASSWORD}@127.0.0.1:5432/thiepcuoi?schema=public
+        SITE_URL: ${SITE_URL:?thiếu SITE_URL}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *db-url
+      SESSION_SECRET: ${SESSION_SECRET:?thiếu SESSION_SECRET}
+      SITE_URL: ${SITE_URL}
+    volumes:
+      - ./data/storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?thiếu DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy/data:/data
+      - ./data/caddy/config:/config
+    depends_on:
+      - app

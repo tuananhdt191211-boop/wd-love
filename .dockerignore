@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+storage
+data
+src/generated
+.env*
+!.env.example
+deploy/prod.env
+*.tsbuildinfo
+npm-debug.log*

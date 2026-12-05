@@ -15,6 +15,7 @@ Built so far: auth, invitation create/edit from 162 templates, the public invita
 - `docker compose up -d db`: local Postgres 17 on **host port 5433** (see `.env.example`; copy it to `.env` and set `SESSION_SECRET`)
 - `npm run dev`: dev server at http://localhost:3000 (Turbopack)
 - `npm run build` / `npm run start`: production build and serve. The build fails on Cache Components violations, so run it to verify.
+- Production: one Oracle Cloud Always Free ARM VM running `docker-compose.prod.yml` (app + Postgres + Caddy for HTTPS, behind Cloudflare). Secrets live in `deploy/prod.env` on the server (gitignored), data in `data/`. `./deploy/deploy.sh` pulls `main`, migrates, then builds; the build reads the database (`"use cache"` pages are prerendered), so the DB must be up and migrated first. Guide in `DEPLOY.md` (Vietnamese).
 - `npm run lint`, `npm run typecheck` (`next typegen` then `tsc`, which generates the `PageProps`/`LayoutProps` route types)
 - `npm run admin:create -- <email> ["Tên"] [--revoke]`: create or promote an admin, or with `--revoke` demote one (`scripts/create-admin.mjs`, plain `pg`). It prompts for the password, or reads `ADMIN_PASSWORD`. Admins cannot sign up through the site.
 - `npm run db:migrate -- --name <name>`: create and apply a migration. Prisma 7 `migrate dev` does **not** run generate, so also run `npx prisma generate`. `postinstall` runs it as well.
