@@ -54,8 +54,10 @@ export type Layout =
  * - story: một đường chỉ dọc nối các mục như các chương của câu chuyện
  * - vn: thiệp cưới Việt: nền giấy, tiêu đề song ngữ (chữ hoa + chữ thảo), nhánh lá thật đầu mỗi mục,
  *   khối "Thông tin lễ cưới" với hai họ và khối ngày THỨ | NGÀY | THÁNG
+ * - deck: xem từng tấm như story: mỗi mục là một tấm thiệp giấy mép xé trên nền tối, vuốt/chạm để
+ *   chuyển tấm, thanh tiến trình ở trên, chữ hiện dần từ mờ sang nét (BodyDeck.tsx + StoryDeck.tsx)
  */
-export type Body = "cards" | "suite" | "editorial" | "story" | "vn";
+export type Body = "cards" | "suite" | "editorial" | "story" | "vn" | "deck";
 
 export type Opening =
   | "envelope"
@@ -86,7 +88,9 @@ export type Opening =
   | "lacquer"
   | "photos"
   | "foldcard"
-  | "emboss";
+  | "emboss"
+  // Phong bì hai cánh viền lượn sóng, hoa văn dập nổi, niêm sáp giữa (OpeningsStory.tsx)
+  | "gatefold";
 
 export type Effect =
   | "petals"
@@ -136,6 +140,7 @@ export const OPENING_LABEL: Record<Opening, string> = {
   photos: "Xấp ảnh kỷ niệm",
   foldcard: "Thiệp gập ruy băng",
   emboss: "Phong bì dập nổi",
+  gatefold: "Phong bì hai cánh",
 };
 
 /** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */
@@ -309,6 +314,7 @@ export const BODY_LABEL: Record<Body, string> = {
   editorial: "Tạp chí",
   story: "Câu chuyện",
   vn: "Thiệp Việt",
+  deck: "Xem từng tấm",
 };
 
 export function bodyOf(t: Template): Body {

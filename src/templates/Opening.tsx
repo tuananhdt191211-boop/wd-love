@@ -6,6 +6,7 @@ import type { SealDesign, SealFinish } from "./Europe";
 import type { Opening as OpeningKind } from "./index";
 import { MoreOpening } from "./OpeningsMore";
 import { EuropeOpening } from "./OpeningsEurope";
+import { Gatefold } from "./OpeningsStory";
 import { Opening3D } from "./Opening3D";
 import { OPEN_EVENT } from "./MusicPlayer";
 
@@ -54,6 +55,8 @@ export function Opening(props: OpeningProps) {
     case "seal":
     case "vellum":
       return <EuropeOpening {...props} />;
+    case "gatefold":
+      return <Gatefold {...props} />;
     // Các màn mở đầu bổ sung: OpeningsMore.tsx
     default:
       return <MoreOpening {...props} />;

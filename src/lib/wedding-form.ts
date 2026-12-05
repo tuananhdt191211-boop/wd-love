@@ -23,6 +23,9 @@ export const WEDDING_FORM_FIELDS = [
   "brideFamilyAddress",
   "dressCode",
   "dressColors",
+  "hotelName",
+  "hotelAddress",
+  "hotelUrl",
   "eventTitle",
   /** "both" | "groom" | "bride" */
   "eventSide",

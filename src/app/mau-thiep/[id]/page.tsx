@@ -38,6 +38,9 @@ const SAMPLE: InvitationData = {
   brideFamilyAddress: "TP. Biên Hòa, Đồng Nai",
   dressCode: "Rất vui nếu bạn diện trang phục theo bảng màu dưới đây",
   dressColors: ["#f5efe2", "#a8c2a5", "#6d7650", "#c5a66d"],
+  hotelName: "Khách sạn Bến Thành Riverside",
+  hotelAddress: "Cách nơi tổ chức 5 phút đi bộ. Nhắn cô dâu chú rể để được giá ưu đãi.",
+  hotelUrl: null,
   timeline: [
     { time: "17:30", title: "Đón khách" },
     { time: "18:00", title: "Làm lễ" },

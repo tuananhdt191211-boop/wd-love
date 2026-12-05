@@ -31,8 +31,43 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
       className={`relative aspect-[3/4] w-full overflow-hidden bg-[var(--bg)] text-[var(--text)] ${className}`}
       aria-hidden
     >
-      <Body t={t} />
+      {t.body === "deck" ? <DeckThumb t={t} /> : <Body t={t} />}
       {t.decor && t.layout !== "floral" && t.layout !== "atelier" && <ThumbDecor t={t} />}
+    </div>
+  );
+}
+
+/** Thân "xem từng tấm": nền nhung tối, thanh tiến trình, tấm giấy mép xé có ảnh vòm và chữ "&" lớn mờ */
+function DeckThumb({ t }: { t: Template }) {
+  const seal = t.seal ?? t.colors.accent;
+  return (
+    <div
+      className="absolute inset-0"
+      style={{ background: `radial-gradient(120% 70% at 50% 15%, color-mix(in oklab, ${t.colors.bg} 80%, white), ${t.colors.bg} 60%)` }}
+    >
+      <div className="absolute inset-x-3 top-2 flex gap-0.5">
+        {[1, 1, 0.3, 0.3, 0.3].map((o, i) => (
+          <span key={i} className="h-[2px] flex-1 rounded bg-white" style={{ opacity: o }} />
+        ))}
+      </div>
+      <div className="eu-paper eu-deckle absolute inset-x-[12%] bottom-[8%] top-[9%] flex flex-col items-center px-2 pt-3">
+        <span className="absolute inset-1 border border-[var(--accent)]/25" />
+        <span className={`${t.nameFont} absolute inset-x-0 top-[30%] text-center text-[5rem] leading-none text-[var(--accent)] opacity-[0.07]`}>&amp;</span>
+        <p className={`${t.headingFont} text-[5px] uppercase tracking-[0.35em] text-[var(--accent)]`}>Save the date</p>
+        <Pic className="mt-1.5 h-[46%] w-[54%] rounded-t-full" />
+        <Names t={t} className="mt-1 text-base text-[var(--accent)]" />
+        <p className={`${t.headingFont} mt-0.5 grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-[5px] uppercase tracking-[0.2em]`}>
+          <span className="border-y border-current/40 py-0.5">Thứ 2</span>
+          <span className="text-sm leading-none">20</span>
+          <span className="border-y border-current/40 py-0.5">18:00</span>
+        </p>
+      </div>
+      <span
+        className="absolute bottom-[4%] right-[8%] h-7 w-7 rounded-full shadow-[0_3px_5px_rgba(0,0,0,0.4)]"
+        style={{
+          background: `radial-gradient(circle at 35% 30%, color-mix(in oklab, ${seal} 70%, white), ${seal} 45%, color-mix(in oklab, ${seal} 60%, black))`,
+        }}
+      />
     </div>
   );
 }

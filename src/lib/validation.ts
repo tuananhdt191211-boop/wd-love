@@ -141,6 +141,12 @@ export const weddingBase = z.object({
         .filter((c) => /^#[0-9a-f]{6}$/.test(c))
         .slice(0, 6),
     ),
+  hotelName: optional(120),
+  hotelAddress: optional(250),
+  hotelUrl: optional(500).refine(
+    (v) => v === null || /^https?:\/\//.test(v),
+    "Link khách sạn phải bắt đầu bằng http:// hoặc https://",
+  ),
   eventTitle: z
     .string()
     .default("")
