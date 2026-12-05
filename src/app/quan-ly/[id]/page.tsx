@@ -11,7 +11,7 @@ import {
 } from "@/lib/dal";
 import { readExtraEvents } from "@/lib/events";
 import { getLibraryTracks, getOwnTracks, getPlaylistIds } from "@/lib/music";
-import { PLANS, formatVnd } from "@/lib/plans";
+import { PLANS, formatVnd, nextPlanFor, upgradePrice, upgradesFrom } from "@/lib/plans";
 import { siteUrl } from "@/lib/site";
 import { weddingToForm } from "@/lib/wedding-form";
 import { WeddingForm } from "../WeddingForm";
@@ -35,6 +35,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
   // Sau getMyWedding (đã kiểm tra quyền sở hữu)
   const [ownTracks, playlistIds] = await Promise.all([getOwnTracks(wedding.id), getPlaylistIds(wedding.id)]);
   const plan = PLANS[wedding.plan];
+  const next = upgradesFrom(wedding.plan)[0] ?? null;
+  const photoPlan = nextPlanFor(wedding.plan, "maxPhotos");
   const attending = rsvps.filter((r) => r.attendance === "ATTENDING");
   const totalGuests = attending.reduce((sum, r) => sum + r.guestCount, 0);
   const inviteUrl = `${siteUrl()}/thiep/${wedding.slug}`;
@@ -77,16 +79,21 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
         </div>
       </section>
 
-      {wedding.plan === "FREE" && (
+      {next && (
         <div className="card flex flex-wrap items-center justify-between gap-4 border-amber-200 bg-amber-50">
           <div>
-            <p className="font-semibold">Nâng cấp Premium chỉ {formatVnd(PLANS.PREMIUM.price)}</p>
+            <p className="font-semibold">
+              Nâng cấp {PLANS[next].label} chỉ {formatVnd(upgradePrice(wedding.plan, next))}
+            </p>
             <p className="text-sm text-stone-600">
-              Mở khóa mẫu Premium, hộp quà mừng QR, album {PLANS.PREMIUM.maxPhotos} ảnh, slide chiếu tiệc cưới, bỏ
-              dòng thương hiệu.
+              {wedding.plan === "FREE"
+                ? `Mở khóa mẫu Premium, hộp quà mừng QR, album ${PLANS.PREMIUM.maxPhotos} ảnh, slide chiếu tiệc cưới, bỏ dòng thương hiệu.`
+                : `Album ${PLANS.VIP.maxPhotos.toLocaleString("vi-VN")} ảnh, ${PLANS.VIP.maxTracks} bài nhạc và hỗ trợ chỉnh thiệp 1-1.`}
             </p>
           </div>
-          <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-amber-800">Sắp ra mắt</span>
+          <Link href={`/quan-ly/${wedding.id}/nang-cap`} className="btn-primary">
+            Nâng cấp
+          </Link>
         </div>
       )}
 
@@ -102,8 +109,8 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           groomPhotoId={wedding.groomPhotoId}
           bridePhotoId={wedding.bridePhotoId}
           upgradeHint={
-            wedding.plan === "FREE"
-              ? `Nâng cấp Premium ${formatVnd(PLANS.PREMIUM.price)} để tải tới ${PLANS.PREMIUM.maxPhotos} ảnh.`
+            photoPlan
+              ? `Nâng cấp ${PLANS[photoPlan].label} ${formatVnd(upgradePrice(wedding.plan, photoPlan))} để tải tới ${PLANS[photoPlan].maxPhotos.toLocaleString("vi-VN")} ảnh.`
               : undefined
           }
         />
@@ -119,6 +126,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           weddingId={wedding.id}
           library={library}
           ownTracks={ownTracks}
+          draftKey={`wedding-draft:${wedding.ownerId}:${wedding.id}`}
         />
       </section>
 

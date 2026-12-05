@@ -87,7 +87,7 @@ const SAMPLE_PHOTOS: InvitationPhoto[] = (
 
 /** Ảnh bìa hợp với từng bố cục: mẫu truyền thống dùng ảnh áo dài đỏ */
 function samplePhotos(layout: Template["layout"]) {
-  if (layout !== "oriental") return SAMPLE_PHOTOS;
+  if (layout !== "oriental" && layout !== "songhy") return SAMPLE_PHOTOS;
   return [SAMPLE_PHOTOS[1], SAMPLE_PHOTOS[0], ...SAMPLE_PHOTOS.slice(2)];
 }
 

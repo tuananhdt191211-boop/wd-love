@@ -1,5 +1,6 @@
 import type { Wedding } from "@/generated/prisma/client";
 import { DEFAULT_TEMPLATE_ID } from "@/templates";
+import { ALBUM_SECONDS_DEFAULT } from "./album";
 import { toVietnamInputValue } from "./dates";
 import { extraEventsToForm } from "./events";
 import { timelineToText } from "./timeline";
@@ -39,6 +40,12 @@ export const WEDDING_FORM_FIELDS = [
   "tracks",
   /** "1" | "0" */
   "songRequests",
+  /** "1" | "0" */
+  "musicShuffle",
+  /** "auto" | "coverflow" | "flip" (src/lib/album.ts) */
+  "albumStyle",
+  /** Số giây tự chuyển ảnh, "0" = không tự chuyển */
+  "albumSeconds",
 ] as const;
 
 export type WeddingFormField = (typeof WEDDING_FORM_FIELDS)[number];
@@ -51,6 +58,9 @@ export function emptyWeddingForm(): WeddingFormValues {
   values.eventTitle = "Lễ Thành Hôn";
   values.eventSide = "both";
   values.songRequests = "1";
+  values.musicShuffle = "0";
+  values.albumStyle = "auto";
+  values.albumSeconds = String(ALBUM_SECONDS_DEFAULT);
   return values;
 }
 
@@ -68,5 +78,7 @@ export function weddingToForm(w: Wedding, trackIds: string[] = []): WeddingFormV
   values.dressColors = w.dressColors.join(",");
   values.tracks = trackIds.join(",");
   values.songRequests = w.songRequests ? "1" : "0";
+  values.musicShuffle = w.musicShuffle ? "1" : "0";
+  values.albumSeconds = String(w.albumSeconds);
   return values;
 }

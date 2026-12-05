@@ -3,6 +3,7 @@ import Link from "next/link";
 import { adminLogout } from "@/app/actions/auth";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { orderCutoff } from "@/lib/payments";
 import { SITE_NAME } from "@/lib/site";
 import { AdminNav } from "./AdminNav";
 
@@ -11,9 +12,11 @@ export const metadata: Metadata = { title: { default: "Quản trị", template: 
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const admin = await requireAdmin();
-  const [pending, reports] = await Promise.all([
+  const [pending, reports, orders] = await Promise.all([
     db.photo.count({ where: { shareStatus: "PENDING" } }),
     db.photoReport.count({ where: { resolvedAt: null } }),
+    // Đơn chờ trong 3 ngày gần đây: khách có thể đã chuyển khoản mà webhook chưa nhận ra
+    db.order.count({ where: { status: "PENDING", createdAt: { gt: orderCutoff() } } }),
   ]);
 
   return (
@@ -25,7 +28,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <p className="truncate text-xs text-stone-500 md:mt-1">{admin.email}</p>
         </div>
-        <AdminNav moderation={pending + reports} />
+        <AdminNav moderation={pending + reports} orders={orders} />
         <div className="flex gap-5 border-t border-stone-800 px-5 py-3 text-sm md:block md:space-y-2 md:py-4">
           <Link href="/" className="block hover:text-white">
             ↗ Xem trang chủ

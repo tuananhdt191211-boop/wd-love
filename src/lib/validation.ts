@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALBUM_SECONDS_DEFAULT, ALBUM_STYLES } from "./album";
 import { parseVietnamDateTime } from "./dates";
 import { MAX_EXTRA_EVENTS, isSide, type Side } from "./events";
 import { isTemplateId } from "@/templates";
@@ -40,10 +41,10 @@ export const loginSchema = z.object({
 });
 
 /** Bỏ trống = true (form cũ không có trường này); "0" = tắt */
-const toggle = () =>
+const toggle = (on = true) =>
   z
     .string()
-    .default("1")
+    .default(on ? "1" : "0")
     .transform((v) => v !== "0");
 
 const eventSide = () =>
@@ -164,6 +165,16 @@ export const weddingBase = z.object({
     .transform((v) => [...new Set(v.split(",").map((s) => s.trim()).filter(Boolean))])
     .pipe(z.array(z.string().max(40)).max(50, "Danh sách phát quá dài")),
   songRequests: toggle(),
+  /** Xáo thứ tự danh sách phát mỗi lần khách mở thiệp */
+  musicShuffle: toggle(false),
+  /** Album: "auto" = theo mẫu, "coverflow" = carousel 3D, "flip" = lật ảnh */
+  albumStyle: z.enum(ALBUM_STYLES).catch("auto"),
+  /** Số giây tự chuyển ảnh trong carousel; 0 = không tự chuyển */
+  albumSeconds: z
+    .string()
+    .default(String(ALBUM_SECONDS_DEFAULT))
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(15)),
 });
 
 export const weddingSchema = weddingBase.superRefine((d, ctx) => {

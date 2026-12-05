@@ -47,6 +47,11 @@ services:
       DATABASE_URL: *db-url
       SESSION_SECRET: ${SESSION_SECRET:?thiếu SESSION_SECRET}
       SITE_URL: ${SITE_URL}
+      PAYMENT_BANK_BIN: ${PAYMENT_BANK_BIN:-}
+      PAYMENT_ACCOUNT_NO: ${PAYMENT_ACCOUNT_NO:-}
+      PAYMENT_ACCOUNT_NAME: ${PAYMENT_ACCOUNT_NAME:-}
+      SEPAY_API_KEY: ${SEPAY_API_KEY:-}
+      SUPPORT_ZALO: ${SUPPORT_ZALO:-}
     volumes:
       - ./data/storage:/app/storage
     depends_on:

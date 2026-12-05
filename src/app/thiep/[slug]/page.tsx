@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isAlbumStyle } from "@/lib/album";
 import { getPublicWedding } from "@/lib/public-data";
 import { PLANS } from "@/lib/plans";
 import { formatWeddingDate } from "@/lib/dates";
@@ -48,6 +49,8 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
       rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} />}
       wishForm={<WishForm slug={wedding.slug} guestName={guestName} />}
       songRequestForm={wedding.songRequests ? <SongRequestForm slug={wedding.slug} guestName={guestName} /> : undefined}
+      shuffleMusic={wedding.musicShuffle}
+      album={{ style: isAlbumStyle(wedding.albumStyle) ? wedding.albumStyle : "auto", seconds: wedding.albumSeconds }}
     />
   );
 }

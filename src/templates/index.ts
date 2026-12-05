@@ -40,7 +40,11 @@ export type Layout =
   | "floral"
   | "minimal"
   | "luxe"
-  | "atelier";
+  | "atelier"
+  // Thiệp cưới Việt hiện đại (HeroesVN.tsx): ảnh vòm + lá thật, Song Hỷ đỏ vàng, ảnh bìa tràn màn hình
+  | "arch"
+  | "songhy"
+  | "cover";
 
 /**
  * Kiểu thân thiệp (các mục sau phần mở đầu), Invitation.tsx + bodies.css:
@@ -48,8 +52,10 @@ export type Layout =
  * - suite: từng mục là một tấm thiệp giấy in rời đặt trên nền vải lanh
  * - editorial: kiểu tạp chí, không khung, đánh số mục, chữ căn trái, ngày cưới chữ lớn
  * - story: một đường chỉ dọc nối các mục như các chương của câu chuyện
+ * - vn: thiệp cưới Việt: nền giấy, tiêu đề song ngữ (chữ hoa + chữ thảo), nhánh lá thật đầu mỗi mục,
+ *   khối "Thông tin lễ cưới" với hai họ và khối ngày THỨ | NGÀY | THÁNG
  */
-export type Body = "cards" | "suite" | "editorial" | "story";
+export type Body = "cards" | "suite" | "editorial" | "story" | "vn";
 
 export type Opening =
   | "envelope"
@@ -79,7 +85,8 @@ export type Opening =
   | "balloons"
   | "lacquer"
   | "photos"
-  | "foldcard";
+  | "foldcard"
+  | "emboss";
 
 export type Effect =
   | "petals"
@@ -128,6 +135,7 @@ export const OPENING_LABEL: Record<Opening, string> = {
   lacquer: "Tráp sơn mài",
   photos: "Xấp ảnh kỷ niệm",
   foldcard: "Thiệp gập ruy băng",
+  emboss: "Phong bì dập nổi",
 };
 
 /** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */
@@ -217,6 +225,8 @@ export type Template = {
   sealDesign?: SealDesign;
   /** Chất sáp: mờ / ánh ngọc / nhũ kim loại; mặc định ánh ngọc */
   sealFinish?: SealFinish;
+  /** Hoa văn dập nổi trên nắp phong bì cách tân (màn mở "emboss"); mặc định baroque */
+  emboss?: "baroque" | "lace";
 };
 
 export const LAYOUT_LABEL: Record<Layout, string> = {
@@ -237,6 +247,9 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   minimal: "Tối giản",
   luxe: "Đen vàng",
   atelier: "Thiệp in châu Âu",
+  arch: "Khung vòm",
+  songhy: "Song Hỷ",
+  cover: "Ảnh bìa",
 };
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
@@ -257,6 +270,9 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   minimal: "toi-gian",
   luxe: "sang-trong",
   atelier: "chau-au",
+  arch: "thien-nhien",
+  songhy: "truyen-thong",
+  cover: "hien-dai",
 };
 
 export function categoryOf(t: Template): Category {
@@ -282,6 +298,9 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   minimal: "editorial",
   luxe: "cards",
   atelier: "suite",
+  arch: "vn",
+  songhy: "vn",
+  cover: "vn",
 };
 
 export const BODY_LABEL: Record<Body, string> = {
@@ -289,6 +308,7 @@ export const BODY_LABEL: Record<Body, string> = {
   suite: "Bộ thiệp giấy",
   editorial: "Tạp chí",
   story: "Câu chuyện",
+  vn: "Thiệp Việt",
 };
 
 export function bodyOf(t: Template): Body {

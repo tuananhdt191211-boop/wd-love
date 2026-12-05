@@ -18,6 +18,8 @@ export type SceneData = {
   /** ảnh cưới của cặp đôi (album), có thể rỗng */
   photos: string[];
   sealFinish?: "matte" | "pearl" | "metallic";
+  /** Hoa văn dập nổi trên nắp phong bì cách tân (cảnh emboss) */
+  emboss?: "baroque" | "lace";
 };
 
 export type Palette = {

@@ -6,15 +6,17 @@ import { flushSync } from "react-dom";
 import type { Plan } from "@/generated/prisma/enums";
 import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/components/ui";
 import { formatWeddingDate, formatWeddingTime, parseVietnamDateTime } from "@/lib/dates";
+import { ALBUM_SECONDS, ALBUM_SECONDS_DEFAULT, ALBUM_STYLES, ALBUM_STYLE_LABEL } from "@/lib/album";
 import { encodeDraft } from "@/lib/draft";
 import { SIDES } from "@/lib/events";
 import { formatLunarDate } from "@/lib/lunar";
-import { PLANS, formatVnd } from "@/lib/plans";
+import { PLANS, limitMessage, nextPlanFor } from "@/lib/plans";
 import type { PickerTrack } from "@/lib/tracks";
 import type { FormState } from "@/lib/validation";
 import { BANKS } from "@/lib/vietqr";
 import { WEDDING_FORM_FIELDS, type WeddingFormField, type WeddingFormValues } from "@/lib/wedding-form";
 import { EventsEditor } from "./EventsEditor";
+import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
 import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
@@ -69,18 +71,25 @@ const STEPS: Step[] = [
     required: ["eventDate", "venueName", "venueAddress"],
   },
   {
+    title: "Album",
+    icon: "🖼️",
+    hint: "Cách album ảnh hiện trên thiệp: theo mẫu, carousel 3D hay lật ảnh, và bao nhiêu giây thì tự chuyển ảnh.",
+    section: "inv-album",
+    fields: ["albumStyle", "albumSeconds"],
+  },
+  {
     title: "Nhạc",
     icon: "🎵",
     hint: "Trạm phát nhạc: chọn bài phát trên thiệp và cho khách gửi yêu cầu bài hát.",
     section: "inv-music",
-    fields: ["tracks", "songRequests"],
+    fields: ["tracks", "musicShuffle", "songRequests"],
   },
   { title: "Trang phục", icon: "👗", hint: "Gợi ý trang phục cho khách. Không bắt buộc.", section: "inv-dress", fields: ["dressCode", "dressColors"] },
   { title: "Quà mừng", icon: "🎁", hint: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", section: "inv-gift", fields: BANK_FIELDS },
 ];
 
 /** Trường không tính khi xét "đã điền" (luôn có giá trị mặc định) */
-const ALWAYS_SET = new Set<WeddingFormField>(["songRequests", "eventTitle"]);
+const ALWAYS_SET = new Set<WeddingFormField>(["songRequests", "musicShuffle", "eventTitle", "albumStyle", "albumSeconds"]);
 
 function stepDone(step: Step, values: Partial<Record<WeddingFormField, string>>) {
   if (step.required) return step.required.every((f) => values[f]?.trim());
@@ -109,7 +118,81 @@ const EVENT_TITLES = ["Lễ Thành Hôn", "Lễ Vu Quy", "Tiệc Cưới", "Lễ
  * Mọi bước nằm chung một <form> (bước khác chỉ bị ẩn) nên một lần bấm lưu gửi đủ dữ liệu.
  * Ô bắt buộc nằm ở bước đang ẩn mà còn trống: tự chuyển tới bước đó và báo lỗi.
  */
-export function WeddingForm({ action, plan, defaults: initial, submitLabel, weddingId, library, ownTracks = [] }: Props) {
+export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: boolean }) {
+  const { draftKey, pickedTemplate, ...rest } = props;
+  const { raw, save, clear } = useFormDraft(draftKey);
+  const base = JSON.stringify(rest.defaults);
+
+  // Quyết định khôi phục nháp đúng một lần, ngay khi đọc được localStorage (undefined = chưa quyết định).
+  // Thiệp mới: luôn khôi phục; sửa thiệp: chỉ khi thiệp chưa được lưu khác đi kể từ lúc bắt đầu nháp.
+  const [draft, setDraft] = useState<FormDraft | null | undefined>(undefined);
+  if (draft === undefined && raw !== null) {
+    const d = parseDraft(raw);
+    setDraft(d && (!rest.weddingId || d.base === base) && JSON.stringify({ ...rest.defaults, ...d.v }) !== base ? d : null);
+  }
+  const [bannerHidden, setBannerHidden] = useState(false);
+  const defaults = draft
+    ? { ...rest.defaults, ...draft.v, ...(pickedTemplate ? { templateId: rest.defaults.templateId } : {}) }
+    : rest.defaults;
+
+  const onDraft = useCallback((v: WeddingFormValues) => save(v, base), [save, base]);
+  const onSaved = useCallback(() => {
+    clear();
+    setBannerHidden(true);
+  }, [clear]);
+
+  return (
+    <>
+      {draft && !bannerHidden && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span className="flex-1">
+            📝 Đã khôi phục thông tin bạn điền dở lúc <b>{draftTime(draft.at)}</b>
+            {rest.weddingId ? " (chưa lưu vào thiệp)." : "."}
+            {pickedTemplate && " Mẫu thiệp dùng mẫu bạn vừa chọn."}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirm("Bỏ bản nháp và quay về thông tin ban đầu?")) return;
+              clear();
+              setDraft(null);
+            }}
+            className="font-semibold underline underline-offset-2"
+          >
+            Bỏ bản nháp
+          </button>
+        </div>
+      )}
+      <WeddingFormInner
+        key={draft ? `draft-${draft.at}` : "saved"}
+        {...rest}
+        defaults={defaults}
+        isNew={!rest.weddingId}
+        onDraft={onDraft}
+        onSaved={onSaved}
+      />
+    </>
+  );
+}
+
+function draftTime(at: number) {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${time} ${d.toLocaleDateString("vi-VN")}`;
+}
+
+function WeddingFormInner({
+  action,
+  plan,
+  defaults: initial,
+  submitLabel,
+  weddingId,
+  library,
+  ownTracks = [],
+  isNew,
+  onDraft,
+  onSaved,
+}: Props & { isNew: boolean; onDraft: (v: WeddingFormValues) => void; onSaved: () => void }) {
   const [state, formAction] = useActionState(action, {});
   const v: WeddingFormValues = { ...initial, ...state.values };
   const e = state.errors ?? {};
@@ -120,6 +203,7 @@ export function WeddingForm({ action, plan, defaults: initial, submitLabel, wedd
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [date, setDate] = useState(v.eventDate);
   const [songRequests, setSongRequests] = useState(v.songRequests !== "0");
+  const [musicShuffle, setMusicShuffle] = useState(v.musicShuffle === "1");
   const last = STEPS.length - 1;
 
   // Server báo lỗi: chuyển tới bước đầu tiên có lỗi (điều chỉnh state theo kết quả mới, không cần effect)
@@ -132,25 +216,45 @@ export function WeddingForm({ action, plan, defaults: initial, submitLabel, wedd
 
   /* ---------- Xem trước trực tiếp: đọc form, nén, đổi src iframe (debounce) ---------- */
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const refresh = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      if (!form.current) return;
-      const fd = new FormData(form.current);
-      const values: Partial<Record<WeddingFormField, string>> = {};
-      for (const k of WEDDING_FORM_FIELDS) {
-        const val = fd.get(k);
-        if (typeof val === "string" && val !== "") values[k] = val;
-      }
-      setDone(STEPS.map((s) => stepDone(s, values)));
-      const d = await encodeDraft(values);
-      setPreviewSrc(`/xem-truoc?${weddingId ? `w=${weddingId}&` : ""}d=${d}`);
-    }, 450);
-  }, [weddingId]);
+  /** Khách đã sửa gì đó trong form: từ đó mới lưu nháp (mở form không thôi thì không) */
+  const dirty = useRef(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const update = useCallback(
+    (edited: boolean) => {
+      if (edited) dirty.current = true;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(async () => {
+        if (!form.current) return;
+        const fd = new FormData(form.current);
+        const values: Partial<Record<WeddingFormField, string>> = {};
+        const all = {} as WeddingFormValues;
+        for (const k of WEDDING_FORM_FIELDS) {
+          const val = fd.get(k);
+          all[k] = typeof val === "string" ? val : "";
+          if (all[k] !== "") values[k] = all[k];
+        }
+        setDone(STEPS.map((s) => stepDone(s, values)));
+        if (dirty.current) {
+          onDraft(all);
+          setDraftSavedAt(Date.now());
+        }
+        const d = await encodeDraft(values);
+        setPreviewSrc(`/xem-truoc?${weddingId ? `w=${weddingId}&` : ""}d=${d}`);
+      }, 450);
+    },
+    [weddingId, onDraft],
+  );
+  const refresh = useCallback(() => update(true), [update]);
   useEffect(() => {
-    refresh();
+    update(false);
     return () => clearTimeout(timer.current);
-  }, [refresh]);
+  }, [update]);
+
+  // Lưu xong thì bỏ nháp; server báo lỗi thì giữ lại đúng những gì vừa gửi
+  useEffect(() => {
+    if (state.ok) onSaved();
+    else if (state.values) onDraft({ ...initial, ...state.values });
+  }, [state, onSaved, onDraft, initial]);
 
   /* ---------- Điều hướng giữa các bước ---------- */
   const stepEl = (i: number) => form.current?.querySelector<HTMLElement>(`[data-step="${i}"]`);
@@ -213,6 +317,8 @@ export function WeddingForm({ action, plan, defaults: initial, submitLabel, wedd
         onChange={refresh}
         onInvalidCapture={onInvalid}
         onKeyDown={onKeyDown}
+        // Thiệp mới tạo xong thì chuyển trang ngay: bỏ nháp từ lúc gửi (lỗi thì effect ở trên lưu lại)
+        onSubmit={() => isNew && onSaved()}
         className="min-w-0 scroll-mt-4"
       >
         {/* Thanh các bước */}
@@ -399,20 +505,79 @@ export function WeddingForm({ action, plan, defaults: initial, submitLabel, wedd
 
             {i === 3 && (
               <div className="space-y-6">
+                <fieldset>
+                  <legend className="mb-3 text-sm font-semibold">Kiểu album ảnh</legend>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {ALBUM_STYLES.map((s) => (
+                      <label
+                        key={s}
+                        className="flex cursor-pointer flex-col gap-1 rounded-xl border border-stone-200 p-4 transition has-[:checked]:border-brand has-[:checked]:bg-brand/5 has-[:checked]:ring-1 has-[:checked]:ring-brand"
+                      >
+                        <span className="flex items-center gap-2 font-semibold">
+                          <input type="radio" name="albumStyle" value={s} defaultChecked={(v.albumStyle || "auto") === s} className="accent-brand" />
+                          {ALBUM_STYLE_LABEL[s].title}
+                        </span>
+                        <span className="text-sm text-stone-500">{ALBUM_STYLE_LABEL[s].hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div>
+                  <label htmlFor="albumSeconds" className="mb-1 block text-sm font-semibold">
+                    Tự chuyển ảnh sau
+                  </label>
+                  <select
+                    id="albumSeconds"
+                    name="albumSeconds"
+                    defaultValue={v.albumSeconds || String(ALBUM_SECONDS_DEFAULT)}
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 sm:w-60"
+                  >
+                    {ALBUM_SECONDS.map((sec) => (
+                      <option key={sec} value={sec}>
+                        {sec === 0 ? "Không tự chuyển" : `${sec} giây`}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-sm text-stone-500">
+                    Áp dụng cho Carousel 3D và Lật ảnh (và các mẫu có sẵn carousel). Khách vuốt ngang để xem ảnh khác, chạm vào ảnh
+                    để phóng to; tự chuyển tạm dừng khi khách đang xem.
+                  </p>
+                  <FieldErrors errors={e.albumSeconds} />
+                </div>
+                <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
+                  Ảnh trong album lấy từ phần <b>Ảnh cưới</b> ở trang quản lý thiệp (cần ít nhất 2 ảnh).
+                </p>
+              </div>
+            )}
+
+            {i === 4 && (
+              <div className="space-y-6">
                 <MusicPicker
                   weddingId={weddingId}
                   library={library}
                   ownTracks={ownTracks}
                   defaultValue={v.tracks}
                   maxTracks={limits.maxTracks}
-                  upgradeHint={
-                    plan === "FREE"
-                      ? `Gói Miễn phí phát ${limits.maxTracks} bài. Nâng cấp Premium ${formatVnd(PLANS.PREMIUM.price)} để có danh sách phát tới ${PLANS.PREMIUM.maxTracks} bài.`
-                      : undefined
-                  }
+                  upgradeHint={nextPlanFor(plan, "maxTracks") ? limitMessage(plan, "maxTracks", "trong danh sách phát") : undefined}
                   errors={e.tracks}
                   onChange={refresh}
                 />
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-4">
+                  <input type="hidden" name="musicShuffle" value={musicShuffle ? "1" : "0"} />
+                  <input
+                    type="checkbox"
+                    checked={musicShuffle}
+                    onChange={(ev) => setMusicShuffle(ev.target.checked)}
+                    className="mt-1 h-4 w-4 accent-brand"
+                  />
+                  <span>
+                    <span className="block font-semibold">🔀 Phát ngẫu nhiên mỗi lần mở thiệp</span>
+                    <span className="block text-sm text-stone-500">
+                      Mỗi lần khách mở thiệp, thứ tự bài được xáo lại nên bài phát đầu tiên sẽ khác nhau. Tắt nếu bạn muốn
+                      luôn phát bài đầu danh sách trước.
+                    </span>
+                  </span>
+                </label>
                 <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-4">
                   <input type="hidden" name="songRequests" value={songRequests ? "1" : "0"} />
                   <input
@@ -434,14 +599,14 @@ export function WeddingForm({ action, plan, defaults: initial, submitLabel, wedd
               </div>
             )}
 
-            {i === 4 && (
+            {i === 5 && (
               <div className="space-y-5">
                 <Field label="Dress code" placeholder="VD: Tông màu pastel, trắng, kem" {...f("dressCode")} />
                 <DressColors defaultValue={v.dressColors} onChange={refresh} />
               </div>
             )}
 
-            {i === 5 && (
+            {i === 6 && (
               <div>
                 {!limits.giftBox && (
                   <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -494,7 +659,12 @@ export function WeddingForm({ action, plan, defaults: initial, submitLabel, wedd
               Tiếp: {STEPS[step + 1].title} →
             </button>
           )}
-          <SubmitButton className="ml-auto">{submitLabel}</SubmitButton>
+          {draftSavedAt && !state.ok && (
+            <span className="ml-auto text-xs text-stone-500" title="Lưu trên trình duyệt này; bấm nút bên cạnh để lưu vào thiệp">
+              ✓ Đã lưu nháp {draftTime(draftSavedAt)}
+            </span>
+          )}
+          <SubmitButton className={draftSavedAt && !state.ok ? "" : "ml-auto"}>{submitLabel}</SubmitButton>
           {state.message && (
             <div className="w-full">
               <FormMessage message={state.message} ok={state.ok} />

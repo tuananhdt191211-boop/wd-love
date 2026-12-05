@@ -1,0 +1,32 @@
+# Chạy bản production trên máy tính cá nhân (Windows + Docker Desktop) và đưa ra Internet bằng Cloudflare Tunnel.
+# Dùng qua deploy/local-tunnel.ps1, không chạy tay. Ghép với docker-compose.prod.yml:
+#   docker compose --env-file deploy/prod.env -f docker-compose.prod.yml -f deploy/tunnel.override.yml ...
+services:
+  db:
+    # 5432 trên máy này đã có Postgres khác dùng
+    ports: !override
+      - "127.0.0.1:5434:5432"
+
+  app:
+    build:
+      # Docker Desktop: bước build vào database qua host.docker.internal thay cho mạng host
+      network: default
+      args:
+        DATABASE_URL: postgresql://thiepcuoi:${POSTGRES_PASSWORD}@host.docker.internal:5434/thiepcuoi?schema=public
+
+  # Không cần Caddy: Cloudflare lo HTTPS
+  caddy:
+    profiles: ["disabled"]
+
+  # Đường hầm Cloudflare: không cần mở cổng modem.
+  # Mặc định: link tạm *.trycloudflare.com (đổi mỗi lần khởi động lại).
+  # Có tên miền riêng: tạo tunnel trên dash.cloudflare.com (Zero Trust → Networks → Tunnels, service http://app:3000),
+  # rồi đặt trong prod.env: TUNNEL_TOKEN=<token> và TUNNEL_CMD="tunnel --no-autoupdate run" → link cố định.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    command: ${TUNNEL_CMD:-tunnel --no-autoupdate --url http://app:3000}
+    depends_on:
+      - app

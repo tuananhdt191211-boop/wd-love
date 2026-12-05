@@ -10,6 +10,7 @@ datasource db {
 enum Plan {
   FREE
   PREMIUM
+  VIP
 }
 
 enum Attendance {
@@ -85,6 +86,12 @@ model Wedding {
   dressColors String[] @default([])
   /// Trạm phát nhạc: khách được gửi yêu cầu bài hát qua thiệp
   songRequests Boolean @default(true)
+  /// Trạm phát nhạc: xáo thứ tự danh sách phát mỗi lần khách mở thiệp
+  musicShuffle Boolean @default(false)
+  /// Album ảnh: "auto" (theo mẫu) | "coverflow" (carousel 3D) | "flip" (lật ảnh); xem src/lib/album.ts
+  albumStyle   String  @default("auto")
+  /// Số giây tự chuyển ảnh trong carousel; 0 = không tự chuyển
+  albumSeconds Int     @default(4)
 
   /// Tên lễ: Lễ Thành Hôn / Lễ Vu Quy / Tiệc Cưới...
   eventTitle  String  @default("Lễ Thành Hôn")
@@ -256,14 +263,28 @@ model Order {
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   weddingId String
   wedding   Wedding     @relation(fields: [weddingId], references: [id], onDelete: Cascade)
-  /// Số tiền VND
+  /// Gói được nâng lên khi đơn thanh toán xong
+  plan      Plan        @default(PREMIUM)
+  /// Số tiền VND phải trả (nâng từ gói thấp lên gói cao chỉ trả phần chênh)
   amount    Int
   status    OrderStatus @default(PENDING)
   paidAt    DateTime?
-  /// Ghi chú khi admin nâng cấp thủ công
+  /// Số tiền thực nhận theo sao kê (có thể khác amount nếu khách chuyển thiếu/dư)
+  paidAmount Int?
+  /// Mã giao dịch ngân hàng (id giao dịch của SePay): chặn webhook gửi lặp ghi nhận hai lần
+  bankRef   String?     @unique
+  /// Ghi chú khi admin nâng cấp hoặc xác nhận thủ công
   note      String?
   createdAt DateTime    @default(now())
 
   @@index([userId])
   @@index([weddingId])
+  @@index([status, createdAt])
+}
+
+/// Cấu hình chung của trang, admin sửa ở /admin/cai-dat (VD tài khoản nhận tiền nâng gói). Xem src/lib/settings.ts
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

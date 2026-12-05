@@ -26,6 +26,8 @@ export type OpeningProps = {
   /** Con dấu sáp (màn seal/vellum) */
   sealDesign?: SealDesign;
   sealFinish?: SealFinish;
+  /** Hoa văn dập nổi của phong bì cách tân (màn emboss) */
+  emboss?: "baroque" | "lace";
 };
 
 type Stage = "closed" | "opening" | "leaving" | "open";

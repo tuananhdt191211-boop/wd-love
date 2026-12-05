@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { PLANS, formatVnd } from "@/lib/plans";
+import { planFeatures } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId } from "@/templates";
 import { TemplateThumb } from "@/templates/TemplateThumb";
@@ -20,7 +21,11 @@ const FAQ: [string, string][] = [
   ],
   [
     "Tạo thiệp có mất phí không?",
-    `Tạo và gửi thiệp hoàn toàn miễn phí. Khi cần thêm mẫu Premium, hộp quà mừng, album lớn và slide chiếu tiệc, bạn nâng cấp ${formatVnd(PLANS.PREMIUM.price)} cho mỗi đám cưới, trả một lần, không gia hạn.`,
+    `Tạo và gửi thiệp hoàn toàn miễn phí. Khi cần thêm mẫu Premium, hộp quà mừng, album lớn và slide chiếu tiệc, bạn nâng cấp Premium ${formatVnd(PLANS.PREMIUM.price)} hoặc VIP ${formatVnd(PLANS.VIP.price)} (kèm hỗ trợ chỉnh thiệp 1-1) cho mỗi đám cưới, trả một lần, không gia hạn.`,
+  ],
+  [
+    "Thanh toán thế nào?",
+    "Bạn quét mã QR ngân hàng hiện trên trang nâng cấp, mọi app ngân hàng đều quét được và tự điền số tiền, nội dung. Tiền về là thiệp được nâng gói ngay, không cần thẻ tín dụng. Đang ở Premium muốn lên VIP thì chỉ trả phần chênh lệch.",
   ],
   [
     "Đã gửi thiệp rồi có sửa được không?",
@@ -67,8 +72,6 @@ const HEARTS = [
 ].map(([x, s, t, d]) => ({ "--x": `${x}%`, "--s": `${s}px`, "--t": `${t}s`, "--d": `-${d}s` }) as CSSProperties);
 
 export default function Home() {
-  const free = PLANS.FREE;
-  const premium = PLANS.PREMIUM;
   const openings = Object.values(OPENING_LABEL);
 
   return (
@@ -303,40 +306,23 @@ export default function Home() {
 
         {/* ================= Bảng giá ================= */}
         <section id="bang-gia" className="scroll-mt-20 py-24">
-          <div className="mx-auto max-w-4xl px-6">
+          <div className="mx-auto max-w-6xl px-6">
             <SectionHeading
               eyebrow="Bảng giá"
               title="Trả một lần cho mỗi đám cưới"
               desc="Không gia hạn, không phí ẩn. Tạo thiệp miễn phí trước, ưng ý rồi mới nâng cấp."
             />
-            <div className="mt-14 grid items-stretch gap-6 sm:grid-cols-2">
-              <PriceCard
-                i={0}
-                name={free.label}
-                price="0đ"
-                features={[
-                  `${TEMPLATES.filter((t) => !t.premium).length} mẫu thiệp cơ bản`,
-                  "Xác nhận tham dự & sổ lưu bút",
-                  "Link mời riêng + mã QR",
-                  `Trạm phát nhạc: ${free.maxTracks} bài + khách yêu cầu bài hát`,
-                  `Album tối đa ${free.maxPhotos} ảnh`,
-                  `Có dòng "Tạo bởi ${SITE_NAME}"`,
-                ]}
-              />
-              <PriceCard
-                i={1}
-                highlight
-                name={premium.label}
-                price={formatVnd(premium.price)}
-                features={[
-                  `Tất cả ${TEMPLATES.length} mẫu, kể cả hoa tươi, đen vàng, điện ảnh…`,
-                  "Hộp quà mừng với mã QR ngân hàng",
-                  `Album tối đa ${premium.maxPhotos} ảnh`,
-                  `Danh sách phát tới ${premium.maxTracks} bài`,
-                  "Slide chiếu tại tiệc cưới",
-                  "Không có dòng thương hiệu",
-                ]}
-              />
+            <div className="mt-14 grid items-stretch gap-6 md:grid-cols-3">
+              {(["FREE", "PREMIUM", "VIP"] as const).map((plan, i) => (
+                <PriceCard
+                  key={plan}
+                  i={i}
+                  highlight={plan === "PREMIUM"}
+                  name={PLANS[plan].label}
+                  price={formatVnd(PLANS[plan].price)}
+                  features={planFeatures(plan)}
+                />
+              ))}
             </div>
           </div>
         </section>

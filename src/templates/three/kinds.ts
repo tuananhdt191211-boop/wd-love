@@ -16,6 +16,7 @@ export const KINDS_3D = [
   "foldcard",
   "doors",
   "iris",
+  "emboss",
 ] as const;
 
 export type Kind3D = (typeof KINDS_3D)[number];

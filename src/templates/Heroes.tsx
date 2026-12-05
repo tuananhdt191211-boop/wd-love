@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
 import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
 import { AtelierHero } from "./HeroesEurope";
+import { ArchHero, CoverHero, SongHyHero } from "./HeroesVN";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
 
@@ -53,6 +54,12 @@ export function Hero(props: HeroProps) {
       return <LuxeHero {...props} />;
     case "atelier":
       return <AtelierHero {...props} />;
+    case "arch":
+      return <ArchHero {...props} />;
+    case "songhy":
+      return <SongHyHero {...props} />;
+    case "cover":
+      return <CoverHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }

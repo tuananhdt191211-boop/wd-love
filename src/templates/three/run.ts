@@ -21,6 +21,7 @@ const SCENES: Record<Kind3D, () => Promise<Builder>> = {
   foldcard: () => import("./foldcard").then((m) => m.foldcardScene),
   doors: () => import("./gate").then((m) => m.gateScene),
   iris: () => import("./iris").then((m) => m.irisScene),
+  emboss: () => import("./emboss").then((m) => m.embossScene),
 };
 
 export type RunOptions = {

@@ -31,6 +31,7 @@ const TIMING: Record<Kind3D, [number, number]> = {
   foldcard: [2700, 3400],
   doors: [2300, 3000],
   iris: [2000, 2700],
+  emboss: [2900, 3600],
 };
 
 /** Cảnh có chữ tên ở trên, lời mời ở dưới, nền trong suốt (mở ra là thấy chính tấm thiệp) */
@@ -46,7 +47,7 @@ const ON_LIGHT: Partial<Record<Kind3D, { top: boolean; bottom: boolean }>> = {
 };
 
 /** Dòng chữ trên cùng và lời mời chạm của từng cảnh */
-const COPY: Record<Exclude<Kind3D, "curtain" | "doors" | "iris">, [string, string]> = {
+const COPY: Record<Exclude<Kind3D, "curtain" | "doors" | "iris" | "emboss">, [string, string]> = {
   envelope: ["Thiệp mời cưới", "Chạm để mở phong bì"],
   heart: ["Thiệp mời cưới", "Chạm vào trái tim"],
   gift: ["Một món quà dành cho bạn", "Chạm để mở hộp quà"],
@@ -91,6 +92,7 @@ function Stage3D({
   photoUrls,
   flowers,
   sealFinish,
+  emboss,
   onFail,
 }: OpeningProps & { kind: Kind3D; onFail: () => void }) {
   const { stage, open } = useOpening(...TIMING[kind]);
@@ -123,6 +125,7 @@ function Stage3D({
             dateText,
             guestName,
             sealFinish,
+            emboss,
             flowers: (flowers?.length ? flowers : DEFAULT_FLOWERS).map(flowerUrl),
             photos: photoUrls?.length ? photoUrls : coverUrl ? [coverUrl] : [],
           },
@@ -173,7 +176,19 @@ function Stage3D({
       />
       <button type="button" onClick={onOpen} aria-label="Mở thiệp" className="absolute inset-0 z-10 cursor-pointer" />
 
-      {kind === "curtain" ? (
+      {kind === "emboss" ? (
+        // Phong bì cách tân: tên, ngày đã in trên giấy; chỉ còn lời mời chạm ở đáy, mực sẫm trên giấy sáng
+        <div className={`pointer-events-none relative z-20 flex h-full flex-col items-center justify-end px-6 pb-[4.5vh] text-center ${fadeText}`}>
+          {guestName && (
+            <p className={`${headingFont} op-on-light mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-[var(--text)]`}>
+              Gửi {guestName}
+            </p>
+          )}
+          <p className={`${headingFont} op-on-light pulse-text text-[11px] font-semibold uppercase tracking-[0.35em] text-[var(--text)]`}>
+            Chạm để mở thư
+          </p>
+        </div>
+      ) : kind === "curtain" ? (
         <div className={`pointer-events-none relative z-20 flex h-full flex-col items-center justify-center px-6 text-center ${shadow} ${fadeText}`}>
           <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
           <Sparkle />
