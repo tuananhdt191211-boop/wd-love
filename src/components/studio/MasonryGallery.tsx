@@ -51,7 +51,7 @@ type Props = {
   emptyText?: string;
 };
 
-type Comment = { id: string; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } };
+type Comment = { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } };
 
 function metaRows(metadata: GalleryItem["metadata"]) {
   if (!metadata || typeof metadata !== "object") return [];
@@ -497,11 +497,77 @@ function ProofingPanel({ mediaId, picked, note, onPick, onNote }: NonNullable<Li
   );
 }
 
+/** "vừa xong", "5 phút", "3 giờ", "2 ngày", rồi tới ngày cụ thể (như Facebook) */
+function timeAgo(iso: string) {
+  const sec = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (sec < 60) return "vừa xong";
+  if (sec < 3600) return `${Math.floor(sec / 60)} phút`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)} giờ`;
+  if (sec < 7 * 86400) return `${Math.floor(sec / 86400)} ngày`;
+  return new Date(iso).toLocaleDateString("vi-VN");
+}
+
+type CommentsData = { comments: Comment[]; loggedIn: boolean; canModerate: boolean };
+
+/** Ô nhập bình luận / phản hồi; Enter gửi, Shift+Enter xuống dòng */
+function CommentBox({
+  initial = "",
+  placeholder,
+  autoFocus,
+  pending,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: string;
+  placeholder: string;
+  autoFocus?: boolean;
+  pending: boolean;
+  onSubmit: (text: string) => Promise<boolean>;
+  onCancel?: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  const send = async () => {
+    if (!text.trim() || pending) return;
+    if (await onSubmit(text)) setText("");
+  };
+  return (
+    <form className="flex items-end gap-2" onSubmit={(e) => (e.preventDefault(), send())}>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            send();
+          }
+        }}
+        onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+        autoFocus={autoFocus}
+        maxLength={500}
+        rows={1}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="min-h-9 flex-1 resize-y rounded-2xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
+      />
+      {onCancel && (
+        <button type="button" onClick={onCancel} className="pb-2 text-xs text-white/60 hover:text-white">
+          Hủy
+        </button>
+      )}
+      <button disabled={pending || !text.trim()} aria-label="Gửi" className="mb-0.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-900 disabled:opacity-40">
+        Gửi
+      </button>
+    </form>
+  );
+}
+
 function Comments({ mediaId, loginHref }: { mediaId: string; loginHref: string }) {
-  const [data, setData] = useState<{ comments: Comment[]; loggedIn: boolean; canModerate: boolean } | null>(null);
+  const [data, setData] = useState<CommentsData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Đang trả lời luồng nào (id bình luận gốc) và chèn sẵn @tên ai */
+  const [reply, setReply] = useState<{ rootId: string; mention: string } | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -517,15 +583,24 @@ function Comments({ mediaId, loginHref }: { mediaId: string; loginHref: string }
 
   if (failed) return null;
 
-  const submit = () =>
-    start(async () => {
-      setError(null);
-      const r = await addStudioComment(mediaId, text).catch(() => null);
-      if (!r) return setError("Chưa gửi được, thử lại");
-      if (!r.ok) return setError(r.error);
-      setText("");
-      setData((d) => (d ? { ...d, comments: [...d.comments, r.comment] } : d));
-    });
+  const send = (text: string, replyToId?: string) =>
+    new Promise<boolean>((resolve) =>
+      start(async () => {
+        setError(null);
+        const r = await addStudioComment(mediaId, text, replyToId).catch(() => null);
+        if (!r || !r.ok) {
+          setError(r && !r.ok ? r.error : "Chưa gửi được, thử lại");
+          return resolve(false);
+        }
+        setData((d) => (d ? { ...d, comments: [...d.comments, r.comment] } : d));
+        if (r.comment.parentId) {
+          const root = r.comment.parentId;
+          setExpanded((prev) => new Set(prev).add(root));
+          setReply(null);
+        }
+        resolve(true);
+      })
+    );
 
   const setHidden = (id: string, hidden: boolean) =>
     start(async () => {
@@ -533,61 +608,127 @@ function Comments({ mediaId, loginHref }: { mediaId: string; loginHref: string }
       if (r?.ok) setData((d) => (d ? { ...d, comments: d.comments.map((c) => (c.id === id ? { ...c, hidden } : c)) } : d));
     });
 
+  const startReply = (rootId: string, author: string) => {
+    if (!data?.loggedIn) return;
+    setReply({ rootId, mention: `@${author} ` });
+    setExpanded((prev) => new Set(prev).add(rootId));
+  };
+
+  const comments = data?.comments ?? [];
+  const ids = new Set(comments.map((c) => c.id));
+  // Phản hồi mà bình luận gốc không còn trong danh sách thì hiện như bình luận gốc
+  const roots = comments.filter((c) => !c.parentId || !ids.has(c.parentId));
+  const repliesOf = (id: string) => comments.filter((c) => c.parentId === id);
+  const visibleCount = comments.filter((c) => !c.hidden).length;
+  // Tên dài trước để "@Tuấn Anh" không bị khớp nhầm thành "@Tuấn"
+  const authorNames = [...new Set(comments.map((c) => c.author.name))].sort((x, y) => y.length - x.length);
+
+  const bubble = (c: Comment, rootId: string, small = false) => (
+    <div className={`flex gap-2 ${c.hidden ? "opacity-50" : ""}`}>
+      <Avatar name={c.author.name} size={small ? 24 : 30} />
+      <div className="min-w-0 flex-1">
+        <div className="inline-block max-w-full rounded-2xl bg-white/10 px-3 py-2">
+          {c.author.username ? (
+            <Link href={`/studio/${c.author.username}`} className="block text-xs font-semibold hover:underline">
+              {c.author.name}
+            </Link>
+          ) : (
+            <span className="block text-xs font-semibold">{c.author.name}</span>
+          )}
+          <p className="whitespace-pre-line break-words text-sm text-white/90">
+            {(() => {
+              // "@Tên " ở đầu phản hồi (form chèn sẵn khi bấm Trả lời) được tô như thẻ tên của Facebook
+              const name = authorNames.find((n) => c.body.startsWith(`@${n} `) || c.body === `@${n}`);
+              if (!name) return c.body;
+              return (
+                <>
+                  <span className="font-semibold text-sky-300">@{name}</span>
+                  {c.body.slice(name.length + 1)}
+                </>
+              );
+            })()}
+          </p>
+        </div>
+        <p className="mt-0.5 flex flex-wrap items-center gap-3 px-2 text-[11px] font-semibold text-white/55">
+          <time dateTime={c.createdAt} title={new Date(c.createdAt).toLocaleString("vi-VN")}>
+            {timeAgo(c.createdAt)}
+          </time>
+          {data?.loggedIn && !c.hidden ? (
+            <button type="button" onClick={() => startReply(rootId, c.author.name)} className="hover:text-white">
+              Trả lời
+            </button>
+          ) : (
+            !data?.loggedIn && (
+              <Link href={loginHref} className="hover:text-white">
+                Trả lời
+              </Link>
+            )
+          )}
+          {data?.canModerate && (
+            <button type="button" onClick={() => setHidden(c.id, !c.hidden)} className="hover:text-white">
+              {c.hidden ? "Hiện lại" : "Ẩn"}
+            </button>
+          )}
+          {c.hidden && <span className="text-amber-300">Đã ẩn</span>}
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <section className="mt-6 border-t border-white/10 pt-4" aria-label="Bình luận">
-      <h3 className="text-sm font-semibold">Bình luận {data ? `(${data.comments.filter((c) => !c.hidden).length})` : ""}</h3>
+      <h3 className="text-sm font-semibold">Bình luận {data ? `(${visibleCount})` : ""}</h3>
       {!data ? (
         <p className="mt-2 text-xs text-white/50">Đang tải…</p>
       ) : (
         <>
-          <ul className="mt-3 space-y-3 text-sm">
-            {data.comments.map((c) => (
-              <li key={c.id} className={c.hidden ? "opacity-50" : ""}>
-                <p className="flex items-center justify-between gap-2 text-xs">
-                  {c.author.username ? (
-                    <Link href={`/studio/${c.author.username}`} className="font-semibold hover:underline">
-                      {c.author.name}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold">{c.author.name}</span>
+          <ul className="mt-3 space-y-3">
+            {roots.map((c) => {
+              const replies = repliesOf(c.id);
+              const open = expanded.has(c.id) || replies.length <= 1;
+              return (
+                <li key={c.id}>
+                  {bubble(c, c.id)}
+                  {(replies.length > 0 || reply?.rootId === c.id) && (
+                    <div className="ml-10 mt-2 space-y-2 border-l border-white/10 pl-3">
+                      {open ? (
+                        replies.map((r) => <div key={r.id}>{bubble(r, c.id, true)}</div>)
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setExpanded((prev) => new Set(prev).add(c.id))}
+                          className="text-xs font-semibold text-white/70 hover:text-white"
+                        >
+                          ↳ Xem {replies.length} phản hồi
+                        </button>
+                      )}
+                      {reply?.rootId === c.id && (
+                        <CommentBox
+                          key={reply.mention}
+                          initial={reply.mention}
+                          placeholder={`Trả lời ${c.author.name}…`}
+                          autoFocus
+                          pending={pending}
+                          onSubmit={(text) => send(text, c.id)}
+                          onCancel={() => setReply(null)}
+                        />
+                      )}
+                    </div>
                   )}
-                  <span className="flex items-center gap-2 text-white/50">
-                    {new Date(c.createdAt).toLocaleDateString("vi-VN")}
-                    {data.canModerate && (
-                      <button type="button" onClick={() => setHidden(c.id, !c.hidden)} className="text-white/70 underline hover:text-white">
-                        {c.hidden ? "Hiện lại" : "Ẩn"}
-                      </button>
-                    )}
-                  </span>
-                </p>
-                <p className="mt-0.5 whitespace-pre-line break-words text-white/90">{c.body}</p>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
-          {data.loggedIn ? (
-            <form className="mt-3" onSubmit={(e) => (e.preventDefault(), submit())}>
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                maxLength={500}
-                rows={2}
-                required
-                placeholder="Viết bình luận…"
-                aria-label="Viết bình luận"
-                className="w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
-              />
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
-                <span className="text-red-300">{error}</span>
-                <button disabled={pending || !text.trim()} className="rounded-full bg-white px-3 py-1 font-semibold text-stone-900 disabled:opacity-50">
-                  Gửi
-                </button>
-              </div>
-            </form>
-          ) : (
-            <Link href={loginHref} className="mt-3 inline-block text-xs font-semibold text-white/80 underline hover:text-white">
-              Đăng nhập để bình luận
-            </Link>
-          )}
+          {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
+          <div className="mt-3">
+            {data.loggedIn ? (
+              <CommentBox placeholder="Viết bình luận…" pending={pending} onSubmit={(text) => send(text)} />
+            ) : (
+              <Link href={loginHref} className="inline-block text-xs font-semibold text-white/80 underline hover:text-white">
+                Đăng nhập để bình luận
+              </Link>
+            )}
+          </div>
         </>
       )}
     </section>

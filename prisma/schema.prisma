@@ -426,17 +426,22 @@ model StudioPick {
 }
 
 /// Bình luận dưới tác phẩm (cần đăng nhập). Chủ ảnh hoặc admin ẩn qua hiddenAt.
+/// Phản hồi kiểu Facebook một tầng: parentId luôn trỏ về bình luận gốc (trả lời một phản hồi cũng gắn vào gốc, kèm @tên).
 model StudioComment {
-  id        String      @id @default(cuid())
+  id        String          @id @default(cuid())
   mediaId   String
-  media     StudioMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  media     StudioMedia     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   userId    String
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    StudioComment?  @relation("StudioCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   StudioComment[] @relation("StudioCommentReplies")
   body      String
   hiddenAt  DateTime?
-  createdAt DateTime    @default(now())
+  createdAt DateTime        @default(now())
 
   @@index([mediaId, createdAt])
+  @@index([parentId])
 }
 
 /// Tác phẩm người dùng bấm "Lưu" (xem lại ở /quan-ly/studio/da-luu)

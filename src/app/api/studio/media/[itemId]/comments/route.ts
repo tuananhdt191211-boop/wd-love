@@ -4,6 +4,8 @@ import { ACCESS_ALBUM_SELECT, albumAccess } from "@/lib/studio-access";
 
 export type StudioCommentDTO = {
   id: string;
+  /** Bình luận gốc mà phản hồi này thuộc về; null = bình luận gốc */
+  parentId: string | null;
   body: string;
   createdAt: string;
   hidden: boolean;
@@ -12,7 +14,8 @@ export type StudioCommentDTO = {
 
 /**
  * Bình luận của một tác phẩm, cho Lightbox. Ai xem được ảnh thì đọc được bình luận.
- * Chủ ảnh và admin thấy cả bình luận đã ẩn (để bỏ ẩn), người khác chỉ thấy bình luận hiện.
+ * Chủ ảnh và admin thấy cả bình luận đã ẩn (để bỏ ẩn), người khác chỉ thấy bình luận hiện
+ * (ẩn bình luận gốc thì các phản hồi của nó cũng ẩn theo). Trả danh sách phẳng, giao diện tự gom phản hồi.
  */
 export async function GET(_request: Request, context: RouteContext<"/api/studio/media/[itemId]/comments">) {
   const { itemId } = await context.params;
@@ -25,11 +28,16 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
   const canModerate = isOwner || user?.role === "ADMIN";
 
   const rows = await db.studioComment.findMany({
-    where: { mediaId: itemId, ...(canModerate ? {} : { hiddenAt: null }), user: { blockedAt: null } },
+    where: {
+      mediaId: itemId,
+      user: { blockedAt: null },
+      ...(canModerate ? {} : { hiddenAt: null, OR: [{ parentId: null }, { parent: { hiddenAt: null } }] }),
+    },
     orderBy: { createdAt: "asc" },
-    take: 200,
+    take: 300,
     select: {
       id: true,
+      parentId: true,
       body: true,
       createdAt: true,
       hiddenAt: true,
@@ -39,6 +47,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
 
   const comments: StudioCommentDTO[] = rows.map((c) => ({
     id: c.id,
+    parentId: c.parentId,
     body: c.body,
     createdAt: c.createdAt.toISOString(),
     hidden: !!c.hiddenAt,

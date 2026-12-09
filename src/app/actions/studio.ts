@@ -533,11 +533,18 @@ export async function setStudioGuestName(albumId: string, guestName: string): Pr
 }
 
 export type CommentResult =
-  | { ok: true; comment: { id: string; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } } }
+  | {
+      ok: true;
+      comment: { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } };
+    }
   | { ok: false; error: string; needLogin?: boolean };
 
-/** Bình luận dưới tác phẩm: cần đăng nhập, giới hạn tần suất theo tài khoản và IP. */
-export async function addStudioComment(mediaId: string, body: string): Promise<CommentResult> {
+/**
+ * Bình luận dưới tác phẩm: cần đăng nhập, giới hạn tần suất theo tài khoản và IP.
+ * `replyToId`: trả lời một bình luận. Phản hồi chỉ một tầng như Facebook: luôn gắn vào bình luận gốc
+ * (form đã chèn sẵn "@Tên" khi trả lời một phản hồi).
+ */
+export async function addStudioComment(mediaId: string, body: string, replyToId?: string): Promise<CommentResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Đăng nhập để bình luận", needLogin: true };
   const text = body.trim().replace(/\n{3,}/g, "\n\n");
@@ -549,14 +556,25 @@ export async function addStudioComment(mediaId: string, body: string): Promise<C
   const found = await viewableMedia(mediaId);
   if (!found) return { ok: false, error: "Không tìm thấy tác phẩm" };
 
+  let parentId: string | null = null;
+  if (replyToId) {
+    const target = await db.studioComment.findFirst({
+      where: { id: replyToId, mediaId, hiddenAt: null },
+      select: { id: true, parentId: true, parent: { select: { hiddenAt: true } } },
+    });
+    if (!target || target.parent?.hiddenAt) return { ok: false, error: "Bình luận này không còn để trả lời" };
+    parentId = target.parentId ?? target.id;
+  }
+
   const c = await db.studioComment.create({
-    data: { mediaId, userId: user.id, body: text },
-    select: { id: true, body: true, createdAt: true, user: { select: { name: true, creatorProfile: { select: { username: true, displayName: true, isPublic: true } } } } },
+    data: { mediaId, userId: user.id, body: text, parentId },
+    select: { id: true, parentId: true, body: true, createdAt: true, user: { select: { name: true, creatorProfile: { select: { username: true, displayName: true, isPublic: true } } } } },
   });
   return {
     ok: true,
     comment: {
       id: c.id,
+      parentId: c.parentId,
       body: c.body,
       createdAt: c.createdAt.toISOString(),
       hidden: false,
