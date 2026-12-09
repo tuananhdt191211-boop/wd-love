@@ -129,7 +129,9 @@ export default function PrivacyPage() {
               Studio đó để họ liên hệ xác nhận. Khách khác chỉ thấy ngày trống hoặc đã kín, không thấy thông tin của bạn.
             </p>
             <p>
-              <b>Dịch vụ cưới:</b> nếu bạn đăng ký nhà cung cấp, thông tin trang (tên, địa chỉ, vị trí trên bản đồ, số điện thoại, Zalo, liên kết,
+              <b>Studio cưới:</b> một số trang được tổng hợp sẵn từ thông tin kinh doanh công khai (tên, địa chỉ, số điện thoại, liên kết) và ghi
+              rõ là chưa có chủ quản lý; chủ cơ sở có thể nhận quản lý hoặc yêu cầu gỡ qua liên hệ bên dưới. Khi bạn gửi yêu cầu nhận quản lý trang,
+              họ tên, số điện thoại, liên kết và ảnh chứng minh bạn gửi chỉ đội duyệt xem được, dùng để xác minh và không hiển thị công khai. Nếu bạn đăng ký nhà cung cấp, thông tin trang (tên, địa chỉ, vị trí trên bản đồ, số điện thoại, Zalo, liên kết,
               ảnh) hiển thị công khai sau khi được duyệt; bạn tự sửa hoặc xóa được. Khi bạn bấm “Gần tôi”, trình duyệt hỏi quyền vị trí; tọa độ chỉ
               được làm tròn khoảng 1 km, đặt vào đường dẫn trang để sắp xếp kết quả và tìm gợi ý trên Google Maps, chúng tôi không lưu lại.
             </p>

@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Studio Mẫu Ánh Dương",
+    "category": "chup-anh",
+    "province": "TP. Hồ Chí Minh",
+    "address": "123 Đường Mẫu, Quận 3",
+    "lat": 10.7831,
+    "lng": 106.6874,
+    "phone": "0900000000",
+    "tagline": "Ví dụ: chụp ảnh cưới phóng sự và album studio",
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Studio+M%E1%BA%ABu",
+    "externalPlaceId": "ChIJ-vi-du-place-id-0001",
+    "images": []
+  },
+  {
+    "name": "Tiệm Váy Cưới Mẫu",
+    "category": "vay-cuoi",
+    "province": "ha-noi",
+    "address": "45 Phố Mẫu, Hoàn Kiếm",
+    "priceFrom": 3000000,
+    "facebookUrl": "facebook.com/vi-du",
+    "images": []
+  }
+]

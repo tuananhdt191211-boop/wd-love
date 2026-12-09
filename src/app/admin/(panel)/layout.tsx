@@ -20,8 +20,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     db.blogPost.count({ where: { status: "PENDING" } }),
     // Bài cộng đồng có báo cáo chưa xử lý
     db.feedPost.count({ where: { reports: { some: { resolvedAt: null } } } }),
-    // Trang nhà cung cấp chờ duyệt
-    db.vendor.count({ where: { status: "PENDING" } }),
+    // Trang nhà cung cấp chờ duyệt + yêu cầu nhận trang chờ xác minh
+    Promise.all([db.vendor.count({ where: { status: "PENDING" } }), db.vendorClaim.count({ where: { status: "PENDING" } })]).then(([a, b]) => a + b),
   ]);
 
   return (

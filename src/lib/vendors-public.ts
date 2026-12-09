@@ -28,6 +28,8 @@ const CARD = {
   lat: true,
   lng: true,
   googlePlaceId: true,
+  externalPlaceId: true,
+  isClaimed: true,
   priceFrom: true,
   createdAt: true,
   images: { select: { key: true }, orderBy: { sortOrder: "asc" }, take: 1 },

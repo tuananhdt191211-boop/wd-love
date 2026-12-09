@@ -275,13 +275,14 @@ async function Listed({ f }: { f: Filters }) {
     .filter(({ v, km }) =>
       area.kind === "near" ? (km !== null ? km <= f.radius : v.province === area.province.value) : v.province === area.province.value,
     )
-    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity))
-    .slice(0, 24);
+    // Trang chính chủ quản lý trước, rồi theo khoảng cách
+    .sort((a, b) => Number(b.v.isClaimed) - Number(a.v.isClaimed) || (a.km ?? Infinity) - (b.km ?? Infinity))
+    .slice(0, 36);
   if (!list.length) return null;
   const ratings = await Promise.all(list.map(({ v }) => placeRating(v.googlePlaceId)));
   return (
     <section>
-      <SectionHead title={`✓ Đã xác minh trên ${SITE_NAME}`} note="Có trang giới thiệu, bảng giá và ảnh mẫu do chính chủ đăng" />
+      <SectionHead title={`Trên ${SITE_NAME}`} note="Trang có huy hiệu ✓ Đã xác thực do chính chủ quản lý: ảnh mẫu, bảng giá và liên hệ trực tiếp" />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map(({ v, km }, i) => (
           <VendorCardView key={v.id} v={v} km={km} rating={ratings[i]} />
@@ -334,7 +335,8 @@ async function Nearby({ f, title }: { f: Filters; title: string }) {
   }
 
   const [places, listed] = await Promise.all([searchPlaces(query, center, area.kind === "near" ? f.radius : 30), getVendors(null)]);
-  const known = new Set(listed.map((v) => v.googlePlaceId).filter(Boolean));
+  // Bỏ các nơi đã có trang trên web (chủ gắn Google, hoặc dữ liệu nhập sẵn cùng place_id) để không hiện hai thẻ
+  const known = new Set(listed.flatMap((v) => [v.googlePlaceId, v.externalPlaceId]).filter(Boolean));
   const now = new Date();
   const rows = places
     .filter((p) => !known.has(p.id))

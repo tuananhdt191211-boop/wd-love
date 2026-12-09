@@ -153,7 +153,19 @@ export const VENDOR_TAG = "vendors";
 export const vendorTag = (slug: string) => `vendor:${slug}`;
 
 /** vendor/{userId}/{random}-lg.webp (+ -sm.webp), phát công khai qua /media */
-export const VENDOR_KEY_RE = /^vendor\/[a-z0-9]+\/[a-z0-9]+-(lg|sm)\.webp$/;
+export const VENDOR_KEY_RE = /^vendor\/(?:[a-z0-9]+\/[a-z0-9]+|seed\/[a-z0-9-]+)-(lg|sm)\.webp$/;
+/** Nhận quản lý trang nhập sẵn (VendorClaim) */
+export const CLAIM_LIMITS = { images: 5, note: 1000 } as const;
+export const CLAIM_ROLES = [
+  { value: "chu", label: "Chủ cơ sở" },
+  { value: "quan-ly", label: "Quản lý" },
+  { value: "nhan-vien", label: "Nhân viên được ủy quyền" },
+  { value: "khac", label: "Khác" },
+] as const;
+export const claimRoleLabel = (v: string) => CLAIM_ROLES.find((r) => r.value === v)?.label ?? v;
+
+/** Ảnh chứng minh khi nhận trang (claim/{userId}/…): riêng tư, /media luôn 403, admin xem qua /api/admin/claim-images */
+export const CLAIM_KEY_RE = /^claim\/[a-z0-9]+\/[a-z0-9-]+\.webp$/;
 export const vendorImageUrl = (key: string, size: "lg" | "sm" = "lg") => `/media/${size === "sm" ? key.replace(/-lg\.webp$/, "-sm.webp") : key}`;
 
 /** Khoảng cách theo đường chim bay (km) */

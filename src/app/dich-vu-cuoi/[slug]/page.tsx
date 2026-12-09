@@ -53,8 +53,12 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
   if (!v) notFound();
   const cat = vendorCategory(v.category);
   const place = [v.address, provinceName(v.province)].filter(Boolean).join(", ");
-  const mapsHref = mapsSearchUrl(v.lat != null && v.lng != null && !v.googlePlaceId ? `${v.lat},${v.lng}` : `${v.name}, ${place}`, v.googlePlaceId);
-  const embedQ = v.lat != null && v.lng != null ? `${v.lat},${v.lng}` : `${v.name}, ${place}`;
+  const mapsHref = mapsSearchUrl(v.lat != null && v.lng != null && !(v.googlePlaceId ?? v.externalPlaceId) ? `${v.lat},${v.lng}` : `${v.name}, ${place}`, v.googlePlaceId ?? v.externalPlaceId);
+  const placeId = v.googlePlaceId ?? v.externalPlaceId;
+  const coords = v.lat != null && v.lng != null ? `${v.lat},${v.lng}` : null;
+  // Bản đồ nhúng và chỉ đường của Google Maps miễn phí, không cần API key
+  const embedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(coords ?? `${v.name}, ${place}`)}&z=16&output=embed`;
+  const dirHref = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: coords ?? `${v.name}, ${place}`, ...(placeId && { destination_place_id: placeId }) })}`;
   const [cover, ...rest] = v.images;
   const zalo = v.zalo?.replace(/\D/g, "");
   const phone = v.phone?.replace(/[^\d+]/g, "");
@@ -79,6 +83,11 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
             {cat?.icon} {cat?.label} · {provinceName(v.province)}
           </p>
           <h1 className={`${display.className} mt-2 text-4xl leading-tight text-stone-900 sm:text-5xl`}>{v.name}</h1>
+          {v.isClaimed ? (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">✓ Đã xác thực chính chủ</p>
+          ) : (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">Thông tin tổng hợp, chưa có chủ quản lý</p>
+          )}
           {v.tagline && <p className="mt-3 max-w-2xl text-lg text-stone-600">{v.tagline}</p>}
         </header>
 
@@ -126,12 +135,15 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
               <div className="mt-4 overflow-hidden rounded-3xl border border-stone-200 bg-stone-100">
                 <iframe
                   title={`Bản đồ ${v.name}`}
-                  src={`https://www.google.com/maps?q=${encodeURIComponent(embedQ)}&output=embed`}
+                  src={embedSrc}
                   className="h-80 w-full"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
+              <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-3 inline-flex justify-center">
+                🧭 Chỉ đường tới đây
+              </a>
             </section>
           </div>
 
@@ -153,7 +165,7 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
                     💬 Nhắn Zalo
                   </a>
                 )}
-                <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
+                <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
                   🧭 Chỉ đường
                 </a>
               </div>
@@ -184,14 +196,29 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
               )}
             </div>
 
-            {v.googlePlaceId && (
+            {placeId && (
               <Suspense fallback={<div className="h-28 animate-pulse rounded-2xl bg-white/70" />}>
-                <Rating placeId={v.googlePlaceId} mapsHref={mapsHref} />
+                <Rating placeId={placeId} mapsHref={mapsHref} />
               </Suspense>
             )}
 
+            {!v.isClaimed && (
+              <div className="rounded-3xl bg-gradient-to-br from-rose-50 to-orange-50 p-5 ring-1 ring-rose-100">
+                <p className="font-semibold text-stone-900">Bạn là chủ đơn vị này?</p>
+                <p className="mt-1 text-sm leading-relaxed text-stone-600">
+                  Nhận quản lý trang miễn phí để cập nhật bảng giá, nhận lịch hẹn và gắn chữ ký lên thiệp cưới của khách.
+                </p>
+                <Link href={`/quan-ly/dich-vu/nhan-trang/${v.slug}`} className="btn-primary mt-4 w-full justify-center">
+                  Nhận quản lý trang
+                </Link>
+              </div>
+            )}
+
             <p className="px-1 text-xs leading-relaxed text-stone-400">
-              Thông tin do nhà cung cấp tự đăng và đã được duyệt. Hãy trao đổi kỹ về giá, hợp đồng và lịch trước khi đặt cọc.
+              {v.isClaimed
+                ? "Thông tin do nhà cung cấp tự đăng và đã được duyệt."
+                : "Thông tin được tổng hợp từ nguồn công khai, có thể chưa cập nhật."}{" "}
+              Hãy trao đổi kỹ về giá, hợp đồng và lịch trước khi đặt cọc.
             </p>
           </aside>
         </div>

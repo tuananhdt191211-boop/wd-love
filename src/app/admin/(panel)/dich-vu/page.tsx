@@ -1,22 +1,25 @@
 /* eslint-disable @next/next/no-img-element -- ảnh nhà cung cấp đã nén sẵn khi tải lên */
 import Link from "next/link";
+import { approveVendorClaim } from "@/app/actions/vendor-claims";
 import { adminDeleteVendor, moderateVendor } from "@/app/actions/vendors";
 import type { Prisma } from "@/generated/prisma/client";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { formatPrice, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
+import { claimRoleLabel, formatPrice, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { ActionButton } from "../ActionButton";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
-import { ReasonButton } from "./ReasonButton";
+import { ClaimRejectButton, ReasonButton } from "./ReasonButton";
 
-export const metadata = { title: "Dịch vụ cưới" };
+export const metadata = { title: "Studio cưới" };
 
 const TABS: [string, string, Prisma.VendorWhereInput][] = [
   ["", "Chờ duyệt", { status: "PENDING" }],
   ["dang-hien", "Đang hiện", { status: "APPROVED", hiddenAt: null }],
   ["da-an", "Đã ẩn", { hiddenAt: { not: null } }],
   ["tu-choi", "Bị từ chối", { status: "REJECTED" }],
+  ["nhap-san", "Nhập sẵn (chưa có chủ)", { isClaimed: false }],
 ];
+const CLAIM_TAB = "nhan-trang";
 const PER_PAGE = 20;
 
 export default async function AdminVendorsPage({ searchParams }: PageProps<"/admin/dich-vu">) {
@@ -25,10 +28,12 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
   const tabKey = strParam(sp.tab);
   const [, , where] = TABS.find(([k]) => k === tabKey) ?? TABS[0];
   const page = pageParam(sp.trang);
+  const claimTab = tabKey === CLAIM_TAB;
 
-  const [counts, rows] = await Promise.all([
+  const [counts, claimCount, rows] = await Promise.all([
     Promise.all(TABS.map(([, , w]) => db.vendor.count({ where: w }))),
-    db.vendor.findMany({
+    db.vendorClaim.count({ where: { status: "PENDING" } }),
+    claimTab ? Promise.resolve([]) : db.vendor.findMany({
       where,
       include: {
         owner: { select: { name: true, email: true, blockedAt: true } },
@@ -46,7 +51,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold">Dịch vụ cưới</h1>
+        <h1 className="text-2xl font-bold">Studio cưới</h1>
         <Link href="/quan-ly/dich-vu/moi" className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white">
           ＋ Thêm nhà cung cấp
         </Link>
@@ -69,9 +74,17 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
             {label} <span className="opacity-60">{counts[i]}</span>
           </Link>
         ))}
+        <Link
+          href={`/admin/dich-vu?tab=${CLAIM_TAB}`}
+          className={`rounded-full px-4 py-1.5 font-semibold ${claimTab ? "bg-stone-900 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"}`}
+        >
+          Yêu cầu nhận trang <span className="opacity-60">{claimCount}</span>
+        </Link>
       </nav>
 
-      {vendors.length === 0 ? (
+      {claimTab ? (
+        <Claims page={page} />
+      ) : vendors.length === 0 ? (
         <p className="rounded-2xl bg-white p-10 text-center text-sm text-stone-500">Không có trang nào.</p>
       ) : (
         <ul className="space-y-4">
@@ -93,6 +106,12 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
                   )}
                   {v.owner?.blockedAt && <Pill tone="red">Chủ bị khóa</Pill>}
                   {v.hiddenAt && <Pill tone="amber">Đang ẩn</Pill>}
+                  {!v.isClaimed && <Pill tone="stone">Nhập sẵn</Pill>}
+                  {v.sourceUrl && (
+                    <a href={v.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-brand underline">
+                      Nguồn ↗
+                    </a>
+                  )}
                   {v.googlePlaceId && <Pill tone="green">Google Maps</Pill>}
                 </div>
                 <p className="mt-2 font-semibold">{v.name}</p>
@@ -150,7 +169,88 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
           })}
         </ul>
       )}
-      <Pagination page={page} hasMore={rows.length > PER_PAGE} href={href} />
+      {!claimTab && <Pagination page={page} hasMore={rows.length > PER_PAGE} href={href} />}
     </div>
+  );
+}
+
+/** Yêu cầu nhận trang đang chờ: đối chiếu liên hệ, link chính thức, ảnh chứng minh (riêng tư) */
+async function Claims({ page }: { page: number }) {
+  const rows = await db.vendorClaim.findMany({
+    where: { status: "PENDING" },
+    include: {
+      user: { select: { name: true, email: true, blockedAt: true, createdAt: true } },
+      vendor: { select: { slug: true, name: true, phone: true, address: true, province: true, sourceUrl: true, websiteUrl: true, facebookUrl: true, isClaimed: true } },
+    },
+    orderBy: { createdAt: "asc" },
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE + 1,
+  });
+  const claims = rows.slice(0, PER_PAGE);
+  if (!claims.length) return <p className="rounded-2xl bg-white p-10 text-center text-sm text-stone-500">Không có yêu cầu nào chờ xác minh.</p>;
+  return (
+    <>
+      <p className="max-w-2xl text-sm text-stone-600">
+        Đối chiếu số điện thoại với số trên trang / nguồn gốc, kiểm tra người gửi quản trị được link chính thức (nhắn tin qua Fanpage), rồi duyệt. Duyệt sẽ giao
+        trang cho tài khoản đó và tự từ chối các yêu cầu khác cho cùng trang.
+      </p>
+      <ul className="space-y-4">
+        {claims.map((c) => (
+          <li key={c.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+            <p className="text-xs text-stone-500">Gửi {c.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</p>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl bg-stone-50 p-3 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Trang</p>
+                <Link href={`/dich-vu-cuoi/${c.vendor.slug}`} target="_blank" className="font-semibold text-stone-900 underline">
+                  {c.vendor.name}
+                </Link>
+                <p className="text-stone-600">{[c.vendor.address, provinceName(c.vendor.province)].filter(Boolean).join(", ")}</p>
+                {c.vendor.phone && <p className="text-stone-600">☎ {c.vendor.phone}</p>}
+                <p className="mt-1 flex flex-wrap gap-3 text-xs">
+                  {[c.vendor.sourceUrl, c.vendor.websiteUrl, c.vendor.facebookUrl].filter(Boolean).map((u) => (
+                    <a key={u} href={u!} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand underline">
+                      {u}
+                    </a>
+                  ))}
+                </p>
+              </div>
+              <div className="rounded-xl bg-sky-50 p-3 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wider text-sky-700/70">Người gửi</p>
+                <p className="font-semibold text-stone-900">
+                  {c.contactName} · {claimRoleLabel(c.roleInBusiness)}
+                </p>
+                <p className="text-stone-600">
+                  ☎ {c.contactPhone} · {c.user.email}
+                  {c.user.blockedAt && <span className="ml-1 font-semibold text-red-600">(bị khóa)</span>}
+                </p>
+                {c.officialUrl && (
+                  <a href={c.officialUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-xs text-brand underline">
+                    {c.officialUrl}
+                  </a>
+                )}
+                {c.proofNote && <p className="mt-2 whitespace-pre-line text-stone-700">{c.proofNote}</p>}
+              </div>
+            </div>
+            {c.proofKeys.length > 0 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto">
+                {c.proofKeys.map((k) => (
+                  <a key={k} href={`/api/admin/claim-images/${k}`} target="_blank" className="shrink-0">
+                    <img src={`/api/admin/claim-images/${k}`} alt="Ảnh chứng minh" className="h-24 w-32 rounded-lg object-cover ring-1 ring-stone-200" />
+                  </a>
+                ))}
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!c.vendor.isClaimed && (
+                <ActionButton tone="primary" confirm={`Giao trang “${c.vendor.name}” cho ${c.contactName}?`} action={approveVendorClaim.bind(null, c.id)}>
+                  Duyệt, giao trang
+                </ActionButton>
+              )}
+              <ClaimRejectButton id={c.id} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

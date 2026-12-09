@@ -35,6 +35,12 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/quan-l
     },
     orderBy: { updatedAt: "desc" },
   });
+  const claims = await db.vendorClaim.findMany({
+    where: { userId: user.id, status: { in: ["PENDING", "REJECTED"] } },
+    select: { id: true, status: true, rejectReason: true, createdAt: true, vendor: { select: { slug: true, name: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+  });
   const sent = sp["da-gui"];
   const canAdd = user.role === "ADMIN" || vendors.length < VENDOR_LIMITS.perOwner;
 
@@ -64,6 +70,32 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/quan-l
         <p className="mt-6 rounded-2xl bg-emerald-50 px-5 py-4 text-sm text-emerald-800 ring-1 ring-emerald-200">
           {sent === "dang" ? "✓ Đã lưu, trang hiện ngay trên danh bạ." : "✓ Đã gửi. Trang sẽ hiện trên danh bạ ngay khi được duyệt."}
         </p>
+      )}
+
+      {claims.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-semibold text-stone-900">Yêu cầu nhận trang</h2>
+          <ul className="mt-3 space-y-2">
+            {claims.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-stone-200">
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${c.status === "PENDING" ? STATUS.PENDING.cls : STATUS.REJECTED.cls}`}>
+                  {c.status === "PENDING" ? "Chờ xác minh" : "Chưa được duyệt"}
+                </span>
+                <Link href={`/dich-vu-cuoi/${c.vendor.slug}`} className="font-semibold text-stone-900 hover:text-rose-600">
+                  {c.vendor.name}
+                </Link>
+                {c.status === "REJECTED" && (
+                  <span className="w-full text-xs text-red-700">
+                    {c.rejectReason}{" "}
+                    <Link href={`/quan-ly/dich-vu/nhan-trang/${c.vendor.slug}`} className="font-semibold underline">
+                      Gửi lại
+                    </Link>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {vendors.length === 0 ? (

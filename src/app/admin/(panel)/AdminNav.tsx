@@ -11,7 +11,7 @@ const ITEMS = [
   { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "🛡️" },
   { href: "/admin/blog", label: "Duyệt blog", icon: "📝" },
   { href: "/admin/cong-dong", label: "Cộng đồng", icon: "🖼️" },
-  { href: "/admin/dich-vu", label: "Dịch vụ cưới", icon: "🏪" },
+  { href: "/admin/dich-vu", label: "Studio cưới", icon: "🏪" },
   { href: "/admin/nhac", label: "Kho nhạc", icon: "🎵" },
   { href: "/admin/cai-dat", label: "Cài đặt", icon: "⚙️" },
 ] as const;

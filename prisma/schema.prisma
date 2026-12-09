@@ -70,6 +70,7 @@ model User {
   feedReports    FeedReport[]
   vendors        Vendor[]
   vendorImages   VendorImage[]
+  vendorClaims   VendorClaim[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -744,9 +745,18 @@ model Vendor {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
+  /// false = dữ liệu nhập sẵn (crawl) chưa có chủ; true = chủ tự đăng hoặc đã nhận trang
+  isClaimed       Boolean       @default(true)
+  /// Link gốc (Google Maps / Fanpage / Web) để admin đối chiếu dữ liệu nhập sẵn
+  sourceUrl       String?
+  /// place_id bên ngoài: chống nhập trùng và lọc trùng với gợi ý Google Places
+  externalPlaceId String?       @unique
+  claims          VendorClaim[]
+
   @@index([status, category, province])
   @@index([ownerId])
   @@index([profileId])
+  @@index([isClaimed, status])
 }
 
 /// Ảnh của nhà cung cấp: tải lên trước (vendorId = null), saveVendor gắn vào trang
@@ -807,4 +817,37 @@ model StudioBooking {
 
   @@index([profileId, startAt])
   @@index([profileId, status])
+}
+
+enum ClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Yêu cầu nhận quản lý một trang Studio cưới nhập sẵn (isClaimed = false); admin duyệt ở /admin/dich-vu
+model VendorClaim {
+  id             String      @id @default(cuid())
+  vendorId       String
+  vendor         Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         ClaimStatus @default(PENDING)
+  contactName    String
+  contactPhone   String
+  /// Vai trò: chủ, quản lý, nhân viên được ủy quyền…
+  roleInBusiness String
+  officialUrl    String?
+  proofNote      String?     @db.Text
+  /// Ảnh chứng minh (claim/{userId}/…webp), chỉ admin xem qua /api/admin/claim-images
+  proofKeys      String[]    @default([])
+  rejectReason   String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@index([vendorId, status])
+  @@index([userId])
 }
