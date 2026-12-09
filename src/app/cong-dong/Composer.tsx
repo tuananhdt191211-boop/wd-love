@@ -102,14 +102,14 @@ export function Composer({ viewer, defaultKind }: { viewer: ComposerViewer; defa
               setPosted(null);
               setOpen(defaultKind);
             }}
-            className="flex-1 rounded-full border border-[#c9a96e]/20 bg-white/[0.03] px-4 py-2.5 text-left text-sm text-[#a79c8b] transition hover:border-[#c9a96e]/50"
+            className="flex-1 rounded-full border border-stone-200 bg-stone-100 px-4 py-2.5 text-left text-sm text-stone-500 transition hover:border-rose-300"
           >
             {defaultKind === "WORK" ? "Chia sẻ tác phẩm mới của bạn…" : "Bạn muốn hỏi hoặc bàn luận điều gì?"}
           </button>
         </div>
       )}
       {!open && (
-        <div className="mt-3 flex gap-2 border-t border-[#c9a96e]/10 pt-3 text-sm font-semibold">
+        <div className="mt-3 flex gap-2 border-t border-stone-200 pt-3 text-sm font-semibold">
           <button type="button" onClick={() => (setPosted(null), setOpen("WORK"))} className="cd-tool">
             🖼️ Đăng tác phẩm
           </button>
@@ -125,9 +125,9 @@ export function Composer({ viewer, defaultKind }: { viewer: ComposerViewer; defa
 export function Avatar({ name, url, size = "md" }: { name: string; url: string | null; size?: "sm" | "md" }) {
   const cls = size === "sm" ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm";
   return url ? (
-    <img src={url} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-[#c9a96e]/30`} />
+    <img src={url} alt="" className={`${cls} shrink-0 rounded-full object-cover ring-1 ring-stone-200`} />
   ) : (
-    <span className={`${cls} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f1dcaa] to-[#8a6a3a] font-bold text-[#1a140c]`}>
+    <span className={`${cls} flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white`}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   );
@@ -229,9 +229,9 @@ function ComposerForm({
 
       <div className="flex items-center justify-between gap-3">
         {edit ? (
-          <p className="text-sm font-semibold text-[#efe6d6]">✏️ Sửa {kind === "WORK" ? "tác phẩm" : "bài bàn luận"}</p>
+          <p className="text-sm font-semibold text-stone-900">✏️ Sửa {kind === "WORK" ? "tác phẩm" : "bài bàn luận"}</p>
         ) : (
-          <div className="inline-flex rounded-full border border-[#c9a96e]/20 p-1 text-sm font-semibold" role="radiogroup" aria-label="Kiểu bài đăng">
+          <div className="inline-flex rounded-full border border-stone-200 p-1 text-sm font-semibold" role="radiogroup" aria-label="Kiểu bài đăng">
             {(
               [
                 ["WORK", "🖼️ Tác phẩm"],
@@ -244,28 +244,28 @@ function ComposerForm({
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-full px-4 py-1.5 transition ${kind === k ? "bg-[#c9a96e] text-[#1a140c]" : "text-[#a79c8b] hover:text-[#efe6d6]"}`}
+                className={`rounded-full px-4 py-1.5 transition ${kind === k ? "bg-rose-500 text-white" : "text-stone-500 hover:text-stone-900"}`}
               >
                 {label}
               </button>
             ))}
           </div>
         )}
-        <button type="button" onClick={onCancel} className="text-sm text-[#a79c8b] hover:text-[#efe6d6]">
+        <button type="button" onClick={onCancel} className="text-sm text-stone-500 hover:text-stone-900">
           Hủy
         </button>
       </div>
 
       {blockedWork ? (
-        <div className="rounded-2xl border border-dashed border-[#c9a96e]/30 p-6 text-center text-sm text-[#a79c8b]">
-          <p className="font-semibold text-[#efe6d6]">Đăng tác phẩm dành cho nhiếp ảnh gia và họa sĩ</p>
+        <div className="rounded-2xl border border-dashed border-stone-200 p-6 text-center text-sm text-stone-500">
+          <p className="font-semibold text-stone-900">Đăng tác phẩm dành cho nhiếp ảnh gia và họa sĩ</p>
           <p className="mt-1">Tạo hồ sơ Studio miễn phí để đăng tác phẩm, có trang portfolio và giao ảnh cho khách.</p>
-          <Link href="/quan-ly/studio" className="lx-btn lx-btn-gold mt-4">
+          <Link href="/quan-ly/studio" className="btn-primary mt-4">
             Tạo Studio
           </Link>
           <p className="mt-3">
             Hoặc{" "}
-            <button type="button" className="font-semibold text-[#f1dcaa] underline" onClick={() => setKind("DISCUSSION")}>
+            <button type="button" className="font-semibold text-rose-600 underline" onClick={() => setKind("DISCUSSION")}>
               mở một bài bàn luận
             </button>
           </p>
@@ -274,7 +274,7 @@ function ComposerForm({
         <>
           {kind === "DISCUSSION" && (
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-[#a79c8b]">Chủ đề</span>
+              <span className="mb-1 block text-xs font-semibold text-stone-500">Chủ đề</span>
               <select name="topic" defaultValue={v.topic ?? edit?.topic ?? ""} required className="field-input text-sm">
                 <option value="" disabled>
                   Chọn chủ đề…
@@ -285,12 +285,12 @@ function ComposerForm({
                   </option>
                 ))}
               </select>
-              {err("topic") && <span className="mt-1 block text-xs text-red-400">{err("topic")}</span>}
+              {err("topic") && <span className="mt-1 block text-xs text-red-600">{err("topic")}</span>}
             </label>
           )}
 
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-[#a79c8b]">{kind === "WORK" ? "Tên tác phẩm (không bắt buộc)" : "Tiêu đề"}</span>
+            <span className="mb-1 block text-xs font-semibold text-stone-500">{kind === "WORK" ? "Tên tác phẩm (không bắt buộc)" : "Tiêu đề"}</span>
             <input
               name="title"
               defaultValue={v.title ?? edit?.title}
@@ -300,11 +300,11 @@ function ComposerForm({
               placeholder={kind === "WORK" ? "Ví dụ: Hoàng hôn Tam Cốc" : "Ví dụ: Chụp ngược sáng ngoài trời nên đo sáng thế nào?"}
               className="field-input text-sm"
             />
-            {err("title") && <span className="mt-1 block text-xs text-red-400">{err("title")}</span>}
+            {err("title") && <span className="mt-1 block text-xs text-red-600">{err("title")}</span>}
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-[#a79c8b]">{kind === "WORK" ? "Lời giới thiệu" : "Nội dung"}</span>
+            <span className="mb-1 block text-xs font-semibold text-stone-500">{kind === "WORK" ? "Lời giới thiệu" : "Nội dung"}</span>
             <textarea
               name="body"
               defaultValue={v.body ?? edit?.body}
@@ -314,11 +314,11 @@ function ComposerForm({
               placeholder={kind === "WORK" ? "Câu chuyện phía sau tác phẩm, chất liệu, cách chụp…" : "Trình bày câu hỏi hoặc ý kiến của bạn…"}
               className="field-input resize-y text-sm"
             />
-            {err("body") && <span className="mt-1 block text-xs text-red-400">{err("body")}</span>}
+            {err("body") && <span className="mt-1 block text-xs text-red-600">{err("body")}</span>}
           </label>
 
           <div>
-            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#a79c8b]">
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-stone-500">
               <span>
                 Ảnh {kind === "WORK" ? "tác phẩm" : "(không bắt buộc)"} · {items.filter((i) => !i.error).length}/{max}
               </span>
@@ -326,7 +326,7 @@ function ComposerForm({
             </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {items.map((it, i) => (
-                <div key={it.local} className="group relative aspect-square overflow-hidden rounded-xl bg-white/5 ring-1 ring-[#c9a96e]/15">
+                <div key={it.local} className="group relative aspect-square overflow-hidden rounded-xl bg-stone-100 ring-1 ring-stone-200">
                   <img src={it.preview} alt="" className={`h-full w-full object-cover ${it.id ? "" : "opacity-40"}`} />
                   {!it.id && !it.error && <span className="absolute inset-0 grid place-content-center text-xs font-semibold text-white">Đang tải…</span>}
                   {it.error && <span className="absolute inset-0 grid place-content-center bg-black/60 p-2 text-center text-[11px] font-semibold text-red-300">{it.error}</span>}
@@ -353,7 +353,7 @@ function ComposerForm({
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="grid aspect-square place-content-center rounded-xl border border-dashed border-[#c9a96e]/35 text-center text-xs font-semibold text-[#a79c8b] transition hover:border-[#c9a96e] hover:text-[#f1dcaa]"
+                  className="grid aspect-square place-content-center rounded-xl border border-dashed border-stone-200 text-center text-xs font-semibold text-stone-500 transition hover:border-rose-300 hover:text-rose-600"
                 >
                   <span className="text-2xl leading-none">＋</span>
                   Thêm ảnh
@@ -371,13 +371,13 @@ function ComposerForm({
                 e.target.value = "";
               }}
             />
-            {err("images") && <span className="mt-1 block text-xs text-red-400">{err("images")}</span>}
+            {err("images") && <span className="mt-1 block text-xs text-red-600">{err("images")}</span>}
           </div>
 
-          {state.message && !state.ok && <p className="text-sm text-red-400">{state.message}</p>}
+          {state.message && !state.ok && <p className="text-sm text-red-600">{state.message}</p>}
 
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-[#a79c8b]">Chỉ đăng tác phẩm của chính bạn. Bài vi phạm sẽ bị ẩn.</p>
+            <p className="text-xs text-stone-500">Chỉ đăng tác phẩm của chính bạn. Bài vi phạm sẽ bị ẩn.</p>
             <button
               type="submit"
               disabled={pending || uploading || (kind === "WORK" && ready.length === 0)}

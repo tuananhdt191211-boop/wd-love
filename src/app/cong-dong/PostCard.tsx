@@ -1,12 +1,12 @@
-/* eslint-disable @next/next/no-img-element -- ảnh cộng đồng đã nén sẵn khi tải lên, phát qua /media */
 import Link from "next/link";
-import { exifLine, feedImageUrl, timeAgo, topicLabel } from "@/lib/community";
+import type { FeedCommentView } from "@/app/actions/community";
+import { exifLine, timeAgo, topicLabel } from "@/lib/community";
 import type { FeedPostData } from "@/lib/community-public";
 import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar } from "./Composer";
-import { Carousel, ClampText, PostActions } from "./FeedClient";
+import { ClampText, PostInteractive } from "./FeedClient";
 
-export type CardViewer = { id: string; isAdmin: boolean } | null;
+export type CardViewer = { id: string; isAdmin: boolean; name: string | null } | null;
 
 const ROLE_ICON = { PHOTOGRAPHER: "📷", ARTIST: "🎨" } as const;
 
@@ -20,9 +20,13 @@ export function authorOf(post: FeedPostData) {
   };
 }
 
+export function titleOf(post: FeedPostData) {
+  return post.title ?? (post.kind === "WORK" ? `Tác phẩm của ${authorOf(post).name}` : "Bài bàn luận");
+}
+
 export function PostHeader({ post }: { post: FeedPostData }) {
   const a = authorOf(post);
-  const name = <span className="font-semibold text-[#efe6d6]">{a.name}</span>;
+  const name = <span className="font-semibold text-stone-900">{a.name}</span>;
   return (
     <div className="flex items-center gap-3">
       {a.href ? (
@@ -33,21 +37,21 @@ export function PostHeader({ post }: { post: FeedPostData }) {
         <Avatar name={a.name} url={a.avatarUrl} />
       )}
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-sm">
+        <p className="truncate text-[15px]">
           {a.href ? (
-            <Link href={a.href} className="hover:text-[#f1dcaa]">
+            <Link href={a.href} className="hover:underline">
               {name}
             </Link>
           ) : (
             name
           )}
           {a.role && (
-            <span className="ml-2 rounded-full border border-[#c9a96e]/30 px-2 py-0.5 text-[11px] font-semibold text-[#f1dcaa]">
+            <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.role === "ARTIST" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
               {ROLE_ICON[a.role]} {ROLE_LABEL[a.role]}
             </span>
           )}
         </p>
-        <p className="mt-0.5 text-xs text-[#a79c8b]">
+        <p className="mt-0.5 text-xs text-stone-500">
           <Link href={`/cong-dong/${post.id}`} className="hover:underline">
             <time dateTime={post.createdAt.toISOString()} suppressHydrationWarning>
               {timeAgo(post.createdAt)}
@@ -59,7 +63,7 @@ export function PostHeader({ post }: { post: FeedPostData }) {
           {post.kind === "DISCUSSION" && post.topic && (
             <>
               {" · "}
-              <Link href={`/cong-dong?tab=ban-luan&chu-de=${post.topic}`} className="font-semibold text-[#d5c9b5] hover:text-[#f1dcaa]">
+              <Link href={`/cong-dong?tab=ban-luan&chu-de=${post.topic}`} className="font-semibold text-rose-600 hover:underline">
                 {topicLabel(post.topic)}
               </Link>
             </>
@@ -70,68 +74,73 @@ export function PostHeader({ post }: { post: FeedPostData }) {
   );
 }
 
-/** Ảnh trong bài bàn luận: lưới nhỏ (1–4 ảnh), bấm vào mở bài */
-function DiscussionImages({ post }: { post: FeedPostData }) {
-  const imgs = post.images;
-  if (!imgs.length) return null;
-  const one = imgs.length === 1;
-  return (
-    <Link href={`/cong-dong/${post.id}`} className={`mt-3 grid gap-1.5 overflow-hidden rounded-2xl ${one ? "" : "grid-cols-2"}`}>
-      {imgs.map((img) => (
-        <img
-          key={img.id}
-          src={feedImageUrl(img.key, "sm")}
-          alt=""
-          width={img.width}
-          height={img.height}
-          loading="lazy"
-          className={`w-full bg-black/30 object-cover ${one ? "aspect-[16/9]" : "aspect-square"}`}
-        />
-      ))}
-    </Link>
-  );
-}
-
-export function PostCard({ post, liked, viewer }: { post: FeedPostData; liked: boolean; viewer: CardViewer }) {
+/**
+ * Thẻ bài kiểu Facebook: đầu bài, chữ, lưới ảnh (popup xem ảnh), thích / chia sẻ và bình luận ngay dưới bài.
+ * Dùng cho cả bảng tin và trang một bài (detail: chữ không thu gọn).
+ */
+export function PostCard({
+  post,
+  liked,
+  viewer,
+  comments,
+  moderator,
+  detail = false,
+}: {
+  post: FeedPostData;
+  liked: boolean;
+  viewer: CardViewer;
+  comments: FeedCommentView[];
+  moderator: boolean;
+  detail?: boolean;
+}) {
   const isWork = post.kind === "WORK";
-  const title = post.title ?? (isWork ? `Tác phẩm của ${authorOf(post).name}` : "Bài bàn luận");
-  const exif = isWork ? exifLine(post.images[0]?.exif) : null;
   const owner = !!viewer && viewer.id === post.authorId;
+  const header = <PostHeader post={post} />;
+  const TitleTag = detail ? "h1" : "h2";
 
   return (
-    <article className="cd-card cd-rise overflow-hidden">
+    <article className={`cd-card overflow-hidden ${detail ? "" : "cd-rise"}`}>
       <div className="px-4 pt-4 sm:px-5">
-        <PostHeader post={post} />
-        {!isWork && (
-          <Link href={`/cong-dong/${post.id}`} className="mt-3 block text-lg font-semibold leading-snug text-[#efe6d6] hover:text-[#f1dcaa]">
-            {post.title}
-          </Link>
-        )}
-        {isWork && post.title && <p className="mt-3 font-semibold text-[#efe6d6]">{post.title}</p>}
-        {post.body && <ClampText text={post.body} lines={isWork ? 3 : 5} className="mt-2 text-[15px] leading-relaxed text-[#d5c9b5]" />}
-        {!isWork && <DiscussionImages post={post} />}
+        {header}
+        {post.title &&
+          (isWork || detail ? (
+            <TitleTag className={`mt-3 font-semibold leading-snug text-stone-900 ${isWork ? "text-base" : "text-xl"}`}>{post.title}</TitleTag>
+          ) : (
+            <h2 className="mt-3 text-lg font-semibold leading-snug text-stone-900">
+              <Link href={`/cong-dong/${post.id}`} className="hover:text-rose-600">
+                {post.title}
+              </Link>
+            </h2>
+          ))}
+        {post.body &&
+          (detail ? (
+            <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-800">{post.body}</p>
+          ) : (
+            <ClampText text={post.body} lines={isWork ? 3 : 5} className="mt-2 text-[15px] leading-relaxed text-stone-800" />
+          ))}
       </div>
 
-      {isWork && post.images.length > 0 && (
-        <div className="mt-3">
-          <Carousel images={post.images} href={`/cong-dong/${post.id}`} alt={title} />
-          {exif && <p className="px-4 pt-2 font-mono text-[11px] tracking-wide text-[#a79c8b] sm:px-5">{exif}</p>}
-        </div>
-      )}
-
-      <div className="mt-2 border-t border-[#c9a96e]/10 px-2 py-1.5 sm:px-3">
-        <PostActions
-          postId={post.id}
-          title={title}
-          initialLiked={liked}
-          initialCount={post.likeCount}
-          commentCount={post.commentCount}
-          loggedIn={!!viewer}
-          canDelete={owner || !!viewer?.isAdmin}
-          canEdit={owner}
-          canReport={!!viewer && !owner}
-        />
-      </div>
+      <PostInteractive
+        post={{
+          id: post.id,
+          title: titleOf(post),
+          body: post.body,
+          likeCount: post.likeCount,
+          images: post.images.map((i) => ({ id: i.id, key: i.key, width: i.width, height: i.height, exif: exifLine(i.exif) })),
+        }}
+        header={header}
+        liked={liked}
+        comments={comments}
+        detail={detail}
+        flags={{
+          loggedIn: !!viewer,
+          name: viewer?.name ?? null,
+          moderator,
+          canDelete: owner || !!viewer?.isAdmin,
+          canEdit: owner,
+          canReport: !!viewer && !owner,
+        }}
+      />
     </article>
   );
 }

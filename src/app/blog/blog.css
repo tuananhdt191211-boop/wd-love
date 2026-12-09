@@ -1,11 +1,11 @@
 /*
- * Blog cộng đồng (lớp bl-*), dùng trong trang .lx-theme (Dark Luxe).
+ * Blog cộng đồng (lớp bl-*), dùng trong trang .br-theme (nền sáng).
  * Mọi chuyển động tắt dưới prefers-reduced-motion (cuối file).
  */
 
 /* ================= Nội dung bài viết ================= */
 .bl-prose {
-  color: color-mix(in oklab, var(--lx-ink, #efe6d6) 90%, transparent);
+  color: #3f3a36;
   font-size: 17px;
   line-height: 1.85;
   overflow-wrap: anywhere;
@@ -15,7 +15,7 @@
 }
 .bl-prose h2,
 .bl-prose h3 {
-  color: var(--lx-ink, #efe6d6);
+  color: #1c1917;
   font-family: var(--bl-display, "Playfair Display"), serif;
   line-height: 1.3;
   margin-top: 1.9em;
@@ -29,27 +29,27 @@
   width: 2.5rem;
   height: 1px;
   margin-top: 0.5rem;
-  background: linear-gradient(90deg, #c9a96e, transparent);
+  background: linear-gradient(90deg, #f43f5e, #fb923c, transparent);
 }
 .bl-prose h3 {
   font-size: 1.25em;
 }
 .bl-prose strong {
-  color: var(--lx-ink, #efe6d6);
+  color: #1c1917;
   font-weight: 650;
 }
 .bl-prose em {
-  color: #f1dcaa;
+  color: #be123c;
 }
 .bl-prose a {
-  color: #f1dcaa;
+  color: #e11d48;
   text-decoration: underline;
-  text-decoration-color: rgb(201 169 110 / 0.5);
+  text-decoration-color: rgb(225 29 72 / 0.35);
   text-underline-offset: 3px;
   transition: text-decoration-color 0.2s;
 }
 .bl-prose a:hover {
-  text-decoration-color: #f1dcaa;
+  text-decoration-color: #e11d48;
 }
 .bl-prose ul,
 .bl-prose ol {
@@ -69,13 +69,13 @@
   width: 6px;
   height: 6px;
   rotate: 45deg;
-  background: #c9a96e;
+  background: linear-gradient(135deg, #f43f5e, #fb923c);
 }
 .bl-prose ol {
   list-style: decimal;
 }
 .bl-prose ol > li::marker {
-  color: #c9a96e;
+  color: #e11d48;
   font-weight: 650;
 }
 .bl-prose li + li {
@@ -84,8 +84,10 @@
 .bl-prose blockquote {
   position: relative;
   padding: 0.4em 0 0.4em 1.4em;
-  border-left: 2px solid #c9a96e;
-  color: #e9dcc4;
+  border-left: 3px solid #fb7185;
+  color: #57534e;
+  background: linear-gradient(90deg, #fff1f2, transparent);
+  border-radius: 0 1rem 1rem 0;
   font-family: var(--bl-display, "Playfair Display"), serif;
   font-style: italic;
   font-size: 1.12em;
@@ -93,13 +95,13 @@
 .bl-prose figure img {
   width: 100%;
   border-radius: 1.25rem;
-  box-shadow: 0 30px 60px -35px #000;
+  box-shadow: 0 24px 50px -30px rgb(120 53 15 / 0.35);
 }
 .bl-prose figcaption {
   margin-top: 0.6rem;
   text-align: center;
   font-size: 0.85em;
-  color: var(--lx-dim, #a79c8b);
+  color: #78716c;
 }
 
 /* ================= Thẻ bài ================= */
@@ -111,8 +113,8 @@
 }
 .bl-card:hover {
   transform: translateY(-6px);
-  border-color: rgb(201 169 110 / 0.5);
-  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.95), 0 0 0 1px rgb(201 169 110 / 0.15);
+  border-color: #fecdd3;
+  box-shadow: 0 28px 50px -28px rgb(244 63 94 / 0.35);
 }
 .bl-card img {
   transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -126,7 +128,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, rgb(241 220 170 / 0.09) 50%, transparent 65%);
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
   background-size: 250% 100%;
   background-position: 120% 0;
   transition: background-position 1s ease;
@@ -195,7 +197,7 @@
     z-index: 60;
     height: 2px;
     transform-origin: left;
-    background: linear-gradient(90deg, #9a7a45, #f1dcaa);
+    background: linear-gradient(90deg, #f43f5e, #fb923c, #facc15);
     animation: bl-progress linear both;
     animation-timeline: scroll(root);
   }
@@ -224,7 +226,7 @@
   animation: bl-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Ô soạn bài: nền giấy tối, chữ đơn cách vừa phải */
+/* Ô soạn bài */
 .bl-editor {
   font-size: 15px;
   line-height: 1.75;

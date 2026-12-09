@@ -6,12 +6,13 @@ import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import type { CreatorRole } from "@/generated/prisma/enums";
 import { COMMUNITY_TOPICS, isCommunityTopic, type CommunityTopic } from "@/lib/community";
 import { getActiveCreators, getFeedPage } from "@/lib/community-public";
-import { getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
+import { getCommentsFor, getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
 import { SITE_NAME } from "@/lib/site";
 import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar, Composer } from "./Composer";
 import { PostCard } from "./PostCard";
 import "../luxe.css";
+import "../bright-theme.css";
 import "./community.css";
 
 // Đọc ?tab= & bộ lọc theo từng request; dữ liệu công khai đã cache trong community-public.ts
@@ -59,7 +60,7 @@ function href(f: Filters, patch: Partial<Filters>) {
 
 function Chip({ to, active, children }: { to: string; active: boolean; children: ReactNode }) {
   return (
-    <Link href={to} scroll={false} aria-current={active ? "page" : undefined} className="lx-chip shrink-0">
+    <Link href={to} scroll={false} aria-current={active ? "page" : undefined} className="br-chip shrink-0">
       {children}
     </Link>
   );
@@ -71,7 +72,7 @@ async function ComposerSlot({ f }: { f: Filters }) {
   if (!viewer) {
     return (
       <div className="cd-card flex flex-wrap items-center justify-between gap-3 p-5">
-        <p className="text-sm text-[#d5c9b5]">Đăng nhập để đăng tác phẩm, đặt câu hỏi và bình luận.</p>
+        <p className="text-sm text-stone-700">Đăng nhập để đăng tác phẩm, đặt câu hỏi và bình luận.</p>
         <Link href={`/dang-nhap?next=${encodeURIComponent(href(f, {}))}`} className="btn-primary px-5 py-2 text-sm">
           Đăng nhập
         </Link>
@@ -91,7 +92,7 @@ async function ComposerSlot({ f }: { f: Filters }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <div className="cd-card p-10 text-center text-sm text-[#a79c8b]">{children}</div>;
+  return <div className="cd-card p-10 text-center text-sm text-stone-500">{children}</div>;
 }
 
 async function Feed({ f }: { f: Filters }) {
@@ -99,7 +100,7 @@ async function Feed({ f }: { f: Filters }) {
   if (f.theoDoi && !viewer) {
     return (
       <Empty>
-        <p className="font-semibold text-[#efe6d6]">Đăng nhập để xem tác phẩm mới từ các Studio bạn theo dõi</p>
+        <p className="font-semibold text-stone-900">Đăng nhập để xem tác phẩm mới từ các Studio bạn theo dõi</p>
         <Link href={`/dang-nhap?next=${encodeURIComponent(href(f, {}))}`} className="btn-primary mt-5 px-5 py-2">
           Đăng nhập
         </Link>
@@ -111,8 +112,8 @@ async function Feed({ f }: { f: Filters }) {
     f.theoDoi && viewer
       ? await getFollowingPosts(viewer.id, f.sau)
       : await getFeedPage({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau });
-  const liked = await getLikedIds(posts.map((p) => p.id));
-  const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin };
+  const [liked, threads] = await Promise.all([getLikedIds(posts.map((p) => p.id)), getCommentsFor(posts)]);
+  const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name };
 
   if (!posts.length) {
     return (
@@ -122,7 +123,7 @@ async function Feed({ f }: { f: Filters }) {
         ) : f.theoDoi ? (
           <>
             Các Studio bạn theo dõi chưa đăng tác phẩm nào.{" "}
-            <Link href="/kham-pha" className="font-semibold text-[#f1dcaa] underline">
+            <Link href="/kham-pha" className="font-semibold text-rose-600 underline">
               Tìm thêm người để theo dõi
             </Link>
           </>
@@ -139,18 +140,25 @@ async function Feed({ f }: { f: Filters }) {
     <>
       <div className="space-y-5">
         {posts.map((p) => (
-          <PostCard key={p.id} post={p} liked={liked.has(p.id)} viewer={cardViewer} />
+          <PostCard
+            key={p.id}
+            post={p}
+            liked={liked.has(p.id)}
+            viewer={cardViewer}
+            comments={threads.get(p.id)?.comments ?? []}
+            moderator={threads.get(p.id)?.moderator ?? false}
+          />
         ))}
       </div>
       {(f.sau || nextCursor) && (
         <div className="mt-8 flex justify-center gap-3">
           {f.sau && (
-            <Link href={href(f, {})} className="lx-btn lx-btn-ghost">
+            <Link href={href(f, {})} className="btn-secondary">
               ↑ Về đầu
             </Link>
           )}
           {nextCursor && (
-            <Link href={href(f, { sau: nextCursor })} className="lx-btn lx-btn-ghost">
+            <Link href={href(f, { sau: nextCursor })} className="btn-secondary">
               Xem thêm →
             </Link>
           )}
@@ -166,10 +174,10 @@ function FeedSkeleton() {
       {[0, 1].map((i) => (
         <div key={i} className="cd-card animate-pulse p-5">
           <div className="flex items-center gap-3">
-            <span className="h-10 w-10 rounded-full bg-white/10" />
-            <span className="h-3 w-40 rounded bg-white/10" />
+            <span className="h-10 w-10 rounded-full bg-stone-200" />
+            <span className="h-3 w-40 rounded bg-stone-200" />
           </div>
-          <div className="mt-4 aspect-[4/3] rounded-xl bg-white/5" />
+          <div className="mt-4 aspect-[4/3] rounded-xl bg-stone-100" />
         </div>
       ))}
     </div>
@@ -181,15 +189,15 @@ async function ActiveCreators() {
   if (!creators.length) return null;
   return (
     <div className="cd-card p-5">
-      <p className="text-sm font-semibold text-[#efe6d6]">Sáng tác nhiều tháng này</p>
+      <p className="text-sm font-semibold text-stone-900">Sáng tác nhiều tháng này</p>
       <ul className="mt-4 space-y-3">
         {creators.map((c) => (
           <li key={c.id}>
-            <Link href={`/studio/${c.username}`} className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-white/5">
+            <Link href={`/studio/${c.username}`} className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-stone-100">
               <Avatar name={c.displayName} url={studioProfileImageUrl(c.id, "avatar", c.avatarKey)} size="sm" />
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-sm font-semibold text-[#efe6d6]">{c.displayName}</span>
-                <span className="text-xs text-[#a79c8b]">{ROLE_LABEL[c.role]}</span>
+                <span className="block truncate text-sm font-semibold text-stone-900">{c.displayName}</span>
+                <span className="text-xs text-stone-500">{ROLE_LABEL[c.role]}</span>
               </span>
             </Link>
           </li>
@@ -204,22 +212,22 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
   const works = f.tab === "tac-pham";
 
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="cong-dong" />
 
       <section className="relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
-        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(122_34_50/0.4),transparent)] blur-2xl" aria-hidden />
-        <p className="lx-eyebrow cd-rise justify-center">Cộng đồng sáng tạo</p>
+        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
+        <p className="br-eyebrow cd-rise justify-center">Cộng đồng sáng tạo</p>
         <h1 className={`${display.className} cd-rise mt-4 text-[2.3rem] leading-[1.1] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
-          Nơi nhiếp ảnh gia & họa sĩ <em className="lx-gold-text pr-1">khoe tác phẩm</em>
+          Nơi nhiếp ảnh gia & họa sĩ <em className="br-grad-text pr-1">khoe tác phẩm</em>
         </h1>
-        <p className="cd-rise mx-auto mt-4 max-w-xl leading-relaxed text-[#a79c8b]" style={{ "--d": "0.2s" } as CSSProperties}>
+        <p className="cd-rise mx-auto mt-4 max-w-xl leading-relaxed text-stone-500" style={{ "--d": "0.2s" } as CSSProperties}>
           Đăng ảnh, tranh mới nhất lên bảng tin, nhận góp ý, và trao đổi kinh nghiệm về máy ảnh, ánh sáng, hậu kỳ, chất liệu.
         </p>
       </section>
 
       {/* Hai kiểu bài: Tác phẩm (bảng tin ảnh) và Bàn luận */}
-      <nav className="lx-filters sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
+      <nav className="br-tabs sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
         <div className="mx-auto flex max-w-6xl justify-center gap-8 px-5 text-sm font-semibold">
           {(
             [
@@ -276,22 +284,22 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
 
         <aside className="hidden space-y-5 lg:block">
           <div className="sticky top-[132px] space-y-5">
-            <div className="cd-card p-5 text-sm leading-relaxed text-[#bdb19e]">
-              <p className="font-semibold text-[#efe6d6]">Hai góc của cộng đồng</p>
+            <div className="cd-card p-5 text-sm leading-relaxed text-stone-600">
+              <p className="font-semibold text-stone-900">Hai góc của cộng đồng</p>
               <p className="mt-3">
-                <span className="font-semibold text-[#f1dcaa]">🖼️ Tác phẩm</span>: bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng.
+                <span className="font-semibold text-rose-600">🖼️ Tác phẩm</span>: bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng.
               </p>
               <p className="mt-2">
-                <span className="font-semibold text-[#f1dcaa]">💬 Bàn luận</span>: hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được.
+                <span className="font-semibold text-rose-600">💬 Bàn luận</span>: hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được.
               </p>
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
-                <Link href="/quan-ly/studio" className="text-[#f1dcaa] hover:underline">
+                <Link href="/quan-ly/studio" className="text-rose-600 hover:underline">
                   Tạo Studio →
                 </Link>
-                <Link href="/kham-pha" className="text-[#f1dcaa] hover:underline">
+                <Link href="/kham-pha" className="text-rose-600 hover:underline">
                   Portfolio Studio →
                 </Link>
-                <Link href="/blog" className="text-[#f1dcaa] hover:underline">
+                <Link href="/blog" className="text-rose-600 hover:underline">
                   Blog cưới →
                 </Link>
               </div>

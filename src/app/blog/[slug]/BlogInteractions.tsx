@@ -60,14 +60,14 @@ export function LikeBar({ postId, slug, title, initialLiked, initialCount, logge
         data-on={liked}
         aria-pressed={liked}
         className={`bl-like inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-          liked ? "border-[#c9a96e] bg-[#c9a96e]/15 text-[#f1dcaa]" : "border-[#c9a96e]/30 text-[#d5c9b5] hover:border-[#c9a96e]/70"
+          liked ? "border-stone-200 bg-rose-100 text-rose-600" : "border-stone-200 text-stone-700 hover:border-rose-300"
         }`}
       >
         <Heart filled={liked} />
         {count.toLocaleString("vi-VN")}
         <span className="sr-only">lượt thích</span>
       </button>
-      <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-[#c9a96e]/30 px-4 py-2 text-sm font-semibold text-[#d5c9b5] transition hover:border-[#c9a96e]/70">
+      <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-rose-300">
         {copied ? "✓ Đã chép link" : "↗ Chia sẻ"}
       </button>
     </div>
@@ -85,7 +85,7 @@ function timeAgo(iso: string) {
 
 function Avatar({ name }: { name: string }) {
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f1dcaa] to-[#8a6a3a] text-sm font-bold text-[#1a140c]">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 text-sm font-bold text-white">
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   );
@@ -115,7 +115,7 @@ function CommentForm({ onSubmit, autoFocus, initial = "", placeholder, onCancel 
       />
       <div className="flex items-center justify-end gap-2">
         {onCancel && (
-          <button type="button" onClick={onCancel} className="px-3 py-1.5 text-sm text-[#a79c8b] hover:text-[#efe6d6]">
+          <button type="button" onClick={onCancel} className="px-3 py-1.5 text-sm text-stone-500 hover:text-stone-900">
             Hủy
           </button>
         )}
@@ -177,29 +177,29 @@ export function BlogComments({
     <div className={`bl-comment-in flex gap-3 ${c.hidden ? "opacity-45" : ""}`}>
       <Avatar name={c.author} />
       <div className="min-w-0 flex-1">
-        <div className="rounded-2xl rounded-tl-sm bg-white/[0.04] px-4 py-2.5 ring-1 ring-[#c9a96e]/10">
-          <p className="text-sm font-semibold text-[#efe6d6]">
+        <div className="rounded-2xl rounded-tl-sm bg-stone-100 px-4 py-2.5 ring-1 ring-stone-200">
+          <p className="text-sm font-semibold text-stone-900">
             {c.author}
-            {c.hidden && <span className="ml-2 text-xs font-normal text-[#a79c8b]">(đã ẩn)</span>}
+            {c.hidden && <span className="ml-2 text-xs font-normal text-stone-500">(đã ẩn)</span>}
           </p>
-          <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-relaxed text-[#d5c9b5]">{c.body}</p>
+          <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-relaxed text-stone-700">{c.body}</p>
         </div>
-        <div className="mt-1 flex flex-wrap gap-4 px-2 text-xs text-[#a79c8b]">
+        <div className="mt-1 flex flex-wrap gap-4 px-2 text-xs text-stone-500">
           <time dateTime={c.createdAt} suppressHydrationWarning>
             {timeAgo(c.createdAt)}
           </time>
           {!c.hidden && (
-            <button type="button" className="font-semibold hover:text-[#f1dcaa]" onClick={() => (loggedIn ? setReplyTo({ id: rootId, name: c.author }) : (window.location.href = loginHref(slug)))}>
+            <button type="button" className="font-semibold hover:text-rose-600" onClick={() => (loggedIn ? setReplyTo({ id: rootId, name: c.author }) : (window.location.href = loginHref(slug)))}>
               Trả lời
             </button>
           )}
           {moderator && (
-            <button type="button" className="hover:text-[#f1dcaa]" onClick={() => act(c, c.hidden ? "show" : "hide")}>
+            <button type="button" className="hover:text-rose-600" onClick={() => act(c, c.hidden ? "show" : "hide")}>
               {c.hidden ? "Hiện lại" : "Ẩn"}
             </button>
           )}
           {(c.mine || moderator) && (
-            <button type="button" className="hover:text-red-400" onClick={() => act(c, "delete")}>
+            <button type="button" className="hover:text-red-600" onClick={() => act(c, "delete")}>
               Xóa
             </button>
           )}
@@ -210,33 +210,33 @@ export function BlogComments({
 
   return (
     <section id="binh-luan" className="scroll-mt-24">
-      <h2 className="text-lg font-semibold text-[#efe6d6]">
-        Bình luận <span className="text-[#a79c8b]">({visibleCount})</span>
+      <h2 className="text-lg font-semibold text-stone-900">
+        Bình luận <span className="text-stone-500">({visibleCount})</span>
       </h2>
 
       <div className="mt-5">
         {loggedIn ? (
           <CommentForm placeholder="Chia sẻ suy nghĩ hoặc đặt câu hỏi cho tác giả…" onSubmit={(t) => send(t)} />
         ) : (
-          <div className="rounded-2xl border border-dashed border-[#c9a96e]/30 p-5 text-center text-sm text-[#a79c8b]">
-            <Link href={loginHref(slug)} className="font-semibold text-[#f1dcaa] hover:underline">
+          <div className="rounded-2xl border border-dashed border-stone-200 p-5 text-center text-sm text-stone-500">
+            <Link href={loginHref(slug)} className="font-semibold text-rose-600 hover:underline">
               Đăng nhập
             </Link>{" "}
             để bình luận và trao đổi với tác giả.
           </div>
         )}
-        {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       </div>
 
       {roots.length === 0 ? (
-        <p className="mt-8 text-center text-sm text-[#a79c8b]">Chưa có bình luận. Hãy là người mở lời đầu tiên!</p>
+        <p className="mt-8 text-center text-sm text-stone-500">Chưa có bình luận. Hãy là người mở lời đầu tiên!</p>
       ) : (
         <ul className="mt-8 space-y-6">
           {roots.map((root) => (
             <li key={root.id}>
               {item(root, root.id)}
               {repliesOf(root.id).length > 0 && (
-                <ul className="ml-12 mt-3 space-y-3 border-l border-[#c9a96e]/15 pl-4">
+                <ul className="ml-12 mt-3 space-y-3 border-l border-stone-200 pl-4">
                   {repliesOf(root.id).map((r) => (
                     <li key={r.id}>{item(r, root.id)}</li>
                   ))}

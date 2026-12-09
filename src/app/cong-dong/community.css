@@ -1,64 +1,73 @@
-/* Cộng đồng (/cong-dong): thẻ bài, tab, nút hành động. Nằm trong .lx-theme (Dark Luxe); lớp cd-* */
+/* Cộng đồng (/cong-dong): thẻ bài, tab, nút hành động, lưới ảnh, popup xem ảnh. Nằm trong .br-theme (nền sáng); lớp cd-* */
 
 .cd-card {
-  border-radius: 1.5rem;
-  border: 1px solid rgb(201 169 110 / 0.14);
-  background: linear-gradient(180deg, rgb(29 25 20 / 0.92), rgb(22 19 15 / 0.92));
-  box-shadow: 0 24px 50px -30px rgb(0 0 0 / 0.8);
+  border-radius: 1rem;
+  border: 1px solid #eceae8;
+  background: white;
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.04),
+    0 12px 30px -22px rgb(28 25 23 / 0.25);
 }
 
 .cd-tab {
   position: relative;
   padding: 0.9rem 0.25rem;
-  color: var(--lx-dim);
+  color: #78716c;
   transition: color 0.3s;
 }
 .cd-tab:hover {
-  color: var(--lx-ink);
+  color: #1c1917;
 }
 .cd-tab[aria-current="page"] {
-  color: var(--lx-gold-hi);
+  color: #e11d48;
 }
 .cd-tab[aria-current="page"]::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #c9a96e, #f1dcaa, #c9a96e);
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #f43f5e, #fb923c);
 }
 
 .cd-tool {
   flex: 1;
-  border-radius: 0.8rem;
+  border-radius: 0.6rem;
   padding: 0.5rem 0.75rem;
-  color: #bdb19e;
-  transition: background 0.25s, color 0.25s;
+  color: #57534e;
+  transition:
+    background 0.25s,
+    color 0.25s;
 }
 .cd-tool:hover {
-  background: rgb(255 255 255 / 0.05);
-  color: var(--lx-gold-hi);
+  background: #f5f5f4;
+  color: #e11d48;
 }
 
+/* Nút Thích / Bình luận / Chia sẻ chia đều một hàng như Facebook */
 .cd-action {
   display: inline-flex;
+  flex: 1;
   align-items: center;
-  gap: 0.4rem;
-  border-radius: 999px;
-  padding: 0.5rem 0.8rem;
-  transition: background 0.25s, color 0.25s;
+  justify-content: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.25rem;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 .cd-action:hover {
-  background: rgb(255 255 255 / 0.05);
-  color: var(--lx-gold-hi);
+  background: #f5f5f4;
 }
 .cd-action[data-on="true"] svg {
-  animation: cd-pop 0.35s ease-out;
+  animation: cd-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 @keyframes cd-pop {
-  50% {
-    transform: scale(1.3);
+  45% {
+    transform: scale(1.35);
   }
 }
 
@@ -68,10 +77,10 @@
   border-radius: 0.7rem;
   padding: 0.55rem 0.75rem;
   text-align: left;
-  color: #d5c9b5;
+  color: #44403c;
 }
 .cd-menu-item:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: #f5f5f4;
 }
 
 .cd-mini {
@@ -85,35 +94,60 @@
   color: white;
 }
 
-/* Ảnh tác phẩm: nền tối để ảnh dọc/ngang hiện trọn khung */
-.cd-carousel {
-  max-height: 80vh;
-  width: 100%;
-  background: #0a0807;
+/* Ô ảnh trong lưới: tối nhẹ khi rê chuột, bấm để mở popup */
+.cd-tile {
+  cursor: zoom-in;
 }
-.cd-arrow {
+.cd-tile img {
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    filter 0.3s;
+}
+.cd-tile:hover img {
+  filter: brightness(0.93);
+}
+.cd-tile:focus-visible {
+  outline: 3px solid #fb7185;
+  outline-offset: -3px;
+}
+
+/* Popup xem ảnh */
+.cd-lightbox {
+  animation: cd-fade 0.25s ease-out both;
+}
+.cd-zoom-in {
+  animation: cd-zoom 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes cd-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cd-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.cd-lb-btn {
   position: absolute;
-  top: 50%;
   display: grid;
-  height: 2.2rem;
-  width: 2.2rem;
-  translate: 0 -50%;
+  height: 2.6rem;
+  width: 2.6rem;
   place-content: center;
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.55);
-  font-size: 1.3rem;
+  background: rgb(255 255 255 / 0.14);
   color: white;
-  opacity: 0;
-  transition: opacity 0.25s;
+  line-height: 1;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s;
 }
-.cd-carousel:hover .cd-arrow,
-.cd-arrow:focus-visible {
-  opacity: 1;
+.cd-lb-btn:hover {
+  background: rgb(255 255 255 / 0.28);
 }
-@media (hover: none) {
-  .cd-arrow {
-    display: none;
-  }
+
+.cd-comment {
+  animation: cd-fade 0.35s ease-out both;
 }
 
 .cd-rise {
@@ -122,13 +156,19 @@
 @keyframes cd-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    translate: 0 14px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cd-rise,
+  .cd-lightbox,
+  .cd-zoom-in,
+  .cd-comment,
   .cd-action[data-on="true"] svg {
     animation: none;
+  }
+  .cd-tile img {
+    transition: none;
   }
 }

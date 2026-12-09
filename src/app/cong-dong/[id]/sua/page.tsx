@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { studioProfileImageUrl } from "@/lib/studio-tags";
 import { EditPostForm } from "../../Composer";
 import "../../../luxe.css";
+import "../../../bright-theme.css";
 import "../../community.css";
 
 export const instant = false;
@@ -47,10 +48,10 @@ async function EditSlot({ id }: { id: string }) {
 export default async function EditFeedPostPage({ params }: PageProps<"/cong-dong/[id]/sua">) {
   const { id } = await params;
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="cong-dong" />
       <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-20 pt-6 sm:px-5">
-        <Link href={`/cong-dong/${id}`} className="text-sm font-semibold text-[#a79c8b] hover:text-[#f1dcaa]">
+        <Link href={`/cong-dong/${id}`} className="text-sm font-semibold text-stone-500 hover:text-rose-600">
           ← Về bài đăng
         </Link>
         <div className="mt-4">

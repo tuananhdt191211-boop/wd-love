@@ -3,7 +3,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import {
   addFeedComment,
   deleteFeedPost,
@@ -16,79 +17,9 @@ import { COMMUNITY_LIMITS, REPORT_REASONS, feedImageUrl, timeAgo } from "@/lib/c
 
 const loginHref = (postId: string) => `/dang-nhap?next=${encodeURIComponent(`/cong-dong/${postId}`)}`;
 
-type Img = { id: string; key: string; width: number; height: number };
-
-/**
- * Ảnh tác phẩm: lướt ngang (scroll-snap), khung theo tỉ lệ ảnh đầu (giới hạn 4:5 đến 1.91:1),
- * ảnh hiện trọn vẹn (contain) trên nền tối để không cắt mất tác phẩm.
- */
-export function Carousel({ images, href, alt }: { images: Img[]; href?: string; alt: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
-  const first = images[0];
-  const ratio = Math.min(1.91, Math.max(0.8, first.width / first.height));
-  const go = (d: number) => {
-    const el = ref.current;
-    if (el) el.scrollTo({ left: (index + d) * el.clientWidth, behavior: "smooth" });
-  };
-  const slide = (img: Img, i: number) => (
-    <img
-      src={feedImageUrl(img.key)}
-      alt={i === 0 ? alt : ""}
-      width={img.width}
-      height={img.height}
-      loading={i === 0 ? "eager" : "lazy"}
-      decoding="async"
-      className="h-full w-full object-contain"
-    />
-  );
-  return (
-    <div className="cd-carousel group relative" style={{ aspectRatio: String(ratio) }}>
-      <div
-        ref={ref}
-        className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-        }}
-      >
-        {images.map((img, i) => (
-          <div key={img.id} className="h-full w-full shrink-0 snap-center">
-            {href ? (
-              <Link href={href} className="block h-full w-full" tabIndex={i === 0 ? 0 : -1}>
-                {slide(img, i)}
-              </Link>
-            ) : (
-              slide(img, i)
-            )}
-          </div>
-        ))}
-      </div>
-      {images.length > 1 && (
-        <>
-          <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">
-            {index + 1}/{images.length}
-          </span>
-          {index > 0 && (
-            <button type="button" aria-label="Ảnh trước" onClick={() => go(-1)} className="cd-arrow left-3">
-              ‹
-            </button>
-          )}
-          {index < images.length - 1 && (
-            <button type="button" aria-label="Ảnh sau" onClick={() => go(1)} className="cd-arrow right-3">
-              ›
-            </button>
-          )}
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" aria-hidden>
-            {images.map((img, i) => (
-              <span key={img.id} className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-white" : "w-1.5 bg-white/50"}`} />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+export type PostImg = { id: string; key: string; width: number; height: number; exif: string | null };
+export type PostView = { id: string; title: string; body: string; images: PostImg[]; likeCount: number };
+export type ViewerFlags = { loggedIn: boolean; name: string | null; moderator: boolean; canDelete: boolean; canEdit: boolean; canReport: boolean };
 
 /** Đoạn văn dài thu gọn, bấm "Xem thêm" để mở */
 export function ClampText({ text, lines = 4, className = "" }: { text: string; lines?: number; className?: string }) {
@@ -100,7 +31,7 @@ export function ClampText({ text, lines = 4, className = "" }: { text: string; l
         {text}
       </p>
       {long && !open && (
-        <button type="button" onClick={() => setOpen(true)} className="mt-1 text-sm font-semibold text-[#a79c8b] hover:text-[#f1dcaa]">
+        <button type="button" onClick={() => setOpen(true)} className="mt-1 text-sm font-semibold text-stone-500 hover:text-rose-600">
           Xem thêm
         </button>
       )}
@@ -108,49 +39,185 @@ export function ClampText({ text, lines = 4, className = "" }: { text: string; l
   );
 }
 
-function Heart({ filled }: { filled: boolean }) {
+/* ================= Lưới ảnh kiểu Facebook ================= */
+
+/** Số ô ảnh tối đa trong bảng tin; bài nhiều hơn hiện "+N" trên ô cuối */
+const MAX_TILES = 6;
+
+/** Cách chia ô (lưới 12 cột) theo số ảnh và hướng ảnh đầu: [lớp khung, lớp từng ô] */
+function gridPlan(images: PostImg[]): [string, string[]] {
+  const n = Math.min(images.length, MAX_TILES);
+  const wide = images[0].width > images[0].height * 1.15;
+  switch (n) {
+    case 2:
+      return ["", ["col-span-6 aspect-[4/5]", "col-span-6 aspect-[4/5]"]];
+    case 3:
+      return wide
+        ? ["", ["col-span-12 aspect-[2/1]", "col-span-6 aspect-[4/3]", "col-span-6 aspect-[4/3]"]]
+        : ["grid-rows-2 aspect-[6/5]", ["col-span-8 row-span-2", "col-span-4", "col-span-4"]];
+    case 4:
+      return wide
+        ? ["", ["col-span-12 aspect-[2/1]", "col-span-4 aspect-square", "col-span-4 aspect-square", "col-span-4 aspect-square"]]
+        : ["", Array(4).fill("col-span-6 aspect-square")];
+    case 5:
+      return ["", [...Array(2).fill("col-span-6 aspect-square"), ...Array(3).fill("col-span-4 aspect-square")]];
+    default:
+      return ["", [...Array(2).fill("col-span-6 aspect-[4/3]"), ...Array(4).fill("col-span-3 aspect-square")]];
+  }
+}
+
+export function PhotoGrid({ images, alt, onOpen }: { images: PostImg[]; alt: string; onOpen: (i: number) => void }) {
+  if (!images.length) return null;
+
+  // Một ảnh: hiện trọn vẹn theo đúng tỉ lệ (ảnh quá dọc thì giữ khung 3:4, hai bên nền nhạt)
+  if (images.length === 1) {
+    const img = images[0];
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(0)}
+        className="cd-tile block max-h-[80vh] w-full bg-stone-100"
+        style={{ aspectRatio: String(Math.max(0.75, img.width / img.height)) }}
+        aria-label="Xem ảnh lớn"
+      >
+        <img src={feedImageUrl(img.key)} alt={alt} width={img.width} height={img.height} decoding="async" className="h-full w-full object-contain" />
+      </button>
+    );
+  }
+
+  const [frame, tiles] = gridPlan(images);
+  const more = images.length - MAX_TILES;
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <div className={`grid grid-cols-12 gap-0.5 ${frame}`}>
+      {tiles.map((cls, i) => {
+        const img = images[i];
+        const last = i === tiles.length - 1 && more > 0;
+        return (
+          <button
+            key={img.id}
+            type="button"
+            onClick={() => onOpen(i)}
+            className={`cd-tile relative min-h-0 overflow-hidden bg-stone-100 ${cls}`}
+            aria-label={last ? `Xem thêm ${more} ảnh` : `Xem ảnh ${i + 1}`}
+          >
+            <img
+              src={feedImageUrl(img.key, i < 2 ? "lg" : "sm")}
+              alt={i === 0 ? alt : ""}
+              loading={i < 2 ? "eager" : "lazy"}
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            {last && <span className="absolute inset-0 grid place-content-center bg-black/55 text-3xl font-bold text-white sm:text-4xl">+{more}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ================= Popup xem ảnh ================= */
+
+function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: PostImg[]; index: number; setIndex: (i: number) => void; onClose: () => void; alt: string; side: ReactNode }) {
+  const startX = useRef<number | null>(null);
+  const n = images.length;
+  const go = (d: number) => setIndex((index + d + n) % n);
+  const img = images[index];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if ((e.target as HTMLElement).closest("textarea, input")) return;
+      if (e.key === "ArrowLeft" && n > 1) setIndex((index - 1 + n) % n);
+      if (e.key === "ArrowRight" && n > 1) setIndex((index + 1) % n);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, n, onClose, setIndex]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prev;
+    };
+  }, []);
+
+  return createPortal(
+    <div className="cd-lightbox fixed inset-0 z-[80] overflow-y-auto bg-[#0c0b0a] lg:overflow-hidden" role="dialog" aria-modal="true" aria-label="Xem ảnh">
+      <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
+        <div
+          className="relative flex h-[72svh] shrink-0 select-none items-center justify-center lg:h-full lg:flex-1"
+          onPointerDown={(e) => (startX.current = e.clientX)}
+          onPointerUp={(e) => {
+            if (startX.current === null || n < 2) return;
+            const dx = e.clientX - startX.current;
+            startX.current = null;
+            if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+          }}
+        >
+          <img key={img.id} src={feedImageUrl(img.key)} alt={index === 0 ? alt : ""} draggable={false} className="cd-zoom-in max-h-full max-w-full object-contain p-2 sm:p-6" />
+
+          <button type="button" onClick={onClose} aria-label="Đóng" className="cd-lb-btn left-3 top-3 text-xl">
+            ✕
+          </button>
+          {n > 1 && (
+            <>
+              <span className="absolute right-3 top-4 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
+                {index + 1} / {n}
+              </span>
+              <button type="button" onClick={() => go(-1)} aria-label="Ảnh trước" className="cd-lb-btn left-3 top-1/2 -translate-y-1/2 text-2xl">
+                ‹
+              </button>
+              <button type="button" onClick={() => go(1)} aria-label="Ảnh sau" className="cd-lb-btn right-3 top-1/2 -translate-y-1/2 text-2xl">
+                ›
+              </button>
+              <div className="absolute inset-x-0 bottom-3 flex justify-center-safe gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+                {images.map((im, i) => (
+                  <button
+                    key={im.id}
+                    type="button"
+                    onClick={() => setIndex(i)}
+                    aria-label={`Ảnh ${i + 1}`}
+                    className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg ring-2 transition ${i === index ? "ring-white" : "opacity-55 ring-transparent hover:opacity-90"}`}
+                  >
+                    <img src={feedImageUrl(im.key, "sm")} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <aside className="flex-1 bg-white lg:h-full lg:w-[400px] lg:flex-none lg:overflow-y-auto">
+          {img.exif && <p className="border-b border-stone-100 px-4 py-2 font-mono text-[11px] tracking-wide text-stone-500">📷 {img.exif}</p>}
+          {side}
+        </aside>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/* ================= Thích, bình luận ================= */
+
+function Heart({ filled, className = "h-5 w-5" }: { filled: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden>
       <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z" />
     </svg>
   );
 }
 
-/** Thanh hành động dưới bài: thích, bình luận, chia sẻ, menu (báo cáo / xóa) */
-export function PostActions({
-  postId,
-  title,
-  initialLiked,
-  initialCount,
-  commentCount,
-  loggedIn,
-  canDelete,
-  canEdit = false,
-  canReport,
-  detail = false,
-}: {
-  postId: string;
-  title: string;
-  initialLiked: boolean;
-  initialCount: number;
-  commentCount: number;
-  loggedIn: boolean;
-  canDelete: boolean;
-  canEdit?: boolean;
-  canReport: boolean;
-  detail?: boolean;
-}) {
+function useLike(postId: string, initialLiked: boolean, initialCount: number, loggedIn: boolean) {
   const router = useRouter();
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
-  const [copied, setCopied] = useState(false);
-  const [menu, setMenu] = useState<null | "menu" | "report" | "reported">(null);
-  const [pending, start] = useTransition();
-
-  const like = () => {
+  const [, start] = useTransition();
+  const toggle = () => {
     if (!loggedIn) return router.push(loginHref(postId));
     setLiked(!liked);
-    setCount((c) => c + (liked ? -1 : 1));
+    setCount((c) => Math.max(0, c + (liked ? -1 : 1)));
     start(async () => {
       const r = await toggleFeedLike(postId);
       if (r && "liked" in r) {
@@ -159,150 +226,16 @@ export function PostActions({
       } else if (r && "needLogin" in r) router.push(loginHref(postId));
     });
   };
-
-  const share = async () => {
-    const url = `${window.location.origin}/cong-dong/${postId}`;
-    try {
-      if (navigator.share) await navigator.share({ title, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
-      }
-    } catch {}
-  };
-
-  const remove = () =>
-    start(async () => {
-      if (!confirm("Xóa bài đăng này cùng ảnh và bình luận?")) return;
-      const r = await deleteFeedPost(postId);
-      if (r.ok) {
-        if (detail) router.push("/cong-dong");
-        else router.refresh();
-      }
-    });
-
-  const report = (reason: string) =>
-    start(async () => {
-      const r = await reportFeedPost(postId, reason);
-      if (r.needLogin) return router.push(loginHref(postId));
-      setMenu("reported");
-    });
-
-  return (
-    <div className="relative">
-      <div className="flex items-center gap-1 text-sm font-semibold text-[#bdb19e]">
-        <button type="button" onClick={like} aria-pressed={liked} className={`cd-action ${liked ? "text-[#f1dcaa]" : ""}`} data-on={liked}>
-          <Heart filled={liked} />
-          {count > 0 && count.toLocaleString("vi-VN")}
-          <span className="sr-only">lượt thích</span>
-        </button>
-        {detail ? (
-          <a href="#binh-luan" className="cd-action">
-            💬 {commentCount > 0 && commentCount.toLocaleString("vi-VN")}
-            <span className="sr-only">bình luận</span>
-          </a>
-        ) : (
-          <Link href={`/cong-dong/${postId}#binh-luan`} className="cd-action">
-            💬 {commentCount > 0 && commentCount.toLocaleString("vi-VN")}
-            <span className="sr-only">bình luận</span>
-          </Link>
-        )}
-        <button type="button" onClick={share} className="cd-action">
-          {copied ? "✓ Đã chép link" : "↗ Chia sẻ"}
-        </button>
-        {(canDelete || canReport || !loggedIn) && (
-          <button type="button" aria-label="Thêm" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "menu")} className="cd-action ml-auto">
-            ⋯
-          </button>
-        )}
-      </div>
-
-      {menu && (
-        <div className="absolute bottom-full right-0 z-20 mb-2 w-64 rounded-2xl border border-[#c9a96e]/20 bg-[#1d1914] p-2 text-sm shadow-2xl">
-          {menu === "menu" && (
-            <>
-              {(canReport || !loggedIn) && (
-                <button type="button" className="cd-menu-item" onClick={() => (loggedIn ? setMenu("report") : router.push(loginHref(postId)))}>
-                  🚩 Báo cáo bài đăng
-                </button>
-              )}
-              {canEdit && (
-                <Link href={`/cong-dong/${postId}/sua`} className="cd-menu-item">
-                  ✏️ Sửa bài
-                </Link>
-              )}
-              {canDelete && (
-                <button type="button" disabled={pending} className="cd-menu-item text-red-400" onClick={remove}>
-                  🗑 Xóa bài
-                </button>
-              )}
-            </>
-          )}
-          {menu === "report" && (
-            <>
-              <p className="px-3 py-2 text-xs font-semibold text-[#a79c8b]">Lý do báo cáo</p>
-              {REPORT_REASONS.map((r) => (
-                <button key={r} type="button" disabled={pending} className="cd-menu-item" onClick={() => report(r)}>
-                  {r}
-                </button>
-              ))}
-            </>
-          )}
-          {menu === "reported" && <p className="px-3 py-2 text-[#d5c9b5]">Cảm ơn bạn. Quản trị viên sẽ xem xét bài này.</p>}
-        </div>
-      )}
-    </div>
-  );
+  return { liked, count, toggle };
 }
 
-function CommentForm({ onSubmit, autoFocus, initial = "", placeholder, onCancel }: { onSubmit: (text: string) => Promise<boolean>; autoFocus?: boolean; initial?: string; placeholder: string; onCancel?: () => void }) {
-  const [text, setText] = useState(initial);
-  const [pending, start] = useTransition();
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        start(async () => {
-          if (await onSubmit(text)) setText("");
-        });
-      }}
-      className="flex flex-col gap-2"
-    >
-      <textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus} rows={2} maxLength={COMMUNITY_LIMITS.comment} placeholder={placeholder} className="field-input resize-y text-sm" />
-      <div className="flex items-center justify-end gap-2">
-        {onCancel && (
-          <button type="button" onClick={onCancel} className="px-3 py-1.5 text-sm text-[#a79c8b] hover:text-[#efe6d6]">
-            Hủy
-          </button>
-        )}
-        <button type="submit" disabled={pending || !text.trim()} className="btn-primary px-5 py-1.5 text-sm">
-          {pending ? "Đang gửi…" : "Gửi"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function Initial({ name }: { name: string }) {
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f1dcaa] to-[#8a6a3a] text-xs font-bold text-[#1a140c]">
-      {name.trim()[0]?.toUpperCase() ?? "?"}
-    </span>
-  );
-}
-
-/** Bình luận: trả lời một tầng; tác giả bài / admin ẩn được, người viết tự xóa được */
-export function FeedComments({ postId, initial, loggedIn, moderator, heading }: { postId: string; initial: FeedCommentView[]; loggedIn: boolean; moderator: boolean; heading: ReactNode }) {
+function useComments(postId: string, initial: FeedCommentView[]) {
   const router = useRouter();
   const [comments, setComments] = useState(initial);
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
-
   const roots = useMemo(() => comments.filter((c) => !c.parentId), [comments]);
-  const repliesOf = (id: string) => comments.filter((c) => c.parentId === id);
-  const visible = comments.filter((c) => !c.hidden).length;
 
   const send = async (text: string, reply?: string) => {
     setError(null);
@@ -327,33 +260,130 @@ export function FeedComments({ postId, initial, loggedIn, moderator, heading }: 
       );
     });
 
-  const item = (c: FeedCommentView, rootId: string) => (
-    <div className={`flex gap-3 ${c.hidden ? "opacity-45" : ""}`}>
-      <Initial name={c.author} />
-      <div className="min-w-0 flex-1">
-        <div className="rounded-2xl rounded-tl-sm bg-white/[0.04] px-4 py-2.5 ring-1 ring-[#c9a96e]/10">
-          <p className="text-sm font-semibold text-[#efe6d6]">
-            {c.author}
-            {c.hidden && <span className="ml-2 text-xs font-normal text-[#a79c8b]">(đã ẩn)</span>}
+  return {
+    comments,
+    roots,
+    repliesOf: (id: string) => comments.filter((c) => c.parentId === id),
+    visible: comments.filter((c) => !c.hidden).length,
+    replyTo,
+    setReplyTo,
+    error,
+    send,
+    act,
+  };
+}
+type CommentsState = ReturnType<typeof useComments>;
+
+function Initial({ name, small }: { name: string; small?: boolean }) {
+  return (
+    <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white ${small ? "h-7 w-7 text-[11px]" : "h-8 w-8 text-xs"}`}>
+      {name.trim()[0]?.toUpperCase() ?? "?"}
+    </span>
+  );
+}
+
+/** Ô bình luận kiểu Facebook: một dòng tự giãn, Enter để gửi, Shift+Enter xuống dòng */
+function CommentInput({
+  name,
+  onSubmit,
+  placeholder,
+  initial = "",
+  autoFocus,
+  inputRef,
+  onCancel,
+}: {
+  name: string;
+  onSubmit: (text: string) => Promise<boolean>;
+  placeholder: string;
+  initial?: string;
+  autoFocus?: boolean;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
+  onCancel?: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  const [pending, start] = useTransition();
+  const submit = () => {
+    if (!text.trim() || pending) return;
+    start(async () => {
+      if (await onSubmit(text)) setText("");
+    });
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="flex items-start gap-2"
+    >
+      <Initial name={name} small={!!onCancel} />
+      <div className="flex min-w-0 flex-1 items-end rounded-2xl bg-stone-100 pr-1 ring-rose-200 transition focus-within:bg-white focus-within:ring-2">
+        <textarea
+          ref={inputRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submit();
+            }
+            if (e.key === "Escape" && onCancel) onCancel();
+          }}
+          autoFocus={autoFocus}
+          rows={1}
+          maxLength={COMMUNITY_LIMITS.comment}
+          placeholder={placeholder}
+          className="max-h-40 min-h-[2.4rem] flex-1 resize-none bg-transparent px-3.5 py-2 text-sm text-stone-800 outline-none [field-sizing:content] placeholder:text-stone-400"
+        />
+        <button type="submit" disabled={pending || !text.trim()} aria-label="Gửi bình luận" className="mb-1 grid h-8 w-8 shrink-0 place-content-center rounded-full text-rose-500 transition hover:bg-rose-50 disabled:text-stone-300">
+          {pending ? "…" : (
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+              <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" />
+            </svg>
+          )}
+        </button>
+      </div>
+      {onCancel && (
+        <button type="button" onClick={onCancel} className="mt-2 text-xs font-semibold text-stone-500 hover:text-stone-800">
+          Hủy
+        </button>
+      )}
+    </form>
+  );
+}
+
+/** Toàn bộ bình luận của bài, hiện ngay dưới bài; trả lời một tầng */
+function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: CommentsState; flags: ViewerFlags; inputRef?: RefObject<HTMLTextAreaElement | null> }) {
+  const router = useRouter();
+  const me = flags.name || "Bạn";
+
+  const item = (cm: FeedCommentView, rootId: string) => (
+    <div className={`cd-comment flex gap-2 ${cm.hidden ? "opacity-45" : ""}`}>
+      <Initial name={cm.author} small={cm.parentId !== null} />
+      <div className="min-w-0">
+        <div className="inline-block max-w-full rounded-2xl bg-stone-100 px-3.5 py-2">
+          <p className="text-[13px] font-semibold text-stone-900">
+            {cm.author}
+            {cm.hidden && <span className="ml-2 text-xs font-normal text-stone-500">(đã ẩn)</span>}
           </p>
-          <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-relaxed text-[#d5c9b5]">{c.body}</p>
+          <p className="whitespace-pre-line break-words text-sm leading-snug text-stone-800">{cm.body}</p>
         </div>
-        <div className="mt-1 flex flex-wrap gap-4 px-2 text-xs text-[#a79c8b]">
-          <time dateTime={c.createdAt} suppressHydrationWarning>
-            {timeAgo(c.createdAt)}
+        <div className="mt-0.5 flex flex-wrap gap-3 px-3 text-xs font-semibold text-stone-500">
+          <time dateTime={cm.createdAt} suppressHydrationWarning className="font-normal">
+            {timeAgo(cm.createdAt)}
           </time>
-          {!c.hidden && (
-            <button type="button" className="font-semibold hover:text-[#f1dcaa]" onClick={() => (loggedIn ? setReplyTo({ id: rootId, name: c.author }) : router.push(loginHref(postId)))}>
+          {!cm.hidden && (
+            <button type="button" className="hover:text-rose-600" onClick={() => (flags.loggedIn ? c.setReplyTo({ id: rootId, name: cm.author }) : router.push(loginHref(postId)))}>
               Trả lời
             </button>
           )}
-          {moderator && (
-            <button type="button" className="hover:text-[#f1dcaa]" onClick={() => act(c, c.hidden ? "show" : "hide")}>
-              {c.hidden ? "Hiện lại" : "Ẩn"}
+          {flags.moderator && (
+            <button type="button" className="hover:text-rose-600" onClick={() => c.act(cm, cm.hidden ? "show" : "hide")}>
+              {cm.hidden ? "Hiện lại" : "Ẩn"}
             </button>
           )}
-          {(c.mine || moderator) && (
-            <button type="button" className="hover:text-red-400" onClick={() => act(c, "delete")}>
+          {(cm.mine || flags.moderator) && (
+            <button type="button" className="hover:text-red-600" onClick={() => c.act(cm, "delete")}>
               Xóa
             </button>
           )}
@@ -363,46 +393,255 @@ export function FeedComments({ postId, initial, loggedIn, moderator, heading }: 
   );
 
   return (
-    <section id="binh-luan" className="scroll-mt-28">
-      <h2 className="text-base font-semibold text-[#efe6d6]">
-        {heading} <span className="text-[#a79c8b]">({visible})</span>
-      </h2>
-      <div className="mt-4">
-        {loggedIn ? (
-          <CommentForm placeholder="Viết bình luận, góp ý cho tác giả…" onSubmit={(t) => send(t)} />
-        ) : (
-          <div className="rounded-2xl border border-dashed border-[#c9a96e]/30 p-5 text-center text-sm text-[#a79c8b]">
-            <Link href={loginHref(postId)} className="font-semibold text-[#f1dcaa] hover:underline">
-              Đăng nhập
-            </Link>{" "}
-            để bình luận và trao đổi với tác giả.
-          </div>
-        )}
-        {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-      </div>
-      {roots.length === 0 ? (
-        <p className="mt-6 text-center text-sm text-[#a79c8b]">Chưa có bình luận. Hãy là người mở lời đầu tiên!</p>
-      ) : (
-        <ul className="mt-6 space-y-5">
-          {roots.map((root) => (
-            <li key={root.id}>
-              {item(root, root.id)}
-              {repliesOf(root.id).length > 0 && (
-                <ul className="ml-11 mt-3 space-y-3 border-l border-[#c9a96e]/15 pl-4">
-                  {repliesOf(root.id).map((r) => (
-                    <li key={r.id}>{item(r, root.id)}</li>
-                  ))}
-                </ul>
-              )}
-              {replyTo?.id === root.id && (
-                <div className="ml-11 mt-3">
-                  <CommentForm key={replyTo.name} autoFocus initial={`@${replyTo.name} `} placeholder="Viết câu trả lời…" onSubmit={(t) => send(t, root.id)} onCancel={() => setReplyTo(null)} />
-                </div>
-              )}
-            </li>
-          ))}
+    <div className="space-y-3">
+      {c.roots.length > 0 && (
+        <ul className="space-y-3">
+          {c.roots.map((root) => {
+            const replies = c.repliesOf(root.id);
+            return (
+              <li key={root.id}>
+                {item(root, root.id)}
+                {(replies.length > 0 || c.replyTo?.id === root.id) && (
+                  <ul className="ml-10 mt-2 space-y-2">
+                    {replies.map((r) => (
+                      <li key={r.id}>{item(r, root.id)}</li>
+                    ))}
+                    {c.replyTo?.id === root.id && (
+                      <li>
+                        <CommentInput
+                          key={c.replyTo.name}
+                          name={me}
+                          autoFocus
+                          initial={`@${c.replyTo.name} `}
+                          placeholder="Viết câu trả lời…"
+                          onSubmit={(t) => c.send(t, root.id)}
+                          onCancel={() => c.setReplyTo(null)}
+                        />
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
-    </section>
+      {flags.loggedIn ? (
+        <CommentInput name={me} inputRef={inputRef} placeholder="Viết bình luận…" onSubmit={(t) => c.send(t)} />
+      ) : (
+        <p className="text-sm text-stone-500">
+          <Link href={loginHref(postId)} className="font-semibold text-rose-600 hover:underline">
+            Đăng nhập
+          </Link>{" "}
+          để bình luận và trao đổi với tác giả.
+        </p>
+      )}
+      {c.error && <p className="text-sm text-red-600">{c.error}</p>}
+    </div>
+  );
+}
+
+/* ================= Bài đăng: ảnh + hành động + bình luận ================= */
+
+function ActionBar({
+  post,
+  like,
+  commentCount,
+  flags,
+  detail,
+  onComment,
+}: {
+  post: PostView;
+  like: ReturnType<typeof useLike>;
+  commentCount: number;
+  flags: ViewerFlags;
+  detail: boolean;
+  onComment: () => void;
+}) {
+  const router = useRouter();
+  const [copied, setCopied] = useState(false);
+  const [menu, setMenu] = useState<null | "menu" | "report" | "reported">(null);
+  const [pending, start] = useTransition();
+
+  const share = async () => {
+    const url = `${window.location.origin}/cong-dong/${post.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: post.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch {}
+  };
+
+  const remove = () =>
+    start(async () => {
+      if (!confirm("Xóa bài đăng này cùng ảnh và bình luận?")) return;
+      const r = await deleteFeedPost(post.id);
+      if (r.ok) {
+        if (detail) router.push("/cong-dong");
+        else router.refresh();
+      }
+    });
+
+  const report = (reason: string) =>
+    start(async () => {
+      const r = await reportFeedPost(post.id, reason);
+      if (r.needLogin) return router.push(loginHref(post.id));
+      setMenu("reported");
+    });
+
+  return (
+    <div className="relative">
+      {(like.count > 0 || commentCount > 0) && (
+        <div className="flex items-center justify-between py-2 text-sm text-stone-500">
+          <span className="flex items-center gap-1.5">
+            {like.count > 0 && (
+              <>
+                <span className="grid h-5 w-5 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-pink-400 text-white">
+                  <Heart filled className="h-3 w-3" />
+                </span>
+                {like.count.toLocaleString("vi-VN")}
+              </>
+            )}
+          </span>
+          {commentCount > 0 && (
+            <button type="button" onClick={onComment} className="hover:underline">
+              {commentCount.toLocaleString("vi-VN")} bình luận
+            </button>
+          )}
+        </div>
+      )}
+      <div className="flex items-center gap-0.5 border-y border-stone-100 py-1 text-[13px] font-semibold text-stone-600 sm:text-sm">
+        <button type="button" onClick={like.toggle} aria-pressed={like.liked} className={`cd-action ${like.liked ? "text-rose-600" : ""}`} data-on={like.liked}>
+          <Heart filled={like.liked} /> Thích
+        </button>
+        <button type="button" onClick={onComment} className="cd-action">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <path d="M4 5h16v11H8l-4 4z" strokeLinejoin="round" />
+          </svg>
+          Bình luận
+        </button>
+        <button type="button" onClick={share} className="cd-action">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {copied ? "Đã chép" : "Chia sẻ"}
+        </button>
+        {(flags.canDelete || flags.canReport || flags.canEdit || !flags.loggedIn) && (
+          <button type="button" aria-label="Thêm" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "menu")} className="cd-action !flex-none px-3">
+            ⋯
+          </button>
+        )}
+      </div>
+
+      {menu && (
+        <div className="absolute bottom-full right-0 z-20 mb-2 w-64 rounded-2xl border border-stone-200 bg-white p-2 text-sm shadow-xl">
+          {menu === "menu" && (
+            <>
+              {(flags.canReport || !flags.loggedIn) && (
+                <button type="button" className="cd-menu-item" onClick={() => (flags.loggedIn ? setMenu("report") : router.push(loginHref(post.id)))}>
+                  🚩 Báo cáo bài đăng
+                </button>
+              )}
+              {flags.canEdit && (
+                <Link href={`/cong-dong/${post.id}/sua`} className="cd-menu-item">
+                  ✏️ Sửa bài
+                </Link>
+              )}
+              {flags.canDelete && (
+                <button type="button" disabled={pending} className="cd-menu-item text-red-600" onClick={remove}>
+                  🗑 Xóa bài
+                </button>
+              )}
+            </>
+          )}
+          {menu === "report" && (
+            <>
+              <p className="px-3 py-2 text-xs font-semibold text-stone-500">Lý do báo cáo</p>
+              {REPORT_REASONS.map((r) => (
+                <button key={r} type="button" disabled={pending} className="cd-menu-item" onClick={() => report(r)}>
+                  {r}
+                </button>
+              ))}
+            </>
+          )}
+          {menu === "reported" && <p className="px-3 py-2 text-stone-700">Cảm ơn bạn. Quản trị viên sẽ xem xét bài này.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Phần tương tác của một bài: lưới ảnh (bấm mở popup xem ảnh kèm bình luận), thích, chia sẻ,
+ * và toàn bộ bình luận ngay dưới bài, không phải chuyển trang. Popup và thẻ bài dùng chung trạng thái.
+ */
+export function PostInteractive({
+  post,
+  header,
+  liked,
+  comments,
+  flags,
+  detail = false,
+}: {
+  post: PostView;
+  header: ReactNode;
+  liked: boolean;
+  comments: FeedCommentView[];
+  flags: ViewerFlags;
+  detail?: boolean;
+}) {
+  const like = useLike(post.id, liked, post.likeCount, flags.loggedIn);
+  const c = useComments(post.id, comments);
+  const [open, setOpen] = useState<number | null>(null);
+  const cardInput = useRef<HTMLTextAreaElement>(null);
+  const boxInput = useRef<HTMLTextAreaElement>(null);
+  const router = useRouter();
+
+  const focusComment = (inBox: boolean) => {
+    if (!flags.loggedIn) return router.push(loginHref(post.id));
+    const el = (inBox ? boxInput : cardInput).current;
+    el?.focus();
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  return (
+    <>
+      {post.images.length > 0 && (
+        <div className="mt-3">
+          <PhotoGrid images={post.images} alt={post.title} onOpen={setOpen} />
+        </div>
+      )}
+      <div className="px-4 sm:px-5">
+        <ActionBar post={post} like={like} commentCount={c.visible} flags={flags} detail={detail} onComment={() => focusComment(false)} />
+        <div id={detail ? "binh-luan" : undefined} className="scroll-mt-28 py-3">
+          <CommentThread postId={post.id} c={c} flags={flags} inputRef={cardInput} />
+        </div>
+      </div>
+
+      {open !== null && (
+        <Lightbox
+          images={post.images}
+          index={open}
+          setIndex={setOpen}
+          onClose={() => setOpen(null)}
+          alt={post.title}
+          side={
+            <div className="p-4">
+              {header}
+              {post.body && <p className="mt-3 whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-800">{post.body}</p>}
+              <div className="mt-3">
+                <ActionBar post={post} like={like} commentCount={c.visible} flags={flags} detail={detail} onComment={() => focusComment(true)} />
+              </div>
+              <div className="pt-3">
+                <CommentThread postId={post.id} c={c} flags={flags} inputRef={boxInput} />
+              </div>
+            </div>
+          }
+        />
+      )}
+    </>
   );
 }

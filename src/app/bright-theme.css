@@ -1,0 +1,143 @@
+/*
+ * Giao diện sáng tươi cho Cộng đồng và Blog (lớp .br-theme trên gốc trang, các lớp br-*).
+ * Phần thân dùng màu Tailwind bình thường (stone / rose…); header và footer chung của site vẫn tối
+ * (Dark Luxe) nên các quy tắc header của luxe-theme.css được lặp lại ở đây cho .br-theme.
+ */
+
+.br-theme {
+  color: #1c1917;
+  background:
+    radial-gradient(60rem 28rem at 8% -6rem, rgb(254 205 211 / 0.65), transparent 70%),
+    radial-gradient(50rem 26rem at 95% 4rem, rgb(254 215 170 / 0.55), transparent 70%),
+    radial-gradient(40rem 30rem at 50% 30rem, rgb(224 242 254 / 0.6), transparent 70%),
+    #f5f6fa;
+  background-repeat: no-repeat;
+}
+
+/* ===== Header chung giữ tông tối ===== */
+.br-theme .ui-header {
+  background: rgb(13 11 9 / 0.88);
+  box-shadow: 0 1px 0 rgb(201 169 110 / 0.14);
+}
+@supports (animation-timeline: scroll()) {
+  .br-theme .ui-header {
+    animation: none;
+  }
+}
+.br-theme .ui-nav a {
+  color: #a79c8b;
+}
+.br-theme .ui-nav a:hover,
+.br-theme .ui-nav a[aria-current="page"] {
+  color: #f1dcaa;
+}
+
+/* ===== Nút, ô nhập ===== */
+.br-theme .btn-primary {
+  color: white;
+  background: linear-gradient(135deg, #f43f5e, #fb7185 50%, #fb923c);
+  box-shadow: 0 12px 24px -12px rgb(244 63 94 / 0.6);
+}
+.br-theme .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e11d48, #f43f5e 50%, #f97316);
+  box-shadow: 0 16px 30px -12px rgb(244 63 94 / 0.7);
+}
+.br-theme .btn-secondary {
+  border-color: #e7e5e4;
+  background: white;
+  color: #44403c;
+}
+.br-theme .btn-secondary:hover {
+  border-color: #fda4af;
+  color: #e11d48;
+}
+.br-theme .field-input {
+  border-color: #e7e5e4;
+  background: white;
+}
+.br-theme .field-input:focus {
+  border-color: #fb7185;
+  box-shadow: 0 0 0 3px rgb(251 113 133 / 0.2);
+}
+
+/* ===== Chữ nhỏ trên tiêu đề, chữ chuyển màu ===== */
+.br-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #e11d48;
+}
+.br-eyebrow::before,
+.br-eyebrow::after {
+  content: "";
+  height: 1px;
+  width: 1.75rem;
+  background: linear-gradient(90deg, transparent, #fb7185);
+}
+.br-eyebrow::after {
+  background: linear-gradient(90deg, #fb7185, transparent);
+}
+.br-grad-text {
+  background: linear-gradient(100deg, #e11d48, #f472b6 40%, #fb923c 75%, #e11d48);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: br-flow 6s linear infinite;
+}
+@keyframes br-flow {
+  to {
+    background-position: 200% center;
+  }
+}
+
+/* ===== Chip lọc ===== */
+.br-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid #e7e5e4;
+  background: white;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #57534e;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s,
+    transform 0.25s;
+}
+.br-chip:hover {
+  border-color: #fda4af;
+  color: #e11d48;
+  transform: translateY(-1px);
+}
+.br-chip[aria-current="page"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f43f5e, #fb923c);
+  color: white;
+  box-shadow: 0 8px 18px -10px rgb(244 63 94 / 0.8);
+}
+
+/* ===== Thanh tab dính dưới header ===== */
+.br-tabs {
+  border-block: 1px solid #ececec;
+  background: rgb(255 255 255 / 0.85);
+  backdrop-filter: blur(12px) saturate(1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-grad-text {
+    animation: none;
+  }
+  .br-chip {
+    transition: none;
+  }
+}

@@ -226,7 +226,7 @@ export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: bo
           />
         </div>
         {tab === "preview" && (
-          <div className="mt-2 min-h-64 rounded-2xl border border-stone-300 p-5 sm:p-8">
+          <div className="mt-2 min-h-64 rounded-2xl border border-stone-300 p-5 sm:p-8" style={{ background: "#fffdfb" }}>
             {body.trim() ? <BlogBody body={body} /> : <p className="text-sm text-stone-500">Chưa có nội dung để xem trước.</p>}
           </div>
         )}

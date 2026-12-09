@@ -12,6 +12,7 @@ import { getBlogViewer } from "@/lib/blog-viewer";
 import { PostCard } from "../PostCard";
 import { BlogComments, LikeBar } from "./BlogInteractions";
 import "../../luxe.css";
+import "../../bright-theme.css";
 import "../blog.css";
 
 // Mỗi bài một slug, không prerender; nội dung đã cache trong getPublishedPost
@@ -49,7 +50,7 @@ async function Related({ post }: { post: Post }) {
   if (!related.length) return null;
   return (
     <section className="mx-auto mt-20 w-full max-w-6xl px-5">
-      <p className="lx-eyebrow">Đọc tiếp</p>
+      <p className="br-eyebrow">Đọc tiếp</p>
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {related.map((p) => (
           <PostCard key={p.id} post={p} />
@@ -66,31 +67,31 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   const author = post.author.creatorProfile?.isPublic ? post.author.creatorProfile.username : null;
 
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col" style={{ "--bl-display": display.style.fontFamily } as CSSProperties}>
+    <div className="br-theme relative isolate flex min-h-screen flex-col" style={{ "--bl-display": display.style.fontFamily } as CSSProperties}>
       <span className="bl-progress" aria-hidden />
       <SiteHeader active="blog" />
 
       <article className="flex-1 pb-10">
         <header className="mx-auto max-w-3xl px-5 pb-8 pt-12 text-center sm:pt-16">
-          <Link href={`/blog?chu-de=${post.category}`} className="bl-rise inline-block rounded-full border border-[#c9a96e]/40 px-3 py-1 text-xs font-semibold text-[#f1dcaa] transition hover:bg-[#c9a96e]/10">
+          <Link href={`/blog?chu-de=${post.category}`} className="bl-rise inline-block rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">
             {blogCategoryLabel(post.category)}
           </Link>
-          <h1 className={`${display.className} bl-rise mt-5 text-[2.2rem] leading-[1.12] text-[#efe6d6] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
+          <h1 className={`${display.className} bl-rise mt-5 text-[2.2rem] leading-[1.12] text-stone-900 sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
             {post.title}
           </h1>
-          <p className="bl-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[#a79c8b]" style={{ "--d": "0.2s" } as CSSProperties}>
+          <p className="bl-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-stone-500" style={{ "--d": "0.2s" } as CSSProperties}>
             {post.excerpt}
           </p>
-          <div className="bl-rise mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-[#a79c8b]" style={{ "--d": "0.3s" } as CSSProperties}>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#f1dcaa] to-[#8a6a3a] text-sm font-bold text-[#1a140c]">
+          <div className="bl-rise mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500" style={{ "--d": "0.3s" } as CSSProperties}>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 text-sm font-bold text-white">
               {post.author.name.trim()[0]?.toUpperCase()}
             </span>
             {author ? (
-              <Link href={`/studio/${author}`} className="font-semibold text-[#efe6d6] hover:text-[#f1dcaa]">
+              <Link href={`/studio/${author}`} className="font-semibold text-stone-900 hover:text-rose-600">
                 {post.author.name}
               </Link>
             ) : (
-              <span className="font-semibold text-[#efe6d6]">{post.author.name}</span>
+              <span className="font-semibold text-stone-900">{post.author.name}</span>
             )}
             <span aria-hidden>·</span>
             {post.publishedAt && <time dateTime={post.publishedAt.toISOString()}>{formatBlogDate(post.publishedAt)}</time>}
@@ -101,7 +102,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
         {post.coverKey && (
           <div className="mx-auto max-w-5xl px-3 sm:px-5">
-            <div className="bl-cover overflow-hidden rounded-[2rem] ring-1 ring-[#c9a96e]/15">
+            <div className="bl-cover overflow-hidden rounded-[2rem] ring-1 ring-stone-200">
               <img src={blogImageUrl(post.coverKey)} alt="" className="aspect-[16/9] w-full object-cover" />
             </div>
           </div>
@@ -110,15 +111,15 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         <div className="mx-auto mt-12 max-w-2xl px-5">
           <BlogBody body={post.body} />
 
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-[#c9a96e]/15 py-5">
-            <p className="text-sm text-[#a79c8b]">Bài viết hữu ích? Thả tim cho tác giả nhé.</p>
-            <Suspense fallback={<span className="h-10 w-40 animate-pulse rounded-full bg-white/5" />}>
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-stone-200 py-5">
+            <p className="text-sm text-stone-500">Bài viết hữu ích? Thả tim cho tác giả nhé.</p>
+            <Suspense fallback={<span className="h-10 w-40 animate-pulse rounded-full bg-stone-100" />}>
               <Interactions post={post} part="like" />
             </Suspense>
           </div>
 
           <div className="mt-12">
-            <Suspense fallback={<p className="text-sm text-[#a79c8b]">Đang tải bình luận…</p>}>
+            <Suspense fallback={<p className="text-sm text-stone-500">Đang tải bình luận…</p>}>
               <Interactions post={post} part="comments" />
             </Suspense>
           </div>
@@ -128,12 +129,12 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       <Related post={post} />
 
       <div className="mx-auto mt-16 w-full max-w-3xl px-5 pb-20">
-        <div className="lx-cta-glow relative overflow-hidden rounded-[2rem] border border-[#c9a96e]/25 p-8 text-center sm:p-10">
+        <div className="relative overflow-hidden rounded-[2rem] border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-8 shadow-sm text-center sm:p-10">
           <p className={`${display.className} text-2xl sm:text-3xl`}>
-            Bạn cũng có <em className="lx-gold-text pr-1">câu chuyện</em> muốn kể?
+            Bạn cũng có <em className="br-grad-text pr-1">câu chuyện</em> muốn kể?
           </p>
-          <p className="mt-3 text-sm text-[#a79c8b]">Chia sẻ kinh nghiệm cưới để giúp những cặp đôi đang chuẩn bị.</p>
-          <Link href="/quan-ly/blog/viet" className="lx-btn lx-btn-gold mt-6">
+          <p className="mt-3 text-sm text-stone-500">Chia sẻ kinh nghiệm cưới để giúp những cặp đôi đang chuẩn bị.</p>
+          <Link href="/quan-ly/blog/viet" className="btn-primary mt-6">
             Viết bài
           </Link>
         </div>

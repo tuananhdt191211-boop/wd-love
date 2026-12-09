@@ -7,6 +7,7 @@ import { getBlogFeatured, getBlogList } from "@/lib/blog-public";
 import { SITE_NAME } from "@/lib/site";
 import { FeaturedPost, PostCard } from "./PostCard";
 import "../luxe.css";
+import "../bright-theme.css";
 import "./blog.css";
 
 // Đọc ?chu-de= & ?trang= theo từng request; dữ liệu đã cache trong blog-public.ts
@@ -33,20 +34,20 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const list = featured ? posts.filter((p) => p.id !== featured.id) : posts;
 
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="blog" />
 
       <section className="relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 text-center sm:pt-20">
-        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(122_34_50/0.45),transparent)] blur-2xl" aria-hidden />
-        <p className="lx-eyebrow bl-rise justify-center">Blog cộng đồng</p>
+        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
+        <p className="br-eyebrow bl-rise justify-center">Blog cộng đồng</p>
         <h1 className={`${display.className} bl-rise mt-5 text-[2.6rem] leading-[1.08] sm:text-6xl`} style={{ "--d": "0.1s" } as CSSProperties}>
-          Chuyện cưới, <em className="lx-gold-text pr-1">kể bởi các cặp đôi</em>
+          Chuyện cưới, <em className="br-grad-text pr-1">kể bởi các cặp đôi</em>
         </h1>
-        <p className="bl-rise mx-auto mt-5 max-w-xl leading-relaxed text-[#a79c8b]" style={{ "--d": "0.2s" } as CSSProperties}>
+        <p className="bl-rise mx-auto mt-5 max-w-xl leading-relaxed text-stone-500" style={{ "--d": "0.2s" } as CSSProperties}>
           Kinh nghiệm chuẩn bị, phong tục hai miền, chọn áo cưới, chụp ảnh… Đọc, hỏi và chia sẻ câu chuyện của riêng bạn.
         </p>
         <div className="bl-rise mt-7 flex justify-center gap-3" style={{ "--d": "0.3s" } as CSSProperties}>
-          <Link href="/quan-ly/blog/viet" className="lx-btn lx-btn-gold">
+          <Link href="/quan-ly/blog/viet" className="btn-primary">
             ✍️ Viết bài chia sẻ
           </Link>
         </div>
@@ -63,7 +64,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
                 href={href(c.value)}
                 scroll={false}
                 aria-current={active ? "page" : undefined}
-                className="lx-chip shrink-0"
+                className="br-chip shrink-0"
               >
                 {c.label}
               </Link>
@@ -83,10 +84,10 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
           </div>
         ) : (
           !featured && (
-            <div className="mx-auto mt-6 max-w-md rounded-[2rem] border border-dashed border-[#c9a96e]/30 p-10 text-center">
+            <div className="mx-auto mt-6 max-w-md rounded-[2rem] border border-dashed border-stone-200 p-10 text-center">
               <p className={`${display.className} text-2xl`}>Chưa có bài viết nào</p>
-              <p className="mt-2 text-sm text-[#a79c8b]">Hãy là người đầu tiên chia sẻ kinh nghiệm cưới của bạn.</p>
-              <Link href="/quan-ly/blog/viet" className="lx-btn lx-btn-gold mt-6">
+              <p className="mt-2 text-sm text-stone-500">Hãy là người đầu tiên chia sẻ kinh nghiệm cưới của bạn.</p>
+              <Link href="/quan-ly/blog/viet" className="btn-primary mt-6">
                 Viết bài đầu tiên
               </Link>
             </div>
@@ -96,12 +97,12 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         {(page > 1 || hasMore) && (
           <div className="mt-12 flex justify-center gap-3">
             {page > 1 && (
-              <Link href={href(category, page - 1)} className="lx-btn lx-btn-ghost">
+              <Link href={href(category, page - 1)} className="btn-secondary">
                 ← Trang trước
               </Link>
             )}
             {hasMore && (
-              <Link href={href(category, page + 1)} className="lx-btn lx-btn-ghost">
+              <Link href={href(category, page + 1)} className="btn-secondary">
                 Xem thêm →
               </Link>
             )}

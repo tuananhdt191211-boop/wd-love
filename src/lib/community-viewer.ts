@@ -40,24 +40,38 @@ export async function getFollowingPosts(userId: string, cursor?: string) {
   return { posts, nextCursor: rows.length > take ? (posts.at(-1)?.id ?? null) : null };
 }
 
-/** Bình luận của một bài; tác giả bài và admin thấy cả bình luận đã ẩn (mờ, có nút hiện lại) */
-export async function getFeedComments(post: { id: string; authorId: string }) {
+/**
+ * Bình luận của các bài trên một trang bảng tin (một truy vấn), hiện thẳng dưới từng bài.
+ * Tác giả bài và admin thấy cả bình luận đã ẩn (mờ, có nút hiện lại).
+ */
+export async function getCommentsFor(posts: { id: string; authorId: string }[]) {
   const viewer = await getCommunityViewer();
-  const moderator = !!viewer && (viewer.isAdmin || viewer.id === post.authorId);
+  const out = new Map<string, { moderator: boolean; comments: FeedCommentView[] }>();
+  if (!posts.length) return out;
+  const modIds = posts.filter((p) => viewer && (viewer.isAdmin || viewer.id === p.authorId)).map((p) => p.id);
+  const otherIds = posts.map((p) => p.id).filter((id) => !modIds.includes(id));
   const rows = await db.feedComment.findMany({
-    where: { postId: post.id, ...(!moderator && { hiddenAt: null, OR: [{ parentId: null }, { parent: { hiddenAt: null } }] }) },
-    select: { id: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: { name: true } } },
+    where: {
+      OR: [
+        ...(modIds.length ? [{ postId: { in: modIds } }] : []),
+        ...(otherIds.length ? [{ postId: { in: otherIds }, hiddenAt: null, OR: [{ parentId: null }, { parent: { hiddenAt: null } }] }] : []),
+      ],
+    },
+    select: { id: true, postId: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: { name: true } } },
     orderBy: { createdAt: "asc" },
-    take: 500,
+    take: 300 * posts.length,
   });
-  const comments: FeedCommentView[] = rows.map((c) => ({
-    id: c.id,
-    parentId: c.parentId,
-    body: c.body,
-    createdAt: c.createdAt.toISOString(),
-    hidden: !!c.hiddenAt,
-    author: c.user.name || "Thành viên",
-    mine: c.userId === viewer?.id,
-  }));
-  return { loggedIn: !!viewer, moderator, comments };
+  for (const p of posts) out.set(p.id, { moderator: modIds.includes(p.id), comments: [] });
+  for (const c of rows) {
+    out.get(c.postId)?.comments.push({
+      id: c.id,
+      parentId: c.parentId,
+      body: c.body,
+      createdAt: c.createdAt.toISOString(),
+      hidden: !!c.hiddenAt,
+      author: c.user.name || "Thành viên",
+      mine: c.userId === viewer?.id,
+    });
+  }
+  return out;
 }
