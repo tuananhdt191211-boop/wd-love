@@ -5,7 +5,7 @@ import sharp from "sharp";
 import exifr from "exifr";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
-import { getFile, putFile } from "@/lib/storage";
+import { getFile, putFile, StorageError } from "@/lib/storage";
 import {
   STUDIO_FEED_TAG,
   STUDIO_LIMITS,
@@ -32,7 +32,7 @@ export async function POST(request: Request, context: { params: Promise<{ albumI
     return await handlePost(request, context);
   } catch (e) {
     console.error("studio media upload:", e);
-    return NextResponse.json({ error: e instanceof Error && e.message.startsWith("Chưa cấu hình kho file") ? e.message : "Lỗi máy chủ khi lưu ảnh, thử lại sau" }, { status: 500 });
+    return NextResponse.json({ error: e instanceof StorageError ? e.message : `Lỗi máy chủ khi lưu ảnh (${e instanceof Error ? e.name : "Unknown"}), thử lại sau` }, { status: 500 });
   }
 }
 

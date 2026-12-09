@@ -68,10 +68,20 @@ function s3() {
 
 const objectKey = (key: string) => (PREFIX ? `${PREFIX}/${key}` : key);
 
+/** Lỗi từ kho S3 đổi thành thông báo có mã lỗi (InvalidAccessKeyId, NoSuchBucket…) để biết sai cấu hình chỗ nào */
+export class StorageError extends Error {}
+function storageError(e: unknown): never {
+  const err = e as { name?: string; Code?: string; code?: string; $metadata?: { httpStatusCode?: number } };
+  const code = err.Code ?? err.name ?? err.code ?? "Unknown";
+  const status = err.$metadata?.httpStatusCode;
+  console.error("storage S3:", e);
+  throw new StorageError(`Kho file S3 lỗi: ${code}${status ? ` (HTTP ${status})` : ""}`);
+}
+
 /** Đang chạy serverless mà chưa cấu hình S3: báo lỗi rõ ràng thay vì lỗi EROFS khó hiểu */
 function assertWritableDisk() {
   if (!BUCKET && process.env.VERCEL) {
-    throw new Error("Chưa cấu hình kho file: trên Vercel phải đặt S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY");
+    throw new StorageError("Chưa cấu hình kho file: trên Vercel phải đặt S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY");
   }
 }
 
@@ -81,9 +91,9 @@ export async function putFile(key: string, data: Buffer) {
   checkKey(key);
   if (BUCKET) {
     const ext = key.split(".").pop() ?? "";
-    await s3().send(
-      new PutObjectCommand({ Bucket: BUCKET, Key: objectKey(key), Body: data, ContentType: CONTENT_TYPES[ext] ?? "application/octet-stream" })
-    );
+    await s3()
+      .send(new PutObjectCommand({ Bucket: BUCKET, Key: objectKey(key), Body: data, ContentType: CONTENT_TYPES[ext] ?? "application/octet-stream" }))
+      .catch(storageError);
     return;
   }
   assertWritableDisk();
@@ -101,7 +111,7 @@ export async function getFile(key: string): Promise<Buffer | null> {
       return Buffer.from(await res.Body.transformToByteArray());
     } catch (e) {
       if (e instanceof NoSuchKey || (e as { name?: string }).name === "NoSuchKey") return null;
-      throw e;
+      storageError(e);
     }
   }
   try {

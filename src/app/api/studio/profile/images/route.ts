@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
-import { deleteFile, getFile, putFile } from "@/lib/storage";
+import { deleteFile, getFile, putFile, StorageError } from "@/lib/storage";
 import { PROFILE_IMAGE_KINDS, STUDIO_FEED_TAG, STUDIO_LIMITS, studioProfileTag, type ProfileImageKind } from "@/lib/studio-tags";
 
 const FIELD = { avatar: "avatarKey", cover: "coverKey", watermark: "watermarkKey" } as const;
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     return await handlePost(request);
   } catch (e) {
     console.error("studio profile image upload:", e);
-    return NextResponse.json({ error: e instanceof Error && e.message.startsWith("Chưa cấu hình kho file") ? e.message : "Lỗi máy chủ khi lưu ảnh, thử lại sau" }, { status: 500 });
+    return NextResponse.json({ error: e instanceof StorageError ? e.message : `Lỗi máy chủ khi lưu ảnh (${e instanceof Error ? e.name : "Unknown"}), thử lại sau` }, { status: 500 });
   }
 }
 
