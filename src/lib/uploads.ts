@@ -45,7 +45,8 @@ export async function savePhoto(weddingId: string, file: File) {
       limitMessage(wedding.plan, "maxPhotos", ""),
     );
   }
-  if (!file.type.startsWith("image/")) throw new UploadError("File không phải ảnh");
+  // Một số máy gửi ảnh không kèm loại file (type rỗng): để sharp tự nhận ra bên dưới
+  if (file.type && !file.type.startsWith("image/")) throw new UploadError("File không phải ảnh");
   if (file.size > MAX_PHOTO_BYTES) throw new UploadError("Ảnh quá lớn (tối đa 20MB)");
 
   const input = Buffer.from(await file.arrayBuffer());
@@ -64,7 +65,11 @@ export async function savePhoto(weddingId: string, file: File) {
       .webp({ quality: 75 })
       .toBuffer();
   } catch {
-    throw new UploadError("Không đọc được ảnh. Hãy thử ảnh JPG hoặc PNG khác.");
+    throw new UploadError(
+      /hei[cf]/i.test(file.type + file.name)
+        ? "Chưa đọc được ảnh HEIC trên máy chủ. Hãy chuyển ảnh sang JPG rồi tải lại."
+        : "Không đọc được ảnh. Hãy thử ảnh JPG hoặc PNG khác.",
+    );
   }
 
   const storageKey = `${wedding.id}/${newId()}`;

@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { deletePhoto, setCoverPhoto, setPortrait } from "@/app/actions/media";
 import { setPhotoShared } from "@/app/actions/moments";
 import type { ShareStatus } from "@/generated/prisma/enums";
+import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
 
 const SHARE_BADGE: Record<ShareStatus, string | null> = {
@@ -30,13 +31,23 @@ const SHARE_CONFIRM =
   "• Chỉ chia sẻ ảnh bạn có quyền đăng và mọi người trong ảnh đều đồng ý.\n" +
   "• Bạn có thể gỡ bất cứ lúc nào.";
 
+/** Gửi một ảnh; ảnh lớn/HEIC được thu nhỏ trên máy trước. Lỗi mạng hoặc máy chủ bận được thử lại một lần. */
 async function upload(url: string, file: File) {
-  const body = new FormData();
-  body.append("file", file);
-  const res = await fetch(url, { method: "POST", body });
-  if (!res.ok) {
+  const { blob, name } = await prepareImage(file);
+  for (let attempt = 0; ; attempt++) {
+    const body = new FormData();
+    body.append("file", blob, name);
+    let res: Response;
+    try {
+      res = await fetch(url, { method: "POST", body });
+    } catch {
+      if (attempt === 0) continue;
+      throw new Error("Mất kết nối mạng, kiểm tra mạng rồi thử lại");
+    }
+    if (res.ok) return;
+    if (res.status >= 500 && attempt === 0) continue;
     const data = await res.json().catch(() => null);
-    throw new Error(data?.error ?? "Tải lên thất bại");
+    throw new Error(data?.error ?? uploadErrorText(res.status));
   }
 }
 
