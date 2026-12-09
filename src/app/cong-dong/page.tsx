@@ -5,7 +5,11 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import type { CreatorRole } from "@/generated/prisma/enums";
 import { COMMUNITY_TOPICS, isCommunityTopic, type CommunityTopic } from "@/lib/community";
-import { getActiveCreators, getFeedPage, getFeedTrending } from "@/lib/community-public";
+import { getActiveCreators, getCommunityWeekly, getFeedPage, getFeedTrending } from "@/lib/community-public";
+import { FeaturedCarousel } from "@/components/studio/FeaturedCarousel";
+import { feedImageUrl, timeAgo, topicLabel } from "@/lib/community";
+import { userAvatarUrl } from "@/lib/avatar";
+import { titleOf } from "./PostCard";
 import { getCommentsFor, getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
 import { SITE_NAME } from "@/lib/site";
 import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
@@ -41,8 +45,8 @@ function parse(sp: Record<string, string | string[] | undefined>): Filters {
     nghe: tab === "tac-pham" && ROLES.some(([p]) => p === nghe) ? (nghe as Filters["nghe"]) : undefined,
     theoDoi: tab === "tac-pham" && one(sp["theo-doi"]) === "1",
     chuDe: tab === "ban-luan" && isCommunityTopic(chuDe) ? chuDe : undefined,
-    // Xếp "Nổi bật tuần" (không áp cho tab Đang theo dõi)
-    tuan: one(sp.sx) === "tuan" && one(sp["theo-doi"]) !== "1",
+    // Mặc định xếp "Nổi bật tuần" như Khám phá; ?sx=moi = mới nhất. Tab Đang theo dõi luôn theo thời gian
+    tuan: one(sp.sx) !== "moi" && !(tab === "tac-pham" && one(sp["theo-doi"]) === "1"),
     sau: sau && /^[a-z0-9]{10,40}$/.test(sau) ? sau : undefined,
   };
 }
@@ -54,7 +58,7 @@ function href(f: Filters, patch: Partial<Filters>) {
   if (n.nghe) q.set("nghe", n.nghe);
   if (n.theoDoi) q.set("theo-doi", "1");
   if (n.chuDe) q.set("chu-de", n.chuDe);
-  if (n.tuan && !n.theoDoi) q.set("sx", "tuan");
+  if (!n.tuan && !n.theoDoi) q.set("sx", "moi");
   if (n.sau) q.set("sau", n.sau);
   const s = q.toString();
   return s ? `/cong-dong?${s}` : "/cong-dong";
@@ -116,7 +120,7 @@ async function Feed({ f }: { f: Filters }) {
       : f.tuan
         ? await getFeedTrending({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau })
         : await getFeedPage({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau });
-  const [liked, threads] = await Promise.all([getLikedIds(posts.map((p) => p.id)), getCommentsFor(posts)]);
+  const [liked, threads, weekly] = await Promise.all([getLikedIds(posts.map((p) => p.id)), getCommentsFor(posts), getCommunityWeekly()]);
   const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name, avatar: viewer.avatar };
 
   if (!posts.length) {
@@ -151,6 +155,7 @@ async function Feed({ f }: { f: Filters }) {
             viewer={cardViewer}
             comments={threads.get(p.id)?.comments ?? []}
             moderator={threads.get(p.id)?.moderator ?? false}
+            trend={{ rank: weekly.ranks[p.id], weekLikes: weekly.weekLikes[p.id] }}
           />
         ))}
       </div>
@@ -211,6 +216,146 @@ async function ActiveCreators() {
   );
 }
 
+
+type Weekly = Awaited<ReturnType<typeof getCommunityWeekly>>;
+
+function authorLink(a: Weekly["authors"][number]) {
+  return a.profile?.isPublic ? `/studio/${a.profile.username}` : null;
+}
+
+function authorAvatar(a: Weekly["authors"][number]) {
+  return a.profile ? studioProfileImageUrl(a.profile.id, "avatar", a.profile.avatarKey) : userAvatarUrl(a.avatarKey);
+}
+
+/** Bảng "Được yêu thích tuần này": người có bài được thích + bình luận nhiều nhất 7 ngày */
+function AuthorRanking({ authors, compact = false }: { authors: Weekly["authors"]; compact?: boolean }) {
+  if (!authors.length) return null;
+  const medal = ["🥇", "🥈", "🥉"];
+  return (
+    <ol className={compact ? "-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" : "mt-4 space-y-2"}>
+      {authors.map((a, k) => {
+        const to = authorLink(a);
+        const inner = (
+          <>
+            <span className="w-6 shrink-0 text-center text-sm font-bold text-rose-500">{medal[k] ?? k + 1}</span>
+            <Avatar name={a.name} url={authorAvatar(a)} size="sm" />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-sm font-semibold text-stone-900">{a.name}</span>
+              <span className="text-xs text-stone-500">{a.profile ? ROLE_LABEL[a.profile.role] : "Thành viên"}</span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-rose-600">♥ {a.likes}</span>
+          </>
+        );
+        const cls = `flex items-center gap-2 rounded-xl p-1.5 transition ${compact ? "w-56 shrink-0 bg-white ring-1 ring-stone-200/70" : "hover:bg-stone-100"}`;
+        return (
+          <li key={a.id}>
+            {to ? (
+              <Link href={to} className={cls}>
+                {inner}
+              </Link>
+            ) : (
+              <div className={cls}>{inner}</div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+async function WeeklyAuthors() {
+  const { authors } = await getCommunityWeekly();
+  if (!authors.length) return null;
+  return (
+    <div className="cd-card p-5">
+      <p className="text-sm font-semibold text-stone-900">🔥 Được yêu thích tuần này</p>
+      <p className="mt-0.5 text-xs text-stone-500">theo lượt thích, bình luận 7 ngày qua</p>
+      <AuthorRanking authors={authors} />
+    </div>
+  );
+}
+
+/** Đầu trang (chưa lọc): tab Tác phẩm = băng chuyền tác phẩm nổi bật, tab Bàn luận = bàn luận sôi nổi tuần */
+async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
+  const weekly = await getCommunityWeekly();
+  const mobileRanking = weekly.authors.length > 0 && (
+    <div className="mt-4 lg:hidden">
+      <p className="mb-2 text-sm font-semibold text-stone-900">🔥 Được yêu thích tuần này</p>
+      <AuthorRanking authors={weekly.authors} compact />
+    </div>
+  );
+
+  if (tab === "tac-pham") {
+    const items = weekly.works;
+    if (items.length < 2) return mobileRanking ? <div className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5">{mobileRanking}</div> : null;
+    return (
+      <section className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5" aria-label="Tác phẩm nổi bật tuần">
+        <FeaturedCarousel
+          linkLabel="Xem bài"
+          items={items.map(({ post, week }) => {
+            const img = post.images[0];
+            const prof = post.profile;
+            return {
+              id: post.id,
+              width: img.width,
+              height: img.height,
+              title: titleOf(post),
+              href: `/cong-dong/${post.id}`,
+              src: feedImageUrl(img.key, "lg"),
+              thumb: feedImageUrl(img.key, "sm"),
+              author: {
+                username: prof?.username ?? "",
+                displayName: prof?.displayName || post.author.name || "Thành viên",
+                avatarUrl: prof ? studioProfileImageUrl(prof.id, "avatar", prof.avatarKey) : null,
+                roleLabel: post.role ? ROLE_LABEL[post.role] : "Thành viên",
+              },
+              authorHref: prof?.isPublic ? `/studio/${prof.username}` : null,
+              rank: weekly.ranks[post.id] ?? null,
+              weekLikes: week.likes,
+              likes: post.likeCount,
+              comments: post.commentCount,
+            };
+          })}
+        />
+        {mobileRanking}
+      </section>
+    );
+  }
+
+  if (!weekly.discussions.length) return mobileRanking ? <div className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5">{mobileRanking}</div> : null;
+  return (
+    <section className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5" aria-label="Bàn luận sôi nổi tuần">
+      <div className="cd-card overflow-hidden">
+        <div className="flex items-baseline justify-between gap-3 border-b border-stone-100 bg-gradient-to-r from-rose-50 to-orange-50 px-5 py-3">
+          <p className="font-semibold text-stone-900">🔥 Bàn luận sôi nổi tuần này</p>
+          <p className="text-xs text-stone-500">theo lượt thích, bình luận 7 ngày</p>
+        </div>
+        <ol className="divide-y divide-stone-100">
+          {weekly.discussions.map(({ post, week }, k) => (
+            <li key={post.id}>
+              <Link href={`/cong-dong/${post.id}`} className="flex items-center gap-4 px-5 py-3 transition hover:bg-stone-50">
+                <span className={`w-7 shrink-0 text-center text-2xl font-bold tabular-nums ${k < 3 ? "br-grad-text" : "text-stone-300"}`}>{k + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-1 font-semibold text-stone-900">{titleOf(post)}</span>
+                  <span className="mt-0.5 block truncate text-xs text-stone-500">
+                    {post.profile?.displayName || post.author.name || "Thành viên"}
+                    {post.topic && ` · ${topicLabel(post.topic)}`} · {timeAgo(post.createdAt)}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right text-xs font-semibold leading-5">
+                  {week.likes > 0 && <span className="block text-rose-600">♥ +{week.likes}</span>}
+                  {week.comments > 0 && <span className="block text-stone-500">💬 +{week.comments}</span>}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {mobileRanking}
+    </section>
+  );
+}
+
 export default async function CommunityPage({ searchParams }: PageProps<"/cong-dong">) {
   const f = parse(await searchParams);
   const works = f.tab === "tac-pham";
@@ -246,6 +391,12 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
         </div>
       </nav>
 
+      {!f.sau && !f.theoDoi && !f.nghe && !f.chuDe && (
+        <Suspense fallback={null}>
+          <WeeklyHighlight tab={f.tab} />
+        </Suspense>
+      )}
+
       <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-3 pb-20 pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <main className="mx-auto w-full max-w-2xl min-w-0 space-y-5">
           <Suspense fallback={<div className="cd-card h-[118px] animate-pulse" />}>
@@ -253,16 +404,17 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
           </Suspense>
 
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            <Chip to={href(f, { theoDoi: false, tuan: true })} active={!!f.tuan}>
+              🔥 Nổi bật tuần
+            </Chip>
+            <Chip to={href(f, { theoDoi: false, tuan: false })} active={!f.tuan && !f.theoDoi}>
+              Mới nhất
+            </Chip>
+            <span className="mx-1 w-px shrink-0 self-stretch bg-stone-200" aria-hidden />
             {works ? (
               <>
-                <Chip to={href(f, { nghe: undefined, theoDoi: false, tuan: false })} active={!f.nghe && !f.theoDoi && !f.tuan}>
-                  Mới nhất
-                </Chip>
-                <Chip to={href(f, { theoDoi: false, tuan: true })} active={!!f.tuan}>
-                  🔥 Nổi bật tuần
-                </Chip>
                 {ROLES.map(([p, , label]) => (
-                  <Chip key={p} to={href(f, { nghe: p, theoDoi: false })} active={f.nghe === p}>
+                  <Chip key={p} to={href(f, { nghe: f.nghe === p ? undefined : p, theoDoi: false, tuan: f.theoDoi ? true : f.tuan })} active={f.nghe === p}>
                     {label}
                   </Chip>
                 ))}
@@ -272,11 +424,8 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
               </>
             ) : (
               <>
-                <Chip to={href(f, { chuDe: undefined, tuan: false })} active={!f.chuDe && !f.tuan}>
-                  Tất cả
-                </Chip>
-                <Chip to={href(f, { tuan: !f.tuan })} active={!!f.tuan}>
-                  🔥 Nổi bật tuần
+                <Chip to={href(f, { chuDe: undefined })} active={!f.chuDe}>
+                  Mọi chủ đề
                 </Chip>
                 {COMMUNITY_TOPICS.map((t) => (
                   <Chip key={t.value} to={href(f, { chuDe: t.value })} active={f.chuDe === t.value}>
@@ -314,6 +463,9 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
                 </Link>
               </div>
             </div>
+            <Suspense fallback={null}>
+              <WeeklyAuthors />
+            </Suspense>
             <Suspense fallback={null}>
               <ActiveCreators />
             </Suspense>

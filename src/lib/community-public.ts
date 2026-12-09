@@ -114,3 +114,83 @@ export async function getFeedTrending({ kind, role, topic, cursor }: FeedFilter)
     weekLikes: Object.fromEntries(ids.map((id) => [id, weekLikes.get(id) ?? 0])),
   };
 }
+
+/**
+ * Khối "Nổi bật tuần" đầu trang Cộng đồng (cùng công thức getFeedTrending: 3 × thích + 2 × bình luận trong 7 ngày):
+ * - works: tác phẩm có ảnh xếp cao nhất (băng chuyền), thiếu điểm tuần thì lấy bài nhiều thích nhất 30 ngày
+ * - discussions: bàn luận sôi nổi nhất tuần
+ * - authors: người được thích + bình luận nhiều nhất tuần (mọi kiểu bài)
+ * - ranks: thứ hạng top 3 mỗi kiểu bài, dùng gắn nhãn "🔥 #n tuần" trên thẻ bài
+ */
+export async function getCommunityWeekly() {
+  "use cache";
+  cacheTag(FEED_TAG);
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const [likes, comments] = await Promise.all([
+    db.feedLike.groupBy({ by: ["postId"], where: { createdAt: { gte: since }, post: PUBLIC_POST }, _count: { _all: true } }),
+    db.feedComment.groupBy({ by: ["postId"], where: { createdAt: { gte: since }, hiddenAt: null, post: PUBLIC_POST }, _count: { _all: true } }),
+  ]);
+  const week = new Map<string, { likes: number; comments: number; score: number }>();
+  const at = (id: string) => week.get(id) ?? week.set(id, { likes: 0, comments: 0, score: 0 }).get(id)!;
+  for (const r of likes) Object.assign(at(r.postId), { likes: r._count._all });
+  for (const r of comments) Object.assign(at(r.postId), { comments: r._count._all });
+  for (const w of week.values()) w.score = 3 * w.likes + 2 * w.comments;
+
+  const scored = await db.feedPost.findMany({ where: { id: { in: [...week.keys()] }, ...PUBLIC_POST }, select: POST_SELECT });
+  const byScore = (a: { id: string; likeCount: number; createdAt: Date }, b: typeof a) =>
+    (week.get(b.id)?.score ?? 0) - (week.get(a.id)?.score ?? 0) || b.likeCount - a.likeCount || b.createdAt.getTime() - a.createdAt.getTime();
+  scored.sort(byScore);
+
+  let works = scored.filter((p) => p.kind === "WORK" && p.images.length).slice(0, 10);
+  if (works.length < 10) {
+    // Tuần vắng: bù bằng tác phẩm được thích nhiều trong 30 ngày
+    const more = await db.feedPost.findMany({
+      where: { ...PUBLIC_POST, kind: "WORK", images: { some: {} }, id: { notIn: works.map((p) => p.id) }, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } },
+      select: POST_SELECT,
+      orderBy: [{ likeCount: "desc" }, { createdAt: "desc" }],
+      take: 10 - works.length,
+    });
+    works = [...works, ...more];
+  }
+  const discussions = scored.filter((p) => p.kind === "DISCUSSION").slice(0, 5);
+
+  const ranks: Record<string, number> = {};
+  for (const kind of ["WORK", "DISCUSSION"] as const) {
+    scored
+      .filter((p) => p.kind === kind)
+      .slice(0, 3)
+      .forEach((p, k) => (ranks[p.id] = k + 1));
+  }
+
+  // Người được yêu thích nhất tuần: cộng điểm các bài của họ
+  const authorScore = new Map<string, { likes: number; score: number; post: (typeof scored)[number] }>();
+  for (const p of scored) {
+    const w = week.get(p.id)!;
+    const cur = authorScore.get(p.authorId);
+    if (cur) {
+      cur.likes += w.likes;
+      cur.score += w.score;
+    } else authorScore.set(p.authorId, { likes: w.likes, score: w.score, post: p });
+  }
+  const topAuthors = [...authorScore.entries()].sort((a, b) => b[1].score - a[1].score).slice(0, 5);
+  const users = await db.user.findMany({
+    where: { id: { in: topAuthors.map(([id]) => id) } },
+    select: { id: true, name: true, avatarKey: true },
+  });
+  const authors = topAuthors.flatMap(([id, a]) => {
+    const u = users.find((x) => x.id === id);
+    if (!u) return [];
+    const prof = a.post.profile;
+    return [{ id, name: prof?.displayName || u.name || "Thành viên", profile: prof, avatarKey: u.avatarKey, likes: a.likes, score: a.score }];
+  });
+
+  const stat = (id: string) => week.get(id) ?? { likes: 0, comments: 0, score: 0 };
+  return {
+    works: works.map((p) => ({ post: p, week: stat(p.id) })),
+    discussions: discussions.map((p) => ({ post: p, week: stat(p.id) })),
+    authors,
+    ranks,
+    weekLikes: Object.fromEntries([...week].map(([id, w]) => [id, w.likes])) as Record<string, number>,
+  };
+}

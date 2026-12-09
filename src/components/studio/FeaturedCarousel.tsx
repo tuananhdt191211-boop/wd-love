@@ -15,9 +15,18 @@ export type FeaturedItem = {
   author: { username: string; displayName: string; avatarUrl: string | null; roleLabel: string };
   rank: number | null;
   weekLikes: number;
-  views: number;
+  views?: number;
   likes: number;
+  comments?: number;
+  /** Ảnh ngoài Studio (vd. bài Cộng đồng): đường dẫn ảnh lớn / ảnh nhỏ; mặc định ảnh Studio theo id */
+  src?: string;
+  thumb?: string;
+  /** Đường dẫn trang tác giả (mặc định /studio/{username}; null = không có trang công khai) */
+  authorHref?: string | null;
 };
+
+const big = (m: FeaturedItem) => m.src ?? studioMediaUrl(m.id, "preview");
+const small = (m: FeaturedItem) => m.thumb ?? studioMediaUrl(m.id, "thumb");
 
 const AUTO_MS = 6000;
 
@@ -26,7 +35,7 @@ const AUTO_MS = 6000;
  * thông tin bên trái (máy tính) / bên dưới (điện thoại), dải ảnh nhỏ để nhảy nhanh.
  * Tự chuyển 6 giây; dừng khi rê chuột, chạm, tab ẩn hoặc người xem tắt chuyển động.
  */
-export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
+export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: FeaturedItem[]; linkLabel?: string }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
@@ -82,15 +91,15 @@ export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
         style={{ touchAction: "pan-y" }}
       >
         {/* Nền: chính ảnh đó, phóng to và làm mờ */}
-        <img key={`bg-${item.id}`} src={studioMediaUrl(item.id, "thumb")} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-2xl" />
+        <img key={`bg-${item.id}`} src={small(item)} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-2xl" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-stone-950/50 lg:bg-gradient-to-r" aria-hidden />
 
         {/* Ảnh */}
         <div className="relative order-1 flex items-center justify-center px-4 pb-2 pt-12 sm:px-14 lg:order-2 lg:py-10">
-          <Link href={item.href} className="block" aria-label={`Xem album: ${item.title}`}>
+          <Link href={item.href} className="block" aria-label={`${linkLabel}: ${item.title}`}>
             <img
               key={item.id}
-              src={studioMediaUrl(item.id, "preview")}
+              src={big(item)}
               alt={item.title}
               width={item.width}
               height={item.height}
@@ -101,7 +110,7 @@ export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
             />
           </Link>
           {/* Tải trước ảnh kế tiếp để chuyển không bị trắng */}
-          {next && next.id !== item.id && <link rel="prefetch" as="image" href={studioMediaUrl(next.id, "preview")} />}
+          {next && next.id !== item.id && <link rel="prefetch" as="image" href={big(next)} />}
         </div>
 
         {/* Thông tin */}
@@ -110,13 +119,25 @@ export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
             {item.rank ? `🔥 Nổi bật tuần · #${item.rank}` : "✨ Được yêu thích"}
           </p>
           <h2 className="line-clamp-2 font-serif text-2xl leading-tight sm:text-3xl">{item.title}</h2>
-          <Link href={`/studio/${item.author.username}`} className="flex w-fit items-center gap-2.5 rounded-full py-1 pr-3 transition hover:bg-white/10">
-            <Avatar name={item.author.displayName} url={item.author.avatarUrl} size={40} />
-            <span>
-              <span className="block text-sm font-semibold">{item.author.displayName}</span>
-              <span className="block text-xs text-white/60">{item.author.roleLabel}</span>
-            </span>
-          </Link>
+          {(() => {
+            const inner = (
+              <>
+                <Avatar name={item.author.displayName} url={item.author.avatarUrl} size={40} />
+                <span>
+                  <span className="block text-sm font-semibold">{item.author.displayName}</span>
+                  <span className="block text-xs text-white/60">{item.author.roleLabel}</span>
+                </span>
+              </>
+            );
+            const authorHref = item.authorHref === undefined ? `/studio/${item.author.username}` : item.authorHref;
+            return authorHref ? (
+              <Link href={authorHref} className="flex w-fit items-center gap-2.5 rounded-full py-1 pr-3 transition hover:bg-white/10">
+                {inner}
+              </Link>
+            ) : (
+              <span className="flex w-fit items-center gap-2.5 py-1 pr-3">{inner}</span>
+            );
+          })()}
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
             {item.weekLikes > 0 && (
               <span>
@@ -128,7 +149,8 @@ export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
                 <span className="text-rose-300">♥</span> {item.likes} lượt thích
               </span>
             )}
-            {item.views > 0 && <span>👁 {item.views.toLocaleString("vi-VN")} lượt xem</span>}
+            {!!item.comments && <span>💬 {item.comments} bình luận</span>}
+            {!!item.views && <span>👁 {item.views.toLocaleString("vi-VN")} lượt xem</span>}
           </p>
         </div>
 
@@ -168,7 +190,7 @@ export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
               aria-current={k === i}
               className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition sm:h-16 sm:w-24 ${k === i ? "ring-2 ring-rose-400 ring-offset-2 ring-offset-stone-950" : "opacity-60 hover:opacity-100"}`}
             >
-              <img src={studioMediaUrl(m.id, "thumb")} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={small(m)} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

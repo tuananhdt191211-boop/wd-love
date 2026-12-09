@@ -83,6 +83,7 @@ export function PostCard({
   comments,
   moderator,
   detail = false,
+  trend,
 }: {
   post: FeedPostData;
   liked: boolean;
@@ -90,6 +91,8 @@ export function PostCard({
   comments: FeedCommentView[];
   moderator: boolean;
   detail?: boolean;
+  /** Thứ hạng tuần (top 3) và lượt thích trong 7 ngày, từ getCommunityWeekly */
+  trend?: { rank?: number; weekLikes?: number };
 }) {
   const isWork = post.kind === "WORK";
   const owner = !!viewer && viewer.id === post.authorId;
@@ -100,6 +103,16 @@ export function PostCard({
     <article className={`cd-card overflow-hidden ${detail ? "" : "cd-rise"}`}>
       <div className="px-4 pt-4 sm:px-5">
         {header}
+        {(trend?.rank || !!trend?.weekLikes) && (
+          <p className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+            {trend.rank && (
+              <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-2.5 py-1 text-white shadow-sm">
+                🔥 #{trend.rank} nổi bật tuần
+              </span>
+            )}
+            {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600">♥ +{trend.weekLikes} tuần này</span>}
+          </p>
+        )}
         {post.title &&
           (isWork || detail ? (
             <TitleTag className={`mt-3 font-semibold leading-snug text-stone-900 ${isWork ? "text-base" : "text-xl"}`}>{post.title}</TitleTag>
