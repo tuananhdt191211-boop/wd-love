@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Trang động vừa xem được giữ 30 giây trong bộ nhớ của trình duyệt: chuyển qua lại giữa các tab
+    // (Trang chủ, Khám phá, Cộng đồng, Tôi) hiện ngay như app, không chờ máy chủ render lại mỗi lần.
+    // Server action gọi updateTag/refresh vẫn làm mới ngay, nên thay đổi của chính mình không bị cũ.
+    staleTimes: { dynamic: 30 },
+  },
   // Ảnh tĩnh trong public/ (hoa, ảnh mẫu, giấy) mặc định bị Vercel gửi "max-age=0": trình duyệt hỏi lại máy chủ mỗi lần.
   // Cho cache 30 ngày (+ dùng bản cũ trong lúc kiểm tra lại); đổi ảnh thì đặt tên file mới.
   async headers() {

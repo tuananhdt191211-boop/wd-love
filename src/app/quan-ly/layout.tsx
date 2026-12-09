@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AppBack } from "@/components/app/AppBack";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Backdrop, Logo } from "@/components/site/Brand";
@@ -9,12 +10,26 @@ import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { needsAvatarSync } from "@/lib/avatar-sync";
 import { AvatarSync } from "./AvatarSync";
 
-// Khu quản lý luôn render theo từng người dùng, không có phần tĩnh đáng để prerender
+// Trang trong khu quản lý tự đọc dữ liệu theo người dùng (không validate instant ở dev);
+// riêng layout không chờ dữ liệu nào: phần theo người dùng nằm trong <Suspense>, nên chạm vào là khung trang + loading.tsx hiện ngay.
 export const instant = false;
 
-export default async function DashboardLayout({ children }: LayoutProps<"/quan-ly">) {
+/** Ảnh đại diện + menu tài khoản: đọc theo người đang đăng nhập, stream sau khung trang */
+async function Account() {
+  const me = await getMenuUser();
+  return me ? <AccountMenu user={{ ...me, avatarUrl: userAvatarUrl(me.avatarKey) }} /> : null;
+}
+
+/**
+ * Chặn người chưa đăng nhập (proxy.ts đã chuyển hướng theo cookie; mỗi trang cũng tự kiểm tra qua DAL)
+ * và đồng bộ ảnh đại diện một lần nếu đang lệch.
+ */
+async function SessionCheck() {
   const user = await requireUser();
-  const [me, unsynced] = await Promise.all([getMenuUser(), needsAvatarSync(user.id)]);
+  return (await needsAvatarSync(user.id)) ? <AvatarSync /> : null;
+}
+
+export default function DashboardLayout({ children }: LayoutProps<"/quan-ly">) {
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
       <Backdrop fixed />
@@ -39,7 +54,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
                 ＋
               </Link>
             </span>
-            <AccountMenu user={{ ...me!, avatarUrl: userAvatarUrl(me!.avatarKey) }} />
+            <Suspense fallback={<span className="block h-9 w-9 rounded-full bg-stone-200/70" aria-hidden />}>
+              <Account />
+            </Suspense>
           </div>
         </div>
         <DashNav mobile />
@@ -47,7 +64,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
       </header>
       <main className="ui-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
         <InstallBanner />
-        {unsynced && <AvatarSync />}
+        <Suspense fallback={null}>
+          <SessionCheck />
+        </Suspense>
         {children}
       </main>
     </div>
