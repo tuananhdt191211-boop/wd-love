@@ -22,6 +22,7 @@ export const POST_SELECT = {
   likeCount: true,
   commentCount: true,
   createdAt: true,
+  editedAt: true,
   authorId: true,
   author: { select: { name: true } },
   profile: { select: { id: true, username: true, displayName: true, role: true, avatarKey: true, isPublic: true } },

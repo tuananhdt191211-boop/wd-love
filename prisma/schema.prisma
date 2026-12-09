@@ -603,6 +603,8 @@ model FeedPost {
   commentCount Int             @default(0)
   /// Admin ẩn khỏi cộng đồng
   hiddenAt     DateTime?
+  /// Lần cuối tác giả sửa nội dung (hiện nhãn "đã sửa"); updatedAt đổi cả khi có lượt thích nên không dùng được
+  editedAt     DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   images       FeedImage[]

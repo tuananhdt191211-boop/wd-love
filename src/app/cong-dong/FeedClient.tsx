@@ -125,6 +125,7 @@ export function PostActions({
   commentCount,
   loggedIn,
   canDelete,
+  canEdit = false,
   canReport,
   detail = false,
 }: {
@@ -135,6 +136,7 @@ export function PostActions({
   commentCount: number;
   loggedIn: boolean;
   canDelete: boolean;
+  canEdit?: boolean;
   canReport: boolean;
   detail?: boolean;
 }) {
@@ -224,6 +226,11 @@ export function PostActions({
                 <button type="button" className="cd-menu-item" onClick={() => (loggedIn ? setMenu("report") : router.push(loginHref(postId)))}>
                   🚩 Báo cáo bài đăng
                 </button>
+              )}
+              {canEdit && (
+                <Link href={`/cong-dong/${postId}/sua`} className="cd-menu-item">
+                  ✏️ Sửa bài
+                </Link>
               )}
               {canDelete && (
                 <button type="button" disabled={pending} className="cd-menu-item text-red-400" onClick={remove}>

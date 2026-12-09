@@ -2,8 +2,9 @@
 /* eslint-disable @next/next/no-img-element -- ảnh xem trước là blob: cục bộ */
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { createFeedPost } from "@/app/actions/community";
+import { createFeedPost, updateFeedPost } from "@/app/actions/community";
 import { COMMUNITY_LIMITS, COMMUNITY_TOPICS, type FeedExif } from "@/lib/community";
 import type { FormState } from "@/lib/validation";
 
@@ -132,10 +133,40 @@ export function Avatar({ name, url, size = "md" }: { name: string; url: string |
   );
 }
 
-function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: ComposerViewer; initialKind: Kind; onCancel: () => void; onPosted: (id: string) => void }) {
+export type EditData = { id: string; kind: Kind; title: string; body: string; topic: string; images: { id: string; url: string }[] };
+
+/** Sửa bài đã đăng: cùng khung soạn, lưu xong về trang bài */
+export function EditPostForm({ post, viewer }: { post: EditData; viewer: ComposerViewer }) {
+  const router = useRouter();
+  return (
+    <div className="cd-card p-4 sm:p-5">
+      <ComposerForm
+        viewer={viewer}
+        initialKind={post.kind}
+        edit={post}
+        onCancel={() => router.push(`/cong-dong/${post.id}`)}
+        onPosted={(id) => router.push(`/cong-dong/${id}`)}
+      />
+    </div>
+  );
+}
+
+function ComposerForm({
+  viewer,
+  initialKind,
+  edit,
+  onCancel,
+  onPosted,
+}: {
+  viewer: ComposerViewer;
+  initialKind: Kind;
+  edit?: EditData;
+  onCancel: () => void;
+  onPosted: (id: string) => void;
+}) {
   const [kind, setKind] = useState<Kind>(initialKind);
-  const [items, setItems] = useState<Item[]>([]);
-  const [state, action, pending] = useActionState<FormState, FormData>(createFeedPost, {});
+  const [items, setItems] = useState<Item[]>(() => edit?.images.map((i) => ({ local: i.id, preview: i.url, id: i.id })) ?? []);
+  const [state, action, pending] = useActionState<FormState, FormData>(edit ? updateFeedPost : createFeedPost, {});
   const fileRef = useRef<HTMLInputElement>(null);
   const max = kind === "WORK" ? COMMUNITY_LIMITS.workImages : COMMUNITY_LIMITS.discussionImages;
   const uploading = items.some((i) => !i.id && !i.error);
@@ -152,7 +183,7 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
-  useEffect(() => () => itemsRef.current.forEach((i) => URL.revokeObjectURL(i.preview)), []);
+  useEffect(() => () => itemsRef.current.forEach((i) => i.preview.startsWith("blob:") && URL.revokeObjectURL(i.preview)), []);
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
@@ -174,7 +205,7 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
   const remove = (local: string) =>
     setItems((xs) => {
       const x = xs.find((i) => i.local === local);
-      if (x) URL.revokeObjectURL(x.preview);
+      if (x?.preview.startsWith("blob:")) URL.revokeObjectURL(x.preview);
       return xs.filter((i) => i.local !== local);
     });
 
@@ -188,33 +219,38 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
       return next;
     });
 
-  const blockedWork = kind === "WORK" && !viewer.hasProfile;
+  const blockedWork = !edit && kind === "WORK" && !viewer.hasProfile;
 
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="kind" value={kind} />
+      {edit && <input type="hidden" name="id" value={edit.id} />}
       <input type="hidden" name="images" value={ready.map((i) => i.id).join(",")} />
 
       <div className="flex items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-[#c9a96e]/20 p-1 text-sm font-semibold" role="radiogroup" aria-label="Kiểu bài đăng">
-          {(
-            [
-              ["WORK", "🖼️ Tác phẩm"],
-              ["DISCUSSION", "💬 Bàn luận"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setKind(k)}
-              className={`rounded-full px-4 py-1.5 transition ${kind === k ? "bg-[#c9a96e] text-[#1a140c]" : "text-[#a79c8b] hover:text-[#efe6d6]"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {edit ? (
+          <p className="text-sm font-semibold text-[#efe6d6]">✏️ Sửa {kind === "WORK" ? "tác phẩm" : "bài bàn luận"}</p>
+        ) : (
+          <div className="inline-flex rounded-full border border-[#c9a96e]/20 p-1 text-sm font-semibold" role="radiogroup" aria-label="Kiểu bài đăng">
+            {(
+              [
+                ["WORK", "🖼️ Tác phẩm"],
+                ["DISCUSSION", "💬 Bàn luận"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => setKind(k)}
+                className={`rounded-full px-4 py-1.5 transition ${kind === k ? "bg-[#c9a96e] text-[#1a140c]" : "text-[#a79c8b] hover:text-[#efe6d6]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" onClick={onCancel} className="text-sm text-[#a79c8b] hover:text-[#efe6d6]">
           Hủy
         </button>
@@ -239,7 +275,7 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
           {kind === "DISCUSSION" && (
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-[#a79c8b]">Chủ đề</span>
-              <select name="topic" defaultValue={v.topic ?? ""} required className="field-input text-sm">
+              <select name="topic" defaultValue={v.topic ?? edit?.topic ?? ""} required className="field-input text-sm">
                 <option value="" disabled>
                   Chọn chủ đề…
                 </option>
@@ -257,7 +293,7 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
             <span className="mb-1 block text-xs font-semibold text-[#a79c8b]">{kind === "WORK" ? "Tên tác phẩm (không bắt buộc)" : "Tiêu đề"}</span>
             <input
               name="title"
-              defaultValue={v.title}
+              defaultValue={v.title ?? edit?.title}
               required={kind === "DISCUSSION"}
               minLength={kind === "DISCUSSION" ? COMMUNITY_LIMITS.title[0] : undefined}
               maxLength={COMMUNITY_LIMITS.title[1]}
@@ -271,7 +307,7 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
             <span className="mb-1 block text-xs font-semibold text-[#a79c8b]">{kind === "WORK" ? "Lời giới thiệu" : "Nội dung"}</span>
             <textarea
               name="body"
-              defaultValue={v.body}
+              defaultValue={v.body ?? edit?.body}
               rows={kind === "WORK" ? 3 : 6}
               required={kind === "DISCUSSION"}
               maxLength={kind === "WORK" ? COMMUNITY_LIMITS.caption : COMMUNITY_LIMITS.body[1]}
@@ -347,7 +383,7 @@ function ComposerForm({ viewer, initialKind, onCancel, onPosted }: { viewer: Com
               disabled={pending || uploading || (kind === "WORK" && ready.length === 0)}
               className="btn-primary shrink-0 px-6 py-2 text-sm"
             >
-              {pending ? "Đang đăng…" : uploading ? "Đang tải ảnh…" : "Đăng"}
+              {pending ? (edit ? "Đang lưu…" : "Đang đăng…") : uploading ? "Đang tải ảnh…" : edit ? "Lưu thay đổi" : "Đăng"}
             </button>
           </div>
         </>

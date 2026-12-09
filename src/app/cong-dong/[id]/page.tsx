@@ -45,6 +45,7 @@ async function Actions({ post }: { post: FeedPostData }) {
       commentCount={post.commentCount}
       loggedIn={!!viewer}
       canDelete={owner || !!viewer?.isAdmin}
+      canEdit={owner}
       canReport={!!viewer && !owner}
     />
   );

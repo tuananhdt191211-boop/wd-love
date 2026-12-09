@@ -53,6 +53,9 @@ export function PostHeader({ post }: { post: FeedPostData }) {
               {timeAgo(post.createdAt)}
             </time>
           </Link>
+          {post.editedAt && (
+            <span title={`Sửa lúc ${post.editedAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`}> · đã sửa</span>
+          )}
           {post.kind === "DISCUSSION" && post.topic && (
             <>
               {" · "}
@@ -125,6 +128,7 @@ export function PostCard({ post, liked, viewer }: { post: FeedPostData; liked: b
           commentCount={post.commentCount}
           loggedIn={!!viewer}
           canDelete={owner || !!viewer?.isAdmin}
+          canEdit={owner}
           canReport={!!viewer && !owner}
         />
       </div>

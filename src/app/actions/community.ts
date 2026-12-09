@@ -83,6 +83,48 @@ export async function createFeedPost(_prev: FormState, formData: FormData): Prom
   return { ok: true, message: post.id };
 }
 
+/**
+ * Tác giả sửa bài đã đăng: tiêu đề, nội dung, chủ đề, ảnh (thêm / bỏ / đổi thứ tự). Kiểu bài không đổi.
+ * Ảnh giữ lại phải là ảnh của chính bài; ảnh mới là ảnh tác giả vừa tải lên chưa thuộc bài nào; ảnh bị bỏ bị xóa hẳn.
+ */
+export async function updateFeedPost(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const raw = formToObject(formData);
+  const post = await db.feedPost.findUnique({
+    where: { id: raw.id ?? "" },
+    select: { id: true, kind: true, authorId: true, images: { select: { id: true, key: true } } },
+  });
+  if (!post || post.authorId !== user.id) return { message: "Không tìm thấy bài đăng của bạn." };
+
+  // Kiểu bài lấy từ bài gốc, không tin vào form
+  const parsed = postSchema.safeParse({ ...raw, kind: post.kind });
+  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  const d = parsed.data;
+
+  const own = new Set(post.images.map((i) => i.id));
+  const added = d.images.filter((id) => !own.has(id));
+  const fresh = added.length
+    ? await db.feedImage.findMany({ where: { id: { in: added }, ownerId: user.id, postId: null }, select: { id: true } })
+    : [];
+  if (fresh.length !== added.length) return invalid({ images: ["Có ảnh không còn hợp lệ, hãy xóa và tải lại ảnh đó"] }, raw);
+  const kept = new Set(d.images);
+  const removed = post.images.filter((i) => !kept.has(i.id));
+
+  await db.$transaction(async (tx) => {
+    await tx.feedPost.update({
+      where: { id: post.id },
+      data: { title: d.title || null, body: d.body, topic: d.kind === "DISCUSSION" ? d.topic : null, editedAt: new Date() },
+    });
+    if (removed.length) await tx.feedImage.deleteMany({ where: { id: { in: removed.map((i) => i.id) }, postId: post.id } });
+    await Promise.all(d.images.map((id, i) => tx.feedImage.update({ where: { id }, data: { postId: post.id, sortOrder: i } })));
+  });
+  await removeImages(removed.map((i) => i.key));
+
+  updateTag(FEED_TAG);
+  updateTag(feedPostTag(post.id));
+  return { ok: true, message: post.id };
+}
+
 async function removeImages(keys: string[]) {
   await Promise.all(keys.flatMap((k) => [deleteFile(k), deleteFile(k.replace(/-lg\.webp$/, "-sm.webp"))])).catch(() => {});
 }
