@@ -40,7 +40,17 @@ function invalidate(username: string, kind: ProfileImageKind) {
 const kindOf = (v: unknown) => PROFILE_IMAGE_KINDS.find((k) => k === v);
 
 /** Tải avatar / ảnh bìa / logo watermark của Studio. Lưu dưới studio/{profileId}/, cộng vào storageBytes. */
+/** Lỗi không lường trước (kho file, sharp…) trả JSON có thông báo, không để 500 rỗng */
 export async function POST(request: Request) {
+  try {
+    return await handlePost(request);
+  } catch (e) {
+    console.error("studio profile image upload:", e);
+    return NextResponse.json({ error: e instanceof Error && e.message.startsWith("Chưa cấu hình kho file") ? e.message : "Lỗi máy chủ khi lưu ảnh, thử lại sau" }, { status: 500 });
+  }
+}
+
+async function handlePost(request: Request) {
   const profile = await myProfile();
   if (!profile) return NextResponse.json({ error: "Chưa có hồ sơ Studio" }, { status: 401 });
 

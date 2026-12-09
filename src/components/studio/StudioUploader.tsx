@@ -48,6 +48,7 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
       }
       try {
         const res = await fetch(`/api/studio/albums/${albumId}/media`, { method: "POST", body });
+        if (res.status === 413) throw new Error("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh");
         if (!res.ok) {
           const data = await res.json().catch(() => null);
           throw new Error(data?.error ?? "Tải lên thất bại");

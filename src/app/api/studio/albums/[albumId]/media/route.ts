@@ -26,7 +26,17 @@ function formatShutter(exposureTime?: number): string | undefined {
   return `1/${Math.round(1 / exposureTime)}s`;
 }
 
-export async function POST(
+/** Lỗi không lường trước (kho file, sharp…) trả JSON có thông báo, không để 500 rỗng */
+export async function POST(request: Request, context: { params: Promise<{ albumId: string }> }) {
+  try {
+    return await handlePost(request, context);
+  } catch (e) {
+    console.error("studio media upload:", e);
+    return NextResponse.json({ error: e instanceof Error && e.message.startsWith("Chưa cấu hình kho file") ? e.message : "Lỗi máy chủ khi lưu ảnh, thử lại sau" }, { status: 500 });
+  }
+}
+
+async function handlePost(
   request: Request,
   context: { params: Promise<{ albumId: string }> }
 ) {

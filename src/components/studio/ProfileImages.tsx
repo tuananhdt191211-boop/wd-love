@@ -28,6 +28,7 @@ export function ProfileImages({ avatarUrl, coverUrl, watermarkUrl }: { avatarUrl
     body.append("file", file);
     try {
       const res = await fetch("/api/studio/profile/images", { method: "POST", body });
+      if (res.status === 413) throw new Error("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh");
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Tải lên thất bại");
       router.refresh();
     } catch (e) {
