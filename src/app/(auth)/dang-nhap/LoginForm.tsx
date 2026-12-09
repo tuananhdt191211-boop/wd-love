@@ -18,7 +18,7 @@ export function LoginForm({ social }: { social?: ReactNode }) {
   return (
     <form action={action} className="ui-stagger space-y-4" style={{ "--d0": "0.25s" } as CSSProperties}>
       <div>
-        <h1 className={`${display.className} text-3xl font-semibold text-[#3f1a2a]`}>Chào mừng trở lại</h1>
+        <h1 className={`${display.className} text-3xl font-semibold text-stone-900`}>Chào mừng trở lại</h1>
         <p className="mt-1 text-sm text-stone-500">Đăng nhập để tiếp tục chăm chút tấm thiệp của hai bạn.</p>
       </div>
       <input type="hidden" name="next" value={next} />

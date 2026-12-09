@@ -12,7 +12,6 @@ import { getBlogViewer } from "@/lib/blog-viewer";
 import { PostCard } from "../PostCard";
 import { BlogComments, LikeBar } from "./BlogInteractions";
 import "../../luxe.css";
-import "../../bright-theme.css";
 import "../blog.css";
 
 // Mỗi bài một slug, không prerender; nội dung đã cache trong getPublishedPost

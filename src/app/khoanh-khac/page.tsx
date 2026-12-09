@@ -25,7 +25,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
   const link = (s: MomentSort, p = 1) => `/khoanh-khac?${new URLSearchParams({ ...(s !== "moi" && { sap: s }), ...(p > 1 && { trang: String(p) }) })}`;
 
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="khoanh-khac" />
 
       <section className="mx-auto max-w-6xl px-5 pb-6 pt-12 text-center">

@@ -1,7 +1,7 @@
 /*
- * Giao diện sáng tươi cho Cộng đồng và Blog (lớp .br-theme trên gốc trang, các lớp br-*).
- * Phần thân dùng màu Tailwind bình thường (stone / rose…); header và footer chung của site vẫn tối
- * (Dark Luxe) nên các quy tắc header của luxe-theme.css được lặp lại ở đây cho .br-theme.
+ * Giao diện sáng tươi của site (lớp .br-theme trên gốc trang, các lớp br-*; nạp một lần trong layout.tsx).
+ * Viết trang bằng màu Tailwind bình thường (stone / rose / white…). Trang chủ và Mẫu thiệp dùng luxe.css
+ * (lx-*, cùng bảng màu). Trang quản trị và thiệp cưới không dùng lớp này.
  */
 
 .br-theme {
@@ -12,24 +12,6 @@
     radial-gradient(40rem 30rem at 50% 30rem, rgb(224 242 254 / 0.6), transparent 70%),
     #f5f6fa;
   background-repeat: no-repeat;
-}
-
-/* ===== Header chung giữ tông tối ===== */
-.br-theme .ui-header {
-  background: rgb(13 11 9 / 0.88);
-  box-shadow: 0 1px 0 rgb(201 169 110 / 0.14);
-}
-@supports (animation-timeline: scroll()) {
-  .br-theme .ui-header {
-    animation: none;
-  }
-}
-.br-theme .ui-nav a {
-  color: #a79c8b;
-}
-.br-theme .ui-nav a:hover,
-.br-theme .ui-nav a[aria-current="page"] {
-  color: #f1dcaa;
 }
 
 /* ===== Nút, ô nhập ===== */
@@ -133,7 +115,28 @@
   backdrop-filter: blur(12px) saturate(1.3);
 }
 
+/* ===== Chuyển động trang Studio ===== */
+.st-cover-img {
+  animation: st-cover 14s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+}
+@keyframes st-cover {
+  from {
+    transform: scale(1.12);
+  }
+}
+.st-avatar {
+  animation: st-pop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.15s both;
+}
+@keyframes st-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .st-cover-img,
+  .st-avatar,
   .br-grad-text {
     animation: none;
   }

@@ -7,7 +7,6 @@ import { getBlogFeatured, getBlogList } from "@/lib/blog-public";
 import { SITE_NAME } from "@/lib/site";
 import { FeaturedPost, PostCard } from "./PostCard";
 import "../luxe.css";
-import "../bright-theme.css";
 import "./blog.css";
 
 // Đọc ?chu-de= & ?trang= theo từng request; dữ liệu đã cache trong blog-public.ts

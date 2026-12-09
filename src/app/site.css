@@ -5,11 +5,11 @@
  */
 
 :root {
-  --ui-blush: #f8e1e6;
-  --ui-rose: #c2566f;
-  --ui-rose-deep: #8f3550;
-  --ui-plum: #3f1a2a;
-  --ui-gold: #c9a36a;
+  --ui-blush: #ffe4e6;
+  --ui-rose: #f43f5e;
+  --ui-rose-deep: #e11d48;
+  --ui-plum: #be123c;
+  --ui-gold: #fb923c;
   --ui-cream: #fdfaf7;
   --ui-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ui-spring: cubic-bezier(0.2, 0.9, 0.3, 1.25);

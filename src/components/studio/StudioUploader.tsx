@@ -74,7 +74,7 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
         <span className="text-xs text-stone-500">JPG, PNG, WebP, AVIF · tối đa {MAX_MB}MB mỗi ảnh</span>
       </div>
 
-      <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/60 p-6 text-center transition hover:border-[#c2566f] hover:bg-[#fbeef1]/40">
+      <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/60 p-6 text-center transition hover:border-rose-400 hover:bg-rose-50/40">
         <span className="block text-3xl" aria-hidden>
           🖼️
         </span>
@@ -84,14 +84,14 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="keepOriginal" className="mt-0.5 accent-[#8f3550]" />
+          <input type="checkbox" name="keepOriginal" className="mt-0.5 accent-rose-500" />
           <span>
             <b>Lưu kèm bản gốc</b>
             <span className="block text-xs text-stone-500">Để khách tải file gốc chất lượng cao (tốn thêm dung lượng).</span>
           </span>
         </label>
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="showOnFeed" defaultChecked className="mt-0.5 accent-[#8f3550]" />
+          <input type="checkbox" name="showOnFeed" defaultChecked className="mt-0.5 accent-rose-500" />
           <span>
             <b>Hiện trên Khám phá</b>
             <span className="block text-xs text-stone-500">Chỉ áp dụng khi album đang công khai.</span>

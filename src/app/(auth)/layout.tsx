@@ -9,11 +9,11 @@ import { TEMPLATES } from "@/templates";
  */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="lx-theme relative isolate grid flex-1 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <main className="br-theme relative isolate grid flex-1 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       {/* ---- Ảnh ---- */}
-      <aside className="relative hidden overflow-hidden bg-[#2a1019] lg:block" aria-hidden>
+      <aside className="relative hidden overflow-hidden bg-rose-200 lg:block" aria-hidden>
         <img src="/mau/white-lg.webp" alt="" className="ui-ken-burns absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#2a1019]/90 via-[#3f1a2a]/35 to-[#3f1a2a]/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-rose-950/75 via-rose-900/20 to-transparent" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(228_139_160/0.35),transparent_60%)]" />
 
         <Flower name="peony-blush" className="-right-10 -top-8 w-56 rotate-12" delay={0.4} />
@@ -27,8 +27,8 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             <p className="text-xs text-stone-500">+2 người đi cùng · vừa xong</p>
           </div>
         </div>
-        <div className="ui-chip-in absolute right-12 top-[42%] flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-[#8f3550] shadow-xl backdrop-blur" style={{ "--d": "1.2s" } as CSSProperties}>
-          <HeartIcon className="ui-heartbeat h-4 w-4 text-[#c2566f]" /> 128 lời chúc
+        <div className="ui-chip-in absolute right-12 top-[42%] flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-rose-600 shadow-xl backdrop-blur" style={{ "--d": "1.2s" } as CSSProperties}>
+          <HeartIcon className="ui-heartbeat h-4 w-4 text-rose-500" /> 128 lời chúc
         </div>
 
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
@@ -56,7 +56,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <section className="relative isolate flex flex-col items-center justify-center overflow-hidden px-5 py-14">
         <Backdrop petals />
         <div className="ui-in" style={{ "--d": "0s" } as CSSProperties}>
-          <Logo size="lg" light />
+          <Logo size="lg" />
         </div>
         <div className="card ui-in ui-glow relative mt-8 w-full max-w-md p-8" style={{ "--d": "0.12s" } as CSSProperties}>
           {children}

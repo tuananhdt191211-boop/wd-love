@@ -30,7 +30,7 @@ export default async function StudioDashboardPage() {
   if (!profile) {
     return (
       <div className="mx-auto max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8f3550]">Creator Studio</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-600">Creator Studio</p>
         <h1 className="mt-2 text-3xl font-bold">Mở Studio của bạn</h1>
         <p className="mt-2 text-stone-600">
           Dành cho nhiếp ảnh gia và họa sĩ: trang cá nhân để khoe tác phẩm trên Khám phá, album khóa PIN để trả ảnh cho khách, watermark logo
@@ -40,8 +40,8 @@ export default async function StudioDashboardPage() {
           <StudioProfileForm profile={null} suggestedName={user.name ?? undefined} />
         </div>
         <p className="mt-6 text-center text-sm text-stone-500">
-          Chỉ muốn xem tác phẩm? <Link href="/kham-pha" className="font-semibold text-[#8f3550]">Khám phá</Link> ·{" "}
-          <Link href="/quan-ly/studio/da-luu" className="font-semibold text-[#8f3550]">Tác phẩm đã lưu</Link>
+          Chỉ muốn xem tác phẩm? <Link href="/kham-pha" className="font-semibold text-rose-600">Khám phá</Link> ·{" "}
+          <Link href="/quan-ly/studio/da-luu" className="font-semibold text-rose-600">Tác phẩm đã lưu</Link>
         </p>
       </div>
     );
@@ -54,7 +54,7 @@ export default async function StudioDashboardPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8f3550]">Creator Studio · {ROLE_LABEL[profile.role]}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-600">Creator Studio · {ROLE_LABEL[profile.role]}</p>
           <h1 className="mt-1 text-2xl font-bold">{profile.displayName}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -75,7 +75,7 @@ export default async function StudioDashboardPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Dung lượng</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{formatBytes(profile.storageBytes)}</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={Math.round(usedPct)} aria-valuemin={0} aria-valuemax={100}>
-            <div className={`h-full rounded-full ${usedPct > 90 ? "bg-red-500" : "bg-[#c2566f]"}`} style={{ width: `${Math.max(usedPct, 1)}%` }} />
+            <div className={`h-full rounded-full ${usedPct > 90 ? "bg-red-500" : "bg-rose-500"}`} style={{ width: `${Math.max(usedPct, 1)}%` }} />
           </div>
           <p className="mt-1 text-xs text-stone-500">trên {formatBytes(STUDIO_LIMITS.MAX_STORAGE_BYTES)}</p>
         </div>

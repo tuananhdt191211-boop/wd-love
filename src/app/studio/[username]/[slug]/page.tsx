@@ -106,10 +106,10 @@ function AlbumHeader({ album }: { album: Album }) {
   const badge = BADGE[album.visibility];
   return (
     <header className="mb-8 text-center">
-      <Link href={`/studio/${album.profile.username}`} className="text-sm font-semibold text-[#8f3550] hover:underline">
+      <Link href={`/studio/${album.profile.username}`} className="text-sm font-semibold text-rose-600 hover:underline">
         ← {album.profile.displayName} · {ROLE_LABEL[album.profile.role]}
       </Link>
-      <h1 className="mt-3 text-3xl font-bold text-[#3f1a2a] sm:text-4xl">{album.title}</h1>
+      <h1 className="mt-3 text-3xl font-bold text-stone-900 sm:text-4xl">{album.title}</h1>
       {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
         {badge && <span className="rounded-full bg-stone-800 px-3 py-1 text-white">{badge}</span>}
@@ -161,7 +161,7 @@ export default async function StudioAlbumPage({ params }: PageProps<"/studio/[us
   }
 
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 pb-16 pt-10 sm:px-5">{body}</main>
       <SiteFooter />

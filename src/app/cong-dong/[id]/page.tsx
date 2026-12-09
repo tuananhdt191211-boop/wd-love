@@ -8,7 +8,6 @@ import { getFeedPost, type FeedPostData } from "@/lib/community-public";
 import { getCommentsFor, getCommunityViewer, getLikedIds } from "@/lib/community-viewer";
 import { authorOf, PostCard, titleOf } from "../PostCard";
 import "../../luxe.css";
-import "../../bright-theme.css";
 import "../community.css";
 
 // Mỗi bài một id, không prerender; nội dung đã cache trong getFeedPost

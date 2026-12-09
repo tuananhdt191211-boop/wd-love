@@ -130,17 +130,17 @@ async function TemplatePreview({ params }: { params: PageProps<"/mau-thiep/[id]"
   return (
     <>
       <nav className="sticky top-0 z-40 flex items-center gap-2 bg-stone-900/90 px-3 py-2.5 text-sm text-white backdrop-blur">
-        <Link href="/mau-thiep" className="rounded-full px-2 py-1 hover:bg-white/10" title="Tất cả mẫu">
+        <Link href="/mau-thiep" className="rounded-full px-2 py-1 hover:bg-stone-200" title="Tất cả mẫu">
           ☰
         </Link>
-        <Link href={`/mau-thiep/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-white/10" aria-label={`Mẫu trước: ${prev.name}`}>
+        <Link href={`/mau-thiep/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-stone-200" aria-label={`Mẫu trước: ${prev.name}`}>
           ‹
         </Link>
         <span className="min-w-0 flex-1 truncate text-center">
           <b>{template.name}</b>
           {template.premium && <span className="ml-1 text-amber-300">★ Premium</span>}
         </span>
-        <Link href={`/mau-thiep/${next.id}`} className="rounded-full px-2 py-1 hover:bg-white/10" aria-label={`Mẫu sau: ${next.name}`}>
+        <Link href={`/mau-thiep/${next.id}`} className="rounded-full px-2 py-1 hover:bg-stone-200" aria-label={`Mẫu sau: ${next.name}`}>
           ›
         </Link>
         <Link

@@ -41,7 +41,7 @@ export default function TemplatesPage() {
     <div className="lx-page">
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-5">
-          <Logo light />
+          <Logo />
           <nav className="lx-nav hidden items-center gap-8 text-[13px] font-medium tracking-wide md:flex">
             {NAV.map(([href, label]) => (
               <Link key={href} href={href} prefetch={false} aria-current={href === "/mau-thiep" ? "page" : undefined}>
@@ -164,7 +164,7 @@ export default function TemplatesPage() {
       </main>
 
       <footer className="flex flex-col items-center gap-4 border-t border-[var(--lx-line)] py-10">
-        <Logo light />
+        <Logo />
         <Link href="/chinh-sach-quyen-rieng-tu" prefetch={false} className="text-xs text-[var(--lx-dim)] transition hover:text-[var(--lx-ink)]">
           Chính sách quyền riêng tư
         </Link>

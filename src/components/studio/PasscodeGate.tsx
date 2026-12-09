@@ -16,7 +16,7 @@ export function PasscodeGate({ albumId, title, studioName }: { albumId: string; 
 
   return (
     <div className="mx-auto max-w-sm rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-stone-200/70">
-      <p className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#fbeef1] text-2xl" aria-hidden>
+      <p className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-2xl" aria-hidden>
         🔒
       </p>
       <h1 className="mt-4 text-xl font-bold">{title}</h1>

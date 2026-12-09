@@ -52,7 +52,7 @@ async function Follow({ profile }: { profile: Profile["profile"] }) {
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="text-center sm:text-left">
-      <p className={`${display.className} text-2xl tabular-nums text-[#f1dcaa]`}>{value.toLocaleString("vi-VN")}</p>
+      <p className={`${display.className} text-2xl tabular-nums text-rose-600`}>{value.toLocaleString("vi-VN")}</p>
       <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
     </div>
   );
@@ -60,8 +60,8 @@ function Stat({ value, label }: { value: number; label: string }) {
 
 function AlbumCard({ href, title, count, coverId, badge }: { href: string; title: string; count: number; coverId?: string; badge?: string }) {
   return (
-    <Link href={href} className="ui-lift group block overflow-hidden rounded-2xl bg-white ring-1 ring-[#c9a96e]/15 transition hover:ring-[#c9a96e]/50">
-      <div className="relative aspect-[4/3] bg-gradient-to-br from-[#2a1513] to-[#14100c]">
+    <Link href={href} className="ui-lift group block overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200 transition hover:ring-stone-200">
+      <div className="relative aspect-[4/3] bg-gradient-to-br from-rose-100 via-pink-50 to-orange-100">
         {coverId ? (
           <img src={studioMediaUrl(coverId)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         ) : (
@@ -83,7 +83,7 @@ function AlbumCard({ href, title, count, coverId, badge }: { href: string; title
 async function PrivateAlbums({ profileId, userId, username }: { profileId: string; userId: string; username: string }) {
   const albums = await getPrivateAlbumsForOwner(profileId, userId);
   return (
-    <section className="mt-12 rounded-3xl border border-dashed border-[#c2566f]/40 bg-[#fbeef1]/40 p-5 sm:p-6">
+    <section className="mt-12 rounded-3xl border border-dashed border-rose-400/40 bg-rose-50/40 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold">🔐 Riêng tư &amp; Trả khách</h2>
@@ -135,26 +135,26 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
     <>
       {/* Ảnh bìa nằm trong khung giữa trang, bo đủ 4 góc, mờ dần xuống nền ở mép dưới */}
       <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-5">
-        <div className="st-cover relative h-44 overflow-hidden rounded-[1.75rem] bg-[#1a120e] ring-1 ring-[#c9a96e]/20 sm:h-72">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#7a2232_0,transparent_50%),radial-gradient(circle_at_80%_70%,#c9a96e55_0,transparent_45%),linear-gradient(135deg,#2a1513,#0d0b09)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(241,220,170,0.14)_1px,transparent_1px)] [background-size:18px_18px]" />
+        <div className="st-cover relative h-44 overflow-hidden rounded-[1.75rem] bg-rose-100 ring-1 ring-stone-200 sm:h-72">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#fda4af_0,transparent_50%),radial-gradient(circle_at_80%_70%,#fed7aa_0,transparent_45%),linear-gradient(135deg,#ffe4e6,#fff7ed)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(rgba(244,63,94,0.14)_1px,transparent_1px)] [background-size:18px_18px]" />
           {coverUrl && <img src={coverUrl} alt="" className="st-cover-img absolute inset-0 h-full w-full object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0d0b09]/85 via-[#0d0b09]/10 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
         </div>
       </div>
 
       {/* relative z-10: phần thông tin kéo lên đè mép ảnh bìa phải nằm trên ảnh bìa */}
       <section className="relative z-10 mx-auto -mt-16 w-full max-w-6xl px-5 sm:-mt-20 sm:px-10">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
-          <span className="st-avatar shrink-0 rounded-full bg-gradient-to-br from-[#f1dcaa] via-[#c9a96e] to-[#7a5a2c] p-[3px] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)]">
-            <span className="block rounded-full bg-[#0d0b09] p-1">
+          <span className="st-avatar shrink-0 rounded-full bg-gradient-to-br from-rose-300 via-rose-400 to-orange-400 p-[3px] shadow-[0_18px_40px_-14px_rgba(244,63,94,0.55)]">
+            <span className="block rounded-full bg-white p-1">
               <Avatar name={profile.displayName} url={avatarUrl} size={112} />
             </span>
           </span>
           <div className="min-w-0 flex-1 text-center sm:pb-2 sm:text-left">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <h1 className={`${display.className} text-3xl font-semibold text-[#3f1a2a] sm:text-4xl`}>{profile.displayName}</h1>
-              <span className="rounded-full border border-[#c9a96e]/40 bg-[#fbeef1] px-3 py-0.5 text-xs font-semibold text-[#8f3550]">
+              <h1 className={`${display.className} text-3xl font-semibold text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
+              <span className="rounded-full border border-stone-200 bg-rose-50 px-3 py-0.5 text-xs font-semibold text-rose-600">
                 {profile.role === "ARTIST" ? "🎨" : "📷"} {ROLE_LABEL[profile.role]}
               </span>
               {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
@@ -182,7 +182,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                   <Link
                     key={s}
                     href={`/kham-pha?chuyen-mon=${s}`}
-                    className="rounded-full border border-[#c9a96e]/25 bg-white/[0.03] px-3 py-1 text-xs font-semibold text-stone-600 transition hover:border-[#c9a96e]/60 hover:text-[#f1dcaa]"
+                    className="rounded-full border border-stone-200 bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600 transition hover:border-rose-300 hover:text-rose-600"
                   >
                     #{specialtyLabel(s)}
                   </Link>
@@ -204,7 +204,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               href={key === "tac-pham" ? `/studio/${profile.username}` : `/studio/${profile.username}?tab=album`}
               scroll={false}
               aria-current={tab === key ? "page" : undefined}
-              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-[#c9a96e] text-[#f1dcaa]" : "border-transparent text-stone-500 hover:text-stone-900"}`}
+              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-stone-200 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
             >
               {label} <span className="font-normal text-stone-400">{n}</span>
             </Link>
@@ -241,7 +241,7 @@ export default async function StudioProfilePage({ params, searchParams }: PagePr
   const view = <ProfileView data={data} tab={tab} />;
 
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <main className="flex-1 pb-16">{data.profile.isPublic ? view : <OwnerOnly userId={data.profile.userId}>{view}</OwnerOnly>}</main>
       <SiteFooter />

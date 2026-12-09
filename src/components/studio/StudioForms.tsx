@@ -54,7 +54,7 @@ function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v
           <label
             key={o.value}
             className={`cursor-pointer rounded-2xl border p-3 text-sm transition ${
-              value === o.value ? "border-[#c2566f] bg-[#fbeef1] ring-1 ring-[#c2566f]" : "border-stone-200 bg-white hover:border-stone-300"
+              value === o.value ? "border-rose-400 bg-rose-50 ring-1 ring-rose-400" : "border-stone-200 bg-white hover:border-stone-300"
             }`}
           >
             <input type="radio" name="visibility" value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
@@ -72,7 +72,7 @@ function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v
 function Toggle({ name, label, hint, defaultChecked }: { name: string; label: string; hint?: string; defaultChecked?: boolean }) {
   return (
     <label className="flex items-start gap-2 text-sm">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 accent-[#8f3550]" />
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 accent-rose-500" />
       <span>
         <b>{label}</b>
         {hint && <span className="block text-xs text-stone-500">{hint}</span>}
@@ -141,7 +141,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
           ).map(([value, label]) => (
             <label key={value} className="cursor-pointer">
               <input type="radio" name="role" value={value} defaultChecked={role === value} className="peer sr-only" />
-              <span className="inline-block rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm font-semibold text-stone-600 transition peer-checked:border-[#c2566f] peer-checked:bg-[#fbeef1] peer-checked:text-[#8f3550] peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2566f]">
+              <span className="inline-block rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm font-semibold text-stone-600 transition peer-checked:border-rose-400 peer-checked:bg-rose-50 peer-checked:text-rose-600 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400">
                 {label}
               </span>
             </label>
@@ -155,7 +155,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
           {STUDIO_SPECIALTIES.map((s) => (
             <label key={s.value} className="cursor-pointer">
               <input type="checkbox" name="specialties" value={s.value} defaultChecked={specialties.includes(s.value)} className="peer sr-only" />
-              <span className="inline-block rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600 transition peer-checked:border-[#c2566f] peer-checked:bg-[#fbeef1] peer-checked:text-[#8f3550] peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2566f]">
+              <span className="inline-block rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600 transition peer-checked:border-rose-400 peer-checked:bg-rose-50 peer-checked:text-rose-600 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400">
                 {s.label}
               </span>
             </label>

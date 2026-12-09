@@ -12,7 +12,6 @@ import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar, Composer } from "./Composer";
 import { PostCard } from "./PostCard";
 import "../luxe.css";
-import "../bright-theme.css";
 import "./community.css";
 
 // Đọc ?tab= & bộ lọc theo từng request; dữ liệu công khai đã cache trong community-public.ts

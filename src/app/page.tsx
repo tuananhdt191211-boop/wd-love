@@ -81,7 +81,7 @@ export default function Home() {
       {/* ================= Header ================= */}
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-6 px-5">
-          <Logo light />
+          <Logo />
           <nav className="lx-nav hidden items-center gap-7 text-[13px] font-medium tracking-wide lg:flex">
             {NAV.map(([href, label]) =>
               href.startsWith("#") ? (
@@ -163,7 +163,7 @@ export default function Home() {
         </section>
 
         {/* ================= Dải kiểu mở đầu ================= */}
-        <div className="relative border-y border-[var(--lx-line)] bg-[#0a0807] py-5" aria-label="Các kiểu mở đầu thiệp">
+        <div className="relative border-y border-[var(--lx-line)] bg-white/70 py-5" aria-label="Các kiểu mở đầu thiệp">
           <div className="lp-marquee overflow-hidden">
             <div className="lp-track flex" style={{ "--t": "60s" } as CSSProperties}>
               {[0, 1].map((copy) => (
@@ -220,7 +220,7 @@ export default function Home() {
                   <li key={i} className="lp-reveal relative text-center" style={{ "--i": i } as CSSProperties}>
                     <div className="lx-step relative mx-auto flex h-20 w-20 items-center justify-center rounded-full text-[var(--lx-gold-hi)]">
                       {icon}
-                      <span className={`${display.className} absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--lx-gold)] text-sm text-[#1a140c]`}>
+                      <span className={`${display.className} absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--lx-gold)] text-sm text-white`}>
                         {i + 1}
                       </span>
                     </div>
@@ -366,10 +366,10 @@ export default function Home() {
       </main>
 
       {/* ================= Footer ================= */}
-      <footer className="border-t border-[var(--lx-line)] bg-[#080605] py-14 text-sm text-[var(--lx-dim)]">
+      <footer className="border-t border-[var(--lx-line)] bg-white/80 py-14 text-sm text-[var(--lx-dim)]">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <Logo light />
+            <Logo />
             <p className="mt-4 max-w-xs leading-relaxed">Thiệp cưới online, album ảnh cưới và slide chiếu tiệc cưới.</p>
           </div>
           <FooterCol
@@ -488,7 +488,7 @@ function HeroVisual() {
               <div className="lp-env-back absolute inset-0 rounded-md" />
               <div className="lp-env-card absolute inset-x-3 top-1.5 z-[2] flex h-[118px] flex-col items-center rounded bg-[#fbf6ec] px-2 pt-2 shadow-md">
                 <img src="/mau/white-sm.webp" alt="" className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d9bb7f]" />
-                <p className={`${script.className} mt-1 whitespace-nowrap text-[16px] leading-[1.05] text-[#5a1a24]`}>
+                <p className={`${script.className} mt-1 whitespace-nowrap text-[16px] leading-[1.05] text-rose-700`}>
                   Minh Khang
                   <br />
                   &amp; Thu Hà
@@ -565,7 +565,7 @@ function Tile({
 function RsvpVisual() {
   return (
     <div className="grid w-full gap-4 sm:grid-cols-[1fr_1.3fr]">
-      <div className="rounded-2xl bg-[#f3ebdf] p-4">
+      <div className="rounded-2xl bg-rose-50 p-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
             ["86", "phản hồi"],
@@ -573,7 +573,7 @@ function RsvpVisual() {
             ["9", "vắng"],
           ].map(([n, l]) => (
             <div key={l} className="rounded-xl bg-white py-2 shadow-sm">
-              <div className={`${display.className} text-2xl font-semibold text-[#5a1a24]`}>{n}</div>
+              <div className={`${display.className} text-2xl font-semibold text-rose-700`}>{n}</div>
               <div className="text-[10px] text-stone-500">{l}</div>
             </div>
           ))}
@@ -583,7 +583,7 @@ function RsvpVisual() {
           <span>86 / 120</span>
         </p>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white">
-          <div className="lp-bar h-full w-[72%] rounded-full bg-gradient-to-r from-[#c9a96e] to-[#5a1a24]" />
+          <div className="lp-bar h-full w-[72%] rounded-full bg-gradient-to-r from-orange-400 to-rose-500" />
         </div>
       </div>
       <ul className="space-y-2 text-sm">
@@ -610,7 +610,7 @@ function RsvpVisual() {
 function InviteVisual() {
   return (
     <div className="w-full">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#9a6b3a] to-[#5a1a24] p-5 text-center text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 p-5 text-center text-white shadow-lg">
         <span className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
         <p className="text-[10px] uppercase tracking-[0.35em] text-white/70">Thân mời</p>
         <p className={`${script.className} mt-1 h-10 whitespace-nowrap text-[24px] leading-10 sm:text-[26px]`}>
@@ -658,7 +658,7 @@ function GiftVisual() {
     <div className="relative">
       <div className="relative h-32 w-32 rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-stone-100">
         <FakeQr />
-        <span className="lp-scan absolute inset-x-1 h-0.5 rounded-full bg-[#9a6b3a] shadow-[0_0_12px_2px_rgb(201_169_110/0.6)]" />
+        <span className="lp-scan absolute inset-x-1 h-0.5 rounded-full bg-rose-500 shadow-[0_0_12px_2px_rgb(244_63_94/0.6)]" />
       </div>
       <div className="lp-toast absolute -right-16 -top-4 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg">
         ✓ Đã nhận quà
@@ -676,7 +676,7 @@ function MusicVisual() {
         <p className="text-[11px] text-white/60">Bài 2 / 5 · khách yêu cầu</p>
         <div className="lp-eq mt-2 flex h-6 items-end gap-1">
           {[0, 0.3, 0.15, 0.45, 0.05, 0.35, 0.2, 0.5, 0.1, 0.4].map((d, k) => (
-            <span key={k} className="w-1.5 rounded-sm bg-gradient-to-t from-[#9a6b3a] to-[#f3d9a4]" style={{ height: "100%", "--d": `${d}s` } as CSSProperties} />
+            <span key={k} className="w-1.5 rounded-sm bg-gradient-to-t from-rose-500 to-orange-300" style={{ height: "100%", "--d": `${d}s` } as CSSProperties} />
           ))}
         </div>
       </div>
@@ -686,7 +686,7 @@ function MusicVisual() {
 
 function LunarVisual() {
   return (
-    <div className="w-full rounded-2xl bg-gradient-to-br from-[#5a1a24] to-[#5a1f33] p-5 text-center text-white">
+    <div className="w-full rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 p-5 text-center text-white">
       <div className="flex items-center justify-center gap-4">
         <span className="text-[10px] uppercase leading-tight tracking-[0.2em] text-white/70">
           Tháng
@@ -695,7 +695,7 @@ function LunarVisual() {
         </span>
         <span className={`${display.className} relative text-5xl font-semibold`}>
           20
-          <span className="lp-heartbeat absolute -right-4 -top-1 text-base text-[#f3d9a4]">♥</span>
+          <span className="lp-heartbeat absolute -right-4 -top-1 text-base text-orange-200">♥</span>
         </span>
         <span className="text-[10px] uppercase leading-tight tracking-[0.2em] text-white/70">
           Năm
@@ -726,7 +726,7 @@ function EditorVisual() {
       <div className="space-y-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-100">
         <div className="flex gap-1.5">
           {["Mẫu", "Cặp đôi", "Lễ cưới", "Nhạc"].map((s, k) => (
-            <span key={s} className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${k === 1 ? "bg-[#9a6b3a] text-white" : "bg-white text-stone-500"}`}>
+            <span key={s} className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${k === 1 ? "bg-rose-500 text-white" : "bg-white text-stone-500"}`}>
               {s}
             </span>
           ))}
@@ -741,15 +741,15 @@ function EditorVisual() {
               <span className="lp-type" style={{ animationDelay: `${k * 0.6}s` }}>
                 {v}
               </span>
-              {k === 1 && <span className="lp-caret ml-0.5 inline-block h-4 w-px translate-y-0.5 bg-[#9a6b3a]" />}
+              {k === 1 && <span className="lp-caret ml-0.5 inline-block h-4 w-px translate-y-0.5 bg-rose-500" />}
             </div>
           </div>
         ))}
       </div>
       <div className="mx-auto w-36 rounded-[1.6rem] bg-[#1c1917] p-1.5 shadow-xl">
-        <div className="flex aspect-[9/16] flex-col items-center justify-center rounded-[1.2rem] bg-gradient-to-b from-[#f3ebdf] to-white text-center">
+        <div className="flex aspect-[9/16] flex-col items-center justify-center rounded-[1.2rem] bg-gradient-to-b from-rose-50 to-white text-center">
           <img src="/hoa/rose-pink.webp" alt="" className="w-12" />
-          <p className={`${script.className} mt-1 text-lg leading-tight text-[#5a1a24]`}>
+          <p className={`${script.className} mt-1 text-lg leading-tight text-rose-700`}>
             <span className="lp-type">Minh Khang</span>
             <br />
             &amp; <span className="lp-type" style={{ animationDelay: "0.6s" }}>Thu Hà</span>
@@ -784,7 +784,7 @@ function PriceCard({
       style={{ "--i": i } as CSSProperties}
     >
       {highlight && (
-        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#c9a96e] via-[#f1dcaa] to-[#c9a96e] px-4 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-[#1a140c] shadow-md">
+        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-orange-400 px-4 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-white shadow-md">
           ✦ Được chọn nhiều
         </span>
       )}

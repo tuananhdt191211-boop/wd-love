@@ -69,30 +69,30 @@ export default function PrivacyPage() {
     <div className="lx-page">
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full max-w-4xl items-center justify-between px-5">
-          <Logo light />
-          <Link href="/" prefetch={false} className="text-[13px] text-[var(--lx-dim)] transition hover:text-[var(--lx-ink)]">
+          <Logo />
+          <Link href="/" prefetch={false} className="text-[13px] text-stone-500 transition hover:text-[var(--lx-ink)]">
             ← Trang chủ
           </Link>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-5 pb-24 pt-14">
-        <p className="lx-eyebrow">Quyền riêng tư</p>
+        <p className="br-eyebrow">Quyền riêng tư</p>
         <h1 className={`${display.className} mt-5 text-4xl leading-tight sm:text-5xl`}>
-          Chính sách <em className="lx-gold-text pr-1">quyền riêng tư</em>
+          Chính sách <em className="br-grad-text pr-1">quyền riêng tư</em>
         </h1>
-        <p className="mt-4 text-sm text-[var(--lx-dim)]">Cập nhật lần cuối: {UPDATED}</p>
+        <p className="mt-4 text-sm text-stone-500">Cập nhật lần cuối: {UPDATED}</p>
         <p className="mt-6 leading-relaxed text-[var(--lx-ink)]/90">
           {SITE_NAME} giúp các cặp đôi tạo thiệp cưới online, album ảnh và trang Studio cho nhiếp ảnh gia. Trang này giải thích chúng tôi thu
           thập dữ liệu gì, dùng vào việc gì và bạn có quyền gì với dữ liệu của mình. Chúng tôi không bán dữ liệu cá nhân của bất kỳ ai.
         </p>
 
-        <nav className="mt-10 rounded-2xl border border-[var(--lx-line)] bg-white/[0.02] p-5" aria-label="Mục lục">
+        <nav className="mt-10 rounded-2xl border border-[var(--lx-line)] bg-white p-5" aria-label="Mục lục">
           <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--lx-gold)]">Mục lục</p>
           <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
             {TOC.map(([id, label], i) => (
               <li key={id}>
-                <a href={`#${id}`} className="text-[var(--lx-dim)] transition hover:text-[var(--lx-ink)]">
+                <a href={`#${id}`} className="text-stone-500 transition hover:text-[var(--lx-ink)]">
                   {i + 1}. {label}
                 </a>
               </li>
@@ -224,7 +224,7 @@ export default function PrivacyPage() {
 
           <Section id="lien-he" title="9. Liên hệ">
             <p>Mọi câu hỏi về dữ liệu cá nhân, xin gửi cho chúng tôi qua:</p>
-            <Suspense fallback={<p className="text-[var(--lx-dim)]">Đang tải thông tin liên hệ…</p>}>
+            <Suspense fallback={<p className="text-stone-500">Đang tải thông tin liên hệ…</p>}>
               <Contacts />
             </Suspense>
             <p>
@@ -235,7 +235,7 @@ export default function PrivacyPage() {
       </main>
 
       <footer className="flex justify-center border-t border-[var(--lx-line)] py-10">
-        <Logo light />
+        <Logo />
       </footer>
     </div>
   );

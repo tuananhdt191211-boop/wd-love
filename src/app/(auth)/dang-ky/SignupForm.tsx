@@ -16,7 +16,7 @@ export function SignupForm({ social }: { social?: ReactNode }) {
   return (
     <form action={action} className="ui-stagger space-y-4" style={{ "--d0": "0.25s" } as CSSProperties}>
       <div>
-        <h1 className={`${display.className} text-3xl font-semibold text-[#3f1a2a]`}>Tạo tài khoản</h1>
+        <h1 className={`${display.className} text-3xl font-semibold text-stone-900`}>Tạo tài khoản</h1>
         <p className="mt-1 text-sm text-stone-500">Miễn phí, không cần thẻ. Gửi thiệp đầu tiên chỉ sau vài phút.</p>
       </div>
       <input type="hidden" name="next" value={next} />

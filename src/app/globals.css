@@ -4,10 +4,10 @@
   --font-sans: var(--font-be-vietnam);
 }
 
-/* Không "inline": tiện ích đọc qua biến, để .lx-theme (luxe-theme.css) đổi màu thương hiệu sang vàng */
+/* Màu thương hiệu: hồng tươi */
 @theme {
-  --color-brand: #c2566f;
-  --color-brand-dark: #9e3f57;
+  --color-brand: #f43f5e;
+  --color-brand-dark: #e11d48;
 }
 
 body {

@@ -58,7 +58,7 @@ function Chip({ href: to, active, children }: { href: string; active: boolean; c
       scroll={false}
       aria-current={active ? "page" : undefined}
       className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-        active ? "bg-[#8f3550] text-white shadow-sm" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-stone-900"
+        active ? "bg-rose-600 text-white shadow-sm" : "bg-white text-stone-600 ring-1 ring-stone-200 hover:text-stone-900"
       }`}
     >
       {children}
@@ -127,7 +127,7 @@ function Tabs({ f }: { f: Filters }) {
           href={href({}, { tab })}
           scroll={false}
           aria-current={f.tab === tab ? "page" : undefined}
-          className={`-mb-px border-b-2 pb-3 transition ${f.tab === tab ? "border-[#8f3550] text-[#8f3550]" : "border-transparent text-stone-500 hover:text-stone-900"}`}
+          className={`-mb-px border-b-2 pb-3 transition ${f.tab === tab ? "border-rose-500 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
         >
           {label}
         </Link>
@@ -228,7 +228,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
 
 export default function ExplorePage({ searchParams }: PageProps<"/kham-pha">) {
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <section className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12">
         <PageIntro eyebrow="Creator Studio" title="Khám phá" accent="tác phẩm">

@@ -120,10 +120,10 @@ export default async function StudioUnlockPage({ params, searchParams }: PagePro
   if (!code) notFound();
   const back = `/studio/${username}/${slug}`;
   return (
-    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+    <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 pt-10">
-        <Link href={back} className="text-sm font-semibold text-[#8f3550] hover:underline">
+        <Link href={back} className="text-sm font-semibold text-rose-600 hover:underline">
           ← Về album
         </Link>
         <div className="mt-4">

@@ -9,7 +9,6 @@ import { db } from "@/lib/db";
 import { studioProfileImageUrl } from "@/lib/studio-tags";
 import { EditPostForm } from "../../Composer";
 import "../../../luxe.css";
-import "../../../bright-theme.css";
 import "../../community.css";
 
 export const instant = false;

@@ -24,15 +24,15 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
     <Link href={href} prefetch={false} className="flex items-center gap-2">
       <span
         className={`ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-md ${
-          // Nền tối (Dark Luxe): dấu logo vàng champagne
-          light ? "from-[#f1dcaa] to-[#9a7a45] text-[#1a140c]" : "from-[#e48ba0] to-[#8f3550] text-white"
+          // light: trên nền tối (trang đăng nhập admin)
+          light ? "from-rose-300 to-orange-400 text-white" : "from-[#fb7185] via-[#f43f5e] to-[#fb923c] text-white"
         }`}
       >
         <HeartIcon className="h-4 w-4" />
       </span>
       <span
         className={`${script.className} whitespace-nowrap leading-none ${size === "lg" ? "text-4xl" : "text-[26px] sm:text-3xl"} ${
-          light ? "text-[#f3e6cc]" : "text-[#8f3550]"
+          light ? "text-[#f3e6cc]" : "text-[#e11d48]"
         }`}
       >
         {SITE_NAME}
@@ -56,7 +56,7 @@ export function SiteHeader({ active }: { active?: Section }) {
   return (
     <header className="ui-header sticky top-0 z-40">
       <div className="mx-auto flex h-[64px] w-full max-w-6xl items-center justify-between gap-4 px-5">
-        <Logo light />
+        <Logo />
         <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold md:flex">
           {links.map(([href, label, key]) => (
             <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
@@ -67,7 +67,7 @@ export function SiteHeader({ active }: { active?: Section }) {
         <HeaderAccount />
       </div>
       {/* Điện thoại: menu thành một hàng cuộn ngang dưới logo */}
-      <nav className="ui-nav flex gap-6 overflow-x-auto border-t border-[rgb(201_169_110/0.14)] bg-[rgb(13_11_9/0.85)] px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] md:hidden">
+      <nav className="ui-nav flex gap-6 overflow-x-auto border-t border-stone-200/70 bg-white/85 px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] md:hidden">
         {links.map(([href, label, key]) => (
           <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className="shrink-0">
             {label}
@@ -95,9 +95,9 @@ const PETALS = [
 export function Backdrop({ petals = false, fixed = false }: { petals?: boolean; fixed?: boolean }) {
   return (
     <div className="ui-backdrop" style={fixed ? { position: "fixed" } : undefined} aria-hidden>
-      <span className="ui-blob left-[-8%] top-[-12%] h-[420px] w-[420px] bg-[#7a2232]" />
-      <span className="ui-blob right-[-6%] top-[6%] h-[360px] w-[360px] bg-[#c9a96e]" style={{ animationDelay: "-6s" }} />
-      <span className="ui-blob bottom-[-20%] left-[35%] h-[340px] w-[340px] bg-[#5a2a3a]" style={{ animationDelay: "-12s" }} />
+      <span className="ui-blob left-[-8%] top-[-12%] h-[420px] w-[420px] bg-[#fda4af]" />
+      <span className="ui-blob right-[-6%] top-[6%] h-[360px] w-[360px] bg-[#fed7aa]" style={{ animationDelay: "-6s" }} />
+      <span className="ui-blob bottom-[-20%] left-[35%] h-[340px] w-[340px] bg-[#bae6fd]" style={{ animationDelay: "-12s" }} />
       <span className="ui-dots" />
       {petals && PETALS.map((style, i) => <span key={i} className="ui-petal" style={style} />)}
     </div>
@@ -140,7 +140,7 @@ export function PageIntro({
       <p className="ui-in ui-eyebrow" style={{ "--d": "0.05s" } as CSSProperties}>
         {eyebrow}
       </p>
-      <h1 className={`${display.className} ui-in mt-4 text-[2.4rem] font-semibold leading-[1.1] text-[#3f1a2a] sm:text-5xl`} style={{ "--d": "0.15s" } as CSSProperties}>
+      <h1 className={`${display.className} ui-in mt-4 text-[2.4rem] font-semibold leading-[1.1] text-stone-900 sm:text-5xl`} style={{ "--d": "0.15s" } as CSSProperties}>
         {title}
         {accent && (
           <>
@@ -148,7 +148,7 @@ export function PageIntro({
             <span className="relative inline-block">
               <span className={`${script.className} ui-shimmer px-1 text-[3.1rem] font-normal leading-[1.2] sm:text-[4.2rem]`}>{accent}</span>
               <svg viewBox="0 0 400 24" preserveAspectRatio="none" className="ui-underline absolute -bottom-1 left-0 h-4 w-full" aria-hidden>
-                <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#c9a36a" strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#fb923c" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
             </span>
           </>
@@ -174,22 +174,22 @@ const FOOTER_LINKS: [string, string][] = [
   ["/chinh-sach-quyen-rieng-tu", "Quyền riêng tư"],
 ];
 
-/** Chân trang Dark Luxe: đường kẻ vàng mảnh, logo, liên kết, dòng ký tên */
+/** Chân trang sáng: đường kẻ hồng mảnh, logo, liên kết, dòng ký tên */
 export function SiteFooter() {
   return (
-    <footer className="relative mt-auto border-t border-[rgb(201_169_110/0.18)] bg-[#0a0807] py-12 text-sm text-[#a79c8b]">
-      <span className="absolute inset-x-0 top-0 mx-auto h-px max-w-md bg-gradient-to-r from-transparent via-[#c9a96e] to-transparent" aria-hidden />
+    <footer className="relative mt-auto border-t border-stone-200/80 bg-white/80 py-12 text-sm text-stone-500 backdrop-blur">
+      <span className="absolute inset-x-0 top-0 mx-auto h-px max-w-md bg-gradient-to-r from-transparent via-[#fb7185] to-transparent" aria-hidden />
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
-        <Logo light />
+        <Logo />
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           {FOOTER_LINKS.map(([href, label]) => (
-            <Link key={href} href={href} prefetch={false} className="transition hover:text-[#f1dcaa]">
+            <Link key={href} href={href} prefetch={false} className="transition hover:text-rose-600">
               {label}
             </Link>
           ))}
         </nav>
         <p className="flex items-center gap-1.5">
-          Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-[#c9a96e]" /> cho những ngày vui
+          Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-rose-500" /> cho những ngày vui
         </p>
       </div>
     </footer>

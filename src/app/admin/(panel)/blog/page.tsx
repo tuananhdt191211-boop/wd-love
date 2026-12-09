@@ -123,7 +123,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
               {/* Đọc toàn văn trước khi duyệt; nền tối như trên blog để thấy đúng bài sẽ hiện ra */}
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm font-semibold text-stone-600">Đọc toàn bài</summary>
-                <div className="lx-theme mt-3 rounded-xl p-5 sm:p-8">
+                <div className="mt-3 rounded-xl border border-stone-200 bg-white p-5 sm:p-8">
                   <BlogBody body={p.body} />
                 </div>
               </details>

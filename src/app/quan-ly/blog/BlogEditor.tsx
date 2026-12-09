@@ -120,7 +120,7 @@ export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: bo
       {/* Ảnh bìa */}
       <div>
         <span className="field-label">Ảnh bìa (không bắt buộc)</span>
-        <label className="group relative flex aspect-[16/7] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-stone-300 bg-white/[0.02] transition hover:border-brand">
+        <label className="group relative flex aspect-[16/7] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-stone-300 bg-white transition hover:border-brand">
           {cover ? (
             <>
               <img src={blogImageUrl(cover)} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -197,16 +197,16 @@ export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: bo
         </div>
 
         <div className={tab === "write" ? "" : "hidden"}>
-          <div className="mt-2 flex flex-wrap items-center gap-1 rounded-t-xl border border-b-0 border-stone-300 bg-white/[0.03] p-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1 rounded-t-xl border border-b-0 border-stone-300 bg-stone-100 p-1.5">
             {TOOLS.map((t) => (
-              <button key={t.label} type="button" title={t.title} onClick={() => applyTool(t)} className="min-w-9 rounded-lg px-2 py-1 text-sm font-semibold text-stone-600 transition hover:bg-white/5 hover:text-stone-900">
+              <button key={t.label} type="button" title={t.title} onClick={() => applyTool(t)} className="min-w-9 rounded-lg px-2 py-1 text-sm font-semibold text-stone-600 transition hover:bg-stone-100 hover:text-stone-900">
                 {t.label}
               </button>
             ))}
-            <button type="button" title="Chèn liên kết" onClick={insertLink} className="rounded-lg px-2 py-1 text-sm text-stone-600 transition hover:bg-white/5 hover:text-stone-900">
+            <button type="button" title="Chèn liên kết" onClick={insertLink} className="rounded-lg px-2 py-1 text-sm text-stone-600 transition hover:bg-stone-100 hover:text-stone-900">
               🔗
             </button>
-            <label title="Chèn ảnh" className="cursor-pointer rounded-lg px-2 py-1 text-sm text-stone-600 transition hover:bg-white/5 hover:text-stone-900">
+            <label title="Chèn ảnh" className="cursor-pointer rounded-lg px-2 py-1 text-sm text-stone-600 transition hover:bg-stone-100 hover:text-stone-900">
               {busy === "body" ? "⏳" : "🖼️ Ảnh"}
               <input type="file" accept="image/*" className="sr-only" onChange={(ev) => onImage(ev.target.files?.[0], "body")} />
             </label>
