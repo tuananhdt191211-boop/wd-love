@@ -1,4 +1,4 @@
-import { aiConfig } from "@/lib/ai";
+import { AiError, aiConfig } from "@/lib/ai";
 import { aiSearchIntent, heuristicSearch, normalizeQuery, type SearchIntent } from "@/lib/ai-search";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { inVietnam } from "@/lib/vendors";
@@ -18,7 +18,10 @@ export async function GET(req: Request) {
   let intent: SearchIntent = heuristicSearch(q);
   let via: "ai" | "tu-khoa" = "tu-khoa";
   const cfg = await aiConfig();
-  if (cfg && hit(`ai-search:${await clientIp()}`, 20, 10 * 60_000)) {
+  // Lý do không dùng được AI (hiện dưới ô tìm kiếm): gioi-han = vượt lượt/IP, het-luot = nhà cung cấp hết lượt, loi = lỗi khác
+  let aiFail: "gioi-han" | "het-luot" | "loi" | null = null;
+  if (cfg && !hit(`ai-search:${await clientIp()}`, 20, 10 * 60_000)) aiFail = "gioi-han";
+  else if (cfg) {
     try {
       const ai = await aiSearchIntent(q, cfg);
       // Khóa AI không nhắc tới thì giữ kết quả từ khóa; "kieu" chỉ hợp lệ khi cùng "muc"
@@ -27,7 +30,8 @@ export async function GET(req: Request) {
       intent = { ...intent, ...ai, muc, kieu };
       via = "ai";
     } catch (err) {
-      console.error("AI search:", err instanceof Error ? err.message : err);
+      console.error("AI search:", err instanceof Error ? err.message : err, err instanceof AiError ? err.detail : "");
+      aiFail = err instanceof AiError && err.status === 429 ? "het-luot" : "loi";
     }
   }
 
@@ -48,5 +52,6 @@ export async function GET(req: Request) {
   if (intent.mo) p.set("mo", "1");
   p.set("hoi", raw);
   p.set("qua", via);
+  if (aiFail) p.set("ai", aiFail);
   return Response.redirect(target, 303);
 }

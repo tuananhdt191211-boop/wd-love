@@ -1,5 +1,4 @@
 import "server-only";
-import { cacheLife } from "next/cache";
 import { aiJson, type AiConfig } from "./ai";
 import { FOCUS, PROVINCES, plainText, provinceInText } from "./vendors";
 
@@ -88,10 +87,27 @@ Chỉ trả về một object JSON với các khóa sau (bỏ khóa nào không 
 - "mo": true nếu khách muốn chỗ đang mở cửa lúc này
 Không thêm khóa khác, không giải thích.`;
 
-/** Hỏi AI (cache theo câu hỏi đã chuẩn hóa + model, 1 tuần): câu lặp lại không tốn thêm lượt gọi. Lỗi thì ném ra, không cache. */
+/*
+ * Nhớ câu trả lời theo câu hỏi đã chuẩn hóa + AI chính (1 tuần, tối đa 2000 câu, trong bộ nhớ tiến trình):
+ * câu lặp lại không tốn thêm lượt gọi. Không dùng "use cache" vì lỗi ném ra trong đó bị Next bọc lại
+ * (mất mã lỗi như 429 "hết lượt") và chỉ câu trả lời thành công mới được nhớ.
+ */
+const MEMO_MS = 7 * 86_400_000;
+const g = globalThis as typeof globalThis & { __aiSearchMemo?: Map<string, { at: number; intent: SearchIntent }> };
+const memo = (g.__aiSearchMemo ??= new Map());
+
+/** Hỏi AI đọc câu tìm kiếm thành bộ lọc. Lỗi (AiError) ném ra cho route chọn câu báo phù hợp. */
 export async function aiSearchIntent(q: string, cfg: AiConfig): Promise<SearchIntent> {
-  "use cache";
-  cacheLife("weeks");
+  const key = `${cfg.baseUrl}|${cfg.model}|${q}`;
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < MEMO_MS) return hit.intent;
+  const intent = await askAi(q, cfg);
+  if (memo.size >= 2000) memo.delete(memo.keys().next().value!);
+  memo.set(key, { at: Date.now(), intent });
+  return intent;
+}
+
+async function askAi(q: string, cfg: AiConfig): Promise<SearchIntent> {
   const raw = await aiJson(
     [
       { role: "system", content: SYSTEM },

@@ -90,6 +90,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
   // Tìm bằng câu hỏi (/api/dich-vu-cuoi/tim): câu khách hỏi, cách đọc (AI hay từ khóa), có cần định vị không
   const hoi = one(sp.hoi)?.slice(0, 200) ?? "";
   const viaAi = one(sp.qua) === "ai";
+  const aiFail = viaAi ? undefined : one(sp.ai);
   const { focus, kind, area } = f;
   const href = (change: Partial<Filters>) => toHref(toParams(f, change));
   const where = area?.kind === "near" ? `gần bạn` : area ? `ở ${area.province.name}` : "";
@@ -110,7 +111,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
           Xem khoảng cách, giờ mở cửa và đánh giá thật trên Google Maps. Gọi, chỉ đường hoặc xem portfolio chỉ với một chạm.
         </p>
 
-        <AskBox hoi={hoi} viaAi={viaAi} at={area?.kind === "near" ? area.at : null} />
+        <AskBox hoi={hoi} viaAi={viaAi} aiFail={aiFail} at={area?.kind === "near" ? area.at : null} />
 
         {/* Ba mảng chính */}
         <div className="mx-auto mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
@@ -176,7 +177,13 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
  * Ô tìm bằng câu hỏi: form GET tới /api/dich-vu-cuoi/tim, nơi câu hỏi được đọc thành bộ lọc (AI nếu admin bật,
  * không thì từ khóa) rồi chuyển về trang này. Đang xem "Gần tôi" thì gửi kèm tọa độ để giữ vị trí.
  */
-function AskBox({ hoi, viaAi, at }: { hoi: string; viaAi: boolean; at: At | null }) {
+const AI_FAIL: Record<string, string> = {
+  "gioi-han": "Bạn tìm hơi nhanh nên lần này AI nghỉ, ",
+  "het-luot": "AI đang hết lượt miễn phí, ",
+  loi: "AI tạm thời không trả lời, ",
+};
+
+function AskBox({ hoi, viaAi, aiFail, at }: { hoi: string; viaAi: boolean; aiFail?: string; at: At | null }) {
   return (
     <div className="mx-auto mt-7 max-w-2xl text-left">
       <form action="/api/dich-vu-cuoi/tim" method="get" role="search" className="flex items-center gap-2 rounded-full border border-stone-200 bg-white p-1.5 pl-5 shadow-sm focus-within:border-rose-300">
@@ -199,7 +206,11 @@ function AskBox({ hoi, viaAi, at }: { hoi: string; viaAi: boolean; at: At | null
       </form>
       {hoi && (
         <p className="mt-2 px-4 text-xs text-stone-500">
-          {viaAi ? "✨ AI đã đọc câu hỏi và chọn sẵn bộ lọc bên dưới" : "Đã chọn bộ lọc theo từ khóa trong câu hỏi"}, bạn chỉnh lại nếu chưa đúng ·{" "}
+          {viaAi
+            ? "✨ AI đã đọc câu hỏi và chọn sẵn bộ lọc bên dưới"
+            : aiFail && AI_FAIL[aiFail]
+              ? `${AI_FAIL[aiFail]}đã chọn bộ lọc theo từ khóa trong câu hỏi`
+              : "Đã chọn bộ lọc theo từ khóa trong câu hỏi"}, bạn chỉnh lại nếu chưa đúng ·{" "}
           <Link href="/dich-vu-cuoi" className="font-semibold text-rose-600 hover:underline">
             Xóa tìm kiếm
           </Link>

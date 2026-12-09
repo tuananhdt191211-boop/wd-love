@@ -130,6 +130,9 @@ function providerMessage(raw: string) {
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export type AiMessage = { role: "system" | "user" | "assistant"; content: string | Part[] };
 
+/** Số token chừa thêm cho phần "suy nghĩ" của model suy luận */
+const THINKING_ROOM = 2048;
+
 type ChatOpts = {
   maxTokens?: number;
   temperature?: number;
@@ -251,15 +254,33 @@ export async function aiChat(messages: AiMessage[], opts: ChatOpts = {}): Promis
 
 /** Gọi đúng một nhà cung cấp, một model */
 async function callOnce(cfg: AiConfig, messages: AiMessage[], opts: ChatOpts): Promise<string> {
+  // Model "suy nghĩ" (Gemini 2.5/3, Qwen3, DeepSeek R1…) tính cả phần suy nghĩ vào max_tokens: chừa thêm chỗ,
+  // không thì hết lượt token trước khi kịp trả lời và câu trả lời rỗng. Gemini được bảo nghĩ ít cho nhanh.
+  const gemini = /generativelanguage\.googleapis\.com/.test(cfg.baseUrl);
+  const body = (effort: boolean) =>
+    JSON.stringify({
+      model: cfg.model,
+      messages,
+      temperature: opts.temperature ?? 0.4,
+      max_tokens: (opts.maxTokens ?? 1500) + THINKING_ROOM,
+      ...(effort && { reasoning_effort: "low" }),
+    });
   let res: Response;
   try {
-    res = await fetch(`${cfg.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(cfg.apiKey && { Authorization: `Bearer ${cfg.apiKey}` }) },
-      body: JSON.stringify({ model: cfg.model, messages, temperature: opts.temperature ?? 0.4, max_tokens: opts.maxTokens ?? 1500 }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000),
-      cache: "no-store",
-    });
+    const send = (effort: boolean) =>
+      fetch(`${cfg.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(cfg.apiKey && { Authorization: `Bearer ${cfg.apiKey}` }) },
+        body: body(effort),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000),
+        cache: "no-store",
+      });
+    res = await send(gemini);
+    // Model không nhận reasoning_effort (vd. Gemma, Gemini cũ): gửi lại không có nó
+    if (gemini && res.status === 400) {
+      const t = await res.clone().text().catch(() => "");
+      if (/reasoning|thinking/i.test(t)) res = await send(false);
+    }
   } catch (err) {
     const timeout = err instanceof Error && err.name === "TimeoutError";
     throw new AiError(timeout ? "AI trả lời quá lâu, thử lại sau nhé" : "Không kết nối được tới dịch vụ AI");
@@ -283,12 +304,15 @@ async function callOnce(cfg: AiConfig, messages: AiMessage[], opts: ChatOpts): P
     if (ra > 0) e.retryAfterMs = ra * 1000;
     throw e;
   }
-  const data = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
+  const data = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[] } | null;
   const content = data?.choices?.[0]?.message?.content;
   const text = typeof content === "string" ? content : Array.isArray(content) ? content.map((p) => (typeof p?.text === "string" ? p.text : "")).join("") : "";
   // Một số model "suy nghĩ" trả kèm <think>…</think>
   const clean = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-  if (!clean) throw new AiError("AI không trả lời, thử lại sau");
+  if (!clean) {
+    const cut = data?.choices?.[0]?.finish_reason === "length";
+    throw new AiError("AI không trả lời, thử lại sau", 0, cut ? "Hết giới hạn token trước khi trả lời (model suy nghĩ quá dài)" : "Câu trả lời rỗng");
+  }
   if (opts.used) Object.assign(opts.used, { model: cfg.model, baseUrl: cfg.baseUrl });
   return clean;
 }
