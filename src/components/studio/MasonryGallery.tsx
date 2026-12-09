@@ -67,7 +67,7 @@ export function Avatar({ name, url, size = 28 }: { name: string; url?: string | 
   }
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#f6c1cd] to-[#8f3550] font-bold text-white"
+      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
       aria-hidden
     >

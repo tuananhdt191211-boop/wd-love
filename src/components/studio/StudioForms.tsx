@@ -9,6 +9,8 @@ import {
 } from "@/app/actions/studio";
 import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/components/ui";
 import { STUDIO_SPECIALTIES } from "@/lib/studio-tags";
+import { LINK_KINDS, LINK_META } from "@/lib/studio-links";
+import { SocialIcon } from "./SocialLinks";
 
 type Visibility = "PUBLIC" | "PASSCODE" | "PRIVATE";
 
@@ -87,6 +89,11 @@ type ProfileInput = {
   role: "PHOTOGRAPHER" | "ARTIST";
   bio: string | null;
   contactZalo: string | null;
+  location: string | null;
+  websiteUrl: string | null;
+  instagramUrl: string | null;
+  facebookUrl: string | null;
+  tiktokUrl: string | null;
   specialties: string[];
   isPublic: boolean;
 } | null;
@@ -163,16 +170,63 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
         </div>
       </fieldset>
 
-      <TextArea label="Giới thiệu" name="bio" rows={3} maxLength={300} defaultValue={v?.bio ?? profile?.bio ?? ""} errors={errors.bio} />
-      <Field
-        label="Số Zalo liên hệ"
-        name="contactZalo"
-        inputMode="tel"
-        maxLength={20}
-        placeholder="09xx xxx xxx"
-        defaultValue={v?.contactZalo ?? profile?.contactZalo ?? ""}
-        errors={errors.contactZalo}
+      <TextArea
+        label="Giới thiệu (phong cách, kinh nghiệm, dịch vụ, bảng giá…)"
+        name="bio"
+        rows={6}
+        maxLength={1500}
+        placeholder="Mình là nhiếp ảnh gia cưới 6 năm kinh nghiệm, theo phong cách tự nhiên, ánh sáng mềm…"
+        defaultValue={v?.bio ?? profile?.bio ?? ""}
+        errors={errors.bio}
       />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Khu vực hoạt động"
+          name="location"
+          maxLength={80}
+          placeholder="Hà Nội · nhận chụp toàn quốc"
+          defaultValue={v?.location ?? profile?.location ?? ""}
+          errors={errors.location}
+        />
+        <Field
+          label="Số Zalo liên hệ"
+          name="contactZalo"
+          inputMode="tel"
+          maxLength={20}
+          placeholder="09xx xxx xxx"
+          defaultValue={v?.contactZalo ?? profile?.contactZalo ?? ""}
+          errors={errors.contactZalo}
+        />
+      </div>
+
+      <fieldset>
+        <legend className="field-label">Liên kết cá nhân</legend>
+        <p className="-mt-0.5 mb-2 text-xs text-stone-500">Hiện thành nút trên trang Studio. Với Instagram / TikTok chỉ cần gõ @tên tài khoản.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {LINK_KINDS.map((k) => {
+            const m = LINK_META[k];
+            const field = m.field as "websiteUrl" | "instagramUrl" | "facebookUrl" | "tiktokUrl";
+            return (
+              <label key={k} className="block">
+                <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-stone-600">
+                  <SocialIcon kind={k} className="h-4 w-4" /> {m.label}
+                </span>
+                <input
+                  name={field}
+                  maxLength={300}
+                  placeholder={m.placeholder}
+                  defaultValue={v?.[field] ?? profile?.[field] ?? ""}
+                  className="field-input text-sm"
+                  aria-invalid={!!errors[field]?.length}
+                  autoComplete="url"
+                  inputMode="url"
+                />
+                <FieldErrors errors={errors[field]} />
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
       <Toggle name="isPublic" label="Công khai trang cá nhân" hint="Tắt thì chỉ bạn xem được trang /studio của mình; album PIN vẫn trả khách được." defaultChecked={isPublic} />
 
       <FormMessage message={state.ok ? "Đã lưu hồ sơ Studio." : state.error} ok={state.ok} />

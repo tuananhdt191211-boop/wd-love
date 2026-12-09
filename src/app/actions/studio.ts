@@ -17,6 +17,7 @@ import {
   grantAlbumPasscode,
   readVisitorId,
 } from "@/lib/studio-access";
+import { LINK_KINDS, LINK_META, normalizeLink } from "@/lib/studio-links";
 import { UNLOCK_PRICE, newStudioOrderCode } from "@/lib/studio-payments";
 import {
   STUDIO_FEED_TAG,
@@ -45,8 +46,9 @@ const profileSchema = z.object({
     .regex(/^[a-z0-9-]+$/, "Chỉ dùng chữ thường không dấu, số và dấu gạch ngang"),
   displayName: z.string().trim().min(2, "Nhập tên hiển thị").max(60),
   role: z.enum(["PHOTOGRAPHER", "ARTIST"]),
-  bio: z.string().trim().max(300).optional().default(""),
+  bio: z.string().trim().max(1500, "Giới thiệu tối đa 1.500 ký tự").optional().default(""),
   contactZalo: z.string().trim().max(20).optional().default(""),
+  location: z.string().trim().max(80, "Khu vực tối đa 80 ký tự").optional().default(""),
   isPublic: z.boolean().default(true),
 });
 
@@ -78,7 +80,19 @@ export async function saveCreatorProfile(
     role: String(formData.get("role") ?? "PHOTOGRAPHER"),
     bio: String(formData.get("bio") ?? ""),
     contactZalo: String(formData.get("contactZalo") ?? ""),
+    location: String(formData.get("location") ?? ""),
+    ...Object.fromEntries(LINK_KINDS.map((k) => [LINK_META[k].field, String(formData.get(LINK_META[k].field) ?? "").slice(0, 300)])),
   };
+
+  // Liên kết cá nhân: chuẩn hóa thành URL https đúng mạng xã hội, lỗi thì báo theo từng ô
+  const links: Record<string, string | null> = {};
+  const linkErrors: Record<string, string[]> = {};
+  for (const k of LINK_KINDS) {
+    const field = LINK_META[k].field;
+    const r = normalizeLink(k, raw[field as keyof typeof raw] ?? "");
+    if (r && typeof r === "object") linkErrors[field] = [r.error];
+    else links[field] = r;
+  }
 
   const parsed = profileSchema.safeParse({
     ...raw,
@@ -88,10 +102,10 @@ export async function saveCreatorProfile(
   // Ô chọn cũng được trả lại để form khôi phục khi lỗi
   const echo = { ...raw, specialties: specialties.join(","), isPublic: formData.get("isPublic") === "on" ? "on" : "" };
 
-  if (!parsed.success) {
+  if (!parsed.success || Object.keys(linkErrors).length) {
     return {
       error: "Vui lòng kiểm tra lại thông tin",
-      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+      fieldErrors: { ...(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors), ...linkErrors },
       values: echo,
     };
   }
@@ -118,14 +132,18 @@ export async function saveCreatorProfile(
     create: {
       userId: user.id,
       ...parsed.data,
+      ...links,
       bio: parsed.data.bio || null,
       contactZalo: parsed.data.contactZalo || null,
+      location: parsed.data.location || null,
       specialties,
     },
     update: {
       ...parsed.data,
+      ...links,
       bio: parsed.data.bio || null,
       contactZalo: parsed.data.contactZalo || null,
+      location: parsed.data.location || null,
       specialties,
     },
   });

@@ -345,6 +345,13 @@ model CreatorProfile {
   role         CreatorRole   @default(PHOTOGRAPHER)
   bio          String?
   contactZalo  String?
+  /// Khu vực hoạt động, vd "Hà Nội · nhận chụp toàn quốc"
+  location     String?
+  /// Liên kết cá nhân đã chuẩn hóa (src/lib/studio-links.ts)
+  websiteUrl   String?
+  instagramUrl String?
+  facebookUrl  String?
+  tiktokUrl    String?
   avatarKey    String?
   coverKey     String?
   watermarkKey String?

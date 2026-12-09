@@ -145,6 +145,11 @@ export default async function StudioDashboardPage() {
                 role: profile.role,
                 bio: profile.bio,
                 contactZalo: profile.contactZalo,
+                location: profile.location,
+                websiteUrl: profile.websiteUrl,
+                instagramUrl: profile.instagramUrl,
+                facebookUrl: profile.facebookUrl,
+                tiktokUrl: profile.tiktokUrl,
                 specialties: profile.specialties,
                 isPublic: profile.isPublic,
               }}

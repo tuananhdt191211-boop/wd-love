@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { FollowButton } from "@/components/studio/FollowButton";
 import { Avatar, type GalleryItem } from "@/components/studio/MasonryGallery";
+import { SocialButtons, SocialIcon, SocialList } from "@/components/studio/SocialLinks";
 import { IfOwner, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components/studio/StudioServer";
 import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   // Hồ sơ đang ẩn: không để lộ tên qua thẻ <title> cho người ngoài
   if (!profile.isPublic) return { robots: { index: false, follow: false } };
   const title = `${profile.displayName} · ${ROLE_LABEL[profile.role]}`;
-  const description = profile.bio ?? `Tác phẩm của ${profile.displayName} trên Creator Studio.`;
+  const description = profile.bio?.slice(0, 180) ?? `Tác phẩm của ${profile.displayName} trên Creator Studio.`;
   return {
     title,
     description,
@@ -51,7 +52,7 @@ async function Follow({ profile }: { profile: Profile["profile"] }) {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="text-center sm:text-left">
+    <div className="text-center">
       <p className={`${display.className} text-2xl tabular-nums text-rose-600`}>{value.toLocaleString("vi-VN")}</p>
       <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
     </div>
@@ -131,71 +132,112 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
     ["album", "Album công khai", profile.albums.length],
   ] as const;
 
+  const links = { websiteUrl: profile.websiteUrl, instagramUrl: profile.instagramUrl, facebookUrl: profile.facebookUrl, tiktokUrl: profile.tiktokUrl };
+  const zalo = profile.contactZalo ? { href: zaloLink(profile.contactZalo), phone: profile.contactZalo } : null;
+  const hasAbout = !!profile.bio || profile.specialties.length > 0;
+  const hasContact = !!zalo || Object.values(links).some(Boolean);
+
   return (
     <>
-      {/* Ảnh bìa nằm trong khung giữa trang, bo đủ 4 góc, mờ dần xuống nền ở mép dưới */}
+      {/* Ảnh bìa: khung bo góc giữa trang; chưa có ảnh thì nền hồng – đào */}
       <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-5">
-        <div className="st-cover relative h-44 overflow-hidden rounded-[1.75rem] bg-rose-100 ring-1 ring-stone-200 sm:h-72">
+        <div className="st-cover relative h-48 overflow-hidden rounded-[2rem] bg-rose-100 sm:h-80">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#fda4af_0,transparent_50%),radial-gradient(circle_at_80%_70%,#fed7aa_0,transparent_45%),linear-gradient(135deg,#ffe4e6,#fff7ed)]" />
           <div className="absolute inset-0 bg-[radial-gradient(rgba(244,63,94,0.14)_1px,transparent_1px)] [background-size:18px_18px]" />
           {coverUrl && <img src={coverUrl} alt="" className="st-cover-img absolute inset-0 h-full w-full object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
         </div>
       </div>
 
-      {/* relative z-10: phần thông tin kéo lên đè mép ảnh bìa phải nằm trên ảnh bìa */}
-      <section className="relative z-10 mx-auto -mt-16 w-full max-w-6xl px-5 sm:-mt-20 sm:px-10">
-        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
-          <span className="st-avatar shrink-0 rounded-full bg-gradient-to-br from-rose-300 via-rose-400 to-orange-400 p-[3px] shadow-[0_18px_40px_-14px_rgba(244,63,94,0.55)]">
-            <span className="block rounded-full bg-white p-1">
-              <Avatar name={profile.displayName} url={avatarUrl} size={112} />
-            </span>
-          </span>
-          <div className="min-w-0 flex-1 text-center sm:pb-2 sm:text-left">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <h1 className={`${display.className} text-3xl font-semibold text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
-              <span className="rounded-full border border-stone-200 bg-rose-50 px-3 py-0.5 text-xs font-semibold text-rose-600">
-                {profile.role === "ARTIST" ? "🎨" : "📷"} {ROLE_LABEL[profile.role]}
+      {/* Thẻ hồ sơ trắng kéo lên đè mép dưới ảnh bìa; tên luôn nằm trên nền trắng */}
+      <section className="relative z-10 mx-auto -mt-16 w-full max-w-6xl px-3 sm:-mt-20 sm:px-5">
+        <div className="rounded-[2rem] bg-white/95 px-5 pb-6 shadow-[0_30px_60px_-40px_rgba(28,25,23,0.45)] ring-1 ring-stone-200/70 backdrop-blur sm:px-8">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-end sm:gap-6">
+            <span className="st-avatar -mt-14 shrink-0 rounded-full bg-gradient-to-br from-rose-300 via-rose-400 to-orange-400 p-[3px] shadow-[0_18px_40px_-14px_rgba(244,63,94,0.55)] sm:-mt-16">
+              <span className="block rounded-full bg-white p-1">
+                <Avatar name={profile.displayName} url={avatarUrl} size={120} />
               </span>
-              {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
-            </div>
-            <p className="text-sm text-stone-500">@{profile.username}</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:pb-2">
-            <Suspense fallback={<span className="btn-secondary px-5 py-2 text-sm opacity-60">+ Theo dõi</span>}>
-              <Follow profile={profile} />
-            </Suspense>
-            {profile.contactZalo && (
-              <a href={zaloLink(profile.contactZalo)} target="_blank" rel="noopener noreferrer" className="btn-secondary px-5 py-2 text-sm">
-                💬 Zalo
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-6 sm:grid-cols-[1fr_auto] sm:items-start">
-          <div>
-            {profile.bio && <p className="max-w-2xl whitespace-pre-line leading-relaxed text-stone-700">{profile.bio}</p>}
-            {profile.specialties.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {profile.specialties.map((s) => (
-                  <Link
-                    key={s}
-                    href={`/kham-pha?chuyen-mon=${s}`}
-                    className="rounded-full border border-stone-200 bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600 transition hover:border-rose-300 hover:text-rose-600"
-                  >
-                    #{specialtyLabel(s)}
-                  </Link>
-                ))}
+            </span>
+            <div className="min-w-0 flex-1 text-center sm:pb-1 sm:text-left">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                <h1 className={`${display.className} text-3xl font-semibold leading-tight text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
+                <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${profile.role === "ARTIST" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+                  {profile.role === "ARTIST" ? "🎨" : "📷"} {ROLE_LABEL[profile.role]}
+                </span>
+                {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
               </div>
-            )}
+              <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500 sm:justify-start">
+                <span>@{profile.username}</span>
+                {profile.location && <span>📍 {profile.location}</span>}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:pb-1">
+              <SocialButtons links={links} />
+              <Suspense fallback={<span className="btn-secondary px-5 py-2 text-sm opacity-60">+ Theo dõi</span>}>
+                <Follow profile={profile} />
+              </Suspense>
+              {zalo && (
+                <a href={zalo.href} target="_blank" rel="noopener noreferrer" className="btn-secondary gap-1.5 px-5 py-2 text-sm">
+                  <SocialIcon kind="zalo" className="h-4 w-4" /> Zalo
+                </a>
+              )}
+            </div>
           </div>
-          <div className="card flex justify-center gap-8 !rounded-2xl px-6 py-4">
+
+          <div className="mt-6 grid grid-cols-3 divide-x divide-stone-100 rounded-2xl bg-stone-50/80 py-3 sm:mx-auto sm:max-w-md">
             <Stat value={workCount} label="Tác phẩm" />
             <Stat value={profile._count.followers} label="Theo dõi" />
             <Stat value={totalLikes} label="Lượt thích" />
           </div>
         </div>
+
+        {(hasAbout || hasContact) && (
+          <div className={`mt-5 grid items-start gap-5 ${hasAbout && hasContact ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+            {hasAbout && (
+              <div className="rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
+                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> Giới thiệu
+                </h2>
+                {profile.bio && <p className="mt-4 whitespace-pre-line break-words leading-relaxed text-stone-700">{profile.bio}</p>}
+                {profile.specialties.length > 0 && (
+                  <div className="mt-5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Chuyên môn</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {profile.specialties.map((s) => (
+                        <Link
+                          key={s}
+                          href={`/kham-pha?chuyen-mon=${s}`}
+                          className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-100"
+                        >
+                          #{specialtyLabel(s)}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {hasContact && (
+              <div className="rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-6">
+                <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-stone-900">
+                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-sky-50 text-sky-600">🔗</span> Liên hệ &amp; mạng xã hội
+                </h2>
+                <SocialList links={links} zalo={zalo} />
+              </div>
+            )}
+          </div>
+        )}
+
+        <IfOwner userId={profile.userId}>
+          {!hasContact && (
+            <p className="mt-5 rounded-2xl border border-dashed border-rose-200 bg-rose-50/50 px-5 py-4 text-sm text-stone-600">
+              Thêm phần giới thiệu, khu vực và link Website / Instagram / Facebook / TikTok để khách dễ liên hệ hơn.{" "}
+              <Link href="/quan-ly/studio" className="font-semibold text-rose-600 hover:underline">
+                Sửa hồ sơ →
+              </Link>
+            </p>
+          )}
+        </IfOwner>
 
         <nav className="mt-10 flex gap-6 border-b border-stone-200 text-sm font-semibold" aria-label="Nội dung Studio">
           {tabs.map(([key, label, n]) => (
@@ -204,7 +246,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               href={key === "tac-pham" ? `/studio/${profile.username}` : `/studio/${profile.username}?tab=album`}
               scroll={false}
               aria-current={tab === key ? "page" : undefined}
-              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-stone-200 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
+              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-rose-500 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
             >
               {label} <span className="font-normal text-stone-400">{n}</span>
             </Link>
