@@ -20,7 +20,8 @@ export function HeartIcon({ className }: { className?: string }) {
 
 export function Logo({ href = "/", light = false, size = "md" }: { href?: string; light?: boolean; size?: "md" | "lg" }) {
   return (
-    <Link href={href} className="flex items-center gap-2">
+    // Không prefetch trang chủ: prefetch kéo theo ảnh lớn, ảnh hoa và font của trang chủ vào mọi trang có logo
+    <Link href={href} prefetch={false} className="flex items-center gap-2">
       <span className="ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e48ba0] to-[#8f3550] text-white shadow-md">
         <HeartIcon className="h-4 w-4" />
       </span>

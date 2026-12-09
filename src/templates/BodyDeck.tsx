@@ -429,7 +429,7 @@ export function BodyDeck(p: Props) {
         {p.showBranding && (
           <p className="mt-8 text-xs text-[var(--muted)] opacity-70">
             Thiệp được tạo bởi{" "}
-            <Link href="/" className="underline">
+            <Link href="/" prefetch={false} className="underline">
               {SITE_NAME}
             </Link>
           </p>

@@ -24,7 +24,7 @@ export default function TemplatesPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10">
-      <Link href="/" className="text-sm font-semibold text-brand">
+      <Link href="/" prefetch={false} className="text-sm font-semibold text-brand">
         ← {SITE_NAME}
       </Link>
       <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Mẫu thiệp cưới</h1>
@@ -47,8 +47,16 @@ export default function TemplatesPage() {
 
       <ul className="tpl-grid mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
         {TEMPLATES.map((t) => (
-          <li key={t.id} data-cat={categoryOf(t)} data-open={t.opening} data-plan={t.premium ? "premium" : "free"}>
-            <Link href={`/mau-thiep/${t.id}`} className="group block">
+          <li
+            key={t.id}
+            data-cat={categoryOf(t)}
+            data-open={t.opening}
+            data-plan={t.premium ? "premium" : "free"}
+            // Thẻ ngoài màn hình không vẽ: font và ảnh của 210 mẫu chỉ tải khi khách cuộn tới
+            className="[contain-intrinsic-size:auto_26rem] [content-visibility:auto]"
+          >
+            {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
+            <Link href={`/mau-thiep/${t.id}`} prefetch={false} className="group block">
               <div className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-stone-200 transition group-hover:-translate-y-1 group-hover:shadow-lg">
                 <TemplateThumb template={t} />
                 <span

@@ -1,14 +1,12 @@
 import {
   Alex_Brush,
   Allura,
-  Be_Vietnam_Pro,
   Bonheur_Royale,
   Corinthia,
   Cormorant_Garamond,
   Dancing_Script,
   EB_Garamond,
   Fraunces,
-  Great_Vibes,
   Imperial_Script,
   Italianno,
   Josefin_Sans,
@@ -21,7 +19,6 @@ import {
   Oswald,
   Patrick_Hand,
   Pinyon_Script,
-  Playfair_Display,
   Playfair_Display_SC,
   Prata,
   Quicksand,
@@ -29,14 +26,14 @@ import {
   Yeseva_One,
 } from "next/font/google";
 
+// Ba font này dùng chung với giao diện site: khai báo một lần ở landing-fonts.ts để không tải trùng
+export { beVietnam, display as playfair, script as greatVibes } from "@/app/landing-fonts";
+
 // Mọi font đều có bộ ký tự tiếng Việt (font hệ thống làm vỡ dấu, đừng dùng).
 // preload: false vì file này được import ở mọi trang có mẫu thiệp: trình duyệt chỉ tải font mà trang thực sự dùng.
 // Lưu ý: next/font yêu cầu tham số viết trực tiếp (literal), không dùng biến.
 
-export const playfair = Playfair_Display({ subsets: ["latin", "vietnamese"], display: "swap", preload: false });
 export const dancing = Dancing_Script({ subsets: ["latin", "vietnamese"], display: "swap", preload: false });
-export const beVietnam = Be_Vietnam_Pro({ subsets: ["latin", "vietnamese"], weight: ["300", "400", "600"], display: "swap", preload: false });
-export const greatVibes = Great_Vibes({ subsets: ["latin", "vietnamese"], weight: "400", display: "swap", preload: false });
 export const pinyon = Pinyon_Script({ subsets: ["latin", "vietnamese"], weight: "400", display: "swap", preload: false });
 export const cormorant = Cormorant_Garamond({ subsets: ["latin", "vietnamese"], weight: ["400", "600"], style: ["normal", "italic"], display: "swap", preload: false });
 export const oswald = Oswald({ subsets: ["latin", "vietnamese"], display: "swap", preload: false });

@@ -503,7 +503,7 @@ export function Invitation({
         {showBranding && (
           <p className="mt-10 text-xs text-[var(--muted)] opacity-70">
             Thiệp được tạo bởi{" "}
-            <Link href="/" className="underline">
+            <Link href="/" prefetch={false} className="underline">
               {SITE_NAME}
             </Link>
           </p>

@@ -1,14 +1,8 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
 import { SITE_NAME } from "@/lib/site";
+import { beVietnam } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
-
-const beVietnam = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam",
-  subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: { default: `${SITE_NAME} – Tạo thiệp cưới online`, template: `%s | ${SITE_NAME}` },
