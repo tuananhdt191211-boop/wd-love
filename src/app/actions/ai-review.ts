@@ -58,6 +58,7 @@ export async function aiReviewBlogPost(postId: string): Promise<Result> {
   });
   if (!post) return { error: "Không tìm thấy bài" };
   const ageDays = Math.floor((Date.now() - post.author.createdAt.getTime()) / 86_400_000);
+  const used: { model?: string } = {};
   const content = `<du_lieu>
 Chủ đề: ${blogCategoryLabel(post.category)}
 Tiêu đề: ${post.title}
@@ -72,9 +73,9 @@ Tác giả: tài khoản tạo ${ageDays} ngày trước, đã gửi ${post.auth
         { role: "system", content: BLOG_REVIEW },
         { role: "user", content },
       ],
-      { config: cfg, maxTokens: 700, timeoutMs: 60_000 },
+      { config: cfg, maxTokens: 700, timeoutMs: 60_000, used },
     );
-    await db.blogPost.update({ where: { id: postId }, data: { aiReview: toAiReview(raw, cfg.model) } });
+    await db.blogPost.update({ where: { id: postId }, data: { aiReview: toAiReview(raw, used.model ?? cfg.model) } });
   } catch (err) {
     return failed(err);
   }
@@ -169,8 +170,9 @@ NGƯỜI GỬI YÊU CẦU
         { role: "system", content: CLAIM_REVIEW },
         { role: "user", content },
       ],
-      { config: cfg, maxTokens: 700, timeoutMs: 90_000 },
+      { config: cfg, maxTokens: 700, timeoutMs: 90_000, used },
     );
+  const used: { model?: string } = {};
   try {
     let note: string | undefined;
     let raw: unknown;
@@ -184,7 +186,7 @@ NGƯỜI GỬI YÊU CẦU
         note = "Model hiện tại không xem được ảnh: AI chỉ đối chiếu phần chữ, admin tự xem ảnh chứng minh.";
       }
     } else raw = await ask(text);
-    const review = toAiReview(raw, cfg.model, note);
+    const review = toAiReview(raw, used.model ?? cfg.model, note);
     const phoneNote = phoneMatch ? "SĐT trùng số của trang" : v.phone ? "SĐT khác số của trang" : "trang chưa có SĐT để so";
     const linkNote = c.officialUrl ? (linkMatch ? "link khớp trang" : "link không khớp trang") : "không gửi link";
     review.reasons = [`Tự động: ${phoneNote} · ${linkNote}`, ...review.reasons].slice(0, 6);

@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import type { Plan } from "@/generated/prisma/enums";
-import { aiTest, validAiBaseUrl } from "@/lib/ai";
+import { MAX_AI_FALLBACKS, aiTest, validAiBaseUrl } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { MOMENTS_TAG } from "@/lib/moments";
@@ -257,27 +257,68 @@ export async function updateMapsSettings(_prev: FormState, formData: FormData): 
   };
 }
 
-/** Admin lưu cấu hình Trợ lý AI (nhà cung cấp tương thích OpenAI); để trống địa chỉ hoặc model = tắt AI */
+/**
+ * Admin lưu cấu hình Trợ lý AI: AI chính (AI_BASE_URL/KEY/MODEL) + tối đa MAX_AI_FALLBACKS AI dự phòng (AI_FALLBACKS, JSON),
+ * tự chuyển theo thứ tự khi AI trước hết lượt / lỗi. Để trống AI chính = tắt AI.
+ * test = số thứ tự AI cần "Kiểm tra" (0 = AI chính): chỉ thử, không lưu.
+ */
 export async function updateAiSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
-  const d = {
-    AI_BASE_URL: String(formData.get("AI_BASE_URL") ?? "").trim().replace(/\/+$/, ""),
-    AI_API_KEY: String(formData.get("AI_API_KEY") ?? "").trim(),
-    AI_MODEL: String(formData.get("AI_MODEL") ?? "").trim(),
-  };
-  const errors: Record<string, string[]> = {};
-  if (d.AI_BASE_URL && !validAiBaseUrl(d.AI_BASE_URL)) errors.AI_BASE_URL = ["Địa chỉ phải là https://… (http chỉ dùng cho Ollama trên localhost)"];
-  if (d.AI_BASE_URL && !d.AI_MODEL && formData.get("test") !== "1") errors.AI_MODEL = ["Nhập tên model"];
-  if (d.AI_MODEL && !/^[\w.:/@-]{2,120}$/.test(d.AI_MODEL)) errors.AI_MODEL = ["Tên model không hợp lệ"];
-  if (d.AI_API_KEY.length > 300) errors.AI_API_KEY = ["Khóa quá dài"];
-  if (Object.keys(errors).length) return invalid(errors, d);
-
-  if (d.AI_BASE_URL && formData.get("test") === "1") {
-    const t = await aiTest({ baseUrl: d.AI_BASE_URL, apiKey: d.AI_API_KEY, model: d.AI_MODEL });
-    // Model tìm được thay cho model cũ đã bị ngừng: điền sẵn vào ô Model (chưa lưu)
-    return { ok: t.ok, message: t.message + (t.models.length ? `\nModel có sẵn: ${t.models.join(", ")}` : ""), values: { ...d, AI_MODEL: t.model ?? d.AI_MODEL } };
+  const clean = (o: Record<string, unknown>) => ({
+    baseUrl: String(o.baseUrl ?? "").trim().replace(/\/+$/, ""),
+    apiKey: String(o.apiKey ?? "").trim(),
+    model: String(o.model ?? "").trim(),
+  });
+  let list: ReturnType<typeof clean>[] = [];
+  try {
+    const raw = JSON.parse(String(formData.get("providers") ?? "[]")) as unknown;
+    if (Array.isArray(raw)) list = raw.slice(0, 1 + MAX_AI_FALLBACKS).map((x) => clean((x ?? {}) as Record<string, unknown>));
+  } catch {
+    return { ok: false, message: "Dữ liệu gửi lên không hợp lệ" };
   }
-  await saveSettings(d);
+  const testIdx = Number(formData.get("test") ?? -1);
+  const testing = Number.isInteger(testIdx) && testIdx >= 0 && testIdx < list.length;
+  // Bỏ dòng dự phòng để trống hoàn toàn
+  list = list.filter((p, i) => i === 0 || p.baseUrl || p.apiKey || p.model || i === testIdx);
+
+  const errors: Record<string, string[]> = {};
+  list.forEach((p, i) => {
+    const err = (m: string) => (errors[`p${i}`] ??= [m]);
+    if (!p.baseUrl) {
+      if (i > 0) err("Nhập địa chỉ API hoặc xóa AI dự phòng này");
+      return;
+    }
+    if (!validAiBaseUrl(p.baseUrl)) err("Địa chỉ phải là https://… (http chỉ dùng cho Ollama trên localhost)");
+    else if (!p.model && !(testing && testIdx === i)) err("Nhập tên model (hoặc bấm Kiểm tra để tự chọn)");
+    else if (p.model && !/^[\w.:/@-]{2,120}$/.test(p.model)) err("Tên model không hợp lệ");
+    else if (p.apiKey.length > 300) err("Khóa quá dài");
+  });
+  if (list.length > 1 && !list[0].baseUrl) errors.p0 = ["Nhập AI chính trước khi thêm AI dự phòng"];
+  const values = (l: typeof list, extra: Record<string, string> = {}) => ({ providers: JSON.stringify(l), ...extra });
+  if (testing) {
+    const t = list[testIdx];
+    if (errors[`p${testIdx}`] || !t.baseUrl) return { ok: false, errors, values: values(list, { tested: String(testIdx) }) };
+    const r = await aiTest(t);
+    const next = list.map((p, i) => (i === testIdx && r.model ? { ...p, model: r.model } : p));
+    return {
+      ok: r.ok,
+      message: r.message + (r.models.length ? `\nModel có sẵn: ${r.models.join(", ")}` : ""),
+      values: values(next, { tested: String(testIdx) }),
+    };
+  }
+  if (Object.keys(errors).length) return { ok: false, errors, message: "Kiểm tra lại các ô báo đỏ", values: values(list) };
+
+  const [main, ...rest] = list;
+  await saveSettings({
+    AI_BASE_URL: main?.baseUrl ?? "",
+    AI_API_KEY: main?.apiKey ?? "",
+    AI_MODEL: main?.model ?? "",
+    AI_FALLBACKS: rest.length ? JSON.stringify(rest) : "",
+  });
   refresh();
-  return { ok: true, message: d.AI_BASE_URL ? "Đã lưu. Trợ lý AI đang bật." : "Đã lưu. Trợ lý AI đang tắt.", values: d };
+  return {
+    ok: true,
+    message: main?.baseUrl ? `Đã lưu. Trợ lý AI đang bật${rest.length ? `, có ${rest.length} AI dự phòng tự chuyển khi AI chính hết lượt hoặc lỗi` : ""}.` : "Đã lưu. Trợ lý AI đang tắt.",
+    values: values(list),
+  };
 }

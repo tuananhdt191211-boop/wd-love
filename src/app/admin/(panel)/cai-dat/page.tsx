@@ -1,4 +1,4 @@
-import { AI_PRESETS } from "@/lib/ai";
+import { AI_PRESETS, MAX_AI_FALLBACKS, aiHealth, parseFallbacks } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
@@ -12,6 +12,7 @@ export const metadata = { title: "Cài đặt" };
 export default async function AdminSettingsPage() {
   await requireAdmin();
   const settings = await getSettings();
+  const aiProviders = [{ baseUrl: settings.AI_BASE_URL, apiKey: settings.AI_API_KEY, model: settings.AI_MODEL }, ...parseFallbacks(settings.AI_FALLBACKS)];
   return (
     <div className="max-w-3xl space-y-5">
       <div>
@@ -47,9 +48,9 @@ export default async function AdminSettingsPage() {
 
       <div className="pt-6" id="ai">
         <h1 className="text-2xl font-bold">Trợ lý AI</h1>
-        <p className="mt-1 text-sm text-stone-500">Dùng AI miễn phí của bên thứ ba (Gemini, Groq, OpenRouter) hoặc tự chạy Ollama. Lưu là có hiệu lực ngay.</p>
+        <p className="mt-1 text-sm text-stone-500">Dùng AI miễn phí của bên thứ ba (Gemini, Groq, OpenRouter) hoặc tự chạy Ollama. Thêm AI dự phòng để khi AI chính hết lượt, hết hạn khóa hay lỗi, hệ thống tự chuyển sang AI kế tiếp. Lưu là có hiệu lực ngay.</p>
       </div>
-      <AiSettingsForm presets={AI_PRESETS} initial={{ AI_BASE_URL: settings.AI_BASE_URL, AI_API_KEY: settings.AI_API_KEY, AI_MODEL: settings.AI_MODEL }} />
+      <AiSettingsForm presets={AI_PRESETS} initial={aiProviders} health={aiHealth(aiProviders)} maxFallbacks={MAX_AI_FALLBACKS} />
     </div>
   );
 }

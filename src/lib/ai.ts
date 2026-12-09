@@ -10,7 +10,13 @@ import { getSettings } from "./settings";
  * Chỉ chạy trên server: khóa không bao giờ ra trình duyệt.
  */
 
-export type AiConfig = { baseUrl: string; apiKey: string; model: string };
+export type AiConfig = {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  /** AI dự phòng, thử lần lượt khi AI này hết lượt / sai khóa / model bị ngừng / lỗi máy chủ */
+  fallbacks?: { baseUrl: string; apiKey: string; model: string }[];
+};
 
 /** Gợi ý điền sẵn trong trang cài đặt; tên model có thể đổi theo thời gian, admin bấm "Kiểm tra" để xem danh sách thật */
 export const AI_PRESETS = [
@@ -60,12 +66,37 @@ export function validAiBaseUrl(raw: string) {
   }
 }
 
-/** Cấu hình hiện hành; null = AI đang tắt */
+/** Tối đa số AI dự phòng sau AI chính */
+export const MAX_AI_FALLBACKS = 3;
+
+/** Đọc danh sách AI dự phòng (JSON trong Setting AI_FALLBACKS), bỏ dòng sai */
+export function parseFallbacks(raw: string): AiConfig[] {
+  let list: unknown;
+  try {
+    list = JSON.parse(raw || "[]");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((x) => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      return { baseUrl: String(o.baseUrl ?? "").trim().replace(/\/+$/, ""), apiKey: String(o.apiKey ?? "").trim(), model: String(o.model ?? "").trim() };
+    })
+    .filter((c) => c.baseUrl && c.model && validAiBaseUrl(c.baseUrl))
+    .slice(0, MAX_AI_FALLBACKS);
+}
+
+/**
+ * Cấu hình hiện hành: AI chính + các AI dự phòng (tự chuyển khi AI trước hết lượt / lỗi).
+ * null = AI đang tắt (không có AI nào hợp lệ).
+ */
 export async function aiConfig(): Promise<AiConfig | null> {
   const s = await getSettings();
-  const baseUrl = s.AI_BASE_URL.replace(/\/+$/, "");
-  if (!baseUrl || !s.AI_MODEL || !validAiBaseUrl(baseUrl)) return null;
-  return { baseUrl, apiKey: s.AI_API_KEY, model: s.AI_MODEL };
+  const primary = { baseUrl: s.AI_BASE_URL.replace(/\/+$/, ""), apiKey: s.AI_API_KEY, model: s.AI_MODEL };
+  const chain = [primary, ...parseFallbacks(s.AI_FALLBACKS)].filter((c) => c.baseUrl && c.model && validAiBaseUrl(c.baseUrl));
+  if (!chain.length) return null;
+  return { ...chain[0], fallbacks: chain.slice(1) };
 }
 
 export const aiEnabled = async () => (await aiConfig()) !== null;
@@ -79,6 +110,8 @@ export class AiError extends Error {
   ) {
     super(message);
   }
+  /** Retry-After của nhà cung cấp khi hết lượt (429) */
+  retryAfterMs?: number;
 }
 
 /** Lấy câu báo lỗi trong JSON của nhà cung cấp: {error:{message}} hoặc [{error:{message}}] (Gemini) */
@@ -97,13 +130,127 @@ function providerMessage(raw: string) {
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export type AiMessage = { role: "system" | "user" | "assistant"; content: string | Part[] };
 
-/** Một lượt hỏi đáp. Ném AiError với câu tiếng Việt dễ hiểu khi lỗi (hết lượt miễn phí, sai khóa, quá thời gian…) */
-export async function aiChat(
-  messages: AiMessage[],
-  opts: { maxTokens?: number; temperature?: number; timeoutMs?: number; config?: AiConfig } = {},
-): Promise<string> {
+type ChatOpts = {
+  maxTokens?: number;
+  temperature?: number;
+  timeoutMs?: number;
+  config?: AiConfig;
+  /** Ghi lại model thực sự đã trả lời (có thể là AI dự phòng) */
+  used?: { model?: string; baseUrl?: string };
+  /** Chỉ gọi đúng cấu hình này, không chuyển AI dự phòng, không tự đổi model (trang Kiểm tra dùng) */
+  single?: boolean;
+};
+
+/* ---------- Tự chuyển AI dự phòng ----------
+ * Trạng thái giữ trong bộ nhớ của tiến trình (mỗi máy chủ một bản, mất khi khởi động lại; đủ cho 1 VM):
+ * - cooldown: AI vừa lỗi được cho "nghỉ" một lúc, các lượt sau đi thẳng tới AI kế tiếp
+ * - override: model bị nhà cung cấp ngừng (404) được thay bằng model hợp nhất trong /models của chính họ
+ */
+type Health = { until: number; reason: string; at: number; okAt?: number; override?: { model: string; until: number } };
+// Để trên globalThis: route handler, server action và trang được đóng gói riêng nhưng chạy chung một tiến trình
+const g = globalThis as typeof globalThis & { __aiHealth?: Map<string, Health>; __aiModels?: Map<string, { at: number; models: string[] }> };
+const health = (g.__aiHealth ??= new Map<string, Health>());
+const hKey = (c: { baseUrl: string; model: string }) => `${c.baseUrl}|${c.model}`;
+const modelCache = (g.__aiModels ??= new Map<string, { at: number; models: string[] }>());
+
+function coolDown(c: AiConfig, err: AiError, retryAfterMs?: number) {
+  const ms =
+    err.status === 429
+      ? Math.min(Math.max(retryAfterMs ?? 60_000, 30_000), 15 * 60_000)
+      : err.status === 401 || err.status === 403
+        ? 30 * 60_000
+        : err.status === 404
+          ? 6 * 3_600_000
+          : 30_000;
+  const h = health.get(hKey(c)) ?? { until: 0, reason: "", at: 0 };
+  health.set(hKey(c), { ...h, until: Date.now() + ms, reason: err.message + (err.detail ? ` (${err.detail.slice(0, 120)})` : ""), at: Date.now() });
+}
+
+/** Lỗi có nên chuyển sang AI khác không: hết lượt, sai/hết hạn khóa, model không còn, quá tải, quá thời gian, mất kết nối */
+const shouldFailover = (err: unknown) => !(err instanceof AiError) || err.status !== 400;
+
+/** Model thay thế khi model đang dùng bị ngừng: lấy từ /models của chính nhà cung cấp (nhớ 6 giờ) */
+async function replacementModel(c: AiConfig): Promise<string | null> {
+  let entry = modelCache.get(c.baseUrl);
+  if (!entry || Date.now() - entry.at > 6 * 3_600_000) {
+    try {
+      const res = await fetch(`${c.baseUrl}/models`, {
+        headers: c.apiKey ? { Authorization: `Bearer ${c.apiKey}` } : {},
+        signal: AbortSignal.timeout(10_000),
+        cache: "no-store",
+      });
+      const data = res.ok ? ((await res.json()) as { data?: { id?: string }[] }) : null;
+      entry = { at: Date.now(), models: rankModels((data?.data ?? []).map((m) => String(m.id ?? "").replace(/^models\//, "")).filter(Boolean)) };
+      modelCache.set(c.baseUrl, entry);
+    } catch {
+      return null;
+    }
+  }
+  return entry.models.find((m) => m !== c.model) ?? null;
+}
+
+/** Trạng thái từng AI cho trang Cài đặt (chỉ của máy chủ đang chạy) */
+export function aiHealth(chain: AiConfig[]) {
+  const now = Date.now();
+  return chain.map((c) => {
+    const h = health.get(hKey(c));
+    return {
+      resting: h && h.until > now ? { until: new Date(h.until).toISOString(), reason: h.reason } : null,
+      lastOk: h?.okAt ? new Date(h.okAt).toISOString() : null,
+      override: h?.override && h.override.until > now ? h.override.model : null,
+    };
+  });
+}
+
+/**
+ * Một lượt hỏi đáp. Thử AI chính rồi lần lượt các AI dự phòng: AI nào hết lượt / sai khóa / lỗi thì cho nghỉ
+ * một lúc và chuyển ngay sang AI kế tiếp; model bị ngừng (404) thì tự đổi sang model hợp nhất của cùng nhà cung cấp.
+ * Tất cả đều lỗi thì ném AiError (câu tiếng Việt dễ hiểu) của AI đầu tiên.
+ */
+export async function aiChat(messages: AiMessage[], opts: ChatOpts = {}): Promise<string> {
   const cfg = opts.config ?? (await aiConfig());
   if (!cfg) throw new AiError("Trợ lý AI chưa được bật");
+  if (opts.single) return callOnce(cfg, messages, opts);
+
+  const chain: AiConfig[] = [cfg, ...(cfg.fallbacks ?? [])].map((c) => ({ baseUrl: c.baseUrl, apiKey: c.apiKey, model: c.model }));
+  const now = Date.now();
+  // AI đang nghỉ xếp xuống cuối (vẫn thử nếu tất cả đều đang nghỉ)
+  const order = [...chain.filter((c) => (health.get(hKey(c))?.until ?? 0) <= now), ...chain.filter((c) => (health.get(hKey(c))?.until ?? 0) > now)];
+  let firstErr: unknown = null;
+  for (const c of order) {
+    const h = health.get(hKey(c));
+    const model = h?.override && h.override.until > now ? h.override.model : c.model;
+    try {
+      const text = await callOnce({ ...c, model }, messages, opts);
+      health.set(hKey(c), { ...(health.get(hKey(c)) ?? { until: 0, reason: "", at: 0 }), until: 0, okAt: Date.now() });
+      return text;
+    } catch (err) {
+      firstErr ??= err;
+      if (!shouldFailover(err)) throw err;
+      // Model bị ngừng: thử model thay thế của cùng nhà cung cấp một lần
+      if (err instanceof AiError && err.status === 404) {
+        const alt = await replacementModel(c);
+        if (alt) {
+          try {
+            const text = await callOnce({ ...c, model: alt }, messages, opts);
+            console.warn(`AI: model ${c.model} không còn, tạm dùng ${alt} (admin nên cập nhật ở Cài đặt)`);
+            health.set(hKey(c), { until: 0, reason: "", at: Date.now(), okAt: Date.now(), override: { model: alt, until: Date.now() + 24 * 3_600_000 } });
+            return text;
+          } catch {
+            // vẫn lỗi: chuyển AI kế tiếp
+          }
+        }
+      }
+      const ae = err instanceof AiError ? err : new AiError("Không kết nối được tới dịch vụ AI");
+      coolDown(c, ae, ae.retryAfterMs);
+      if (chain.length > 1) console.warn(`AI ${c.baseUrl} (${model}) lỗi: ${ae.message}; chuyển AI kế tiếp`);
+    }
+  }
+  throw firstErr instanceof AiError ? firstErr : new AiError("Không gọi được AI");
+}
+
+/** Gọi đúng một nhà cung cấp, một model */
+async function callOnce(cfg: AiConfig, messages: AiMessage[], opts: ChatOpts): Promise<string> {
   let res: Response;
   try {
     res = await fetch(`${cfg.baseUrl}/chat/completions`, {
@@ -131,7 +278,10 @@ export async function aiChat(
             : "Dịch vụ AI đang lỗi, thử lại sau";
     // Một số nhà cung cấp báo model không có bằng 400 thay vì 404
     const missingModel = res.status === 400 && /model/i.test(detail) && /not (found|supported|exist)|invalid|unknown|decommission|deprecat/i.test(detail);
-    throw new AiError(missingModel ? "Không tìm thấy model AI (admin kiểm tra lại tên model)" : msg, missingModel ? 404 : res.status, detail);
+    const e = new AiError(missingModel ? "Không tìm thấy model AI (admin kiểm tra lại tên model)" : msg, missingModel ? 404 : res.status, detail);
+    const ra = Number(res.headers.get("retry-after"));
+    if (ra > 0) e.retryAfterMs = ra * 1000;
+    throw e;
   }
   const data = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
   const content = data?.choices?.[0]?.message?.content;
@@ -139,6 +289,7 @@ export async function aiChat(
   // Một số model "suy nghĩ" trả kèm <think>…</think>
   const clean = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   if (!clean) throw new AiError("AI không trả lời, thử lại sau");
+  if (opts.used) Object.assign(opts.used, { model: cfg.model, baseUrl: cfg.baseUrl });
   return clean;
 }
 
@@ -209,7 +360,7 @@ export async function aiTest(cfg: AiConfig): Promise<{ ok: boolean; message: str
   } catch {
     // Không phải nhà cung cấp nào cũng có /models; vẫn thử câu hỏi bên dưới
   }
-  const tryModel = (model: string) => aiChat(PING, { config: { ...cfg, model }, maxTokens: 20, timeoutMs: 30_000 });
+  const tryModel = (model: string) => aiChat(PING, { config: { ...cfg, model }, maxTokens: 20, timeoutMs: 30_000, single: true });
 
   if (cfg.model) {
     try {

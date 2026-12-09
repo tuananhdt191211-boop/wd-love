@@ -27,6 +27,8 @@ export const SETTING_KEYS = [
   "AI_BASE_URL",
   "AI_API_KEY",
   "AI_MODEL",
+  // AI dự phòng: JSON [{baseUrl, apiKey, model}], tự chuyển sang khi AI chính hết lượt / lỗi
+  "AI_FALLBACKS",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
