@@ -41,7 +41,7 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   );
 }
 
-type Section = "mau-thiep" | "khoanh-khac" | "kham-pha" | "blog";
+type Section = "mau-thiep" | "khoanh-khac" | "kham-pha" | "cong-dong" | "blog";
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
@@ -49,6 +49,7 @@ export function SiteHeader({ active }: { active?: Section }) {
     ["/mau-thiep", "Mẫu thiệp", "mau-thiep"],
     ["/khoanh-khac", "Khoảnh khắc", "khoanh-khac"],
     ["/kham-pha", "Khám phá", "kham-pha"],
+    ["/cong-dong", "Cộng đồng", "cong-dong"],
     ["/blog", "Blog", "blog"],
     ["/#bang-gia", "Bảng giá", null],
   ];
@@ -166,6 +167,7 @@ const FOOTER_LINKS: [string, string][] = [
   ["/mau-thiep", "Mẫu thiệp"],
   ["/khoanh-khac", "Khoảnh khắc"],
   ["/kham-pha", "Khám phá"],
+  ["/cong-dong", "Cộng đồng"],
   ["/blog", "Blog"],
   ["/#bang-gia", "Bảng giá"],
   ["/dang-ky", "Tạo thiệp miễn phí"],

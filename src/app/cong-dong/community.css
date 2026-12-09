@@ -1,0 +1,134 @@
+/* Cộng đồng (/cong-dong): thẻ bài, tab, nút hành động. Nằm trong .lx-theme (Dark Luxe); lớp cd-* */
+
+.cd-card {
+  border-radius: 1.5rem;
+  border: 1px solid rgb(201 169 110 / 0.14);
+  background: linear-gradient(180deg, rgb(29 25 20 / 0.92), rgb(22 19 15 / 0.92));
+  box-shadow: 0 24px 50px -30px rgb(0 0 0 / 0.8);
+}
+
+.cd-tab {
+  position: relative;
+  padding: 0.9rem 0.25rem;
+  color: var(--lx-dim);
+  transition: color 0.3s;
+}
+.cd-tab:hover {
+  color: var(--lx-ink);
+}
+.cd-tab[aria-current="page"] {
+  color: var(--lx-gold-hi);
+}
+.cd-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #c9a96e, #f1dcaa, #c9a96e);
+}
+
+.cd-tool {
+  flex: 1;
+  border-radius: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  color: #bdb19e;
+  transition: background 0.25s, color 0.25s;
+}
+.cd-tool:hover {
+  background: rgb(255 255 255 / 0.05);
+  color: var(--lx-gold-hi);
+}
+
+.cd-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.5rem 0.8rem;
+  transition: background 0.25s, color 0.25s;
+}
+.cd-action:hover {
+  background: rgb(255 255 255 / 0.05);
+  color: var(--lx-gold-hi);
+}
+.cd-action[data-on="true"] svg {
+  animation: cd-pop 0.35s ease-out;
+}
+@keyframes cd-pop {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+.cd-menu-item {
+  display: block;
+  width: 100%;
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  color: #d5c9b5;
+}
+.cd-menu-item:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.cd-mini {
+  display: grid;
+  height: 1.5rem;
+  width: 1.5rem;
+  place-content: center;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  font-size: 0.75rem;
+  color: white;
+}
+
+/* Ảnh tác phẩm: nền tối để ảnh dọc/ngang hiện trọn khung */
+.cd-carousel {
+  max-height: 80vh;
+  width: 100%;
+  background: #0a0807;
+}
+.cd-arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  height: 2.2rem;
+  width: 2.2rem;
+  translate: 0 -50%;
+  place-content: center;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  font-size: 1.3rem;
+  color: white;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.cd-carousel:hover .cd-arrow,
+.cd-arrow:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .cd-arrow {
+    display: none;
+  }
+}
+
+.cd-rise {
+  animation: cd-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both;
+}
+@keyframes cd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-rise,
+  .cd-action[data-on="true"] svg {
+    animation: none;
+  }
+}

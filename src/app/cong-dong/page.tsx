@@ -1,0 +1,308 @@
+import type { Metadata } from "next";
+import type { CSSProperties, ReactNode } from "react";
+import { Suspense } from "react";
+import Link from "next/link";
+import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
+import type { CreatorRole } from "@/generated/prisma/enums";
+import { COMMUNITY_TOPICS, isCommunityTopic, type CommunityTopic } from "@/lib/community";
+import { getActiveCreators, getFeedPage } from "@/lib/community-public";
+import { getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
+import { SITE_NAME } from "@/lib/site";
+import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
+import { Avatar, Composer } from "./Composer";
+import { PostCard } from "./PostCard";
+import "../luxe.css";
+import "./community.css";
+
+// Đọc ?tab= & bộ lọc theo từng request; dữ liệu công khai đã cache trong community-public.ts
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Cộng đồng nhiếp ảnh & hội họa",
+  description: `Bảng tin tác phẩm của các nhiếp ảnh gia và họa sĩ trên ${SITE_NAME}, cùng góc bàn luận về máy ảnh, ánh sáng, hậu kỳ, chất liệu và nghề.`,
+};
+
+type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; sau?: string };
+
+const ROLES: [param: NonNullable<Filters["nghe"]>, role: CreatorRole, label: string][] = [
+  ["nhiep-anh", "PHOTOGRAPHER", "📷 Nhiếp ảnh"],
+  ["hoa-si", "ARTIST", "🎨 Hội họa"],
+];
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+function parse(sp: Record<string, string | string[] | undefined>): Filters {
+  const tab = one(sp.tab) === "ban-luan" ? "ban-luan" : "tac-pham";
+  const nghe = one(sp.nghe);
+  const chuDe = one(sp["chu-de"]);
+  const sau = one(sp.sau);
+  return {
+    tab,
+    nghe: tab === "tac-pham" && ROLES.some(([p]) => p === nghe) ? (nghe as Filters["nghe"]) : undefined,
+    theoDoi: tab === "tac-pham" && one(sp["theo-doi"]) === "1",
+    chuDe: tab === "ban-luan" && isCommunityTopic(chuDe) ? chuDe : undefined,
+    sau: sau && /^[a-z0-9]{10,40}$/.test(sau) ? sau : undefined,
+  };
+}
+
+function href(f: Filters, patch: Partial<Filters>) {
+  const n = { ...f, sau: undefined, ...patch };
+  const q = new URLSearchParams();
+  if (n.tab === "ban-luan") q.set("tab", "ban-luan");
+  if (n.nghe) q.set("nghe", n.nghe);
+  if (n.theoDoi) q.set("theo-doi", "1");
+  if (n.chuDe) q.set("chu-de", n.chuDe);
+  if (n.sau) q.set("sau", n.sau);
+  const s = q.toString();
+  return s ? `/cong-dong?${s}` : "/cong-dong";
+}
+
+function Chip({ to, active, children }: { to: string; active: boolean; children: ReactNode }) {
+  return (
+    <Link href={to} scroll={false} aria-current={active ? "page" : undefined} className="lx-chip shrink-0">
+      {children}
+    </Link>
+  );
+}
+
+/** Khung đăng bài: theo người xem nên nằm trong Suspense */
+async function ComposerSlot({ f }: { f: Filters }) {
+  const viewer = await getCommunityViewer();
+  if (!viewer) {
+    return (
+      <div className="cd-card flex flex-wrap items-center justify-between gap-3 p-5">
+        <p className="text-sm text-[#d5c9b5]">Đăng nhập để đăng tác phẩm, đặt câu hỏi và bình luận.</p>
+        <Link href={`/dang-nhap?next=${encodeURIComponent(href(f, {}))}`} className="btn-primary px-5 py-2 text-sm">
+          Đăng nhập
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <Composer
+      defaultKind={f.tab === "ban-luan" ? "DISCUSSION" : "WORK"}
+      viewer={{
+        name: viewer.profile?.displayName || viewer.name,
+        avatarUrl: viewer.profile ? studioProfileImageUrl(viewer.profile.id, "avatar", viewer.profile.avatarKey) : null,
+        hasProfile: !!viewer.profile,
+      }}
+    />
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <div className="cd-card p-10 text-center text-sm text-[#a79c8b]">{children}</div>;
+}
+
+async function Feed({ f }: { f: Filters }) {
+  const viewer = await getCommunityViewer();
+  if (f.theoDoi && !viewer) {
+    return (
+      <Empty>
+        <p className="font-semibold text-[#efe6d6]">Đăng nhập để xem tác phẩm mới từ các Studio bạn theo dõi</p>
+        <Link href={`/dang-nhap?next=${encodeURIComponent(href(f, {}))}`} className="btn-primary mt-5 px-5 py-2">
+          Đăng nhập
+        </Link>
+      </Empty>
+    );
+  }
+  const role = ROLES.find(([p]) => p === f.nghe)?.[1];
+  const { posts, nextCursor } =
+    f.theoDoi && viewer
+      ? await getFollowingPosts(viewer.id, f.sau)
+      : await getFeedPage({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau });
+  const liked = await getLikedIds(posts.map((p) => p.id));
+  const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin };
+
+  if (!posts.length) {
+    return (
+      <Empty>
+        {f.sau ? (
+          "Đã xem hết bài."
+        ) : f.theoDoi ? (
+          <>
+            Các Studio bạn theo dõi chưa đăng tác phẩm nào.{" "}
+            <Link href="/kham-pha" className="font-semibold text-[#f1dcaa] underline">
+              Tìm thêm người để theo dõi
+            </Link>
+          </>
+        ) : f.tab === "ban-luan" ? (
+          "Chưa có bài bàn luận nào ở đây. Hãy mở lời đầu tiên!"
+        ) : (
+          "Chưa có tác phẩm nào. Hãy là người đầu tiên chia sẻ!"
+        )}
+      </Empty>
+    );
+  }
+
+  return (
+    <>
+      <div className="space-y-5">
+        {posts.map((p) => (
+          <PostCard key={p.id} post={p} liked={liked.has(p.id)} viewer={cardViewer} />
+        ))}
+      </div>
+      {(f.sau || nextCursor) && (
+        <div className="mt-8 flex justify-center gap-3">
+          {f.sau && (
+            <Link href={href(f, {})} className="lx-btn lx-btn-ghost">
+              ↑ Về đầu
+            </Link>
+          )}
+          {nextCursor && (
+            <Link href={href(f, { sau: nextCursor })} className="lx-btn lx-btn-ghost">
+              Xem thêm →
+            </Link>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function FeedSkeleton() {
+  return (
+    <div className="space-y-5" aria-hidden>
+      {[0, 1].map((i) => (
+        <div key={i} className="cd-card animate-pulse p-5">
+          <div className="flex items-center gap-3">
+            <span className="h-10 w-10 rounded-full bg-white/10" />
+            <span className="h-3 w-40 rounded bg-white/10" />
+          </div>
+          <div className="mt-4 aspect-[4/3] rounded-xl bg-white/5" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function ActiveCreators() {
+  const creators = await getActiveCreators();
+  if (!creators.length) return null;
+  return (
+    <div className="cd-card p-5">
+      <p className="text-sm font-semibold text-[#efe6d6]">Sáng tác nhiều tháng này</p>
+      <ul className="mt-4 space-y-3">
+        {creators.map((c) => (
+          <li key={c.id}>
+            <Link href={`/studio/${c.username}`} className="flex items-center gap-3 rounded-xl p-1 transition hover:bg-white/5">
+              <Avatar name={c.displayName} url={studioProfileImageUrl(c.id, "avatar", c.avatarKey)} size="sm" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-sm font-semibold text-[#efe6d6]">{c.displayName}</span>
+                <span className="text-xs text-[#a79c8b]">{ROLE_LABEL[c.role]}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default async function CommunityPage({ searchParams }: PageProps<"/cong-dong">) {
+  const f = parse(await searchParams);
+  const works = f.tab === "tac-pham";
+
+  return (
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+      <SiteHeader active="cong-dong" />
+
+      <section className="relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
+        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(122_34_50/0.4),transparent)] blur-2xl" aria-hidden />
+        <p className="lx-eyebrow cd-rise justify-center">Cộng đồng sáng tạo</p>
+        <h1 className={`${display.className} cd-rise mt-4 text-[2.3rem] leading-[1.1] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
+          Nơi nhiếp ảnh gia & họa sĩ <em className="lx-gold-text pr-1">khoe tác phẩm</em>
+        </h1>
+        <p className="cd-rise mx-auto mt-4 max-w-xl leading-relaxed text-[#a79c8b]" style={{ "--d": "0.2s" } as CSSProperties}>
+          Đăng ảnh, tranh mới nhất lên bảng tin, nhận góp ý, và trao đổi kinh nghiệm về máy ảnh, ánh sáng, hậu kỳ, chất liệu.
+        </p>
+      </section>
+
+      {/* Hai kiểu bài: Tác phẩm (bảng tin ảnh) và Bàn luận */}
+      <nav className="lx-filters sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
+        <div className="mx-auto flex max-w-6xl justify-center gap-8 px-5 text-sm font-semibold">
+          {(
+            [
+              ["tac-pham", "🖼️ Tác phẩm"],
+              ["ban-luan", "💬 Bàn luận"],
+            ] as const
+          ).map(([tab, label]) => (
+            <Link key={tab} href={href({ tab }, {})} scroll={false} aria-current={f.tab === tab ? "page" : undefined} className="cd-tab">
+              {label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
+      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-3 pb-20 pt-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <main className="mx-auto w-full max-w-2xl min-w-0 space-y-5">
+          <Suspense fallback={<div className="cd-card h-[118px] animate-pulse" />}>
+            <ComposerSlot f={f} />
+          </Suspense>
+
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            {works ? (
+              <>
+                <Chip to={href(f, { nghe: undefined, theoDoi: false })} active={!f.nghe && !f.theoDoi}>
+                  Mới nhất
+                </Chip>
+                {ROLES.map(([p, , label]) => (
+                  <Chip key={p} to={href(f, { nghe: p, theoDoi: false })} active={f.nghe === p}>
+                    {label}
+                  </Chip>
+                ))}
+                <Chip to={href(f, { nghe: undefined, theoDoi: true })} active={!!f.theoDoi}>
+                  ★ Đang theo dõi
+                </Chip>
+              </>
+            ) : (
+              <>
+                <Chip to={href(f, { chuDe: undefined })} active={!f.chuDe}>
+                  Tất cả
+                </Chip>
+                {COMMUNITY_TOPICS.map((t) => (
+                  <Chip key={t.value} to={href(f, { chuDe: t.value })} active={f.chuDe === t.value}>
+                    {t.label}
+                  </Chip>
+                ))}
+              </>
+            )}
+          </div>
+
+          <Suspense key={href(f, { sau: f.sau })} fallback={<FeedSkeleton />}>
+            <Feed f={f} />
+          </Suspense>
+        </main>
+
+        <aside className="hidden space-y-5 lg:block">
+          <div className="sticky top-[132px] space-y-5">
+            <div className="cd-card p-5 text-sm leading-relaxed text-[#bdb19e]">
+              <p className="font-semibold text-[#efe6d6]">Hai góc của cộng đồng</p>
+              <p className="mt-3">
+                <span className="font-semibold text-[#f1dcaa]">🖼️ Tác phẩm</span>: bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng.
+              </p>
+              <p className="mt-2">
+                <span className="font-semibold text-[#f1dcaa]">💬 Bàn luận</span>: hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+                <Link href="/quan-ly/studio" className="text-[#f1dcaa] hover:underline">
+                  Tạo Studio →
+                </Link>
+                <Link href="/kham-pha" className="text-[#f1dcaa] hover:underline">
+                  Portfolio Studio →
+                </Link>
+                <Link href="/blog" className="text-[#f1dcaa] hover:underline">
+                  Blog cưới →
+                </Link>
+              </div>
+            </div>
+            <Suspense fallback={null}>
+              <ActiveCreators />
+            </Suspense>
+          </div>
+        </aside>
+      </div>
+      <SiteFooter />
+    </div>
+  );
+}

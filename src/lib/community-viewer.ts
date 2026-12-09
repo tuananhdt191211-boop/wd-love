@@ -1,0 +1,63 @@
+import "server-only";
+import { cache } from "react";
+import type { FeedCommentView } from "@/app/actions/community";
+import { getCurrentUser } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { COMMUNITY_LIMITS } from "./community";
+import { POST_SELECT, PUBLIC_POST } from "./community-public";
+
+/**
+ * Phần Cộng đồng phụ thuộc người xem (đọc cookie, nằm trong <Suspense> ngoài "use cache").
+ */
+
+/** Người xem + quyền đăng: tác phẩm cần hồ sơ Studio, bàn luận chỉ cần đăng nhập */
+export const getCommunityViewer = cache(async () => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, displayName: true, role: true, avatarKey: true } });
+  return { id: user.id, name: user.name, isAdmin: user.role === "ADMIN", profile };
+});
+
+/** Những bài trong danh sách mà người xem đã thích */
+export async function getLikedIds(postIds: string[]) {
+  const viewer = await getCommunityViewer();
+  if (!viewer || !postIds.length) return new Set<string>();
+  const rows = await db.feedLike.findMany({ where: { userId: viewer.id, postId: { in: postIds } }, select: { postId: true } });
+  return new Set(rows.map((r) => r.postId));
+}
+
+/** Tab "Đang theo dõi": tác phẩm mới của các Studio người xem theo dõi (không cache) */
+export async function getFollowingPosts(userId: string, cursor?: string) {
+  const take = COMMUNITY_LIMITS.perPage;
+  const rows = await db.feedPost.findMany({
+    where: { ...PUBLIC_POST, kind: "WORK", profile: { followers: { some: { followerId: userId } } } },
+    select: POST_SELECT,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: take + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+  });
+  const posts = rows.slice(0, take);
+  return { posts, nextCursor: rows.length > take ? (posts.at(-1)?.id ?? null) : null };
+}
+
+/** Bình luận của một bài; tác giả bài và admin thấy cả bình luận đã ẩn (mờ, có nút hiện lại) */
+export async function getFeedComments(post: { id: string; authorId: string }) {
+  const viewer = await getCommunityViewer();
+  const moderator = !!viewer && (viewer.isAdmin || viewer.id === post.authorId);
+  const rows = await db.feedComment.findMany({
+    where: { postId: post.id, ...(!moderator && { hiddenAt: null, OR: [{ parentId: null }, { parent: { hiddenAt: null } }] }) },
+    select: { id: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: { name: true } } },
+    orderBy: { createdAt: "asc" },
+    take: 500,
+  });
+  const comments: FeedCommentView[] = rows.map((c) => ({
+    id: c.id,
+    parentId: c.parentId,
+    body: c.body,
+    createdAt: c.createdAt.toISOString(),
+    hidden: !!c.hiddenAt,
+    author: c.user.name || "Thành viên",
+    mine: c.userId === viewer?.id,
+  }));
+  return { loggedIn: !!viewer, moderator, comments };
+}

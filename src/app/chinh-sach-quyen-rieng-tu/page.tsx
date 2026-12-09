@@ -121,6 +121,10 @@ export default function PrivacyPage() {
               theo dõi, ảnh đã lưu và ảnh khách chọn để chỉnh sửa.
             </p>
             <p>
+              <b>Cộng đồng:</b> bài đăng tác phẩm và bàn luận, ảnh kèm bài (chỉ giữ thông số chụp như máy ảnh, ống kính, khẩu độ; vị trí GPS và
+              EXIF khác bị xóa khi tải lên), bình luận, lượt thích và báo cáo bạn gửi. Bài đăng hiển thị công khai; bạn tự xóa được bài của mình.
+            </p>
+            <p>
               <b>Thanh toán:</b> mã đơn hàng, gói, số tiền và mã giao dịch ngân hàng để đối chiếu. Bạn chuyển khoản trực tiếp bằng app ngân
               hàng; chúng tôi không nhận và không lưu thông tin thẻ.
             </p>

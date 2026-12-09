@@ -1,0 +1,74 @@
+/**
+ * Cộng đồng (/cong-dong): bảng tin cho nhiếp ảnh gia và họa sĩ, hai kiểu bài.
+ *  - Tác phẩm (WORK): người có hồ sơ Creator Studio đăng 1–10 ảnh kèm lời giới thiệu.
+ *  - Bàn luận (DISCUSSION): mọi thành viên đăng nhập đăng bài ngắn có tiêu đề, chủ đề, tùy chọn vài ảnh.
+ * Bài hiện ngay; người xem báo cáo, admin ẩn ở /admin/cong-dong. Hằng số dùng chung cho server và trang.
+ */
+
+export const COMMUNITY_TOPICS = [
+  { value: "gop-y", label: "Nhờ góp ý tác phẩm" },
+  { value: "hoi-dap", label: "Hỏi đáp" },
+  { value: "thiet-bi", label: "Máy ảnh & thiết bị" },
+  { value: "anh-sang", label: "Kỹ thuật & ánh sáng" },
+  { value: "hau-ky", label: "Hậu kỳ & chỉnh màu" },
+  { value: "chat-lieu", label: "Chất liệu & dụng cụ vẽ" },
+  { value: "nghe", label: "Nghề, khách hàng & báo giá" },
+  { value: "tro-chuyen", label: "Trò chuyện" },
+] as const;
+
+export type CommunityTopic = (typeof COMMUNITY_TOPICS)[number]["value"];
+
+export function isCommunityTopic(v: unknown): v is CommunityTopic {
+  return COMMUNITY_TOPICS.some((t) => t.value === v);
+}
+
+export function topicLabel(v: string | null | undefined) {
+  return COMMUNITY_TOPICS.find((t) => t.value === v)?.label ?? "Khác";
+}
+
+export const COMMUNITY_LIMITS = {
+  title: [6, 140] as const,
+  /** Lời giới thiệu tác phẩm (không bắt buộc) */
+  caption: 2200,
+  /** Nội dung bài bàn luận */
+  body: [10, 5000] as const,
+  workImages: 10,
+  discussionImages: 4,
+  comment: 1000,
+  imageBytes: 15 * 1024 * 1024,
+  /** Bài đăng mỗi 24 giờ của một người (chống spam) */
+  postsPerDay: 20,
+  perPage: 12,
+};
+
+export const REPORT_REASONS = ["Spam / quảng cáo", "Đạo nhái, lấy tác phẩm của người khác", "Nội dung không phù hợp", "Khác"] as const;
+
+/** Tag cache: danh sách bài và từng bài */
+export const FEED_TAG = "feed";
+export const feedPostTag = (id: string) => `feed:${id}`;
+
+/** Ảnh cộng đồng lưu dưới feed/{userId}/{tên}-lg.webp; bản nhỏ cùng tên đuôi -sm */
+export const FEED_KEY_RE = /^feed\/[a-z0-9]+\/[a-z0-9]+-(lg|sm)\.webp$/;
+
+export function feedImageUrl(key: string, size: "lg" | "sm" = "lg") {
+  return `/media/${size === "lg" ? key : key.replace(/-lg\.webp$/, "-sm.webp")}`;
+}
+
+export type FeedExif = { camera?: string; lens?: string; focalLength?: string; fNumber?: string; shutter?: string; iso?: string };
+
+/** Dòng thông số chụp ngắn gọn: "Sony A7 IV · 85mm · f/1.8 · 1/250s · ISO 400" */
+export function exifLine(exif: unknown) {
+  if (!exif || typeof exif !== "object") return null;
+  const e = exif as FeedExif;
+  const parts = [e.camera, e.focalLength, e.fNumber, e.shutter, e.iso].filter((v): v is string => typeof v === "string" && !!v);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+export function timeAgo(iso: string | Date) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "vừa xong";
+  if (s < 3600) return `${Math.floor(s / 60)} phút trước`;
+  if (s < 86400) return `${Math.floor(s / 3600)} giờ trước`;
+  if (s < 30 * 86400) return `${Math.floor(s / 86400)} ngày trước`;
+  return new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+}

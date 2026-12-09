@@ -63,6 +63,11 @@ model User {
   blogPosts      BlogPost[]
   blogComments   BlogComment[]
   blogLikes      BlogLike[]
+  feedPosts      FeedPost[]
+  feedImages     FeedImage[]
+  feedComments   FeedComment[]
+  feedLikes      FeedLike[]
+  feedReports    FeedReport[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -348,6 +353,7 @@ model CreatorProfile {
   storageBytes BigInt        @default(0)
   albums       StudioAlbum[]
   followers    StudioFollow[]
+  feedPosts    FeedPost[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -566,4 +572,111 @@ model BlogLike {
 
   @@id([postId, userId])
   @@index([userId])
+}
+
+// ============================ Cộng đồng (/cong-dong) ============================
+
+enum FeedKind {
+  /// Tác phẩm: nhiếp ảnh gia / họa sĩ (có hồ sơ Creator Studio) đăng ảnh kèm lời giới thiệu
+  WORK
+  /// Bàn luận: bài ngắn có tiêu đề, chủ đề, tùy chọn vài ảnh; mọi thành viên đăng nhập đều đăng được
+  DISCUSSION
+}
+
+/// Bài đăng cộng đồng: hiện ngay khi đăng; người xem báo cáo (FeedReport), admin ẩn qua hiddenAt
+model FeedPost {
+  id           String          @id @default(cuid())
+  kind         FeedKind
+  authorId     String
+  author       User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// Hồ sơ Studio lúc đăng (bắt buộc với WORK); hiện tên, ảnh đại diện, link Studio
+  profileId    String?
+  profile      CreatorProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  /// Nghề của tác giả lúc đăng, để lọc Nhiếp ảnh / Hội họa
+  role         CreatorRole?
+  /// Tiêu đề: bắt buộc với bàn luận, tùy chọn với tác phẩm (tên tác phẩm)
+  title        String?
+  body         String          @default("")
+  /// Chủ đề bàn luận (COMMUNITY_TOPICS)
+  topic        String?
+  likeCount    Int             @default(0)
+  commentCount Int             @default(0)
+  /// Admin ẩn khỏi cộng đồng
+  hiddenAt     DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  images       FeedImage[]
+  comments     FeedComment[]
+  likes        FeedLike[]
+  reports      FeedReport[]
+
+  @@index([kind, createdAt])
+  @@index([kind, role, createdAt])
+  @@index([kind, topic, createdAt])
+  @@index([profileId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+/// Ảnh của bài đăng. Tải lên trước (postId = null, của ownerId), gắn vào bài lúc đăng.
+model FeedImage {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  postId    String?
+  post      FeedPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// feed/{userId}/{tên}-lg.webp (bản -sm cùng tên), phát công khai qua /media
+  key       String    @unique
+  width     Int
+  height    Int
+  /// EXIF máy ảnh { camera, lens, focalLength, fNumber, shutter, iso } (vị trí GPS không bao giờ lưu)
+  exif      Json?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([postId, sortOrder])
+  @@index([ownerId, postId])
+}
+
+/// Bình luận bài cộng đồng; trả lời một tầng như Facebook (parentId luôn trỏ bình luận gốc)
+model FeedComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      FeedPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    FeedComment?  @relation("FeedCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   FeedComment[] @relation("FeedCommentReplies")
+  body      String
+  /// Tác giả bài hoặc admin ẩn
+  hiddenAt  DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+}
+
+model FeedLike {
+  postId    String
+  post      FeedPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+  @@index([userId])
+}
+
+/// Báo cáo bài đăng (mỗi người một lần mỗi bài); admin xử lý ở /admin/cong-dong
+model FeedReport {
+  postId     String
+  post       FeedPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason     String
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@id([postId, userId])
+  @@index([resolvedAt, createdAt])
 }
