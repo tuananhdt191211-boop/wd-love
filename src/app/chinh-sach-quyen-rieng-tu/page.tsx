@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppBack } from "@/components/app/AppBack";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
@@ -69,7 +70,10 @@ export default function PrivacyPage() {
     <div className="lx-page">
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full max-w-4xl items-center justify-between px-5">
-          <Logo />
+          <div className="flex min-w-0 items-center gap-1">
+            <AppBack />
+            <Logo />
+          </div>
           <Link href="/" prefetch={false} className="text-[13px] text-stone-500 transition hover:text-[var(--lx-ink)]">
             ← Trang chủ
           </Link>

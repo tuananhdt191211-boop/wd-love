@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AppBack } from "@/components/app/AppBack";
+import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
@@ -41,7 +43,10 @@ export default function TemplatesPage() {
     <div className="lx-page">
       <header className="lx-header sticky top-0 z-40 h-[64px]">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-5">
-          <Logo />
+          <div className="flex min-w-0 items-center gap-1">
+            <AppBack />
+            <Logo />
+          </div>
           <nav className="lx-nav hidden items-center gap-8 text-[13px] font-medium tracking-wide md:flex">
             {NAV.map(([href, label]) => (
               <Link key={href} href={href} prefetch={false} aria-current={href === "/mau-thiep" ? "page" : undefined}>
@@ -49,7 +54,7 @@ export default function TemplatesPage() {
               </Link>
             ))}
           </nav>
-          <Link href="/dang-ky" className="lx-btn lx-btn-ghost !px-5 !py-2 !text-[11px]">
+          <Link href={CREATE_HREF} className="lx-btn lx-btn-ghost !px-5 !py-2 !text-[11px]">
             Tạo thiệp
           </Link>
         </div>
@@ -86,7 +91,7 @@ export default function TemplatesPage() {
             <a href="#bo-suu-tap" className="lx-btn lx-btn-gold">
               Xem bộ sưu tập <span aria-hidden>↓</span>
             </a>
-            <Link href="/dang-ky" className="lx-btn lx-btn-ghost">
+            <Link href={CREATE_HREF} className="lx-btn lx-btn-ghost">
               Tạo thiệp miễn phí
             </Link>
           </div>

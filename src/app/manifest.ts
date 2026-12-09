@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Tạo thiệp cưới online, album ảnh, Studio cho nhiếp ảnh gia và cộng đồng cưới.",
     lang: "vi",
     dir: "ltr",
-    start_url: "/quan-ly?nguon=app",
+    start_url: "/?nguon=app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

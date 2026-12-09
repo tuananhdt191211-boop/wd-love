@@ -364,7 +364,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="cong-dong" />
 
-      <section className="relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
+      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
         <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
         <p className="br-eyebrow cd-rise justify-center">Cộng đồng sáng tạo</p>
         <h1 className={`${display.className} cd-rise mt-4 text-[2.3rem] leading-[1.1] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>

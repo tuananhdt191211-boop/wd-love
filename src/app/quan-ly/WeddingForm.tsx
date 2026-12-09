@@ -656,29 +656,36 @@ function WeddingFormInner({
           </section>
         ))}
 
-        <div className="sticky bottom-0 z-10 -mx-6 mt-10 flex flex-wrap items-center gap-3 border-t border-stone-200 bg-white/95 px-6 py-4 backdrop-blur">
-          {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} className="btn-secondary">
-              ← Quay lại
-            </button>
-          ) : (
-            <Link href="/quan-ly" className="text-sm font-semibold text-stone-600">
-              Hủy
-            </Link>
-          )}
-          {step < last && (
-            <button type="button" onClick={next} className="btn-secondary">
-              Tiếp: {STEPS[step + 1].title} →
-            </button>
-          )}
-          {draftSavedAt && !state.ok && (
-            <span className="ml-auto text-xs text-stone-500" title="Lưu trên trình duyệt này; bấm nút bên cạnh để lưu vào thiệp">
-              ✓ Đã lưu nháp {draftTime(draftSavedAt)}
-            </span>
-          )}
-          <SubmitButton className={draftSavedAt && !state.ok ? "" : "ml-auto"}>{submitLabel}</SubmitButton>
+        {/* Thanh bước dưới đáy: một hàng gọn trên điện thoại (không che nội dung), chừa vùng an toàn của iPhone */}
+        <div
+          className="sticky bottom-0 z-10 -mx-6 mt-10 border-t border-stone-200 bg-white/95 px-4 pt-3 backdrop-blur sm:px-6 sm:pt-4"
+          style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
+        >
+          <div className="flex items-center gap-2 sm:gap-3">
+            {step > 0 ? (
+              <button type="button" onClick={() => go(step - 1)} className="btn-secondary shrink-0 px-3.5 sm:px-5" aria-label="Quay lại bước trước">
+                ←<span className="hidden sm:inline"> Quay lại</span>
+              </button>
+            ) : (
+              <Link href="/quan-ly" className="shrink-0 px-1 text-sm font-semibold text-stone-600">
+                Hủy
+              </Link>
+            )}
+            {step < last && (
+              <button type="button" onClick={next} className="btn-secondary min-w-0 flex-1 truncate px-3 sm:flex-none sm:px-5">
+                <span className="truncate">Tiếp: {STEPS[step + 1].title} →</span>
+              </button>
+            )}
+            {draftSavedAt && !state.ok && (
+              <span className="ml-auto hidden text-xs text-stone-500 sm:inline" title="Lưu trên trình duyệt này; bấm nút bên cạnh để lưu vào thiệp">
+                ✓ Đã lưu nháp {draftTime(draftSavedAt)}
+              </span>
+            )}
+            <SubmitButton className={`shrink-0 px-4 sm:px-6 ${step < last ? "" : "ml-auto"} ${draftSavedAt && !state.ok ? "" : "sm:ml-auto"}`}>{submitLabel}</SubmitButton>
+          </div>
+          {draftSavedAt && !state.ok && <p className="mt-1.5 text-center text-[11px] text-stone-500 sm:hidden">✓ Đã lưu nháp {draftTime(draftSavedAt)}</p>}
           {state.message && (
-            <div className="w-full">
+            <div className="mt-2 w-full">
               <FormMessage message={state.message} ok={state.ok} />
             </div>
           )}

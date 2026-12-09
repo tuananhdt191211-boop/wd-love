@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
+import { CREATE_HREF } from "@/lib/auth-redirect";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser } from "@/lib/dal";
 
@@ -10,7 +11,7 @@ function GuestLinks() {
       <Link href="/dang-nhap" className="whitespace-nowrap font-semibold text-stone-600 hover:text-stone-900">
         Đăng nhập
       </Link>
-      <Link href="/dang-ky" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+      <Link href={CREATE_HREF} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
         Tạo thiệp
       </Link>
     </>

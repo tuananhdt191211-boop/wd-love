@@ -6,12 +6,12 @@ import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/dang-nhap">) {
   return (
     <>
-      {/* Đã đăng nhập thì chuyển thẳng về trang quản lý; form vẫn được prerender tĩnh */}
+      {/* Đã đăng nhập thì chuyển đi ngay (?next= hoặc trang chủ); form vẫn được prerender tĩnh */}
       <Suspense>
-        <RedirectIfSignedIn area="user" />
+        <RedirectIfSignedIn area="user" searchParams={searchParams} />
       </Suspense>
       <LoginForm
         social={

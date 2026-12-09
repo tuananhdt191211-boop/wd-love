@@ -1,4 +1,5 @@
 import { playfair } from "@/templates/fonts";
+import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getMomentStats, getMoments, type MomentSort } from "@/lib/moments";
@@ -28,7 +29,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="khoanh-khac" />
 
-      <section className="mx-auto max-w-6xl px-5 pb-6 pt-12 text-center">
+      <section className="app-hero mx-auto max-w-6xl px-5 pb-6 pt-12 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.35em] text-brand">Cộng đồng {SITE_NAME}</p>
         <h1 className={`${playfair.className} mt-3 text-4xl font-bold sm:text-5xl`}>Khoảnh khắc cưới</h1>
         <p className="mx-auto mt-3 max-w-xl text-stone-600">
@@ -86,7 +87,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
             <p className="mt-1 text-sm text-stone-600">
               Tạo thiệp, tải ảnh cưới lên và bấm “🌐 Chia sẻ” để khoảnh khắc của hai bạn xuất hiện ở đây.
             </p>
-            <Link href="/dang-ky" className="btn-primary mt-5">
+            <Link href={CREATE_HREF} className="btn-primary mt-5">
               Tạo thiệp miễn phí
             </Link>
           </div>
@@ -113,7 +114,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
             Ảnh chỉ xuất hiện khi chính cặp đôi chọn chia sẻ và được kiểm duyệt. Bạn có thể gỡ ảnh bất cứ lúc nào trong trang quản lý
             thiệp.
           </p>
-          <Link href="/dang-ky" className="btn-primary mt-5">
+          <Link href={CREATE_HREF} className="btn-primary mt-5">
             Bắt đầu ngay
           </Link>
         </section>

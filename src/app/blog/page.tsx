@@ -37,7 +37,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="blog" />
 
-      <section className="relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 text-center sm:pt-20">
+      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 text-center sm:pt-20">
         <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
         <p className="br-eyebrow bl-rise justify-center">Blog cộng đồng</p>
         <h1 className={`${display.className} bl-rise mt-5 text-[2.6rem] leading-[1.08] sm:text-6xl`} style={{ "--d": "0.1s" } as CSSProperties}>

@@ -2,14 +2,15 @@
  * Đích chuyển hướng sau đăng nhập. Dùng được ở server lẫn proxy (không import gì của server).
  *
  * Quy tắc phân quyền:
- * - USER  -> /quan-ly (không bao giờ được đưa vào /admin)
+ * - USER  -> / (trang chủ; "Thiệp của tôi" nằm ở tab Tôi / menu tài khoản), không bao giờ vào /admin
  * - ADMIN -> /admin (vẫn dùng được /quan-ly để tạo thiệp của chính mình)
+ * Bấm nút cần đăng nhập (Tạo thiệp, Studio…) thì đi kèm ?next= nên đăng nhập xong vào thẳng trang đó.
  */
 
 export type Role = "USER" | "ADMIN";
 
 export function homeFor(role: Role) {
-  return role === "ADMIN" ? "/admin" : "/quan-ly";
+  return role === "ADMIN" ? "/admin" : "/";
 }
 
 /**
@@ -25,6 +26,9 @@ export function safeNext(value: unknown, role: Role): string | null {
   if (path === "/admin" || path.startsWith("/admin/")) return role === "ADMIN" ? value : null;
   return value;
 }
+
+/** Nút "Tạo thiệp": khách mới đăng ký xong vào thẳng trang tạo thiệp; đã đăng nhập thì /dang-ky chuyển tiếp luôn */
+export const CREATE_HREF = `/dang-ky?next=${encodeURIComponent("/quan-ly/tao-moi")}`;
 
 /** Đích sau khi đăng nhập: trang người dùng định vào (nếu hợp lệ), không thì trang chính theo quyền. */
 export function afterLogin(role: Role, next: unknown) {

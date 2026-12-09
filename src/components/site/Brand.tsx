@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh hoa tĩnh đã nén sẵn trong public/hoa */
+import { AppBack } from "@/components/app/AppBack";
+import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { InstallLink } from "@/components/pwa/InstallApp";
@@ -88,7 +90,10 @@ export function SiteHeader({ active }: { active?: Section }) {
   return (
     <header className="ui-header sticky top-0 z-40">
       <div className="mx-auto flex h-[64px] w-full max-w-6xl items-center justify-between gap-4 px-5">
-        <Logo />
+        <div className="flex min-w-0 items-center gap-1">
+          <AppBack />
+          <Logo />
+        </div>
         <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold md:flex">
           {links.map(([href, label, key]) => (
             <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
@@ -168,7 +173,7 @@ export function PageIntro({
 }) {
   const center = align === "center";
   return (
-    <div className={`${center ? "text-center" : ""} ${className}`}>
+    <div className={`ui-intro ${center ? "text-center" : ""} ${className}`}>
       <p className="ui-in ui-eyebrow" style={{ "--d": "0.05s" } as CSSProperties}>
         {eyebrow}
       </p>
@@ -203,7 +208,7 @@ const FOOTER_LINKS: [string, string][] = [
   ["/cong-dong", "Cộng đồng"],
   ["/blog", "Blog"],
   ["/#bang-gia", "Bảng giá"],
-  ["/dang-ky", "Tạo thiệp miễn phí"],
+  [CREATE_HREF, "Tạo thiệp miễn phí"],
   ["/chinh-sach-quyen-rieng-tu", "Quyền riêng tư"],
 ];
 

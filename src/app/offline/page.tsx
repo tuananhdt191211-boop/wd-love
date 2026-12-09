@@ -32,7 +32,7 @@ export default function OfflinePage() {
       </p>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- cần tải lại cả trang khi có mạng lại, không điều hướng mềm */}
       <a
-        href="/quan-ly"
+        href="/"
         style={{
           marginTop: 8,
           padding: "12px 24px",

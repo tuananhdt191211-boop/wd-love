@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
  * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
  * thiệp khách mời, đăng nhập, quản trị).
  */
-const HIDE = /^\/(thiep|xem-truoc|admin|dang-nhap|dang-ky|offline)(\/|$)|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
+const HIDE = /^\/(thiep|xem-truoc|admin|dang-nhap|dang-ky|offline)(\/|$)|^\/mau-thiep\/[^/]+|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
 
 type Tab = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
 
@@ -22,10 +22,10 @@ const svg = (d: ReactNode) => (
 
 const TABS: Tab[] = [
   {
-    href: "/quan-ly",
+    href: "/",
     label: "Trang chủ",
     icon: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
-    match: (p) => p === "/quan-ly",
+    match: (p) => p === "/",
   },
   {
     href: "/kham-pha",
@@ -60,7 +60,8 @@ const TABS: Tab[] = [
         <path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" />
       </>,
     ),
-    match: (p) => /^\/quan-ly\/(toi|tai-khoan|studio|blog|dich-vu)(\/|$)/.test(p),
+    // Mọi trang cá nhân: Thiệp của tôi, Studio, lịch, blog, dịch vụ, tài khoản
+    match: (p) => /^\/quan-ly(\/|$)/.test(p),
   },
 ];
 

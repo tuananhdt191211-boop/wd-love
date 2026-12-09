@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CREATE_HREF } from "@/lib/auth-redirect";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -144,7 +145,7 @@ async function TemplatePreview({ params }: { params: PageProps<"/mau-thiep/[id]"
           ›
         </Link>
         <Link
-          href={template.premium ? "/dang-ky" : `/quan-ly/tao-moi?mau=${template.id}`}
+          href={template.premium ? CREATE_HREF : `/quan-ly/tao-moi?mau=${template.id}`}
           className="shrink-0 rounded-full bg-white px-4 py-1.5 font-semibold text-stone-900"
         >
           Dùng mẫu này

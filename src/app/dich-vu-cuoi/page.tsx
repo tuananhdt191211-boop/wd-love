@@ -101,7 +101,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="dich-vu-cuoi" />
 
-      <section className="relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
+      <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
         <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
         <p className="br-eyebrow justify-center">Studio cưới quanh bạn</p>
         <h1 className={`${display.className} mt-5 text-[2.3rem] leading-[1.08] sm:text-6xl`}>

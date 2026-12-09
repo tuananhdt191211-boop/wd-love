@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/hoa và public/mau */
+import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
@@ -137,7 +138,7 @@ export default function Home() {
                 link gửi qua Zalo hay Facebook.
               </p>
               <div className="lx-rise mt-9 flex flex-wrap justify-center gap-3 lg:justify-start" style={{ "--d": "0.45s" } as CSSProperties}>
-                <Link href="/dang-ky" className="lx-btn lx-btn-gold">
+                <Link href={CREATE_HREF} className="lx-btn lx-btn-gold">
                   Tạo thiệp miễn phí <span aria-hidden>→</span>
                 </Link>
                 <Link href="/mau-thiep" prefetch={false} className="lx-btn lx-btn-ghost">
@@ -358,7 +359,7 @@ export default function Home() {
               <em className="lx-gold-text pr-1">thật đẹp</em> ngay hôm nay
             </h2>
             <p className="mt-5 text-[var(--lx-dim)]">Tạo miễn phí trong vài phút, không cần thẻ thanh toán.</p>
-            <Link href="/dang-ky" className="lx-btn lx-btn-gold mt-10">
+            <Link href={CREATE_HREF} className="lx-btn lx-btn-gold mt-10">
               Tạo thiệp ngay <span aria-hidden>→</span>
             </Link>
           </div>
@@ -804,7 +805,7 @@ function PriceCard({
           </li>
         ))}
       </ul>
-      <Link href="/dang-ky" className={`lx-btn mt-9 justify-center ${highlight ? "lx-btn-gold" : "lx-btn-ghost"}`}>
+      <Link href={CREATE_HREF} className={`lx-btn mt-9 justify-center ${highlight ? "lx-btn-gold" : "lx-btn-ghost"}`}>
         {cta}
       </Link>
     </div>

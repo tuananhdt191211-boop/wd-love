@@ -311,11 +311,13 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
       </FormSection>
 
       {/* Thanh lưu dính đáy màn hình để không phải cuộn tìm nút */}
-      <div className="above-tabbar sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 shadow-lg backdrop-blur">
-        <div className="mr-auto min-w-0">
-          <FormMessage message={state.ok ? "Đã lưu hồ sơ." : state.error} ok={state.ok} />
-        </div>
-        <SubmitButton>{profile ? "Lưu hồ sơ" : role === "CLIENT" ? "Tạo hồ sơ khách hàng" : "Tạo Studio"}</SubmitButton>
+      <div className="above-tabbar sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-stone-200 bg-white/90 p-2 shadow-lg backdrop-blur sm:gap-3 sm:p-3">
+        {(state.ok || state.error) && (
+          <div className="mr-auto min-w-0 px-1">
+            <FormMessage message={state.ok ? "Đã lưu hồ sơ." : state.error} ok={state.ok} />
+          </div>
+        )}
+        <SubmitButton className="w-full sm:w-auto">{profile ? "Lưu hồ sơ" : role === "CLIENT" ? "Tạo hồ sơ khách hàng" : "Tạo Studio"}</SubmitButton>
       </div>
     </form>
   );

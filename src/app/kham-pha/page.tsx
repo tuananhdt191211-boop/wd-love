@@ -251,7 +251,7 @@ async function ClientRequests({ f }: { f: Filters }) {
       <p className="mx-auto mb-4 max-w-xl text-center text-sm text-stone-600">
         Cô dâu chú rể và khách hàng đang tìm thợ chụp, họa sĩ. Xem nhu cầu rồi liên hệ trực tiếp qua Zalo hoặc trang của họ.
       </p>
-      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:flex-wrap sm:justify-center">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
         <Chip href={href(f, { can: undefined })} active={!f.can}>
           Mọi nhu cầu
         </Chip>
@@ -379,7 +379,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
         </div>
       )}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
           <Chip href={href(f, { nghe: undefined })} active={!f.nghe}>
             Tất cả
           </Chip>
@@ -392,7 +392,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
               {label}
             </Chip>
           ))}
-          <span className="mx-1 hidden h-5 w-px bg-stone-300 sm:block" aria-hidden />
+          <span className="mx-1 block h-5 w-px shrink-0 bg-stone-300" aria-hidden />
           <Chip href={href(f, { sap: undefined })} active={!f.sap}>
             🔥 Nổi bật tuần
           </Chip>
@@ -403,7 +403,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
             Thích nhiều nhất
           </Chip>
         </div>
-        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:flex-wrap sm:justify-center">
+        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
           <Chip href={href(f, { chuyenMon: undefined })} active={!f.chuyenMon}>
             Mọi chuyên môn
           </Chip>

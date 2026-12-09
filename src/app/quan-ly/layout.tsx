@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppBack } from "@/components/app/AppBack";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Backdrop, Logo } from "@/components/site/Brand";
 import { userAvatarUrl } from "@/lib/avatar";
@@ -19,7 +20,10 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
       <Backdrop fixed />
       <header className="ui-header sticky top-0 z-40">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-          <Logo href="/quan-ly" />
+          <div className="flex min-w-0 items-center gap-1">
+            <AppBack />
+            <Logo href="/" />
+          </div>
           <DashNav />
           {/* Bản app: nút ＋ và tài khoản đã có trên thanh tab dưới đáy */}
           <div className="web-only flex items-center gap-2 text-sm">
