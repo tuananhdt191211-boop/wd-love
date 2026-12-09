@@ -375,15 +375,27 @@ async function Nearby({ f, title }: { f: Filters; title: string }) {
   const mapLink = `https://www.google.com/maps/search/${encodeURIComponent(f.kind.google)}/@${center.lat},${center.lng},${area.kind === "near" ? 14 : 12}z`;
 
   if (!(await mapsKey())) {
+    // "Gần tôi": tìm quanh tọa độ của khách; theo tỉnh: thêm tên tỉnh vào câu tìm
+    const embedQuery = area.kind === "near" ? `${f.kind.google} near ${center.lat},${center.lng}` : query;
     return (
       <section>
         <SectionHead title={title} />
-        <div className="rounded-3xl border border-dashed border-stone-200 bg-white/70 p-8 text-center">
-          <p className="font-semibold text-stone-800">Xem {f.focus.short} quanh đây trên Google Maps</p>
-          <p className="mt-1 text-sm text-stone-500">Mở bản đồ với các địa điểm, đánh giá và đường đi.</p>
-          <a href={mapLink} target="_blank" rel="noopener noreferrer" className="btn-primary mt-5 inline-flex px-6 py-3 text-sm">
-            🗺️ Mở Google Maps
-          </a>
+        {/* Bản đồ nhúng miễn phí (không cần khóa API): kết quả tìm của Google quanh khu vực đang xem */}
+        <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200/70">
+          <iframe
+            title={`Bản đồ ${f.focus.short} quanh đây trên Google Maps`}
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(embedQuery)}&z=${area.kind === "near" ? 14 : 12}&hl=vi&output=embed`}
+            className="block h-[26rem] w-full border-0 sm:h-[32rem]"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <p className="text-sm text-stone-500">Bấm vào ghim để xem đánh giá, giờ mở cửa và số điện thoại. Nguồn: Google Maps.</p>
+            <a href={mapLink} target="_blank" rel="noopener noreferrer" className="btn-primary px-5 py-2 text-sm">
+              🗺️ Mở bản đồ lớn
+            </a>
+          </div>
         </div>
       </section>
     );
