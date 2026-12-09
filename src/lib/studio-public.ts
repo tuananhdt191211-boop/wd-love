@@ -101,6 +101,9 @@ export async function getPublicProfile(username: string) {
       coverKey: true,
       specialties: true,
       isPublic: true,
+      bookingEnabled: true,
+      dailyCapacity: true,
+      bookingNote: true,
       _count: {
         select: { followers: true },
       },

@@ -125,6 +125,10 @@ export default function PrivacyPage() {
               EXIF khác bị xóa khi tải lên), bình luận, lượt thích và báo cáo bạn gửi. Bài đăng hiển thị công khai; bạn tự xóa được bài của mình.
             </p>
             <p>
+              <b>Đặt lịch với Studio:</b> khi bạn gửi yêu cầu đặt lịch, tên, số điện thoại, ngày giờ, địa điểm và lời nhắn của bạn được gửi tới
+              Studio đó để họ liên hệ xác nhận. Khách khác chỉ thấy ngày trống hoặc đã kín, không thấy thông tin của bạn.
+            </p>
+            <p>
               <b>Dịch vụ cưới:</b> nếu bạn đăng ký nhà cung cấp, thông tin trang (tên, địa chỉ, vị trí trên bản đồ, số điện thoại, Zalo, liên kết,
               ảnh) hiển thị công khai sau khi được duyệt; bạn tự sửa hoặc xóa được. Khi bạn bấm “Gần tôi”, trình duyệt hỏi quyền vị trí; tọa độ chỉ
               được làm tròn khoảng 1 km, đặt vào đường dẫn trang để sắp xếp kết quả và tìm gợi ý trên Google Maps, chúng tôi không lưu lại.

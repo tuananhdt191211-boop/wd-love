@@ -341,33 +341,40 @@ enum AlbumVisibility {
 }
 
 model CreatorProfile {
-  id           String         @id @default(cuid())
-  userId       String         @unique
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username     String         @unique
-  displayName  String
-  role         CreatorRole    @default(PHOTOGRAPHER)
-  bio          String?
-  contactZalo  String?
+  id             String          @id @default(cuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username       String          @unique
+  displayName    String
+  role           CreatorRole     @default(PHOTOGRAPHER)
+  bio            String?
+  contactZalo    String?
   /// Khu vực hoạt động, vd "Hà Nội · nhận chụp toàn quốc"
-  location     String?
+  location       String?
   /// Liên kết cá nhân đã chuẩn hóa (src/lib/studio-links.ts)
-  websiteUrl   String?
-  instagramUrl String?
-  facebookUrl  String?
-  tiktokUrl    String?
-  avatarKey    String?
-  coverKey     String?
-  watermarkKey String?
-  specialties  String[]       @default([])
-  isPublic     Boolean        @default(true)
-  storageBytes BigInt         @default(0)
-  albums       StudioAlbum[]
-  followers    StudioFollow[]
-  feedPosts    FeedPost[]
-  vendors      Vendor[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  websiteUrl     String?
+  instagramUrl   String?
+  facebookUrl    String?
+  tiktokUrl      String?
+  avatarKey      String?
+  coverKey       String?
+  watermarkKey   String?
+  specialties    String[]        @default([])
+  isPublic       Boolean         @default(true)
+  storageBytes   BigInt          @default(0)
+  albums         StudioAlbum[]
+  followers      StudioFollow[]
+  feedPosts      FeedPost[]
+  vendors        Vendor[]
+  bookings       StudioBooking[]
+  /// Nhận đặt lịch qua trang Studio công khai
+  bookingEnabled Boolean         @default(false)
+  /// Số lịch nhận tối đa mỗi ngày (ngày đủ số này hiện "Kín" với khách)
+  dailyCapacity  Int             @default(1)
+  /// Lưu ý hiện trên form đặt lịch, vd "Cọc 30% để giữ lịch"
+  bookingNote    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([isPublic, role])
 }
@@ -757,4 +764,47 @@ model VendorImage {
 
   @@index([vendorId, sortOrder])
   @@index([ownerId, vendorId])
+}
+
+// ============ Lịch làm việc của nhiếp ảnh gia / họa sĩ (src/lib/booking.ts) ============
+
+enum BookingStatus {
+  /// Khách gửi qua trang Studio, chờ thợ xác nhận
+  REQUEST
+  CONFIRMED
+  DONE
+  CANCELLED
+}
+
+model StudioBooking {
+  id           String         @id @default(cuid())
+  profileId    String
+  profile      CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  status       BookingStatus  @default(CONFIRMED)
+  /// Khoảng bận riêng (nghỉ, việc cá nhân): không có khách, luôn tính là kín
+  isBlock      Boolean        @default(false)
+  title        String
+  /// Loại việc (thẻ chuyên môn của Studio hoặc chữ tự do)
+  service      String?
+  clientName   String?
+  clientPhone  String?
+  /// Lời nhắn của khách khi gửi yêu cầu
+  clientNote   String?
+  location     String?
+  startAt      DateTime
+  endAt        DateTime
+  allDay       Boolean        @default(false)
+  priceVnd     Int?
+  depositVnd   Int?
+  depositPaid  Boolean        @default(false)
+  /// Ghi chú riêng của thợ, khách không thấy
+  note         String?
+  /// Do khách gửi qua trang công khai
+  fromGuest    Boolean        @default(false)
+  cancelReason String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([profileId, startAt])
+  @@index([profileId, status])
 }

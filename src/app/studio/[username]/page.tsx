@@ -4,13 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
+import { BookingWidget } from "@/components/studio/BookingWidget";
 import { FollowButton } from "@/components/studio/FollowButton";
 import { Avatar, type GalleryItem } from "@/components/studio/MasonryGallery";
 import { SocialButtons, SocialIcon, SocialList } from "@/components/studio/SocialLinks";
 import { IfOwner, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components/studio/StudioServer";
+import { getAvailability } from "@/lib/booking-public";
 import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
-import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, SPECIALTIES_BY_ROLE, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 
 // Mỗi Studio có username riêng nên không prerender được; dữ liệu đã cache trong getPublicProfile.
 export const instant = false;
@@ -47,6 +49,14 @@ async function Follow({ profile }: { profile: Profile["profile"] }) {
       isOwner={state.isOwner}
     />
   );
+}
+
+/** Lịch trống (cache theo bookingTag) + form đặt lịch */
+async function Availability({ profile }: { profile: Profile["profile"] }) {
+  const a = await getAvailability(profile.id, profile.dailyCapacity);
+  const own = profile.specialties.filter((v) => (SPECIALTIES_BY_ROLE[profile.role] as readonly { value: string }[]).some((s) => s.value === v));
+  const services = (own.length ? own : SPECIALTIES_BY_ROLE[profile.role].map((s) => s.value)).map(specialtyLabel);
+  return <BookingWidget username={profile.username} today={a.today} until={a.until} full={a.full} few={a.few} note={profile.bookingNote} services={services} />;
 }
 
 function Stat({ value, label }: { value: number; label: string }) {
@@ -179,6 +189,11 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                   <Follow profile={profile} />
                 </Suspense>
               )}
+              {creator && profile.bookingEnabled && profile.isPublic && (
+                <a href="#dat-lich" className="btn-primary px-5 py-2 text-sm">
+                  📅 Đặt lịch
+                </a>
+              )}
               {zalo && (
                 <a href={zalo.href} target="_blank" rel="noopener noreferrer" className="btn-secondary gap-1.5 px-5 py-2 text-sm">
                   <SocialIcon kind="zalo" className="h-4 w-4" /> Zalo
@@ -231,6 +246,19 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               </div>
             )}
           </div>
+        )}
+
+        {creator && profile.bookingEnabled && profile.isPublic && (
+          <section id="dat-lich" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
+              <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-600">📅</span> Lịch trống &amp; đặt lịch
+            </h2>
+            <div className="mt-5">
+              <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-stone-50" />}>
+                <Availability profile={profile} />
+              </Suspense>
+            </div>
+          </section>
         )}
 
         <IfOwner userId={profile.userId}>

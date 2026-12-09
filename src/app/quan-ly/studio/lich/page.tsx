@@ -1,0 +1,255 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/dal";
+import { db } from "@/lib/db";
+import {
+  addDays,
+  dayKey,
+  dayStart,
+  daysOf,
+  dayState,
+  formatDay,
+  formatVnd,
+  isDayKey,
+  isMonthKey,
+  loadByDay,
+  monthGrid,
+  monthLabel,
+  shiftMonth,
+  STATUS_META,
+  timeOf,
+  WEEKDAYS,
+} from "@/lib/booking";
+import { isCreatorRole, SPECIALTIES_BY_ROLE } from "@/lib/studio-tags";
+import { BookingCard, type BookingRow } from "./BookingCard";
+import { BookingForm } from "./BookingForm";
+import { BookingSettings } from "./BookingSettings";
+
+export const metadata: Metadata = { title: "Lịch làm việc" };
+
+const SELECT = {
+  id: true,
+  status: true,
+  isBlock: true,
+  title: true,
+  service: true,
+  clientName: true,
+  clientPhone: true,
+  clientNote: true,
+  location: true,
+  startAt: true,
+  endAt: true,
+  allDay: true,
+  priceVnd: true,
+  depositVnd: true,
+  depositPaid: true,
+  note: true,
+  fromGuest: true,
+  cancelReason: true,
+} as const;
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums text-stone-900">{value}</p>
+      {hint && <p className="text-xs text-stone-500">{hint}</p>}
+    </div>
+  );
+}
+
+export default async function BookingCalendarPage({ searchParams }: PageProps<"/quan-ly/studio/lich">) {
+  const [user, sp] = await Promise.all([requireUser(), searchParams]);
+  const profile = await db.creatorProfile.findUnique({
+    where: { userId: user.id },
+    select: { id: true, role: true, username: true, specialties: true, bookingEnabled: true, dailyCapacity: true, bookingNote: true },
+  });
+  if (!profile || !isCreatorRole(profile.role)) redirect("/quan-ly/studio");
+
+  const today = dayKey(new Date());
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const month = isMonthKey(one(sp.thang)) ? one(sp.thang)! : today.slice(0, 7);
+  const rawDay = one(sp.ngay);
+  const selected = isDayKey(rawDay) && rawDay.startsWith(month) ? rawDay : today.startsWith(month) ? today : `${month}-01`;
+  const cells = monthGrid(month);
+  const from = dayStart(`${month}-01`);
+  const to = dayStart(`${shiftMonth(month, 1)}-01`);
+
+  const [monthRows, requests, upcoming] = await Promise.all([
+    db.studioBooking.findMany({ where: { profileId: profile.id, startAt: { lt: to }, endAt: { gt: from } }, select: SELECT, orderBy: { startAt: "asc" } }),
+    db.studioBooking.findMany({ where: { profileId: profile.id, status: "REQUEST" }, select: SELECT, orderBy: { startAt: "asc" }, take: 50 }),
+    db.studioBooking.findMany({
+      where: { profileId: profile.id, status: "CONFIRMED", isBlock: false, endAt: { gt: new Date() }, startAt: { lt: dayStart(addDays(today, 15)) } },
+      select: SELECT,
+      orderBy: { startAt: "asc" },
+      take: 20,
+    }),
+  ]);
+
+  // Lịch theo từng ngày trong tháng (lịch kéo dài nhiều ngày hiện ở mọi ngày nó chạm)
+  const byDay = new Map<string, BookingRow[]>();
+  for (const b of monthRows) for (const k of daysOf(b.startAt, b.endAt)) byDay.set(k, [...(byDay.get(k) ?? []), b]);
+  const load = loadByDay(monthRows);
+  const dayList = byDay.get(selected) ?? [];
+
+  // Tiền trong tháng: lịch đã xác nhận / đã xong bắt đầu trong tháng
+  const earning = monthRows.filter((b) => !b.isBlock && (b.status === "CONFIRMED" || b.status === "DONE") && b.startAt >= from);
+  const revenue = earning.reduce((n, b) => n + (b.priceVnd ?? 0), 0);
+  const deposits = earning.reduce((n, b) => n + (b.depositPaid ? (b.depositVnd ?? 0) : 0), 0);
+  const href = (m: string, d?: string) => `/quan-ly/studio/lich?thang=${m}${d ? `&ngay=${d}` : ""}`;
+  const services = [...new Set([...profile.specialties, ...SPECIALTIES_BY_ROLE[profile.role].map((s) => s.value)])].map(
+    (v) => SPECIALTIES_BY_ROLE[profile.role].find((s) => s.value === v)?.label ?? v,
+  );
+  const blank = { isBlock: false, title: "", service: "", clientName: "", clientPhone: "", location: "", startDate: selected, endDate: "", allDay: false, startTime: "08:00", endTime: "", priceVnd: "", depositVnd: "", depositPaid: false, note: "" };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Link href="/quan-ly/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
+            ← Creator Studio
+          </Link>
+          <h1 className="mt-2 text-3xl font-bold">📅 Lịch làm việc</h1>
+          <p className="mt-1 text-sm text-stone-500">Lịch chụp, lịch vẽ, ngày bận và yêu cầu đặt lịch của khách. Lịch trùng giờ sẽ được cảnh báo.</p>
+        </div>
+        <a href="#them-lich" className="btn-primary px-5 py-2 text-sm">
+          ＋ Thêm lịch
+        </a>
+      </div>
+
+      {sp["da-luu"] && <p className="rounded-2xl bg-emerald-50 px-5 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">✓ Đã lưu lịch.</p>}
+
+      {requests.length > 0 && (
+        <section className="rounded-3xl bg-amber-50/70 p-5 ring-1 ring-amber-200">
+          <h2 className="font-bold text-amber-900">🔔 {requests.length} yêu cầu đặt lịch chờ bạn trả lời</h2>
+          <p className="mt-1 text-xs text-amber-800">Gọi hoặc nhắn Zalo cho khách để chốt giá và giờ, sửa lịch nếu cần, rồi bấm Xác nhận. Ngày chỉ hiện “Kín” với khách khác sau khi bạn xác nhận.</p>
+          <ul className="mt-4 grid gap-3 lg:grid-cols-2">
+            {requests.map((b) => (
+              <BookingCard key={b.id} b={b} showDate />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Stat label={`Lịch ${monthLabel(month).toLowerCase()}`} value={String(earning.length)} />
+        <Stat label="Doanh thu dự kiến" value={formatVnd(revenue)} hint="Lịch đã xác nhận + đã xong" />
+        <Stat label="Cọc đã nhận" value={formatVnd(deposits)} />
+        <Stat label="Còn phải thu" value={formatVnd(Math.max(0, revenue - deposits))} />
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {/* Lịch tháng */}
+        <section className="card !p-4 sm:!p-5">
+          <div className="flex items-center justify-between gap-2">
+            <Link href={href(shiftMonth(month, -1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label="Tháng trước">
+              ‹
+            </Link>
+            <div className="text-center">
+              <p className="text-lg font-bold">{monthLabel(month)}</p>
+              {month !== today.slice(0, 7) && (
+                <Link href={href(today.slice(0, 7), today)} scroll={false} className="text-xs font-semibold text-rose-600">
+                  Về hôm nay
+                </Link>
+              )}
+            </div>
+            <Link href={href(shiftMonth(month, 1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label="Tháng sau">
+              ›
+            </Link>
+          </div>
+          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-stone-500">
+            {WEEKDAYS.map((w) => (
+              <span key={w}>{w}</span>
+            ))}
+          </div>
+          <div className="mt-1 grid grid-cols-7 gap-1">
+            {cells.map((k, i) => {
+              if (!k) return <span key={i} />;
+              const list = (byDay.get(k) ?? []).filter((b) => b.status !== "CANCELLED");
+              const state = dayState(load.get(k), profile.dailyCapacity);
+              return (
+                <Link
+                  key={k}
+                  href={href(month, k)}
+                  scroll={false}
+                  aria-current={k === selected ? "date" : undefined}
+                  className={`flex min-h-[4.5rem] flex-col rounded-xl p-1 text-left text-[11px] ring-1 transition sm:min-h-[6rem] sm:p-1.5 ${
+                    k === selected ? "ring-2 ring-rose-400" : "ring-stone-100 hover:ring-rose-200"
+                  } ${state === "full" ? "bg-rose-50/70" : k < today ? "bg-stone-50" : "bg-white"} ${load.get(k)?.blocked ? "bg-[repeating-linear-gradient(135deg,#f5f5f4_0_6px,#fff_6px_12px)]" : ""}`}
+                >
+                  <span className={`mb-0.5 inline-grid h-6 w-6 place-content-center rounded-full text-xs font-bold ${k === today ? "bg-rose-500 text-white" : k < today ? "text-stone-400" : "text-stone-800"}`}>
+                    {Number(k.slice(8))}
+                  </span>
+                  {list.slice(0, 3).map((b) => (
+                    <span key={b.id} className="flex items-center gap-1 truncate">
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${b.isBlock ? "bg-stone-700" : STATUS_META[b.status].dot}`} />
+                      <span className="hidden truncate text-stone-700 sm:inline">
+                        {!b.allDay && dayKey(b.startAt) === k && `${timeOf(b.startAt)} `}
+                        {b.isBlock ? "Bận" : (b.clientName ?? b.title)}
+                      </span>
+                    </span>
+                  ))}
+                  {list.length > 3 && <span className="text-stone-500">+{list.length - 3}</span>}
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
+            {(["CONFIRMED", "REQUEST", "DONE"] as const).map((s) => (
+              <span key={s} className="flex items-center gap-1">
+                <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} /> {STATUS_META[s].label}
+              </span>
+            ))}
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-stone-700" /> Bận riêng
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-3 rounded bg-rose-100" /> Ngày kín (đủ {profile.dailyCapacity} lịch)
+            </span>
+          </p>
+        </section>
+
+        {/* Ngày đang chọn */}
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <section className="card !p-4 sm:!p-5">
+            <h2 className="font-bold">{formatDay(selected)}</h2>
+            {dayList.length ? (
+              <ul className="mt-3 space-y-3">
+                {dayList.map((b) => (
+                  <BookingCard key={b.id} b={b} />
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-stone-500">{selected < today ? "Không có lịch." : "Ngày trống."}</p>
+            )}
+          </section>
+
+          <section id="them-lich" className="card scroll-mt-24 !p-4 sm:!p-5">
+            <h2 className="mb-3 font-bold">＋ Thêm lịch</h2>
+            <BookingForm key={selected} initial={blank} services={services} />
+          </section>
+        </aside>
+      </div>
+
+      {upcoming.length > 0 && (
+        <section>
+          <h2 className="text-lg font-bold">Sắp tới (15 ngày)</h2>
+          <ul className="mt-3 grid gap-3 lg:grid-cols-2">
+            {upcoming.map((b) => (
+              <BookingCard key={b.id} b={b} showDate />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="card max-w-2xl">
+        <h2 className="mb-4 font-bold">⚙️ Nhận đặt lịch qua trang Studio</h2>
+        <BookingSettings
+          profileUrl={`/studio/${profile.username}#dat-lich`}
+          initial={{ enabled: profile.bookingEnabled, capacity: profile.dailyCapacity, note: profile.bookingNote ?? "" }}
+        />
+      </section>
+    </div>
+  );
+}

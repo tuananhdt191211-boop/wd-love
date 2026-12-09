@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProfileImages } from "@/components/studio/ProfileImages";
 import { CreateAlbumForm, StudioProfileForm } from "@/components/studio/StudioForms";
 import { requireUser } from "@/lib/dal";
+import { db } from "@/lib/db";
 import { getMyStudioProfile } from "@/lib/studio-dal";
 import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, STUDIO_LIMITS, formatBytes, isCreatorRole, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 
@@ -212,6 +213,8 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
 
   const creator = isCreatorRole(profile.role);
   const tab = creator && sp.tab === "ho-so" ? "ho-so" : "album";
+  // Yêu cầu đặt lịch khách gửi, chờ trả lời
+  const requests = creator ? await db.studioBooking.count({ where: { profileId: profile.id, status: "REQUEST" } }) : 0;
   const avatar = studioProfileImageUrl(profile.id, "avatar", profile.avatarKey);
 
   return (
@@ -259,6 +262,13 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
                 {t.label}
               </Link>
             ))}
+            <Link
+              href="/quan-ly/studio/lich"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-5 py-2 text-center text-sm font-semibold text-stone-600 transition hover:text-stone-900 sm:flex-none"
+            >
+              📅 Lịch
+              {requests > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">{requests}</span>}
+            </Link>
           </nav>
           <div className="mt-6">{tab === "album" ? <AlbumTab profile={profile} /> : <ProfileTab profile={profile} />}</div>
         </>
