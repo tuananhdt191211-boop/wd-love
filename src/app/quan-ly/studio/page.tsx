@@ -5,6 +5,7 @@ import { CreateAlbumForm, StudioProfileForm } from "@/components/studio/StudioFo
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { getMyStudioProfile } from "@/lib/studio-dal";
+import { creatorWeekStats } from "@/lib/trending";
 import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, STUDIO_LIMITS, formatBytes, isCreatorRole, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 
 export const metadata = { title: "Creator Studio" };
@@ -26,6 +27,43 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
 }
 
 type Profile = NonNullable<Awaited<ReturnType<typeof getMyStudioProfile>>>;
+
+/** Tương tác 7 ngày qua so với 7 ngày trước đó (chỉ chủ Studio xem, không cache) */
+async function WeekStats({ profileId }: { profileId: string }) {
+  const { cur, prev } = await creatorWeekStats(profileId);
+  const rows = [
+    ["♥ Lượt thích", cur.likes, prev.likes],
+    ["👁 Lượt xem", cur.views, prev.views],
+    ["🔖 Lượt lưu", cur.saves, prev.saves],
+    ["💬 Bình luận", cur.comments, prev.comments],
+    ["➕ Theo dõi mới", cur.follows, prev.follows],
+  ] as const;
+  const delta = (a: number, b: number) => {
+    if (a === b) return { text: "như tuần trước", cls: "text-stone-400" };
+    if (!b) return { text: "mới tuần này", cls: "text-emerald-600" };
+    const pct = Math.round(((a - b) / b) * 100);
+    return pct > 0 ? { text: `▲ ${pct}% so với tuần trước`, cls: "text-emerald-600" } : { text: `▼ ${-pct}% so với tuần trước`, cls: "text-rose-600" };
+  };
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 flex items-baseline gap-2 font-bold">
+        Tuần này <span className="text-xs font-normal text-stone-500">7 ngày gần nhất · ảnh hay được thích, lưu, xem sẽ lên mục Nổi bật tuần ở Khám phá</span>
+      </h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {rows.map(([label, a, b]) => {
+          const d = delta(a, b);
+          return (
+            <div key={label} className="card !p-4">
+              <p className="text-xs font-semibold text-stone-500">{label}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{a.toLocaleString("vi-VN")}</p>
+              <p className={`mt-0.5 text-[11px] font-semibold ${d.cls}`}>{d.text}</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 const TABS = [
   { key: "album", label: "🖼️ Album" },
@@ -246,6 +284,8 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
       </div>
 
       <Checklist profile={profile} />
+
+      {creator && <WeekStats profileId={profile.id} />}
 
       {creator ? (
         <>

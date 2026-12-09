@@ -8,7 +8,9 @@ import type { CreatorRole } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/dal";
 import { getFollowingFeed } from "@/lib/studio-dal";
 import { getClientRequests, getPublicFeed } from "@/lib/studio-public";
-import { CREATOR_SPECIALTIES, SPECIALTIES_BY_ROLE, specialtyLabel, studioProfileImageUrl } from "@/lib/studio-tags";
+import { getFeaturedMedia, getTopCreators, getTrendingAlbums, getTrendingFeed } from "@/lib/trending";
+import { FeaturedCarousel } from "@/components/studio/FeaturedCarousel";
+import { CREATOR_SPECIALTIES, ROLE_LABEL, SPECIALTIES_BY_ROLE, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar } from "@/components/studio/MasonryGallery";
 import { zaloLink } from "@/components/studio/StudioServer";
 
@@ -38,7 +40,8 @@ function parse(sp: Search): Filters {
     nghe: ROLES.some(([p]) => p === nghe) ? nghe : undefined,
     chuyenMon: CREATOR_SPECIALTIES.some((s) => s.value === chuyenMon) ? chuyenMon : undefined,
     can: SPECIALTIES_BY_ROLE.CLIENT.some((s) => s.value === can) ? can : undefined,
-    sap: one(sp.sap) === "noi-bat" ? "noi-bat" : undefined,
+    // Mặc định "Nổi bật tuần"; link cũ ?sap=noi-bat cũng về đây
+    sap: one(sp.sap) === "moi" || one(sp.sap) === "yeu-thich" ? one(sp.sap) : undefined,
     sau: sau && /^[a-z0-9]{10,40}$/.test(sau) ? sau : undefined,
   };
 }
@@ -79,7 +82,10 @@ type FeedRow = {
   height: number;
   caption: string | null;
   likeCount: number;
+  viewCount?: number;
   metadata: unknown;
+  week?: { likes: number } | null;
+  rank?: number | null;
   album: { slug: string; title: string; profile: { id: string; username: string; displayName: string; role: CreatorRole; avatarKey: string | null } };
 };
 
@@ -98,7 +104,101 @@ function toGallery(items: FeedRow[]): GalleryItem[] {
       avatarUrl: studioProfileImageUrl(m.album.profile.id, "avatar", m.album.profile.avatarKey),
     },
     album: { href: `/studio/${m.album.profile.username}/${m.album.slug}`, title: m.album.title },
+    viewCount: m.viewCount,
+    badge: m.rank && m.rank <= 3 ? `🔥 #${m.rank} tuần` : m.week?.likes ? `+${m.week.likes} ♥ tuần này` : null,
   }));
+}
+
+/** Băng chuyền ảnh nổi bật tuần (cache 15 phút) */
+async function Featured() {
+  const items = await getFeaturedMedia(15);
+  if (items.length < 3) return null;
+  return (
+    <FeaturedCarousel
+      items={items.map((m) => ({
+        id: m.id,
+        width: m.width,
+        height: m.height,
+        title: m.caption || m.album.title,
+        href: `/studio/${m.album.profile.username}/${m.album.slug}`,
+        author: {
+          username: m.album.profile.username,
+          displayName: m.album.profile.displayName,
+          avatarUrl: studioProfileImageUrl(m.album.profile.id, "avatar", m.album.profile.avatarKey),
+          roleLabel: ROLE_LABEL[m.album.profile.role],
+        },
+        rank: m.rank,
+        weekLikes: m.week?.likes ?? 0,
+        views: m.viewCount,
+        likes: m.likeCount,
+      }))}
+    />
+  );
+}
+
+/** Album nổi bật tuần + bảng người sáng tác được thích nhiều nhất tuần */
+async function WeeklyBoard() {
+  const [albums, creators] = await Promise.all([getTrendingAlbums(6), getTopCreators(5)]);
+  if (!albums.length && !creators.length) return null;
+  return (
+    <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
+      {albums.length > 0 && (
+        <section>
+          <h2 className="mb-3 flex items-baseline justify-between text-lg font-bold text-stone-900">
+            Album nổi bật tuần <span className="text-xs font-normal text-stone-500">theo lượt thích, lưu, bình luận, lượt xem 7 ngày</span>
+          </h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {albums.map((a) => (
+              <li key={a.id}>
+                <Link href={`/studio/${a.profile.username}/${a.slug}`} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:-translate-y-0.5 hover:shadow-md">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-stone-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- ảnh Studio đã nén */}
+                    <img src={studioMediaUrl(a.cover!, "thumb")} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                    <span className="absolute left-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-xs font-bold text-white backdrop-blur">#{a.rank}</span>
+                  </div>
+                  <div className="p-3">
+                    <p className="truncate font-semibold text-stone-900 group-hover:text-rose-600">{a.title}</p>
+                    <p className="truncate text-xs text-stone-500">{a.profile.displayName}</p>
+                    <p className="mt-1.5 flex flex-wrap gap-x-2.5 text-xs text-stone-600">
+                      {a.week.likes > 0 && <span className="font-semibold text-rose-600">♥ {a.week.likes} tuần này</span>}
+                      {a.views > 0 && <span>👁 {a.views.toLocaleString("vi-VN")}</span>}
+                      <span>{a.count} ảnh</span>
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {creators.length > 0 && (
+        <section className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70">
+          <h2 className="mb-2 px-1 text-lg font-bold text-stone-900">Được thích nhiều tuần này</h2>
+          <ol className="divide-y divide-stone-100">
+            {creators.map((c) => (
+              <li key={c.id}>
+                <Link href={`/studio/${c.username}`} className="flex items-center gap-3 rounded-xl px-1 py-2.5 transition hover:bg-rose-50/60">
+                  <span className={`w-5 text-center text-sm font-bold ${c.rank <= 3 ? "text-rose-600" : "text-stone-400"}`}>{c.rank}</span>
+                  <Avatar name={c.displayName} url={studioProfileImageUrl(c.id, "avatar", c.avatarKey)} size={38} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-stone-900">{c.displayName}</span>
+                    <span className="block truncate text-xs text-stone-500">
+                      {ROLE_LABEL[c.role]}
+                      {c.location ? ` · ${c.location}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right text-xs">
+                    <span className="block font-semibold text-rose-600">♥ {c.week.likes}</span>
+                    {c.week.follows > 0 && <span className="block text-stone-500">+{c.week.follows} theo dõi</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
 }
 
 function Pager({ f, nextCursor }: { f: Filters; nextCursor: string | null }) {
@@ -263,16 +363,21 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
   const role = ROLES.find(([p]) => p === f.nghe)?.[1];
   // Thẻ chuyên môn đổi theo nghề đang lọc
   const tags = role ? SPECIALTIES_BY_ROLE[role] : CREATOR_SPECIALTIES;
-  const { items, nextCursor } = await getPublicFeed({
-    role,
-    specialty: f.chuyenMon,
-    sort: f.sap === "noi-bat" ? "popular" : "newest",
-    cursor: f.sau,
-  });
+  const { items, nextCursor } = !f.sap
+    ? await getTrendingFeed({ role, specialty: f.chuyenMon, cursor: f.sau })
+    : await getPublicFeed({ role, specialty: f.chuyenMon, sort: f.sap === "yeu-thich" ? "popular" : "newest", cursor: f.sau });
+  // Đầu trang mặc định (chưa lọc, chưa sang trang): ảnh & album nổi bật tuần
+  const home = !f.nghe && !f.chuyenMon && !f.sau && !f.sap;
 
   return (
     <>
       <Tabs f={f} />
+      {home && (
+        <div className="mb-10">
+          <Featured />
+          <WeeklyBoard />
+        </div>
+      )}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Chip href={href(f, { nghe: undefined })} active={!f.nghe}>
@@ -289,10 +394,13 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
           ))}
           <span className="mx-1 hidden h-5 w-px bg-stone-300 sm:block" aria-hidden />
           <Chip href={href(f, { sap: undefined })} active={!f.sap}>
+            🔥 Nổi bật tuần
+          </Chip>
+          <Chip href={href(f, { sap: "moi" })} active={f.sap === "moi"}>
             Mới nhất
           </Chip>
-          <Chip href={href(f, { sap: "noi-bat" })} active={f.sap === "noi-bat"}>
-            Nổi bật
+          <Chip href={href(f, { sap: "yeu-thich" })} active={f.sap === "yeu-thich"}>
+            Thích nhiều nhất
           </Chip>
         </div>
         <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:flex-wrap sm:justify-center">

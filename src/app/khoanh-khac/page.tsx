@@ -44,7 +44,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
           {(
             [
               ["moi", "Mới nhất"],
-              ["noi-bat", "Nổi bật"],
+              ["noi-bat", "🔥 Nổi bật tuần"],
             ] as const
           ).map(([s, label]) => (
             <Link

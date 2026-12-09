@@ -13,6 +13,8 @@ import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
 import { hasAlbumPasscodeAccess } from "@/lib/studio-access";
 import { getAlbumMetaBySlug, getCachedPublicAlbumItems } from "@/lib/studio-public";
+import { getAlbumStats } from "@/lib/trending";
+import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { ROLE_LABEL } from "@/lib/studio-tags";
 
 // Mỗi album có đường dẫn riêng nên không prerender được; dữ liệu album và ảnh đã được cache.
@@ -56,6 +58,7 @@ async function Gallery({ album }: { album: Album }) {
     likeCount: m.likeCount,
     metadata: toMeta(m.metadata),
     hasOriginal: !!m.originalKey,
+    viewCount: m.viewCount,
   }));
   return (
     <>
@@ -71,6 +74,7 @@ async function Gallery({ album }: { album: Album }) {
           <button className="btn-primary px-5 py-2 text-sm">Mở khóa · {formatVnd(album.unlockPriceVnd!)}</button>
         </form>
       )}
+      <ViewBeacon albumId={album.id} />
       <LikedGallery
         items={items}
         allowDownload={download}
@@ -100,6 +104,22 @@ async function PasscodeAccess({ album }: { album: Album }) {
   );
 }
 
+/** Lượt xem, lượt thích và hạng "Nổi bật tuần" của album công khai (cache 15 phút) */
+async function AlbumStats({ albumId }: { albumId: string }) {
+  const st = await getAlbumStats(albumId);
+  return (
+    <>
+      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white">🔥 #{st.rank} nổi bật tuần</span>}
+      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200">👁 {st.views.toLocaleString("vi-VN")} lượt xem</span>}
+      {st.likes > 0 && (
+        <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
+          ♥ {st.likes.toLocaleString("vi-VN")} lượt thích{st.weekLikes > 0 ? ` · +${st.weekLikes} tuần này` : ""}
+        </span>
+      )}
+    </>
+  );
+}
+
 const BADGE = { PUBLIC: null, PASSCODE: "🔑 Album khóa PIN", PRIVATE: "🔒 Riêng tư · chỉ bạn thấy" } as const;
 
 function AlbumHeader({ album }: { album: Album }) {
@@ -113,6 +133,11 @@ function AlbumHeader({ album }: { album: Album }) {
       {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
         {badge && <span className="rounded-full bg-stone-800 px-3 py-1 text-white">{badge}</span>}
+        {album.visibility === "PUBLIC" && (
+          <Suspense fallback={null}>
+            <AlbumStats albumId={album.id} />
+          </Suspense>
+        )}
         {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">⬇ Được tải bản gốc</span>}
         {album.profile.contactZalo && (
           <a

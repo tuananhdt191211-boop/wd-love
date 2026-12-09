@@ -176,7 +176,7 @@ export default function PrivacyPage() {
                 <code>session</code>: giữ bạn đăng nhập (30 ngày).
               </li>
               <li>
-                <code>vid</code>: mã ngẫu nhiên của trình duyệt để ghi nhận lượt thích, báo cáo ảnh, ảnh khách chọn và quyền tải ảnh gốc đã
+                <code>vid</code>: mã ngẫu nhiên của trình duyệt để ghi nhận lượt thích, lượt xem album/ảnh (mỗi trình duyệt tính một lần mỗi ngày, lưu tối đa 60 ngày), báo cáo ảnh, ảnh khách chọn và quyền tải ảnh gốc đã
                 mua, không cần đăng nhập.
               </li>
               <li>

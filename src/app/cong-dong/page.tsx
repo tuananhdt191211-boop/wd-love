@@ -5,7 +5,7 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import type { CreatorRole } from "@/generated/prisma/enums";
 import { COMMUNITY_TOPICS, isCommunityTopic, type CommunityTopic } from "@/lib/community";
-import { getActiveCreators, getFeedPage } from "@/lib/community-public";
+import { getActiveCreators, getFeedPage, getFeedTrending } from "@/lib/community-public";
 import { getCommentsFor, getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
 import { SITE_NAME } from "@/lib/site";
 import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: `Bảng tin tác phẩm của các nhiếp ảnh gia và họa sĩ trên ${SITE_NAME}, cùng góc bàn luận về máy ảnh, ánh sáng, hậu kỳ, chất liệu và nghề.`,
 };
 
-type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; sau?: string };
+type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; tuan?: boolean; sau?: string };
 
 const ROLES: [param: NonNullable<Filters["nghe"]>, role: CreatorRole, label: string][] = [
   ["nhiep-anh", "PHOTOGRAPHER", "📷 Nhiếp ảnh"],
@@ -41,6 +41,8 @@ function parse(sp: Record<string, string | string[] | undefined>): Filters {
     nghe: tab === "tac-pham" && ROLES.some(([p]) => p === nghe) ? (nghe as Filters["nghe"]) : undefined,
     theoDoi: tab === "tac-pham" && one(sp["theo-doi"]) === "1",
     chuDe: tab === "ban-luan" && isCommunityTopic(chuDe) ? chuDe : undefined,
+    // Xếp "Nổi bật tuần" (không áp cho tab Đang theo dõi)
+    tuan: one(sp.sx) === "tuan" && one(sp["theo-doi"]) !== "1",
     sau: sau && /^[a-z0-9]{10,40}$/.test(sau) ? sau : undefined,
   };
 }
@@ -52,6 +54,7 @@ function href(f: Filters, patch: Partial<Filters>) {
   if (n.nghe) q.set("nghe", n.nghe);
   if (n.theoDoi) q.set("theo-doi", "1");
   if (n.chuDe) q.set("chu-de", n.chuDe);
+  if (n.tuan && !n.theoDoi) q.set("sx", "tuan");
   if (n.sau) q.set("sau", n.sau);
   const s = q.toString();
   return s ? `/cong-dong?${s}` : "/cong-dong";
@@ -110,7 +113,9 @@ async function Feed({ f }: { f: Filters }) {
   const { posts, nextCursor } =
     f.theoDoi && viewer
       ? await getFollowingPosts(viewer.id, f.sau)
-      : await getFeedPage({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau });
+      : f.tuan
+        ? await getFeedTrending({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau })
+        : await getFeedPage({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau });
   const [liked, threads] = await Promise.all([getLikedIds(posts.map((p) => p.id)), getCommentsFor(posts)]);
   const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name, avatar: viewer.avatar };
 
@@ -250,22 +255,28 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
             {works ? (
               <>
-                <Chip to={href(f, { nghe: undefined, theoDoi: false })} active={!f.nghe && !f.theoDoi}>
+                <Chip to={href(f, { nghe: undefined, theoDoi: false, tuan: false })} active={!f.nghe && !f.theoDoi && !f.tuan}>
                   Mới nhất
+                </Chip>
+                <Chip to={href(f, { theoDoi: false, tuan: true })} active={!!f.tuan}>
+                  🔥 Nổi bật tuần
                 </Chip>
                 {ROLES.map(([p, , label]) => (
                   <Chip key={p} to={href(f, { nghe: p, theoDoi: false })} active={f.nghe === p}>
                     {label}
                   </Chip>
                 ))}
-                <Chip to={href(f, { nghe: undefined, theoDoi: true })} active={!!f.theoDoi}>
+                <Chip to={href(f, { nghe: undefined, theoDoi: true, tuan: false })} active={!!f.theoDoi}>
                   ★ Đang theo dõi
                 </Chip>
               </>
             ) : (
               <>
-                <Chip to={href(f, { chuDe: undefined })} active={!f.chuDe}>
+                <Chip to={href(f, { chuDe: undefined, tuan: false })} active={!f.chuDe && !f.tuan}>
                   Tất cả
+                </Chip>
+                <Chip to={href(f, { tuan: !f.tuan })} active={!!f.tuan}>
+                  🔥 Nổi bật tuần
                 </Chip>
                 {COMMUNITY_TOPICS.map((t) => (
                   <Chip key={t.value} to={href(f, { chuDe: t.value })} active={f.chuDe === t.value}>

@@ -1,0 +1,178 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- ảnh Studio phát qua /api/studio/media (đã nén sẵn) */
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { studioMediaUrl } from "@/lib/studio-tags";
+import { Avatar } from "./MasonryGallery";
+
+export type FeaturedItem = {
+  id: string;
+  width: number;
+  height: number;
+  title: string;
+  href: string;
+  author: { username: string; displayName: string; avatarUrl: string | null; roleLabel: string };
+  rank: number | null;
+  weekLikes: number;
+  views: number;
+  likes: number;
+};
+
+const AUTO_MS = 6000;
+
+/**
+ * Băng chuyền "Ảnh nổi bật tuần" đầu trang Khám phá: ảnh giữ đúng tỉ lệ trên nền mờ của chính nó,
+ * thông tin bên trái (máy tính) / bên dưới (điện thoại), dải ảnh nhỏ để nhảy nhanh.
+ * Tự chuyển 6 giây; dừng khi rê chuột, chạm, tab ẩn hoặc người xem tắt chuyển động.
+ */
+export function FeaturedCarousel({ items }: { items: FeaturedItem[] }) {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  const drag = useRef<number | null>(null);
+  const n = items.length;
+  const go = (k: number) => setI(((k % n) + n) % n);
+  const item = items[i];
+
+  useEffect(() => {
+    if (paused || n < 2) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    const t = setInterval(() => {
+      if (!document.hidden) setI((k) => (k + 1) % n);
+    }, AUTO_MS);
+    return () => clearInterval(t);
+  }, [paused, n]);
+
+  // Giữ ảnh nhỏ đang chọn trong tầm nhìn của dải ảnh
+  useEffect(() => {
+    const el = strip.current?.children[i] as HTMLElement | undefined;
+    el?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }, [i]);
+
+  if (!item) return null;
+  const next = items[(i + 1) % n];
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="Ảnh nổi bật tuần"
+      className="overflow-hidden rounded-3xl bg-stone-950 text-white shadow-xl shadow-stone-900/10"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") go(i - 1);
+        if (e.key === "ArrowRight") go(i + 1);
+      }}
+    >
+      <div
+        className="relative grid min-h-[22rem] lg:grid-cols-[19rem_1fr]"
+        onPointerDown={(e) => {
+          drag.current = e.clientX;
+          setPaused(true);
+        }}
+        onPointerUp={(e) => {
+          if (drag.current === null) return;
+          const dx = e.clientX - drag.current;
+          drag.current = null;
+          if (Math.abs(dx) > 50) go(dx < 0 ? i + 1 : i - 1);
+        }}
+        style={{ touchAction: "pan-y" }}
+      >
+        {/* Nền: chính ảnh đó, phóng to và làm mờ */}
+        <img key={`bg-${item.id}`} src={studioMediaUrl(item.id, "thumb")} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-2xl" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-stone-950/50 lg:bg-gradient-to-r" aria-hidden />
+
+        {/* Ảnh */}
+        <div className="relative order-1 flex items-center justify-center px-4 pb-2 pt-12 sm:px-14 lg:order-2 lg:py-10">
+          <Link href={item.href} className="block" aria-label={`Xem album: ${item.title}`}>
+            <img
+              key={item.id}
+              src={studioMediaUrl(item.id, "preview")}
+              alt={item.title}
+              width={item.width}
+              height={item.height}
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              className="max-h-[58vh] w-auto rounded-md bg-white object-contain p-1.5 shadow-2xl shadow-black/50 [animation:fc-in_.6s_ease-out] sm:p-2.5 lg:max-h-[30rem]"
+              style={{ aspectRatio: `${item.width} / ${item.height}` }}
+            />
+          </Link>
+          {/* Tải trước ảnh kế tiếp để chuyển không bị trắng */}
+          {next && next.id !== item.id && <link rel="prefetch" as="image" href={studioMediaUrl(next.id, "preview")} />}
+        </div>
+
+        {/* Thông tin */}
+        <div className="relative order-2 flex flex-col justify-end gap-3 px-6 pb-6 lg:order-1 lg:px-8 lg:pb-10">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
+            {item.rank ? `🔥 Nổi bật tuần · #${item.rank}` : "✨ Được yêu thích"}
+          </p>
+          <h2 className="line-clamp-2 font-serif text-2xl leading-tight sm:text-3xl">{item.title}</h2>
+          <Link href={`/studio/${item.author.username}`} className="flex w-fit items-center gap-2.5 rounded-full py-1 pr-3 transition hover:bg-white/10">
+            <Avatar name={item.author.displayName} url={item.author.avatarUrl} size={40} />
+            <span>
+              <span className="block text-sm font-semibold">{item.author.displayName}</span>
+              <span className="block text-xs text-white/60">{item.author.roleLabel}</span>
+            </span>
+          </Link>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
+            {item.weekLikes > 0 && (
+              <span>
+                <span className="text-rose-300">♥</span> {item.weekLikes} lượt thích tuần này
+              </span>
+            )}
+            {item.weekLikes === 0 && item.likes > 0 && (
+              <span>
+                <span className="text-rose-300">♥</span> {item.likes} lượt thích
+              </span>
+            )}
+            {item.views > 0 && <span>👁 {item.views.toLocaleString("vi-VN")} lượt xem</span>}
+          </p>
+        </div>
+
+        <span className="absolute right-5 top-4 text-xs font-semibold tabular-nums tracking-widest text-white/70">
+          {i + 1} / {n}
+        </span>
+        {n > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Ảnh trước"
+              onClick={() => go(i - 1)}
+              className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl backdrop-blur transition hover:bg-black/60 sm:flex lg:left-[19.75rem]"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Ảnh sau"
+              onClick={() => go(i + 1)}
+              className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl backdrop-blur transition hover:bg-black/60 sm:flex"
+            >
+              ›
+            </button>
+          </>
+        )}
+      </div>
+
+      {n > 1 && (
+        <div ref={strip} className="flex gap-2 overflow-x-auto border-t border-white/10 bg-black/40 px-4 py-3 [scrollbar-width:none]">
+          {items.map((m, k) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => go(k)}
+              aria-label={`Ảnh ${k + 1}: ${m.title}`}
+              aria-current={k === i}
+              className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition sm:h-16 sm:w-24 ${k === i ? "ring-2 ring-rose-400 ring-offset-2 ring-offset-stone-950" : "opacity-60 hover:opacity-100"}`}
+            >
+              <img src={studioMediaUrl(m.id, "thumb")} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

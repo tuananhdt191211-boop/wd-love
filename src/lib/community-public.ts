@@ -75,3 +75,42 @@ export async function getActiveCreators() {
 }
 
 export type FeedPostData = NonNullable<Awaited<ReturnType<typeof getFeedPost>>>;
+
+/**
+ * "Nổi bật tuần" của Cộng đồng: điểm = 3 × lượt thích + 2 × bình luận (chưa bị ẩn) trong 7 ngày gần nhất.
+ * Bài có điểm đứng trước theo điểm, sau đó tới bài nhiều thích nhất rồi bài mới. Cache 15 phút
+ * (không cần tức thì), vẫn bị xóa theo FEED_TAG khi có bài mới/ẩn bài.
+ */
+export async function getFeedTrending({ kind, role, topic, cursor }: FeedFilter) {
+  "use cache";
+  cacheTag(FEED_TAG);
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  const take = COMMUNITY_LIMITS.perPage;
+  const where = { ...PUBLIC_POST, kind, ...(role && { role }), ...(topic && { topic }) };
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const [likes, comments, candidates] = await Promise.all([
+    db.feedLike.groupBy({ by: ["postId"], where: { createdAt: { gte: since }, post: where }, _count: { _all: true } }),
+    db.feedComment.groupBy({ by: ["postId"], where: { createdAt: { gte: since }, hiddenAt: null, post: where }, _count: { _all: true } }),
+    db.feedPost.findMany({ where, select: { id: true, likeCount: true, createdAt: true }, orderBy: [{ likeCount: "desc" }, { createdAt: "desc" }], take: 1000 }),
+  ]);
+  const score = new Map<string, number>();
+  const weekLikes = new Map<string, number>();
+  for (const r of likes) {
+    score.set(r.postId, (score.get(r.postId) ?? 0) + 3 * r._count._all);
+    weekLikes.set(r.postId, r._count._all);
+  }
+  for (const r of comments) score.set(r.postId, (score.get(r.postId) ?? 0) + 2 * r._count._all);
+  const ordered = candidates
+    .sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || b.likeCount - a.likeCount || b.createdAt.getTime() - a.createdAt.getTime())
+    .map((c) => c.id);
+  const start = cursor ? ordered.indexOf(cursor) + 1 : 0;
+  const ids = ordered.slice(start, start + take);
+  const rows = await db.feedPost.findMany({ where: { id: { in: ids } }, select: POST_SELECT });
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const posts = ids.map((id) => byId.get(id)).filter((p) => !!p);
+  return {
+    posts,
+    nextCursor: start + take < ordered.length ? (ids.at(-1) ?? null) : null,
+    weekLikes: Object.fromEntries(ids.map((id) => [id, weekLikes.get(id) ?? 0])),
+  };
+}

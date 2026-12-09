@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { BLOG_CATEGORIES, isBlogCategory } from "@/lib/blog";
-import { getBlogFeatured, getBlogList } from "@/lib/blog-public";
+import { getBlogList, getBlogWeekly } from "@/lib/blog-public";
 import { SITE_NAME } from "@/lib/site";
 import { FeaturedPost, PostCard } from "./PostCard";
 import "../luxe.css";
@@ -29,7 +29,8 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   const n = Number(Array.isArray(sp.trang) ? sp.trang[0] : sp.trang);
   const page = Number.isInteger(n) && n > 0 && n < 500 ? n : 1;
   const showFeatured = !category && page === 1;
-  const [{ posts, hasMore }, featured] = await Promise.all([getBlogList(category, page), showFeatured ? getBlogFeatured() : null]);
+  const [{ posts, hasMore }, weekly] = await Promise.all([getBlogList(category, page), showFeatured ? getBlogWeekly() : null]);
+  const featured = weekly?.featured ?? null;
   const list = featured ? posts.filter((p) => p.id !== featured.id) : posts;
 
   return (
@@ -74,6 +75,27 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8">
         {featured && <FeaturedPost post={featured} />}
+
+        {weekly && weekly.week.length > 0 && (
+          <section className="mt-8 rounded-3xl bg-white/80 p-5 shadow-sm ring-1 ring-stone-200/70">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-rose-600">🔥 Được thích nhiều tuần này</h2>
+            <ol className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              {weekly.week.map((p, i) => (
+                <li key={p.id}>
+                  <Link href={`/blog/${p.slug}`} className="group flex items-start gap-3">
+                    <span className={`${display.className} w-6 shrink-0 text-2xl leading-none text-rose-300`}>{i + 2}</span>
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 font-semibold text-stone-900 group-hover:text-rose-600">{p.title}</span>
+                      <span className="mt-0.5 block text-xs text-stone-500">
+                        ♥ +{p.weekLikes} tuần này · {p.author.name}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {list.length > 0 ? (
           <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${featured ? "mt-10" : ""}`}>

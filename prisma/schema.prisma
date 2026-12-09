@@ -396,6 +396,9 @@ model StudioAlbum {
   allowDownload    Boolean         @default(false)
   /// Giá (VND) để khách tự mở quyền tải bản gốc bằng chuyển khoản VietQR; null = không bán
   unlockPriceVnd   Int?
+  /// Tổng lượt xem trang album (mỗi khách tối đa 1 lần/ngày, không tính chủ album)
+  viewCount        Int             @default(0)
+  views            StudioView[]
   items            StudioMedia[]
   orders           StudioOrder[]
   createdAt        DateTime        @default(now())
@@ -421,12 +424,15 @@ model StudioMedia {
   tags        String[]        @default([])
   showOnFeed  Boolean         @default(true)
   likeCount   Int             @default(0)
+  /// Tổng lượt mở xem ảnh (mỗi khách tối đa 1 lần/ngày, không tính chủ)
+  viewCount   Int             @default(0)
   sortOrder   Int             @default(0)
   metadata    Json? // EXIF { camera, lens, focalLength, fNumber, shutter, iso } hoặc Artwork { medium, dimensions, year, status }
   likes       StudioLike[]
   picks       StudioPick[]
   comments    StudioComment[]
   saves       StudioSave[]
+  views       StudioView[]
   createdAt   DateTime        @default(now())
 
   @@index([albumId, sortOrder])
@@ -858,4 +864,23 @@ model VendorClaim {
   @@index([status, createdAt])
   @@index([vendorId, status])
   @@index([userId])
+}
+
+/// Lượt xem duy nhất theo ngày cho "Nổi bật tuần" (src/lib/trending.ts): mediaId = null là xem trang album.
+/// target = "a:{albumId}" hoặc "m:{mediaId}" để một khách chỉ được đếm 1 lần/ngày (giờ Việt Nam). Dòng cũ hơn 60 ngày bị dọn dần.
+model StudioView {
+  id        String       @id @default(cuid())
+  target    String
+  albumId   String
+  album     StudioAlbum  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaId   String?
+  media     StudioMedia? @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  visitorId String
+  /// YYYY-MM-DD theo giờ Việt Nam
+  day       String
+  createdAt DateTime     @default(now())
+
+  @@unique([target, visitorId, day])
+  @@index([createdAt])
+  @@index([albumId, createdAt])
 }

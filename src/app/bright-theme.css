@@ -144,3 +144,20 @@
     transition: none;
   }
 }
+
+/* Băng chuyền "Nổi bật tuần" (FeaturedCarousel): ảnh mới hiện dần */
+@keyframes fc-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="fc-in"] {
+    animation: none !important;
+  }
+}

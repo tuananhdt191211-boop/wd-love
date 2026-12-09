@@ -46,6 +46,7 @@ export async function getPublicFeed(opts: {
       caption: true,
       tags: true,
       likeCount: true,
+      viewCount: true,
       metadata: true,
       createdAt: true,
       album: {
@@ -206,6 +207,7 @@ export async function getCachedPublicAlbumItems(albumId: string) {
       caption: true,
       tags: true,
       likeCount: true,
+      viewCount: true,
       metadata: true,
       originalKey: true,
     },

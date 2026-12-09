@@ -15,6 +15,7 @@ import {
   toggleStudioSave,
 } from "@/app/actions/studio";
 import { META_LABELS, ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
+import { sendView } from "./ViewBeacon";
 
 export type GalleryItem = {
   id: string;
@@ -27,6 +28,10 @@ export type GalleryItem = {
   hasOriginal?: boolean;
   author?: { username: string; displayName: string; role: keyof typeof ROLE_LABEL; avatarUrl?: string | null };
   album?: { href: string; title: string };
+  /** Tổng lượt xem (mỗi khách 1 lần/ngày) */
+  viewCount?: number;
+  /** Nhãn góc trên ảnh, vd "🔥 #1 tuần" / "+12 ♥ tuần này" (Khám phá, xếp Nổi bật tuần) */
+  badge?: string | null;
 };
 
 /** Trạng thái người xem, đọc trong <Suspense> (xem getViewerState) để giữ tim / lưu / chọn sau khi F5 */
@@ -211,6 +216,9 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
                   ✓
                 </button>
               )}
+              {!proofing && item.badge && (
+                <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">{item.badge}</span>
+              )}
               {proofing && picks[item.id] && (
                 <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-stone-900 shadow" title={picks[item.id]}>
                   ✎ Ghi chú
@@ -315,6 +323,12 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
   const prev = index > 0 ? index - 1 : null;
   const next = index < items.length - 1 ? index + 1 : null;
   const path = usePathname();
+
+  // Đếm lượt xem ảnh khi người xem dừng ở ảnh này 1,5 giây (server bỏ qua chủ album và lượt trùng trong ngày)
+  useEffect(() => {
+    const t = setTimeout(() => sendView({ mediaId: item.id }), 1500);
+    return () => clearTimeout(t);
+  }, [item.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -444,6 +458,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
 
         <p className="mt-4 text-xs text-white/50">
           {index + 1} / {items.length}
+          {!!item.viewCount && ` · 👁 ${item.viewCount.toLocaleString("vi-VN")} lượt xem`}
         </p>
       </aside>
 
