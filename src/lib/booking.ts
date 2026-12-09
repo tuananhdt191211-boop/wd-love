@@ -119,3 +119,43 @@ export function googleCalendarUrl(b: { title: string; startAt: Date; endAt: Date
   const q = new URLSearchParams({ action: "TEMPLATE", text: b.title, dates, ctz: "Asia/Ho_Chi_Minh", ...(b.location && { location: b.location }), ...(b.details && { details: b.details }) });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
+
+/** Buổi chọn nhanh trong form (giờ VN) */
+export const TIME_SLOTS = [
+  { key: "sang", label: "Sáng", start: "07:00", end: "11:30" },
+  { key: "chieu", label: "Chiều", start: "13:30", end: "17:30" },
+  { key: "toi", label: "Tối", start: "17:30", end: "21:30" },
+] as const;
+
+/**
+ * Số tiền gõ tắt kiểu thợ hay dùng: "8tr", "8,5tr", "8.5 triệu", "800k", "8.000.000", "8000000".
+ * "" → null, không hiểu → NaN.
+ */
+export function parseMoney(input: string | null | undefined): number | null {
+  const s = String(input ?? "").trim().toLowerCase().replace(/\s+/g, "").replace(/(đồng|vnđ|vnd|đ)$/, "");
+  if (!s) return null;
+  const unit = /^(\d+(?:[.,]\d+)?)(tr|triệu|trieu|m|k|nghìn|nghin|ngàn|ngan)$/.exec(s);
+  if (unit) {
+    const n = Number(unit[1].replace(",", "."));
+    return Math.round(n * (/^(k|ngh|ng)/.test(unit[2]) ? 1_000 : 1_000_000));
+  }
+  return /^\d{1,3}([.,]\d{3})+$|^\d+$/.test(s) ? Number(s.replace(/[.,]/g, "")) : NaN;
+}
+
+/** Tin nhắn xác nhận để thợ dán gửi khách qua Zalo / Messenger */
+export function confirmMessage(
+  b: { clientName: string | null; service: string | null; title: string; startAt: Date; endAt: Date; allDay: boolean; location: string | null; priceVnd: number | null; depositVnd: number | null; depositPaid: boolean },
+  studio: string,
+) {
+  const lines = [
+    `Chào ${b.clientName ?? "anh/chị"}, ${studio} xác nhận lịch ${b.service ?? b.title}:`,
+    `• Ngày: ${formatDay(dayKey(b.startAt))}`,
+    `• Giờ: ${rangeLabel(b)}`,
+    b.location && `• Địa điểm: ${b.location}`,
+    b.priceVnd != null && `• Chi phí: ${formatVnd(b.priceVnd)}`,
+    b.depositVnd != null && `• Đặt cọc: ${formatVnd(b.depositVnd)}${b.depositPaid ? " (đã nhận, cảm ơn anh/chị!)" : ""}`,
+    b.priceVnd != null && b.depositPaid && b.depositVnd != null && `• Còn lại: ${formatVnd(Math.max(0, b.priceVnd - b.depositVnd))}`,
+    "Có gì thay đổi anh/chị nhắn mình nhé. Cảm ơn anh/chị!",
+  ];
+  return lines.filter(Boolean).join("\n");
+}

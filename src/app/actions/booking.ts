@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { clientIp, hit } from "@/lib/rate-limit";
-import { addDays, BOOKING_LIMITS, bookingTag, dayKey, dayStart, dayState, formatDay, isDayKey, loadByDay, rangeLabel } from "@/lib/booking";
+import { addDays, BOOKING_LIMITS, parseMoney, bookingTag, dayKey, dayStart, dayState, formatDay, isDayKey, loadByDay, rangeLabel } from "@/lib/booking";
 import { isCreatorRole, studioProfileTag } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 
@@ -83,11 +83,14 @@ function invalidate(profile: { id: string; username: string }) {
 export async function saveBooking(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myCreatorProfile();
   const raw = formToObject(formData);
-  const parsed = bookingSchema.safeParse({
-    ...raw,
-    priceVnd: (raw.priceVnd ?? "").replace(/[.,\s]/g, ""),
-    depositVnd: (raw.depositVnd ?? "").replace(/[.,\s]/g, ""),
-  });
+  // Tiền gõ tắt: "8tr", "800k", "8.000.000"
+  const price = parseMoney(raw.priceVnd);
+  const deposit = parseMoney(raw.depositVnd);
+  const moneyErrors: Record<string, string[]> = {};
+  if (Number.isNaN(price)) moneyErrors.priceVnd = ["Không hiểu số tiền, gõ kiểu 8000000, 8tr hoặc 800k"];
+  if (Number.isNaN(deposit)) moneyErrors.depositVnd = ["Không hiểu số tiền, gõ kiểu 2000000, 2tr hoặc 500k"];
+  if (Object.keys(moneyErrors).length) return invalid(moneyErrors, raw);
+  const parsed = bookingSchema.safeParse({ ...raw, priceVnd: price == null ? "" : String(price), depositVnd: deposit == null ? "" : String(deposit) });
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
   const d = parsed.data;
   const isBlock = d.isBlock === "on";
@@ -132,7 +135,7 @@ export async function saveBooking(_prev: FormState, formData: FormData): Promise
   if (existing) await db.studioBooking.update({ where: { id: existing.id }, data });
   else await db.studioBooking.create({ data: { ...data, profileId: profile.id, status } });
   invalidate(profile);
-  redirect(`/quan-ly/studio/lich?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=1`);
+  redirect(`/quan-ly/studio/lich?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=1#chi-tiet`);
 }
 
 /** Đổi trạng thái: xác nhận (kiểm tra trùng), xong, hủy (kèm lý do), mở lại */
@@ -155,6 +158,13 @@ export async function setBookingStatus(
   invalidate(profile);
   refresh();
   return { ok: true };
+}
+
+/** Bấm một lần: đánh dấu đã / chưa nhận cọc */
+export async function setDepositPaid(id: string, paid: boolean) {
+  const profile = await myCreatorProfile();
+  await db.studioBooking.updateMany({ where: { id, profileId: profile.id, isBlock: false }, data: { depositPaid: paid } });
+  refresh();
 }
 
 export async function deleteBooking(id: string) {

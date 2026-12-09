@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dayKey, formatDay, formatVnd, googleCalendarUrl, rangeLabel, STATUS_META, type BookingStatusKey } from "@/lib/booking";
+import { confirmMessage, dayKey, formatDay, formatVnd, googleCalendarUrl, rangeLabel, STATUS_META, type BookingStatusKey } from "@/lib/booking";
 import { BookingActions } from "./BookingActions";
 
 export type BookingRow = {
@@ -24,7 +24,7 @@ export type BookingRow = {
 };
 
 /** Một lịch trong danh sách: trạng thái, giờ, khách, tiền, liên hệ nhanh và các nút */
-export function BookingCard({ b, showDate = false }: { b: BookingRow; showDate?: boolean }) {
+export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; showDate?: boolean; studio: string }) {
   const st = STATUS_META[b.status];
   const phone = b.clientPhone?.replace(/[^\d+]/g, "");
   const past = b.endAt < new Date();
@@ -84,13 +84,25 @@ export function BookingCard({ b, showDate = false }: { b: BookingRow; showDate?:
       )}
       {b.note && <p className="mt-2 whitespace-pre-line rounded-lg bg-amber-50/60 px-3 py-2 text-xs text-stone-700">📝 {b.note}</p>}
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
-        <BookingActions id={b.id} status={b.status} isBlock={b.isBlock} />
+        <BookingActions id={b.id} status={b.status} isBlock={b.isBlock} deposit={!b.isBlock && b.depositVnd ? { paid: b.depositPaid } : null} message={b.isBlock ? null : confirmMessage(b, studio)} />
         <div className="flex gap-3 text-xs font-semibold">
           <Link href={`/quan-ly/studio/lich/${b.id}`} className="text-stone-600 hover:text-stone-900">
             Sửa
           </Link>
           {!b.isBlock && b.status !== "CANCELLED" && (
-            <a href={googleCalendarUrl({ title: b.title, startAt: b.startAt, endAt: b.endAt, allDay: b.allDay, location: b.location, details })} target="_blank" rel="noopener noreferrer" className="text-sky-600 hover:underline">
+            <a
+              href={googleCalendarUrl({
+                title: b.title,
+                startAt: b.startAt,
+                endAt: b.endAt,
+                allDay: b.allDay,
+                location: b.location,
+                details,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sky-600 hover:underline"
+            >
               + Google Calendar
             </a>
           )}

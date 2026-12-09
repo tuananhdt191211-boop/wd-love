@@ -1,15 +1,44 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteBooking, setBookingStatus } from "@/app/actions/booking";
+import { deleteBooking, setBookingStatus, setDepositPaid } from "@/app/actions/booking";
 import type { BookingStatusKey } from "@/lib/booking";
 
 const btn = "rounded-lg border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-50";
 
-/** Nút theo trạng thái: xác nhận (báo trùng lịch), xong, hủy kèm lý do, mở lại, xóa */
-export function BookingActions({ id, status, isBlock }: { id: string; status: BookingStatusKey; isBlock: boolean }) {
+/**
+ * Nút theo trạng thái: xác nhận (báo trùng lịch), xong, hủy kèm lý do, mở lại, xóa;
+ * thêm "Đã nhận cọc" một chạm và sao chép tin nhắn xác nhận để dán vào Zalo.
+ */
+export function BookingActions({
+  id,
+  status,
+  isBlock,
+  deposit,
+  message,
+}: {
+  id: string;
+  status: BookingStatusKey;
+  isBlock: boolean;
+  /** null = lịch không có tiền cọc */
+  deposit?: { paid: boolean } | null;
+  /** Tin nhắn xác nhận soạn sẵn cho khách */
+  message?: string | null;
+}) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ text: string; conflict?: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    if (!message) return;
+    try {
+      await navigator.clipboard.writeText(message);
+    } catch {
+      prompt("Sao chép tin nhắn này:", message);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const run = (s: "CONFIRMED" | "DONE" | "CANCELLED", opts: { force?: boolean; reason?: string } = {}) =>
     start(async () => {
@@ -50,11 +79,21 @@ export function BookingActions({ id, status, isBlock }: { id: string; status: Bo
             Mở lại
           </button>
         )}
-        <button
-          disabled={pending}
-          onClick={() => confirm("Xóa hẳn lịch này?") && start(() => deleteBooking(id))}
-          className={`${btn} border-stone-200 text-stone-500 hover:text-red-600`}
-        >
+        {deposit && status !== "CANCELLED" && (
+          <button
+            disabled={pending}
+            onClick={() => start(() => setDepositPaid(id, !deposit.paid))}
+            className={`${btn} ${deposit.paid ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 text-amber-800 hover:bg-amber-50"}`}
+          >
+            {deposit.paid ? "✓ Đã nhận cọc" : "Đánh dấu đã nhận cọc"}
+          </button>
+        )}
+        {message && (status === "CONFIRMED" || status === "REQUEST") && (
+          <button onClick={copy} className={`${btn} border-sky-300 text-sky-800 hover:bg-sky-50`}>
+            {copied ? "✓ Đã chép" : "📋 Chép tin nhắn cho khách"}
+          </button>
+        )}
+        <button disabled={pending} onClick={() => confirm("Xóa hẳn lịch này?") && start(() => deleteBooking(id))} className={`${btn} border-stone-200 text-stone-500 hover:text-red-600`}>
           Xóa
         </button>
       </div>

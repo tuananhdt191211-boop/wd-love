@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { saveBooking } from "@/app/actions/booking";
-import { BOOKING_LIMITS } from "@/lib/booking";
+import { BOOKING_LIMITS, formatVnd, parseMoney, TIME_SLOTS } from "@/lib/booking";
 import type { FormState } from "@/lib/validation";
 
 export type BookingInitial = {
@@ -26,7 +26,14 @@ export type BookingInitial = {
   clientNote?: string | null;
 };
 
-function Field({ label, error, hint, children, className = "" }: { label: string; error?: string[]; hint?: string; children: ReactNode; className?: string }) {
+type Slot = (typeof TIME_SLOTS)[number]["key"] | "ca-ngay" | "tuy-chinh";
+
+function slotOf(allDay: boolean, start: string, end: string): Slot {
+  if (allDay) return "ca-ngay";
+  return TIME_SLOTS.find((s) => s.start === start && s.end === end)?.key ?? "tuy-chinh";
+}
+
+function Field({ label, error, hint, children, className = "" }: { label: string; error?: string[]; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={`block ${className}`}>
       <span className="field-label">{label}</span>
@@ -36,16 +43,32 @@ function Field({ label, error, hint, children, className = "" }: { label: string
   );
 }
 
-/** Thêm / sửa lịch hẹn hoặc khoảng bận riêng. services: gợi ý loại việc từ chuyên môn của Studio */
+const chip = (on: boolean) =>
+  `rounded-full px-3.5 py-2 text-sm font-semibold transition ${on ? "bg-rose-500 text-white shadow-sm" : "bg-white text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300"}`;
+
+/**
+ * Thêm / sửa lịch hẹn hoặc khoảng bận riêng, làm cho thao tác trên điện thoại: chọn buổi bằng một chạm,
+ * chọn dịch vụ bằng chip, gõ tiền tắt ("8tr", "800k"), cọc nhanh 30% / 50%; ô ít dùng gom vào "Thêm chi tiết".
+ * services: loại việc gợi ý từ chuyên môn của Studio.
+ */
 export function BookingForm({ initial, services }: { initial: BookingInitial; services: string[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveBooking, {});
   const sv = state.values as Record<string, string> | undefined;
   const flag = (k: keyof BookingInitial) => (sv ? sv[k] === "on" : !!initial[k]);
   const val = (k: keyof BookingInitial) => (sv ? (sv[k] ?? "") : String(initial[k] ?? ""));
-  const [isBlock, setIsBlock] = useState(flag("isBlock"));
-  const [allDay, setAllDay] = useState(flag("allDay"));
   const e = state.errors ?? {};
   const conflict = sv?.conflict === "1";
+
+  const [isBlock, setIsBlock] = useState(flag("isBlock"));
+  const [slot, setSlot] = useState<Slot>(slotOf(flag("allDay"), val("startTime"), val("endTime")));
+  const [multiDay, setMultiDay] = useState(!!val("endDate"));
+  const [service, setService] = useState(val("service"));
+  const [price, setPrice] = useState(val("priceVnd"));
+  const [deposit, setDeposit] = useState(val("depositVnd"));
+  const preset = TIME_SLOTS.find((s) => s.key === slot);
+  const priceN = parseMoney(price);
+  const depositN = parseMoney(deposit);
+  const showMore = !!(val("title") || val("location") || val("note")) || !!(e.title || e.location || e.note);
 
   return (
     <form
@@ -59,9 +82,16 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
     >
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       {isBlock && <input type="hidden" name="isBlock" value="on" />}
+      {slot === "ca-ngay" && <input type="hidden" name="allDay" value="on" />}
+      {preset && (
+        <>
+          <input type="hidden" name="startTime" value={preset.start} />
+          <input type="hidden" name="endTime" value={preset.end} />
+        </>
+      )}
 
       {!initial.id && (
-        <div className="ui-seg flex text-sm" role="tablist">
+        <div className="ui-seg flex text-sm">
           <button type="button" aria-pressed={!isBlock} onClick={() => setIsBlock(false)} className="flex-1">
             📸 Lịch hẹn
           </button>
@@ -71,15 +101,12 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
         </div>
       )}
 
-      {state.message && !state.ok && (
-        <p className={`rounded-xl px-4 py-3 text-sm ${conflict ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200" : "bg-red-50 text-red-700"}`}>{state.message}</p>
-      )}
+      {state.message && !state.ok && <p className={`rounded-xl px-4 py-3 text-sm ${conflict ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200" : "bg-red-50 text-red-700"}`}>{state.message}</p>}
       {conflict && (
         <label className="flex items-center gap-2 rounded-xl bg-amber-50/60 px-4 py-2 text-sm font-semibold text-amber-900">
           <input type="checkbox" name="force" className="h-4 w-4 accent-amber-600" /> Vẫn lưu dù trùng lịch
         </label>
       )}
-
       {initial.clientNote && (
         <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
           <b>Khách nhắn:</b> {initial.clientNote}
@@ -87,83 +114,131 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
       )}
 
       {!isBlock && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Tên khách" error={e.clientName}>
-            <input name="clientName" defaultValue={val("clientName")} maxLength={80} className="field-input" placeholder="VD: Tuấn & Lan" />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Khách" error={e.clientName ?? e.title}>
+            <input name="clientName" defaultValue={val("clientName")} maxLength={80} autoComplete="off" className="field-input" placeholder="Tuấn & Lan" />
           </Field>
-          <Field label="Số điện thoại / Zalo" error={e.clientPhone}>
-            <input name="clientPhone" defaultValue={val("clientPhone")} inputMode="tel" className="field-input" placeholder="0901 234 567" />
+          <Field label="SĐT / Zalo" error={e.clientPhone}>
+            <input name="clientPhone" defaultValue={val("clientPhone")} inputMode="tel" autoComplete="off" className="field-input" placeholder="0901234567" />
           </Field>
         </div>
       )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={isBlock ? "Lý do (chỉ bạn thấy)" : "Tên lịch"} error={e.title} hint={isBlock ? undefined : "Để trống thì dùng tên khách"}>
-          <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder={isBlock ? "VD: Nghỉ phép, đi du lịch" : "VD: Pre-wedding Đà Lạt"} />
+      {isBlock && (
+        <Field label="Lý do (chỉ bạn thấy)" error={e.title}>
+          <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder="VD: Nghỉ phép, về quê" />
         </Field>
-        {!isBlock && (
-          <Field label="Loại việc" error={e.service}>
-            <input name="service" list="booking-services" defaultValue={val("service")} maxLength={80} className="field-input" placeholder="VD: Chụp phóng sự cưới" />
-            <datalist id="booking-services">
-              {services.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
-          </Field>
-        )}
-      </div>
+      )}
 
-      <div className="rounded-2xl bg-stone-50 p-4">
-        <label className="flex items-center gap-2 text-sm font-semibold text-stone-700">
-          <input type="checkbox" name="allDay" checked={allDay} onChange={(ev) => setAllDay(ev.target.checked)} className="h-4 w-4 accent-rose-500" />
-          Cả ngày
-        </label>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Field label="Từ ngày" error={e.startDate}>
+      {/* Ngày + buổi */}
+      <div className="space-y-3 rounded-2xl bg-stone-50 p-3.5">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={multiDay ? "Từ ngày" : "Ngày"} error={e.startDate}>
             <input type="date" name="startDate" defaultValue={val("startDate")} required className="field-input" />
           </Field>
-          {!allDay && (
-            <Field label="Giờ bắt đầu" error={e.startTime}>
-              <input type="time" name="startTime" defaultValue={val("startTime")} step={900} className="field-input" />
+          {multiDay ? (
+            <Field label="Đến ngày" error={e.endDate}>
+              <input type="date" name="endDate" defaultValue={val("endDate")} className="field-input" />
             </Field>
-          )}
-          <Field label="Đến ngày" error={e.endDate} hint="Trống = cùng ngày">
-            <input type="date" name="endDate" defaultValue={val("endDate")} className="field-input" />
-          </Field>
-          {!allDay && (
-            <Field label="Giờ kết thúc" error={e.endTime} hint="Trống = +2 giờ">
-              <input type="time" name="endTime" defaultValue={val("endTime")} step={900} className="field-input" />
-            </Field>
+          ) : (
+            <button type="button" onClick={() => setMultiDay(true)} className="self-end pb-3 text-left text-xs font-semibold text-rose-600">
+              + Kéo dài nhiều ngày
+            </button>
           )}
         </div>
+        <div className="flex flex-wrap gap-2">
+          {TIME_SLOTS.map((s) => (
+            <button key={s.key} type="button" onClick={() => setSlot(s.key)} className={chip(slot === s.key)}>
+              {s.label}{" "}
+              <span className="font-normal opacity-75">
+                {s.start}–{s.end}
+              </span>
+            </button>
+          ))}
+          <button type="button" onClick={() => setSlot("ca-ngay")} className={chip(slot === "ca-ngay")}>
+            Cả ngày
+          </button>
+          <button type="button" onClick={() => setSlot("tuy-chinh")} className={chip(slot === "tuy-chinh")}>
+            Giờ khác…
+          </button>
+        </div>
+        {slot === "tuy-chinh" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Bắt đầu" error={e.startTime}>
+              <input type="time" name="startTime" defaultValue={val("startTime") || "08:00"} step={900} className="field-input" />
+            </Field>
+            <Field label="Kết thúc" error={e.endTime} hint="Trống = +2 giờ">
+              <input type="time" name="endTime" defaultValue={val("endTime")} step={900} className="field-input" />
+            </Field>
+          </div>
+        )}
+        {slot !== "tuy-chinh" && (e.startTime || e.endTime) && <p className="text-xs text-red-600">{(e.startTime ?? e.endTime)![0]}</p>}
       </div>
 
       {!isBlock && (
         <>
-          <Field label="Địa điểm" error={e.location}>
-            <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder="VD: Nhà hàng Riverside, Q.7" />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Giá (đồng)" error={e.priceVnd}>
-              <input name="priceVnd" defaultValue={val("priceVnd")} inputMode="numeric" className="field-input" placeholder="8000000" />
+          {/* Dịch vụ: chạm chip hoặc gõ */}
+          <div>
+            <span className="field-label">Dịch vụ</span>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {services.slice(0, 8).map((s) => (
+                <button key={s} type="button" onClick={() => setService(service === s ? "" : s)} className={`${chip(service === s)} !px-3 !py-1.5 !text-xs`}>
+                  {s}
+                </button>
+              ))}
+            </div>
+            <input name="service" value={service} onChange={(ev) => setService(ev.target.value)} maxLength={80} className="field-input mt-2" placeholder="Hoặc gõ: Chụp phóng sự cưới…" />
+          </div>
+
+          {/* Tiền: gõ tắt 8tr / 800k */}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Giá" error={e.priceVnd} hint={priceN != null && !Number.isNaN(priceN) ? `= ${formatVnd(priceN)}` : "Gõ 8tr, 800k…"}>
+              <input name="priceVnd" value={price} onChange={(ev) => setPrice(ev.target.value)} inputMode="decimal" autoComplete="off" className="field-input" placeholder="8tr" />
             </Field>
-            <Field label="Tiền cọc (đồng)" error={e.depositVnd}>
-              <input name="depositVnd" defaultValue={val("depositVnd")} inputMode="numeric" className="field-input" placeholder="2000000" />
+            <Field label="Cọc" error={e.depositVnd} hint={depositN != null && !Number.isNaN(depositN) ? `= ${formatVnd(depositN)}` : undefined}>
+              <input name="depositVnd" value={deposit} onChange={(ev) => setDeposit(ev.target.value)} inputMode="decimal" autoComplete="off" className="field-input" placeholder="2tr" />
             </Field>
-            <label className="flex items-end gap-2 pb-3 text-sm font-semibold text-stone-700">
-              <input type="checkbox" name="depositPaid" defaultChecked={flag("depositPaid")} className="h-4 w-4 accent-emerald-600" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {priceN != null &&
+              !Number.isNaN(priceN) &&
+              priceN > 0 &&
+              [30, 50].map((p) => (
+                <button key={p} type="button" onClick={() => setDeposit(String(Math.round((priceN * p) / 100 / 1000) * 1000))} className={`${chip(false)} !px-3 !py-1 !text-xs`}>
+                  Cọc {p}%
+                </button>
+              ))}
+            <label className="ml-auto flex items-center gap-2 text-sm font-semibold text-stone-700">
+              <input type="checkbox" name="depositPaid" defaultChecked={flag("depositPaid")} className="h-5 w-5 accent-emerald-600" />
               Đã nhận cọc
             </label>
           </div>
+
+          <details open={showMore} className="group rounded-2xl ring-1 ring-stone-200">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-stone-600 group-open:border-b group-open:border-stone-100">
+              ＋ Thêm chi tiết <span className="font-normal text-stone-400">(địa điểm, tên lịch, ghi chú)</span>
+            </summary>
+            <div className="space-y-3 p-4">
+              <Field label="Địa điểm" error={e.location}>
+                <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder="VD: Nhà hàng Riverside, Q.7" />
+              </Field>
+              <Field label="Tên lịch" error={e.title} hint="Trống = dùng tên khách">
+                <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder="VD: Pre-wedding Đà Lạt" />
+              </Field>
+              <Field label="Ghi chú riêng" error={e.note} hint="Chỉ bạn thấy: concept, ê-kíp, đồ cần mang…">
+                <textarea name="note" defaultValue={val("note")} rows={3} maxLength={BOOKING_LIMITS.text} className="field-input resize-y" />
+              </Field>
+            </div>
+          </details>
         </>
       )}
+      {isBlock && (
+        <Field label="Ghi chú" error={e.note}>
+          <textarea name="note" defaultValue={val("note")} rows={2} maxLength={BOOKING_LIMITS.text} className="field-input resize-y" />
+        </Field>
+      )}
 
-      <Field label="Ghi chú riêng" error={e.note} hint="Chỉ bạn thấy: concept, ê-kíp, đồ cần mang…">
-        <textarea name="note" defaultValue={val("note")} rows={3} maxLength={BOOKING_LIMITS.text} className="field-input resize-y" />
-      </Field>
-
-      <button type="submit" disabled={pending} className="btn-primary w-full justify-center">
-        {pending ? "Đang lưu…" : initial.id ? "Lưu thay đổi" : isBlock ? "Chặn khoảng thời gian này" : "Thêm vào lịch"}
+      <button type="submit" disabled={pending} className="btn-primary w-full justify-center py-3 text-base">
+        {pending ? "Đang lưu…" : initial.id ? "Lưu thay đổi" : isBlock ? "Chặn khoảng thời gian này" : "＋ Thêm vào lịch"}
       </button>
     </form>
   );
