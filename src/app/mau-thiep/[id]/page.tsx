@@ -90,7 +90,9 @@ const SAMPLE_PHOTOS: InvitationPhoto[] = (
 
 /** Ảnh bìa hợp với từng bố cục: mẫu truyền thống dùng ảnh áo dài đỏ */
 function samplePhotos(layout: Template["layout"]) {
-  if (layout !== "oriental" && layout !== "songhy") return SAMPLE_PHOTOS;
+  // Đôi ảnh: hai ảnh chân dung chú rể, cô dâu đứng cạnh nhau
+  if (layout === "diptych") return [SAMPLE_PHOTOS[7], SAMPLE_PHOTOS[8], ...SAMPLE_PHOTOS.slice(0, 7)];
+  if (layout !== "oriental" && layout !== "songhy" && layout !== "hyred") return SAMPLE_PHOTOS;
   return [SAMPLE_PHOTOS[1], SAMPLE_PHOTOS[0], ...SAMPLE_PHOTOS.slice(2)];
 }
 

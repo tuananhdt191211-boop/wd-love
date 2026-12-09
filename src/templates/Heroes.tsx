@@ -4,6 +4,7 @@ import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
 import { AtelierHero } from "./HeroesEurope";
 import { ArchHero, CoverHero, SongHyHero } from "./HeroesVN";
 import { BoardingHero, FilmCalHero, ScrapbookHero, SeoulHero } from "./HeroesStyle";
+import { DiptychHero, GlassHero, HeartFrameHero, HyRedHero, RibbonHero, StampHero } from "./HeroesPhoto";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
 
@@ -73,12 +74,24 @@ export function Hero(props: HeroProps) {
       return <BoardingHero {...props} />;
     case "filmcal":
       return <FilmCalHero {...props} />;
+    case "ribbon":
+      return <RibbonHero {...props} />;
+    case "heartframe":
+      return <HeartFrameHero {...props} />;
+    case "hyred":
+      return <HyRedHero {...props} />;
+    case "stamp":
+      return <StampHero {...props} />;
+    case "glass":
+      return <GlassHero {...props} />;
+    case "diptych":
+      return <DiptychHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }
 }
 
-export function Photo({ src, className = "" }: { src: string | null | undefined; className?: string }) {
+export function Photo({ src, className = "", maxCrop }: { src: string | null | undefined; className?: string; maxCrop?: number }) {
   if (!src) {
     return (
       <div
@@ -90,7 +103,7 @@ export function Photo({ src, className = "" }: { src: string | null | undefined;
       </div>
     );
   }
-  return <SmartPhoto src={src} className={className} />;
+  return <SmartPhoto src={src} className={className} maxCrop={maxCrop} />;
 }
 
 function ScrollHint({ className = "" }: { className?: string }) {

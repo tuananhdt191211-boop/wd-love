@@ -30,6 +30,10 @@ import "./europe.css";
 import "./bodies.css";
 import "./story.css";
 import "./modern.css";
+import "./photo.css";
+
+/** Bố cục tự vẽ hoa hoặc lấy ảnh tràn màn hình: không rải hoa trang trí lên phần mở đầu */
+const NO_HERO_DECOR = new Set<Template["layout"]>(["floral", "cover", "songhy", "ribbon", "glass", "hyred"]);
 
 export type InvitationData = {
   groomName: string;
@@ -288,7 +292,7 @@ export function Invitation({
         {/* md-hero-out: bìa mờ dần và lùi xa khi khách cuộn qua (modern.css) */}
         <div className="md-hero-out relative">
           {/* floral tự vẽ hoa; cover là ảnh tràn màn hình, không rải hoa lên ảnh */}
-          {template.decor && template.layout !== "floral" && template.layout !== "cover" && template.layout !== "songhy" && <DecorHero decor={template.decor} />}
+          {template.decor && !NO_HERO_DECOR.has(template.layout) && <DecorHero decor={template.decor} />}
           <Hero
             template={template}
             groomName={data.groomName}

@@ -49,7 +49,14 @@ export type Layout =
   | "seoul"
   | "scrapbook"
   | "boarding"
-  | "filmcal";
+  | "filmcal"
+  // HeroesPhoto.tsx: lấy ảnh cưới làm chủ đạo: nơ lụa, khung tim, rèm hỷ, tem thư, kính mờ, đôi ảnh
+  | "ribbon"
+  | "heartframe"
+  | "hyred"
+  | "stamp"
+  | "glass"
+  | "diptych";
 
 /**
  * Kiểu thân thiệp (các mục sau phần mở đầu), Invitation.tsx + bodies.css:
@@ -268,6 +275,12 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   scrapbook: "Sổ tay",
   boarding: "Vé máy bay",
   filmcal: "Phim & lịch",
+  ribbon: "Nơ lụa",
+  heartframe: "Khung tim",
+  hyred: "Rèm hỷ",
+  stamp: "Tem thư",
+  glass: "Kính mờ",
+  diptych: "Đôi ảnh",
 };
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
@@ -295,6 +308,12 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   scrapbook: "vui-tuoi",
   boarding: "hien-dai",
   filmcal: "co-dien",
+  ribbon: "han-quoc",
+  heartframe: "lang-man",
+  hyred: "truyen-thong",
+  stamp: "vui-tuoi",
+  glass: "hien-dai",
+  diptych: "han-quoc",
 };
 
 export function categoryOf(t: Template): Category {
@@ -327,6 +346,12 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   scrapbook: "journal",
   boarding: "journal",
   filmcal: "seoul",
+  ribbon: "seoul",
+  heartframe: "story",
+  hyred: "vn",
+  stamp: "journal",
+  glass: "editorial",
+  diptych: "editorial",
 };
 
 export const BODY_LABEL: Record<Body, string> = {

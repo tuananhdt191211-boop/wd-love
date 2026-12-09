@@ -24,7 +24,8 @@ function cropOf(w: number, h: number, iw: number, ih: number) {
   return 1 - Math.min(box / img, img / box);
 }
 
-export function SmartPhoto({ src, className = "" }: { src: string; className?: string }) {
+/** maxCrop: mức cắt chấp nhận được trước khi chuyển sang hiện trọn ảnh (khung có mặt nạ như trái tim cho cắt nhiều hơn) */
+export function SmartPhoto({ src, className = "", maxCrop = MAX_CROP }: { src: string; className?: string; maxCrop?: number }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [whole, setWhole] = useState(false);
@@ -34,7 +35,7 @@ export function SmartPhoto({ src, className = "" }: { src: string; className?: s
     const img = imgRef.current;
     if (!box || !img) return;
     // offsetWidth/Height bỏ qua transform (ken-burns, nghiêng), đúng kích thước khung thật
-    const check = () => setWhole(cropOf(box.offsetWidth, box.offsetHeight, img.naturalWidth, img.naturalHeight) > MAX_CROP);
+    const check = () => setWhole(cropOf(box.offsetWidth, box.offsetHeight, img.naturalWidth, img.naturalHeight) > maxCrop);
     if (img.complete) check();
     img.addEventListener("load", check);
     const ro = new ResizeObserver(check);
@@ -43,7 +44,7 @@ export function SmartPhoto({ src, className = "" }: { src: string; className?: s
       img.removeEventListener("load", check);
       ro.disconnect();
     };
-  }, [src]);
+  }, [src, maxCrop]);
 
   // Khung có sẵn position (vd "absolute inset-0") thì giữ nguyên, không ghi đè bằng "relative"
   const positioned = /(^|\s)(absolute|fixed|relative|sticky)(\s|$)/.test(className);

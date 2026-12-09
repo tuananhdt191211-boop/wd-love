@@ -5,6 +5,7 @@ import "./skins.css";
 import "./europe.css";
 import "./bodies.css";
 import "./modern.css";
+import "./photo.css";
 
 /**
  * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
@@ -23,7 +24,7 @@ export function TemplateThumb({ template: t, className = "" }: { template: Templ
     "--seal": t.seal ?? c.accent,
     "--paper": t.paper ?? c.surface,
     // Ảnh minh họa trong public/mau (xem CREDITS.md)
-    "--thumb-photo": `url(/mau/${t.layout === "oriental" || t.layout === "songhy" ? "red" : "white"}-sm.webp)`,
+    "--thumb-photo": `url(/mau/${t.layout === "oriental" || t.layout === "songhy" || t.layout === "hyred" ? "red" : "white"}-sm.webp)`,
   } as CSSProperties;
 
   return (
@@ -546,6 +547,119 @@ function Body({ t }: { t: Template }) {
             </div>
           </div>
         </div>
+      );
+    case "ribbon":
+      return (
+        <>
+          <Pic className="absolute inset-0" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/70" />
+          <span className="absolute inset-1.5 border border-white/80" />
+          <svg viewBox="0 0 120 92" className="absolute left-1/2 top-0 w-12 -translate-x-1/2 text-[var(--accent)] drop-shadow" fill="currentColor">
+            <path d="M57 34 C 52 50, 44 66, 34 82 L 45 78 L 49 90 C 56 70, 60 52, 60 36 Z M63 34 C 68 50, 76 66, 86 82 L 75 78 L 71 90 C 64 70, 60 52, 60 36 Z M60 31 C 42 8, 8 10, 12 30 C 16 48, 44 44, 60 31 Z M60 31 C 78 8, 112 10, 108 30 C 104 48, 76 44, 60 31 Z" />
+            <ellipse cx="60" cy="32" rx="7.5" ry="9" />
+          </svg>
+          <p className="absolute inset-x-0 top-[24%] text-center text-[4.5px] font-semibold uppercase tracking-[0.4em] text-white">We&apos;re getting married</p>
+          <div className="absolute inset-x-0 bottom-[8%] text-center text-white">
+            <Names t={t} className="text-xl" />
+            <p className="mt-0.5 text-[5px] tracking-[0.3em]">THỨ 2 · 20.12.2027</p>
+          </div>
+        </>
+      );
+    case "heartframe":
+      return (
+        <Center className="gap-1 px-3">
+          <p className={`${t.nameFont} text-[10px] text-[var(--accent)]`}>Save our date</p>
+          <div className="relative aspect-[100/90] w-[78%]">
+            <Pic className="ph-heart-mask absolute inset-0" />
+            <svg viewBox="-4 -4 108 98" className="absolute -inset-[4%] h-[108%] w-[108%] text-[var(--accent)]" fill="none" stroke="currentColor" strokeWidth="1.2">
+              <path d="M50 88 C 22 68, 2 50, 2 28 C 2 12, 14 2, 28 2 C 38 2, 46 8, 50 17 C 54 8, 62 2, 72 2 C 86 2, 98 12, 98 28 C 98 50, 78 68, 50 88 Z" />
+            </svg>
+          </div>
+          <Names t={t} className="mt-1 text-lg" />
+          <p className={`${t.headingFont} grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-[4.5px] uppercase tracking-[0.2em]`}>
+            <span className="border-y border-[var(--accent)]/40 py-0.5">Thứ 2</span>
+            <span className="text-sm leading-none text-[var(--accent)]">20</span>
+            <span className="border-y border-[var(--accent)]/40 py-0.5">12 · 2027</span>
+          </p>
+        </Center>
+      );
+    case "hyred":
+      return (
+        <div className="ph-hy absolute inset-0 text-[#fbe9c6]">
+          <div className="ph-valance absolute inset-x-0 top-0 h-3" style={{ backgroundSize: "0.8rem 0.6rem, auto" }} />
+          <Center className="gap-1 pt-3">
+            <span className="grid h-5 w-5 place-content-center rounded-full border border-[#e8c77e] bg-[var(--accent)] text-[10px] text-[#f6d98f]">囍</span>
+            <div className="relative w-[46%] rounded-t-full border border-[#e8c77e]/70 p-[2px]">
+              <Pic className="aspect-[3/4] w-full rounded-t-full" />
+              <span className="absolute -left-[22%] -top-1 bottom-0 w-[22%] rounded-br-[60%_18%] bg-[repeating-linear-gradient(90deg,color-mix(in_oklab,var(--accent)_55%,black)_0_25%,var(--accent)_50%,color-mix(in_oklab,var(--accent)_55%,black)_75%)]" />
+              <span className="absolute -right-[22%] -top-1 bottom-0 w-[22%] rounded-bl-[60%_18%] bg-[repeating-linear-gradient(90deg,color-mix(in_oklab,var(--accent)_55%,black)_0_25%,var(--accent)_50%,color-mix(in_oklab,var(--accent)_55%,black)_75%)]" />
+            </div>
+            <p className="text-[4.5px] font-semibold uppercase tracking-[0.4em] text-[#e8c77e]">Lễ thành hôn</p>
+            <Names t={t} className="text-base" />
+            <p className="text-[5px] tracking-[0.25em]">20.12.2027</p>
+          </Center>
+        </div>
+      );
+    case "stamp":
+      return (
+        <div className="ph-stamp-page absolute inset-0">
+          <p className="absolute inset-x-0 top-[5%] text-center text-[4px] font-semibold uppercase tracking-[0.35em] text-[var(--accent)]">Bưu chính tình yêu</p>
+          <div className="ph-stamp-shadow absolute left-[20%] top-[13%] w-[52%] -rotate-3">
+            <div className="ph-stamp" style={{ ["--r" as string]: "2.5px" }}>
+              <Pic className="aspect-[4/5] w-full" />
+            </div>
+          </div>
+          <span className="absolute right-[10%] top-[10%] grid h-9 w-9 -rotate-12 place-content-center rounded-full border-2 border-[var(--accent)] text-center text-[5px] font-bold leading-tight text-[var(--accent)] opacity-80">
+            20.12
+            <br />
+            2027
+          </span>
+          <div className="absolute inset-x-[14%] bottom-[9%] text-left">
+            <p className="text-[4px] font-semibold uppercase tracking-[0.3em] text-[var(--muted)]">Thân gửi bạn, từ</p>
+            <p className={`${t.nameFont} border-b border-dashed border-current/35 text-base leading-tight`}>Minh Khang</p>
+            <p className={`${t.nameFont} border-b border-dashed border-current/35 text-base leading-tight`}>
+              <span className="text-[var(--accent)]">&amp;</span> Thu Hà
+            </p>
+          </div>
+        </div>
+      );
+    case "glass":
+      return (
+        <>
+          <Pic className="absolute inset-0" />
+          <div className="ph-leak absolute inset-0" style={{ animation: "none" }} />
+          <p className="absolute inset-x-3 top-2.5 flex justify-between text-[4px] font-semibold uppercase tracking-[0.35em] text-white">
+            <span>Save the date</span>
+            <span>2027</span>
+          </p>
+          <div className="ph-glass-card absolute inset-x-2.5 bottom-3 rounded-xl p-2 text-left text-white" style={{ animation: "none" }}>
+            <p className={`${t.nameFont} text-base leading-none`}>Minh Khang</p>
+            <p className={`${t.nameFont} pl-4 text-base leading-tight`}>&amp; Thu Hà</p>
+            <p className="mt-1 grid grid-cols-3 border-t border-white/30 pt-1 text-center text-[5px]">
+              <span>20.12</span>
+              <span>10:30</span>
+              <span>Hà Nội</span>
+            </p>
+          </div>
+        </>
+      );
+    case "diptych":
+      return (
+        <Center className="gap-1.5 px-3">
+          <p className="text-[4px] font-semibold uppercase tracking-[0.4em] text-[var(--accent)]">Two hearts · One day</p>
+          <div className="relative grid w-full grid-cols-2 gap-1">
+            <Pic className="aspect-[3/5] w-full rounded-t-full" style={{ backgroundImage: "url(/mau/groom-sm.webp)" }} />
+            <Pic className="mt-3 aspect-[3/5] w-full rounded-b-full" style={{ backgroundImage: "url(/mau/bride-sm.webp)" }} />
+            <span className="absolute left-1/2 top-1/2 grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-content-center rounded-full border border-[var(--accent)]/50 bg-[var(--surface)] text-center shadow">
+              <span className={`${t.nameFont} text-sm leading-none text-[var(--accent)]`}>&amp;</span>
+              <span className="text-[3.5px] font-semibold">20.12.27</span>
+            </span>
+          </div>
+          <p className={`${t.nameFont} grid w-full grid-cols-2 text-center text-sm`}>
+            <span>Khang</span>
+            <span>Thu Hà</span>
+          </p>
+        </Center>
       );
     default:
       return (
