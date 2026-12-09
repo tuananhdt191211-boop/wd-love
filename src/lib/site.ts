@@ -1,5 +1,5 @@
 /** Tên thương hiệu: đổi ở đây là đổi toàn bộ web. */
-export const SITE_NAME = "Thiệp Xinh";
+export const SITE_NAME = "Amoframe";
 
 /** Múi giờ hiển thị/nhập ngày cưới. */
 export const TIME_ZONE = "Asia/Ho_Chi_Minh";

@@ -1,4 +1,4 @@
-# wd-love
+# Amoframe
 
 Web tạo thiệp cưới online cho thị trường Việt Nam: chọn mẫu thiệp, thêm ảnh và nhạc, gửi link cho khách. Khách xác nhận tham dự, gửi lời chúc và mừng cưới qua mã VietQR.
 
