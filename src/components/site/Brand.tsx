@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { display, script } from "@/app/landing-fonts";
 import { HeaderAccount } from "@/components/HeaderAccount";
-import { SITE_NAME } from "@/lib/site";
+import { LOGO_PARTS, SITE_NAME } from "@/lib/site";
 
 /**
  * Các mảnh giao diện dùng chung cho mọi trang không phải thiệp: logo, header, nền trang trí, phần mở đầu trang, footer.
@@ -18,24 +18,54 @@ export function HeartIcon({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Biểu tượng Amoframe: khung ngắm máy ảnh (ảnh, tác phẩm) ôm trái tim (tình yêu, đám cưới).
+ * Giữ giống src/app/icon.svg (biểu tượng tab).
+ */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="amo-mark-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fb7185" />
+          <stop offset=".5" stopColor="#f43f5e" />
+          <stop offset="1" stopColor="#fb923c" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="18" fill="url(#amo-mark-g)" />
+      <path
+        d="M13 24v-5a6 6 0 0 1 6-6h5M40 13h5a6 6 0 0 1 6 6v5M51 40v5a6 6 0 0 1-6 6h-5M24 51h-5a6 6 0 0 1-6-6v-5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+      />
+      <path
+        fill="#fff"
+        d="M32 44.5s-12-7.3-12-15.4c0-4.1 3-7.1 6.7-7.1 2.4 0 4.3 1.2 5.3 3.1 1-1.9 2.9-3.1 5.3-3.1 3.7 0 6.7 3 6.7 7.1 0 8.1-12 15.4-12 15.4z"
+      />
+    </svg>
+  );
+}
+
 export function Logo({ href = "/", light = false, size = "md" }: { href?: string; light?: boolean; size?: "md" | "lg" }) {
   return (
     // Không prefetch trang chủ: prefetch kéo theo ảnh lớn, ảnh hoa và font của trang chủ vào mọi trang có logo
-    <Link href={href} prefetch={false} className="flex items-center gap-2">
+    <Link href={href} prefetch={false} aria-label={SITE_NAME} className="flex items-center gap-2.5">
+      <LogoMark className={`ui-logo-mark shrink-0 drop-shadow-[0_4px_10px_rgba(244,63,94,0.3)] ${size === "lg" ? "h-11 w-11" : "h-9 w-9"}`} />
+      {/* light: trên nền tối (trang đăng nhập admin) */}
       <span
-        className={`ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-md ${
-          // light: trên nền tối (trang đăng nhập admin)
-          light ? "from-rose-300 to-orange-400 text-white" : "from-[#fb7185] via-[#f43f5e] to-[#fb923c] text-white"
-        }`}
+        aria-hidden
+        className={`whitespace-nowrap leading-none tracking-[-0.02em] ${size === "lg" ? "text-[2.1rem]" : "text-[1.55rem] sm:text-[1.7rem]"}`}
       >
-        <HeartIcon className="h-4 w-4" />
-      </span>
-      <span
-        className={`${script.className} whitespace-nowrap leading-none ${size === "lg" ? "text-4xl" : "text-[26px] sm:text-3xl"} ${
-          light ? "text-[#f3e6cc]" : "text-[#e11d48]"
-        }`}
-      >
-        {SITE_NAME}
+        <span
+          className={`${display.className} bg-gradient-to-r bg-clip-text pr-[0.1em] font-semibold italic text-transparent ${
+            light ? "from-rose-300 to-orange-300" : "from-[#f43f5e] to-[#fb923c]"
+          }`}
+        >
+          {LOGO_PARTS[0]}
+        </span>
+        <span className={`font-bold ${light ? "text-[#f6ece4]" : "text-stone-900"}`}>{LOGO_PARTS[1]}</span>
       </span>
     </Link>
   );
