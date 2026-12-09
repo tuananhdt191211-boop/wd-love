@@ -40,6 +40,12 @@ export function LoginForm({ social }: { social?: ReactNode }) {
           Đăng ký miễn phí
         </Link>
       </p>
+      <p className="text-center text-xs text-stone-400">
+        Khi tiếp tục, bạn đồng ý với{" "}
+        <Link href="/chinh-sach-quyen-rieng-tu" className="underline underline-offset-2 hover:text-stone-600">
+          Chính sách quyền riêng tư
+        </Link>
+      </p>
     </form>
   );
 }

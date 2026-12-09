@@ -387,6 +387,7 @@ export default function Home() {
             links={[
               ["/dang-ky", "Đăng ký"],
               ["/dang-nhap", "Đăng nhập"],
+              ["/chinh-sach-quyen-rieng-tu", "Quyền riêng tư"],
             ]}
           />
         </div>

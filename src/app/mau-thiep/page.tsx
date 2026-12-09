@@ -163,8 +163,11 @@ export default function TemplatesPage() {
         </TiltGrid>
       </main>
 
-      <footer className="flex justify-center border-t border-[var(--lx-line)] py-10">
+      <footer className="flex flex-col items-center gap-4 border-t border-[var(--lx-line)] py-10">
         <Logo light />
+        <Link href="/chinh-sach-quyen-rieng-tu" prefetch={false} className="text-xs text-[var(--lx-dim)] transition hover:text-[var(--lx-ink)]">
+          Chính sách quyền riêng tư
+        </Link>
       </footer>
     </div>
   );

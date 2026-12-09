@@ -5,7 +5,7 @@ import { updateLoginSettings } from "@/app/actions/admin";
 import type { Settings } from "@/lib/settings";
 import { CopyButton } from "@/templates/CopyButton";
 
-type Keys = "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "FACEBOOK_APP_ID" | "FACEBOOK_APP_SECRET";
+type Keys = "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "FACEBOOK_APP_ID" | "FACEBOOK_APP_SECRET" | "SUPPORT_EMAIL";
 
 function Field({ error, label, hint, children }: { error?: string; label: string; hint?: string; children: ReactNode }) {
   return (
@@ -73,11 +73,13 @@ export function LoginSettingsForm({ initial, site }: { initial: Pick<Settings, K
           <h2 className="font-semibold">Đăng nhập bằng Facebook</h2>
           <p className="text-sm text-stone-500">
             Vào developers.facebook.com → My Apps → Create app (chọn “Authenticate and request data from users with Facebook Login”). Trong
-            Facebook Login → Settings, dán địa chỉ dưới đây vào “Valid OAuth Redirect URIs”. Lấy App ID và App secret ở App settings → Basic,
-            điền Privacy Policy URL, rồi chuyển app sang chế độ Live.
+            Facebook Login → Settings, dán địa chỉ dưới đây vào “Valid OAuth Redirect URIs”. Lấy App ID và App secret ở App settings → Basic;
+            cũng ở đó dán hai link chính sách bên dưới, rồi chuyển app sang chế độ Live.
           </p>
         </div>
         <Copyable label="Valid OAuth Redirect URI" value={`${site}/api/auth/facebook/callback`} />
+        <Copyable label="Privacy Policy URL" value={`${site}/chinh-sach-quyen-rieng-tu`} />
+        <Copyable label="User data deletion (Data deletion instructions URL)" value={`${site}/chinh-sach-quyen-rieng-tu#xoa-du-lieu`} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field error={err("FACEBOOK_APP_ID")} label="App ID">
             {input("FACEBOOK_APP_ID", "VD: 1234567890123456")}
@@ -86,6 +88,18 @@ export function LoginSettingsForm({ initial, site }: { initial: Pick<Settings, K
             {input("FACEBOOK_APP_SECRET", "32 ký tự", true)}
           </Field>
         </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+        <div>
+          <h2 className="font-semibold">Liên hệ về dữ liệu cá nhân</h2>
+          <p className="text-sm text-stone-500">
+            Hiện trên trang Chính sách quyền riêng tư để khách gửi yêu cầu xem, sửa hoặc xóa dữ liệu (kèm số Zalo hỗ trợ ở phần Thanh toán nếu có).
+          </p>
+        </div>
+        <Field error={err("SUPPORT_EMAIL")} label="Email liên hệ">
+          <input name="SUPPORT_EMAIL" type="email" defaultValue={v.SUPPORT_EMAIL} placeholder="VD: hotro@tenmien.vn" className="field-input" />
+        </Field>
       </section>
 
       <div className="flex flex-wrap items-center gap-4">

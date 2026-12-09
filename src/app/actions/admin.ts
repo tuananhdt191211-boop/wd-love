@@ -178,6 +178,7 @@ const loginSettingsSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().regex(/^([\w-]{10,100})?$/, "Client secret không hợp lệ"),
   FACEBOOK_APP_ID: z.string().regex(/^(\d{5,25})?$/, "App ID chỉ gồm chữ số"),
   FACEBOOK_APP_SECRET: z.string().regex(/^([a-f0-9]{32})?$/i, "App secret gồm 32 ký tự 0-9, a-f"),
+  SUPPORT_EMAIL: z.union([z.literal(""), z.email("Email không hợp lệ")]),
 });
 
 /** Admin lưu khóa đăng nhập bằng Google / Facebook (src/lib/oauth.ts). Mỗi nhà cung cấp: đủ cả hai ô hoặc để trống cả hai (tắt). */
@@ -189,6 +190,7 @@ export async function updateLoginSettings(_prev: FormState, formData: FormData):
     GOOGLE_CLIENT_SECRET: (raw.GOOGLE_CLIENT_SECRET ?? "").trim(),
     FACEBOOK_APP_ID: (raw.FACEBOOK_APP_ID ?? "").trim(),
     FACEBOOK_APP_SECRET: (raw.FACEBOOK_APP_SECRET ?? "").trim(),
+    SUPPORT_EMAIL: (raw.SUPPORT_EMAIL ?? "").trim().toLowerCase(),
   };
   const parsed = loginSettingsSchema.safeParse(clean);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);

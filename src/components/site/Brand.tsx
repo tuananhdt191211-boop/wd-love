@@ -178,6 +178,9 @@ export function SiteFooter() {
           <Link href="/dang-ky" className="transition hover:text-white">
             Tạo thiệp miễn phí
           </Link>
+          <Link href="/chinh-sach-quyen-rieng-tu" className="transition hover:text-white">
+            Quyền riêng tư
+          </Link>
         </nav>
         <p className="flex items-center gap-1.5">
           Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-[#e48ba0]" /> cho những ngày vui

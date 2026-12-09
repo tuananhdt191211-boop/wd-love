@@ -19,6 +19,8 @@ export const SETTING_KEYS = [
   "GOOGLE_CLIENT_SECRET",
   "FACEBOOK_APP_ID",
   "FACEBOOK_APP_SECRET",
+  // Email nhận yêu cầu về dữ liệu cá nhân (trang /chinh-sach-quyen-rieng-tu)
+  "SUPPORT_EMAIL",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -48,4 +50,11 @@ export async function saveSettings(values: Partial<Settings>) {
 export async function supportZalo() {
   const phone = (await getSettings()).SUPPORT_ZALO.replace(/[^\d]/g, "");
   return phone.length >= 9 ? { phone, url: `https://zalo.me/${phone}` } : null;
+}
+
+/** Kênh liên hệ hiện trên trang chính sách quyền riêng tư (email + Zalo hỗ trợ); ô nào chưa nhập thì không hiện */
+export async function privacyContacts() {
+  const s = await getSettings();
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.SUPPORT_EMAIL) ? s.SUPPORT_EMAIL : null;
+  return { email, zalo: await supportZalo() };
 }

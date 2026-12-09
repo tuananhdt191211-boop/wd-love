@@ -685,3 +685,17 @@
     transform: none !important;
   }
 }
+
+/* Văn bản dài (chính sách): đoạn, danh sách, code trên nền tối */
+.lx-prose { color: color-mix(in oklab, var(--lx-ink) 88%, transparent); font-size: 15px; line-height: 1.8; }
+.lx-prose > * + * { margin-top: 1rem; }
+.lx-prose b { color: var(--lx-ink); font-weight: 600; }
+.lx-prose ul, .lx-prose ol { padding-left: 1.25rem; }
+.lx-prose ul { list-style: none; }
+.lx-prose ul > li { position: relative; }
+.lx-prose ul > li::before { content: ""; position: absolute; left: -1rem; top: .78em; width: 5px; height: 5px; border-radius: 9999px; background: var(--lx-gold); }
+.lx-prose ol { list-style: decimal; }
+.lx-prose ol > li::marker { color: var(--lx-gold); font-weight: 600; }
+.lx-prose li + li { margin-top: .45rem; }
+.lx-prose code { font-size: .85em; padding: .1em .4em; border-radius: 6px; background: rgb(255 255 255 / .06); color: var(--lx-gold-hi); }
+#xoa-du-lieu:target { scroll-margin-top: 6rem; }

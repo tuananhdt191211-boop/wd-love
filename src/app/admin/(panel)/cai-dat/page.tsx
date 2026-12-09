@@ -30,6 +30,7 @@ export default async function AdminSettingsPage() {
           GOOGLE_CLIENT_SECRET: settings.GOOGLE_CLIENT_SECRET,
           FACEBOOK_APP_ID: settings.FACEBOOK_APP_ID,
           FACEBOOK_APP_SECRET: settings.FACEBOOK_APP_SECRET,
+          SUPPORT_EMAIL: settings.SUPPORT_EMAIL,
         }}
       />
     </div>
