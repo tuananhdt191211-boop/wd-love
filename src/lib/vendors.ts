@@ -243,3 +243,19 @@ export function locationMatches(location: string | null | undefined, code: strin
   const names = [plain(p.name).trim().replace(/^tp /, ""), ...(PROVINCE_ALIASES[code as ProvinceCode] ?? [])];
   return names.some((n) => text.includes(` ${n} `));
 }
+
+/** Tỉnh/thành được nhắc tới trong một câu tự do (tìm bằng câu hỏi), ưu tiên tên dài nhất khớp được */
+export function provinceInText(text: string): ProvinceCode | null {
+  const t = plain(text);
+  let best: { code: ProvinceCode; len: number } | null = null;
+  for (const p of PROVINCES) {
+    const code = p.value as ProvinceCode;
+    for (const n of [plain(p.name).trim().replace(/^tp /, ""), ...(PROVINCE_ALIASES[code] ?? [])]) {
+      if (t.includes(` ${n} `) && (!best || n.length > best.len)) best = { code, len: n.length };
+    }
+  }
+  return best?.code ?? null;
+}
+
+/** Bỏ dấu, chữ thường, chỉ còn chữ số và khoảng trắng (có khoảng trắng hai đầu để khớp nguyên từ) */
+export const plainText = plain;

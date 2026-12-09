@@ -5,6 +5,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { saveBlogPost } from "@/app/actions/blog";
 import { BLOG_CATEGORIES, BLOG_LIMITS, blogImageUrl } from "@/lib/blog";
 import { BlogBody } from "@/lib/blog-markdown";
+import { BlogAiPanel } from "./BlogAiPanel";
 import type { FormState } from "@/lib/validation";
 
 type Initial = { id?: string; title: string; excerpt: string; body: string; category: string; coverKey: string };
@@ -37,7 +38,7 @@ const TOOLS: { label: string; title: string; wrap?: [string, string]; prefix?: s
   { label: "❝", title: "Trích dẫn", prefix: "> " },
 ];
 
-export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: boolean }) {
+export function BlogEditor({ initial, isAdmin, ai = false }: { initial: Initial; isAdmin: boolean; /** Admin đã bật Trợ lý AI */ ai?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveBlogPost, {});
   const v = { ...initial, ...state.values };
   const [title, setTitle] = useState(v.title);
@@ -47,6 +48,7 @@ export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: bo
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [busy, setBusy] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [aiUsed, setAiUsed] = useState(state.values?.aiAssisted === "1");
   const area = useRef<HTMLTextAreaElement>(null);
 
   const edit = (fn: (text: string, start: number, end: number) => { text: string; caret: [number, number] }) => {
@@ -114,6 +116,7 @@ export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: bo
     >
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="coverKey" value={cover} />
+      <input type="hidden" name="aiAssisted" value={aiUsed ? "1" : ""} />
 
       {state.message && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{state.message}</p>}
 
@@ -181,6 +184,24 @@ export function BlogEditor({ initial, isAdmin }: { initial: Initial; isAdmin: bo
           <Errors list={e.category} />
         </div>
       </div>
+
+      {ai && (
+        <BlogAiPanel
+          title={title}
+          excerpt={excerpt}
+          body={body}
+          area={area}
+          isAdmin={isAdmin}
+          setTitle={setTitle}
+          setExcerpt={setExcerpt}
+          setBody={setBody}
+          insertAtCursor={(md) => edit((text, s, e) => ({ text: text.slice(0, s) + md + text.slice(e), caret: [s + md.length, s + md.length] }))}
+          onApplied={() => {
+            setAiUsed(true);
+            setTab("write");
+          }}
+        />
+      )}
 
       {/* Nội dung: viết / xem trước */}
       <div>

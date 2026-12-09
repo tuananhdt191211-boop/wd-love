@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import type { Plan } from "@/generated/prisma/enums";
+import { aiTest, validAiBaseUrl } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { MOMENTS_TAG } from "@/lib/moments";
@@ -254,4 +255,28 @@ export async function updateMapsSettings(_prev: FormState, formData: FormData): 
     message: key ? "Đã lưu. Trang Dịch vụ cưới hiện sao đánh giá và gợi ý từ Google Maps." : "Đã lưu. Phần Google Maps đang tắt.",
     values: { GOOGLE_MAPS_API_KEY: key },
   };
+}
+
+/** Admin lưu cấu hình Trợ lý AI (nhà cung cấp tương thích OpenAI); để trống địa chỉ hoặc model = tắt AI */
+export async function updateAiSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const d = {
+    AI_BASE_URL: String(formData.get("AI_BASE_URL") ?? "").trim().replace(/\/+$/, ""),
+    AI_API_KEY: String(formData.get("AI_API_KEY") ?? "").trim(),
+    AI_MODEL: String(formData.get("AI_MODEL") ?? "").trim(),
+  };
+  const errors: Record<string, string[]> = {};
+  if (d.AI_BASE_URL && !validAiBaseUrl(d.AI_BASE_URL)) errors.AI_BASE_URL = ["Địa chỉ phải là https://… (http chỉ dùng cho Ollama trên localhost)"];
+  if (d.AI_BASE_URL && !d.AI_MODEL) errors.AI_MODEL = ["Nhập tên model"];
+  if (d.AI_MODEL && !/^[\w.:/@-]{2,120}$/.test(d.AI_MODEL)) errors.AI_MODEL = ["Tên model không hợp lệ"];
+  if (d.AI_API_KEY.length > 300) errors.AI_API_KEY = ["Khóa quá dài"];
+  if (Object.keys(errors).length) return invalid(errors, d);
+
+  if (d.AI_BASE_URL && formData.get("test") === "1") {
+    const t = await aiTest({ baseUrl: d.AI_BASE_URL, apiKey: d.AI_API_KEY, model: d.AI_MODEL });
+    return { ok: t.ok, message: t.message + (t.models.length ? `\nModel có sẵn: ${t.models.join(", ")}` : ""), values: d };
+  }
+  await saveSettings(d);
+  refresh();
+  return { ok: true, message: d.AI_BASE_URL ? "Đã lưu. Trợ lý AI đang bật." : "Đã lưu. Trợ lý AI đang tắt.", values: d };
 }

@@ -24,14 +24,14 @@ export function ReasonButton({ id, mode }: { id: string; mode: "reject" | "hide"
 }
 
 /** Từ chối yêu cầu nhận trang kèm lý do (người gửi thấy ở Dịch vụ của tôi) */
-export function ClaimRejectButton({ id }: { id: string }) {
+export function ClaimRejectButton({ id, suggestion }: { id: string; /** Lý do AI gợi ý, điền sẵn */ suggestion?: string }) {
   const [pending, start] = useTransition();
   return (
     <button
       type="button"
       disabled={pending}
       onClick={() => {
-        const reason = prompt("Lý do từ chối (người gửi sẽ thấy):", "Chưa đủ thông tin để xác nhận");
+        const reason = prompt("Lý do từ chối (người gửi sẽ thấy):", suggestion || "Chưa đủ thông tin để xác nhận");
         if (reason === null) return;
         start(() => rejectVendorClaim(id, reason));
       }}

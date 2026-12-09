@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { BLOG_KEY_RE, BLOG_LIMITS, BLOG_TAG, BLOG_CATEGORIES, blogPostTag } from "@/lib/blog";
 import { getCurrentUser, requireAdmin, requireUser } from "@/lib/dal";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { slugify } from "@/lib/slug";
@@ -50,13 +51,16 @@ export async function saveBlogPost(_prev: FormState, formData: FormData): Promis
   const status = isAdmin ? "PUBLISHED" : "PENDING";
   const data = { title: d.title, excerpt: d.excerpt, body: d.body, category: d.category, coverKey: d.coverKey || null };
   const id = raw.id?.trim();
+  // Đã chèn nội dung từ Trợ lý AI (giữ cờ khi sửa lại; admin thấy khi duyệt)
+  const ai = raw.aiAssisted === "1";
 
   if (id) {
     const post = await db.blogPost.findUnique({ where: { id }, select: { id: true, slug: true, authorId: true, publishedAt: true, coverKey: true } });
     if (!post || (post.authorId !== user.id && !isAdmin)) return { message: "Không tìm thấy bài viết." };
     await db.blogPost.update({
       where: { id },
-      data: { ...data, status, rejectReason: null, ...(status === "PUBLISHED" && !post.publishedAt && { publishedAt: new Date() }) },
+      // Nội dung đổi: kết quả AI kiểm tra cũ không còn đúng
+      data: { ...data, status, rejectReason: null, aiReview: Prisma.DbNull, ...(ai && { aiAssisted: true }), ...(status === "PUBLISHED" && !post.publishedAt && { publishedAt: new Date() }) },
     });
     if (post.coverKey && post.coverKey !== data.coverKey) await removeImage(post.coverKey);
     updateTag(BLOG_TAG);
@@ -68,7 +72,7 @@ export async function saveBlogPost(_prev: FormState, formData: FormData): Promis
       return { ...invalid({}, raw), message: `Mỗi ngày bạn gửi được tối đa ${BLOG_LIMITS.postsPerDay} bài. Hẹn bạn ngày mai nhé!` };
     }
     await db.blogPost.create({
-      data: { ...data, slug: newSlug(d.title), authorId: user.id, status, ...(status === "PUBLISHED" && { publishedAt: new Date() }) },
+      data: { ...data, slug: newSlug(d.title), authorId: user.id, status, aiAssisted: ai, ...(status === "PUBLISHED" && { publishedAt: new Date() }) },
     });
     if (status === "PUBLISHED") updateTag(BLOG_TAG);
   }

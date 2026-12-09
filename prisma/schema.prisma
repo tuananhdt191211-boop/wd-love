@@ -557,6 +557,10 @@ model BlogPost {
   commentCount Int           @default(0)
   /// Lần đầu được duyệt; giữ nguyên khi bài được sửa và duyệt lại
   publishedAt  DateTime?
+  /// Tác giả đã chèn nội dung do Trợ lý AI viết (hiện cho admin khi duyệt)
+  aiAssisted   Boolean       @default(false)
+  /// Kết quả AI kiểm tra trước khi admin duyệt ({ verdict, reasons, suggestion, model, at }); xóa khi bài được sửa
+  aiReview     Json?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   comments     BlogComment[]
@@ -843,6 +847,8 @@ model VendorClaim {
   proofNote      String?     @db.Text
   /// Ảnh chứng minh (claim/{userId}/…webp), chỉ admin xem qua /api/admin/claim-images
   proofKeys      String[]    @default([])
+  /// Ghi chú AI đối chiếu thông tin cho admin ({ verdict, reasons, suggestion, model, at }); admin vẫn là người quyết định
+  aiReview       Json?
   rejectReason   String?
   reviewedById   String?
   reviewedAt     DateTime?

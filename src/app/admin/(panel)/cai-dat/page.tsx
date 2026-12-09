@@ -1,6 +1,8 @@
+import { AI_PRESETS } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
+import { AiSettingsForm } from "./AiSettingsForm";
 import { LoginSettingsForm } from "./LoginSettingsForm";
 import { MapsSettingsForm } from "./MapsSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
@@ -42,6 +44,12 @@ export default async function AdminSettingsPage() {
         </p>
       </div>
       <MapsSettingsForm initial={settings.GOOGLE_MAPS_API_KEY} />
+
+      <div className="pt-6" id="ai">
+        <h1 className="text-2xl font-bold">Trợ lý AI</h1>
+        <p className="mt-1 text-sm text-stone-500">Dùng AI miễn phí của bên thứ ba (Gemini, Groq, OpenRouter) hoặc tự chạy Ollama. Lưu là có hiệu lực ngay.</p>
+      </div>
+      <AiSettingsForm presets={AI_PRESETS} initial={{ AI_BASE_URL: settings.AI_BASE_URL, AI_API_KEY: settings.AI_API_KEY, AI_MODEL: settings.AI_MODEL }} />
     </div>
   );
 }

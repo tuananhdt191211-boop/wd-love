@@ -85,12 +85,16 @@ const toHref = (q: Record<string, string>) => {
 const score = (rating: number | null, count: number) => ((rating ?? 0) * count + 4 * 20) / (count + 20);
 
 export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-cuoi">) {
-  const f = parseFilters(await searchParams);
+  const sp = await searchParams;
+  const f = parseFilters(sp);
+  // Tìm bằng câu hỏi (/api/dich-vu-cuoi/tim): câu khách hỏi, cách đọc (AI hay từ khóa), có cần định vị không
+  const hoi = one(sp.hoi)?.slice(0, 200) ?? "";
+  const viaAi = one(sp.qua) === "ai";
   const { focus, kind, area } = f;
   const href = (change: Partial<Filters>) => toHref(toParams(f, change));
   const where = area?.kind === "near" ? `gần bạn` : area ? `ở ${area.province.name}` : "";
   const key = JSON.stringify(toParams(f));
-  const base = toParams(f, { area: null });
+  const base = { ...toParams(f, { area: null }), ...(hoi && { hoi, qua: viaAi ? "ai" : "tu-khoa" }) };
 
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
@@ -105,6 +109,8 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
         <p className="mx-auto mt-4 max-w-xl leading-relaxed text-stone-500">
           Xem khoảng cách, giờ mở cửa và đánh giá thật trên Google Maps. Gọi, chỉ đường hoặc xem portfolio chỉ với một chạm.
         </p>
+
+        <AskBox hoi={hoi} viaAi={viaAi} at={area?.kind === "near" ? area.at : null} />
 
         {/* Ba mảng chính */}
         <div className="mx-auto mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
@@ -134,6 +140,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
             provinceValue={area?.kind === "province" ? area.province.value : ""}
             near={area?.kind === "near"}
             nearLabel={area?.kind === "near" ? `Gần tôi · ${area.province.name}` : null}
+            autoLocate={!area && one(sp.gan) === "1"}
           />
         </div>
       </section>
@@ -161,6 +168,43 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
         <JoinCta />
       </main>
       <SiteFooter />
+    </div>
+  );
+}
+
+/**
+ * Ô tìm bằng câu hỏi: form GET tới /api/dich-vu-cuoi/tim, nơi câu hỏi được đọc thành bộ lọc (AI nếu admin bật,
+ * không thì từ khóa) rồi chuyển về trang này. Đang xem "Gần tôi" thì gửi kèm tọa độ để giữ vị trí.
+ */
+function AskBox({ hoi, viaAi, at }: { hoi: string; viaAi: boolean; at: At | null }) {
+  return (
+    <div className="mx-auto mt-7 max-w-2xl text-left">
+      <form action="/api/dich-vu-cuoi/tim" method="get" role="search" className="flex items-center gap-2 rounded-full border border-stone-200 bg-white p-1.5 pl-5 shadow-sm focus-within:border-rose-300">
+        <span aria-hidden>🔎</span>
+        <input
+          name="q"
+          defaultValue={hoi}
+          maxLength={200}
+          aria-label="Tìm bằng câu hỏi"
+          placeholder="VD: studio chụp ngoại cảnh Đà Lạt, đánh giá cao"
+          className="min-w-0 flex-1 bg-transparent py-2 text-sm text-stone-800 outline-none placeholder:text-stone-400 sm:text-base"
+        />
+        {at && (
+          <>
+            <input type="hidden" name="lat" value={at.lat} />
+            <input type="hidden" name="lng" value={at.lng} />
+          </>
+        )}
+        <button className="btn-primary shrink-0 px-5 py-2 text-sm">Tìm</button>
+      </form>
+      {hoi && (
+        <p className="mt-2 px-4 text-xs text-stone-500">
+          {viaAi ? "✨ AI đã đọc câu hỏi và chọn sẵn bộ lọc bên dưới" : "Đã chọn bộ lọc theo từ khóa trong câu hỏi"}, bạn chỉnh lại nếu chưa đúng ·{" "}
+          <Link href="/dich-vu-cuoi" className="font-semibold text-rose-600 hover:underline">
+            Xóa tìm kiếm
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

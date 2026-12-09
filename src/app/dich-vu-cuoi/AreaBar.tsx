@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PROVINCES } from "@/lib/vendors";
 
@@ -8,7 +8,20 @@ import { PROVINCES } from "@/lib/vendors";
  * Chọn khu vực: "Gần tôi" (định vị trình duyệt, chỉ gửi tọa độ làm tròn ~1km lên URL) hoặc một tỉnh/thành.
  * base: các tham số khác của trang cần giữ (danh mục).
  */
-export function AreaBar({ base, provinceValue, near, nearLabel }: { base: Record<string, string>; provinceValue: string; near: boolean; nearLabel: string | null }) {
+export function AreaBar({
+  base,
+  provinceValue,
+  near,
+  nearLabel,
+  autoLocate = false,
+}: {
+  base: Record<string, string>;
+  provinceValue: string;
+  near: boolean;
+  nearLabel: string | null;
+  /** Khách vừa hỏi "… gần đây": tự hỏi quyền vị trí một lần */
+  autoLocate?: boolean;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [locating, setLocating] = useState(false);
@@ -39,6 +52,14 @@ export function AreaBar({ base, provinceValue, near, nearLabel }: { base: Record
       { enableHighAccuracy: false, timeout: 12_000, maximumAge: 10 * 60_000 },
     );
   };
+
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!autoLocate || asked.current) return;
+    asked.current = true;
+    locate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy một lần khi trang mở từ câu hỏi "gần đây"
+  }, [autoLocate]);
 
   return (
     <div>

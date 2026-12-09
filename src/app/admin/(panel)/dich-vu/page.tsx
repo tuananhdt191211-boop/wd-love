@@ -1,12 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- ảnh nhà cung cấp đã nén sẵn khi tải lên */
 import Link from "next/link";
+import { aiReviewClaim } from "@/app/actions/ai-review";
 import { approveVendorClaim } from "@/app/actions/vendor-claims";
 import { adminDeleteVendor, moderateVendor } from "@/app/actions/vendors";
 import type { Prisma } from "@/generated/prisma/client";
+import { aiEnabled, asAiReview } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { claimRoleLabel, formatPrice, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { ActionButton } from "../ActionButton";
+import { AiReviewBox, AiReviewButton } from "../AiReview";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { ClaimRejectButton, ReasonButton } from "./ReasonButton";
 
@@ -176,6 +179,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
 
 /** Yêu cầu nhận trang đang chờ: đối chiếu liên hệ, link chính thức, ảnh chứng minh (riêng tư) */
 async function Claims({ page }: { page: number }) {
+  const ai = await aiEnabled();
   const rows = await db.vendorClaim.findMany({
     where: { status: "PENDING" },
     include: {
@@ -240,13 +244,15 @@ async function Claims({ page }: { page: number }) {
                 ))}
               </div>
             )}
+            {asAiReview(c.aiReview) && <AiReviewBox review={asAiReview(c.aiReview)!} />}
             <div className="mt-3 flex flex-wrap gap-2">
               {!c.vendor.isClaimed && (
                 <ActionButton tone="primary" confirm={`Giao trang “${c.vendor.name}” cho ${c.contactName}?`} action={approveVendorClaim.bind(null, c.id)}>
                   Duyệt, giao trang
                 </ActionButton>
               )}
-              <ClaimRejectButton id={c.id} />
+              <ClaimRejectButton id={c.id} suggestion={asAiReview(c.aiReview)?.verdict === "reject" ? asAiReview(c.aiReview)?.suggestion : undefined} />
+              {ai && <AiReviewButton action={aiReviewClaim.bind(null, c.id)} label={c.aiReview ? "🤖 Kiểm tra lại" : "🤖 AI đối chiếu"} />}
             </div>
           </li>
         ))}

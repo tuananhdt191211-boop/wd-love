@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { display } from "@/components/site/Brand";
+import { aiEnabled } from "@/lib/ai";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { BlogEditor } from "../BlogEditor";
@@ -30,7 +31,7 @@ export default async function EditBlogPostPage({ params }: PageProps<"/quan-ly/b
       <div className="card mt-8">
         <BlogEditor
           initial={{ id: post.id, title: post.title, excerpt: post.excerpt, body: post.body, category: post.category, coverKey: post.coverKey ?? "" }}
-          isAdmin={user.role === "ADMIN"}
+          isAdmin={user.role === "ADMIN"} ai={await aiEnabled()}
         />
       </div>
     </div>

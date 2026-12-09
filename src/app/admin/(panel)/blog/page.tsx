@@ -1,12 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- ảnh blog đã nén sẵn khi tải lên */
 import Link from "next/link";
+import { aiReviewBlogPost, aiReviewPendingBlog } from "@/app/actions/ai-review";
 import { deleteBlogPost, moderateBlogPost } from "@/app/actions/blog";
 import type { BlogStatus } from "@/generated/prisma/enums";
 import { blogCategoryLabel, blogImageUrl, formatBlogDate } from "@/lib/blog";
 import { BlogBody } from "@/lib/blog-markdown";
+import { aiEnabled, asAiReview } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { ActionButton } from "../ActionButton";
+import { AiReviewBox, AiReviewButton } from "../AiReview";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { RejectButton } from "./RejectButton";
 import "@/app/blog/blog.css";
@@ -27,7 +30,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
   const [, , status] = TABS.find(([k]) => k === tabKey) ?? TABS[0];
   const page = pageParam(sp.trang);
 
-  const [counts, rows] = await Promise.all([
+  const [counts, rows, ai] = await Promise.all([
     db.blogPost.groupBy({ by: ["status"], _count: true }),
     db.blogPost.findMany({
       where: { status },
@@ -43,6 +46,8 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
         likeCount: true,
         commentCount: true,
         updatedAt: true,
+        aiAssisted: true,
+        aiReview: true,
         author: { select: { id: true, name: true, email: true, blockedAt: true } },
       },
       // Chờ duyệt: bài cũ nhất trước để không ai phải chờ lâu
@@ -50,6 +55,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE + 1,
     }),
+    aiEnabled(),
   ]);
   const count = (s: BlogStatus) => counts.find((c) => c.status === s)?._count ?? 0;
   const posts = rows.slice(0, PER_PAGE);
@@ -78,6 +84,13 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
         ))}
       </nav>
 
+      {ai && status === "PENDING" && posts.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-violet-50/60 px-4 py-3 text-sm text-stone-600 ring-1 ring-violet-100">
+          <span>AI đọc trước và ghi chú spam, ngôn từ, quảng cáo trá hình… Bạn vẫn là người quyết định.</span>
+          <AiReviewButton action={aiReviewPendingBlog} label="🤖 Kiểm tra 5 bài chưa kiểm tra" />
+        </div>
+      )}
+
       {posts.length === 0 ? (
         <p className="rounded-2xl bg-white p-10 text-center text-sm text-stone-500">Không có bài nào.</p>
       ) : (
@@ -93,11 +106,13 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
                       {p.author.name} · {p.author.email}
                     </span>
                     {p.author.blockedAt && <Pill tone="red">Tác giả bị khóa</Pill>}
+                    {p.aiAssisted && <Pill tone="stone">✨ Có dùng Trợ lý AI</Pill>}
                     <span>· {formatBlogDate(p.updatedAt)}</span>
                   </div>
                   <p className="mt-2 font-semibold">{p.title}</p>
                   <p className="mt-1 text-sm text-stone-600">{p.excerpt}</p>
                   {p.rejectReason && <p className="mt-2 text-xs text-rose-700">Lý do: {p.rejectReason}</p>}
+                  {status === "PENDING" && asAiReview(p.aiReview) && <AiReviewBox review={asAiReview(p.aiReview)!} />}
                   {status === "PUBLISHED" && (
                     <p className="mt-1 text-xs text-stone-500">
                       ♥ {p.likeCount} · 💬 {p.commentCount} ·{" "}
@@ -112,7 +127,10 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
                         Duyệt đăng
                       </ActionButton>
                     )}
-                    {status === "PENDING" && <RejectButton postId={p.id} mode="reject" />}
+                    {status === "PENDING" && <RejectButton postId={p.id} mode="reject" suggestion={asAiReview(p.aiReview)?.suggestion} />}
+                    {ai && status === "PENDING" && (
+                      <AiReviewButton action={aiReviewBlogPost.bind(null, p.id)} label={p.aiReview ? "🤖 Kiểm tra lại" : "🤖 AI kiểm tra"} />
+                    )}
                     {status === "PUBLISHED" && <RejectButton postId={p.id} mode="unpublish" />}
                     <ActionButton tone="danger" confirm="Xóa hẳn bài này cùng bình luận?" action={deleteBlogPost.bind(null, p.id)}>
                       Xóa

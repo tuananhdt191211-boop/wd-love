@@ -197,6 +197,12 @@ export default function PrivacyPage() {
               <li>SePay: thông báo giao dịch chuyển khoản để tự động xác nhận thanh toán.</li>
               <li>Google / Facebook: chỉ khi bạn chọn đăng nhập bằng các nền tảng này.</li>
               <li>Google Maps Platform: tọa độ gần đúng hoặc tỉnh/thành bạn chọn ở trang Dịch vụ cưới, để tìm địa điểm và lấy đánh giá.</li>
+              <li>
+                Nhà cung cấp Trợ lý AI (khi được bật, ví dụ Google Gemini, Groq, OpenRouter): câu bạn gõ ở ô tìm kiếm Studio cưới; nội dung bài blog khi bạn bấm
+                các nút Trợ lý AI; bài blog và yêu cầu nhận trang (kể cả ảnh chứng minh) khi admin dùng AI kiểm tra trước khi duyệt. Một số gói AI miễn phí
+                có thể dùng dữ liệu gửi đến để cải thiện dịch vụ của họ, nên đừng đưa thông tin nhạy cảm vào các ô này. AI chỉ gợi ý; mọi quyết định duyệt do
+                người thật đưa ra.
+              </li>
             </ul>
             <p>Chúng tôi chỉ cung cấp dữ liệu cho cơ quan nhà nước khi có yêu cầu hợp lệ theo quy định pháp luật.</p>
           </Section>
