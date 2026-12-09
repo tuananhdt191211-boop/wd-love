@@ -53,7 +53,10 @@ model User {
   blockedAt      DateTime?
   /// Ảnh đại diện tài khoản (avatar/{userId}/….webp, công khai qua /media); Studio công khai có avatar riêng
   avatarKey      String?
+  /// Loại thông báo đẩy người dùng đã tắt (PUSH_TYPES trong src/lib/push-types.ts)
+  pushOff        String[]        @default([])
   createdAt      DateTime        @default(now())
+  pushSubs       PushSubscription[]
   weddings       Wedding[]
   orders         Order[]
   creatorProfile CreatorProfile?
@@ -883,4 +886,31 @@ model StudioView {
   @@unique([target, visitorId, day])
   @@index([createdAt])
   @@index([albumId, createdAt])
+}
+
+/// Một thiết bị / trình duyệt đã bật thông báo đẩy (Web Push). Một người có thể có nhiều thiết bị.
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  /// Tên thiết bị đoán từ user agent, để người dùng nhận ra trong danh sách
+  device     String?
+  createdAt  DateTime @default(now())
+  lastSentAt DateTime?
+
+  @@index([userId])
+}
+
+/// Nhật ký chống gửi trùng / gửi dồn dập: mỗi (người nhận, khóa) chỉ gửi một lần. Dọn sau 90 ngày (cron nhắc lịch).
+model PushLog {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, key])
+  @@index([createdAt])
 }

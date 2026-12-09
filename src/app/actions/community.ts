@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { pushFeedComment, pushFeedLike, pushNewFeedWork } from "@/lib/push-events";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { COMMUNITY_LIMITS, COMMUNITY_TOPICS, FEED_TAG, REPORT_REASONS, feedPostTag } from "@/lib/community";
@@ -81,6 +83,7 @@ export async function createFeedPost(_prev: FormState, formData: FormData): Prom
   });
 
   updateTag(FEED_TAG);
+  if (d.kind === "WORK") after(() => pushNewFeedWork(post.id));
   return { ok: true, message: post.id };
 }
 
@@ -163,6 +166,7 @@ export async function toggleFeedLike(postId: string): Promise<{ liked: boolean; 
   );
   updateTag(feedPostTag(postId));
   updateTag(FEED_TAG);
+  if (!existing) after(() => pushFeedLike(postId, user.id));
   return { liked: !existing, count: Math.max(0, updated.likeCount) };
 }
 
@@ -210,6 +214,7 @@ export async function addFeedComment(postId: string, body: string, replyToId?: s
   ]);
   updateTag(feedPostTag(postId));
   updateTag(FEED_TAG);
+  after(() => pushFeedComment(c.id));
   return {
     ok: true,
     comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },

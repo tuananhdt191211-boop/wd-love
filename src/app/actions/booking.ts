@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { pushBookingRequest } from "@/lib/push-events";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -242,7 +244,7 @@ export async function requestBooking(username: string, _prev: FormState, formDat
   const allDay = !d.time;
   const startAt = allDay ? dayStart(d.date) : new Date(`${d.date}T${d.time}:00+07:00`);
   const endAt = allDay ? dayStart(addDays(d.date, 1)) : new Date(startAt.getTime() + 2 * 3600_000);
-  await db.studioBooking.create({
+  const created = await db.studioBooking.create({
     data: {
       profileId: profile.id,
       status: "REQUEST",
@@ -257,6 +259,8 @@ export async function requestBooking(username: string, _prev: FormState, formDat
       endAt,
       allDay,
     },
+    select: { id: true },
   });
+  after(() => pushBookingRequest(created.id));
   return { ok: true, message: `Đã gửi yêu cầu cho ${formatDay(d.date)}. Studio sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận.` };
 }

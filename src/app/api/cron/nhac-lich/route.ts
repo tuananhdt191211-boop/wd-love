@@ -1,0 +1,23 @@
+import { timingSafeEqual } from "node:crypto";
+import { db } from "@/lib/db";
+import { remindBookings } from "@/lib/push-events";
+
+/**
+ * Nhắc lịch chụp / lịch vẽ bằng thông báo đẩy. Gọi theo lịch:
+ * - Vercel Cron (vercel.json): 20:00 giờ VN `?khi=mai` (lịch ngày mai), 06:00 `?khi=nay` (lịch hôm nay).
+ *   Vercel tự gửi `Authorization: Bearer $CRON_SECRET` khi biến CRON_SECRET được đặt.
+ * - Máy chủ riêng: crontab gọi curl với cùng header (DEPLOY.md).
+ * Gọi lại nhiều lần không gửi trùng (PushLog). Kèm dọn PushLog cũ hơn 90 ngày.
+ */
+export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET?.trim();
+  const got = req.headers.get("authorization") ?? "";
+  const want = `Bearer ${secret}`;
+  if (!secret || got.length !== want.length || !timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const when = new URL(req.url).searchParams.get("khi") === "nay" ? "nay" : "mai";
+  const result = await remindBookings(when);
+  const pruned = await db.pushLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 90 * 86400_000) } } });
+  return Response.json({ ok: true, when, ...result, pruned: pruned.count });
+}

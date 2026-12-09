@@ -114,6 +114,22 @@ Bản sao lưu nằm ở `data/backups/` (giữ 14 ngày). Thỉnh thoảng tả
 scp -i duong-dan/ssh-key.key -r ubuntu@PUBLIC_IP:wd-love/data/backups ./backup-thiepcuoi
 ```
 
+## 6b. Thông báo trên điện thoại (nhắc lịch chụp)
+
+Thông báo đẩy (người theo dõi mới, lượt thích, bình luận, tác phẩm mới, khách đặt lịch) chạy sẵn, không cần cài gì: khóa VAPID tự tạo lần đầu và lưu trong database. Người dùng bật ở **Tài khoản → 🔔 Thông báo trên điện thoại** (iPhone phải cài app lên màn hình chính trước).
+
+Riêng **nhắc lịch** (20:00 nhắc lịch ngày mai, 06:00 nhắc lịch hôm nay) cần một lịch chạy:
+
+1. Thêm `CRON_SECRET=` (chuỗi `openssl rand -hex 32`) vào `deploy/prod.env`, rồi chạy lại web (mục 8).
+2. `crontab -e`, thêm hai dòng (giờ máy chủ Oracle là UTC; đổi tên miền):
+
+```
+0 13 * * * curl -fsS -H "Authorization: Bearer CHUOI_CRON_SECRET" "https://ten-mien.vn/api/cron/nhac-lich?khi=mai" > /dev/null
+0 23 * * * curl -fsS -H "Authorization: Bearer CHUOI_CRON_SECRET" "https://ten-mien.vn/api/cron/nhac-lich?khi=nay" > /dev/null
+```
+
+Trên Vercel chỉ cần đặt biến môi trường `CRON_SECRET`: `vercel.json` đã khai báo sẵn hai lịch này.
+
 ## 7. Bật Cloudflare (nhanh hơn, chống tấn công)
 
 Khi web đã chạy HTTPS:

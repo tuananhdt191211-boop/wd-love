@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { pushNewFollower, pushStudioComment, pushStudioLike } from "@/lib/push-events";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -386,6 +388,7 @@ export async function toggleStudioLike(
   updateTag(studioAlbumTag(media.albumId));
   updateTag(studioProfileTag(media.album.profile.username));
   updateTag(STUDIO_FEED_TAG);
+  if (result.liked) after(() => pushStudioLike(mediaId, userId));
 
   return result;
 }
@@ -427,6 +430,7 @@ export async function toggleStudioFollow(profileId: string): Promise<{ following
     data: { followerId: user.id, followingProfileId: profile.id },
   });
   updateTag(studioProfileTag(profile.username));
+  after(() => pushNewFollower(user.id, profile.id));
   return { following: true };
 }
 
@@ -602,6 +606,7 @@ export async function addStudioComment(mediaId: string, body: string, replyToId?
     data: { mediaId, userId: user.id, body: text, parentId },
     select: { id: true, parentId: true, body: true, createdAt: true, user: { select: { name: true, avatarKey: true, creatorProfile: { select: { id: true, avatarKey: true, username: true, displayName: true, isPublic: true } } } } },
   });
+  after(() => pushStudioComment(c.id));
   return {
     ok: true,
     comment: {

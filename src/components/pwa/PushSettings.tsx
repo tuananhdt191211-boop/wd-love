@@ -1,0 +1,220 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { removePushDevice, sendTestPush, setPushType } from "@/app/actions/push";
+import { PUSH_TYPES } from "@/lib/push-types";
+import { InstallApp } from "./InstallApp";
+
+/** `since`: ngày bật, đã định dạng ở server (tránh lệch múi giờ khi hydrate) */
+type Device = { id: string; device: string | null; since: string };
+
+/** Khả năng của trình duyệt này: "ios-browser" = iPhone đang mở bằng Safari (phải cài app mới nhận được thông báo) */
+type Support = "server" | "ok" | "ios-browser" | "none";
+
+function support(): Support {
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if (ok) return "ok";
+  return ios && !standalone ? "ios-browser" : "none";
+}
+
+const noop = () => () => {};
+
+/** Khóa công khai VAPID (base64url) → mảng byte cho pushManager.subscribe */
+function keyBytes(base64: string) {
+  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function registration() {
+  const existing = await navigator.serviceWorker.getRegistration("/");
+  if (existing) return existing;
+  // PwaRegister chỉ đăng ký ở bản production; bật thông báo thì đăng ký ngay
+  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  return navigator.serviceWorker.ready;
+}
+
+/**
+ * Bật thông báo đẩy trên thiết bị đang dùng, chọn loại tin muốn nhận, gửi thử và gỡ thiết bị cũ.
+ * Quyền thông báo chỉ xin được bên trong một cú bấm của người dùng (iPhone bắt buộc vậy).
+ */
+export function PushSettings({ publicKey, off, devices }: { publicKey: string; off: string[]; devices: Device[] }) {
+  const router = useRouter();
+  const sup = useSyncExternalStore(noop, support, () => "server" as Support);
+  const [here, setHere] = useState<"checking" | "on" | "off" | "denied">("checking");
+  const [offSet, setOffSet] = useState(() => new Set(off));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, startBusy] = useTransition();
+
+  useEffect(() => {
+    if (sup !== "ok") return;
+    let alive = true;
+    (async () => {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (!alive) return;
+      setHere(Notification.permission === "denied" ? "denied" : sub ? "on" : "off");
+    })().catch(() => alive && setHere("off"));
+    return () => {
+      alive = false;
+    };
+  }, [sup]);
+
+  const enable = () =>
+    startBusy(async () => {
+      setMsg(null);
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          setHere(perm === "denied" ? "denied" : "off");
+          setMsg({ ok: false, text: "Bạn chưa cho phép thông báo." });
+          return;
+        }
+        const reg = await registration();
+        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
+        const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
+        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Không lưu được");
+        setHere("on");
+        setMsg({ ok: true, text: "Đã bật thông báo trên thiết bị này." });
+        router.refresh();
+      } catch (e) {
+        setMsg({ ok: false, text: e instanceof Error ? e.message : "Không bật được thông báo" });
+      }
+    });
+
+  const disable = () =>
+    startBusy(async () => {
+      setMsg(null);
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        await fetch("/api/push/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+        await sub.unsubscribe().catch(() => {});
+      }
+      setHere("off");
+      router.refresh();
+    });
+
+  const test = () =>
+    startBusy(async () => {
+      const r = await sendTestPush();
+      setMsg(r.ok ? { ok: true, text: "Đã gửi. Thông báo sẽ hiện trong vài giây." } : { ok: false, text: r.error ?? "Chưa gửi được" });
+    });
+
+  const toggle = (key: string, on: boolean) => {
+    setOffSet((cur) => {
+      const next = new Set(cur);
+      if (on) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+    setPushType(key, on).catch(() => setMsg({ ok: false, text: "Chưa lưu được, thử lại" }));
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Thiết bị đang dùng */}
+      <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 p-4 ring-1 ring-rose-100">
+        {sup === "server" || (sup === "ok" && here === "checking") ? (
+          <p className="text-sm text-stone-500">Đang kiểm tra thiết bị…</p>
+        ) : sup === "ios-browser" ? (
+          <div className="space-y-3 text-sm text-stone-700">
+            <p>
+              <b>iPhone chỉ nhận thông báo khi đã cài app</b> lên màn hình chính (iOS 16.4 trở lên). Cài xong, mở app từ biểu tượng rồi quay lại
+              trang này để bật.
+            </p>
+            <InstallApp
+              render={(open, label) => (
+                <button type="button" onClick={open} className="btn-primary px-4 py-2 text-sm">
+                  📲 {label}
+                </button>
+              )}
+            />
+          </div>
+        ) : sup === "none" ? (
+          <p className="text-sm text-stone-600">Trình duyệt này chưa hỗ trợ thông báo. Hãy dùng Chrome trên Android, hoặc app đã cài trên iPhone.</p>
+        ) : here === "denied" ? (
+          <p className="text-sm text-stone-700">
+            <b>Thông báo đang bị chặn.</b> Mở cài đặt trang (biểu tượng 🔒 cạnh địa chỉ web, hoặc Cài đặt → Thông báo → app) và cho phép, rồi tải
+            lại trang.
+          </p>
+        ) : here === "on" ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="mr-auto text-sm font-semibold text-emerald-700">✓ Thiết bị này đang nhận thông báo</p>
+            <button type="button" onClick={test} disabled={busy} className="btn-secondary px-4 py-1.5 text-sm">
+              Gửi thử
+            </button>
+            <button type="button" onClick={disable} disabled={busy} className="px-2 py-1.5 text-sm font-semibold text-stone-500 hover:text-rose-600">
+              Tắt
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="mr-auto text-sm text-stone-700">Nhận tin ngay trên màn hình khóa, kể cả khi đã đóng app.</p>
+            <button type="button" onClick={enable} disabled={busy} className="btn-primary px-5 py-2 text-sm">
+              {busy ? "Đang bật…" : "🔔 Bật thông báo"}
+            </button>
+          </div>
+        )}
+        {msg && <p className={`mt-2 text-sm ${msg.ok ? "text-emerald-700" : "text-rose-600"}`}>{msg.text}</p>}
+      </div>
+
+      {/* Loại tin */}
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-stone-800">Nhận thông báo khi</legend>
+        <ul className="divide-y divide-stone-100 rounded-2xl ring-1 ring-stone-200">
+          {PUSH_TYPES.map((t) => {
+            const on = !offSet.has(t.key);
+            return (
+              <li key={t.key}>
+                <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
+                  <span className="text-xl" aria-hidden>
+                    {t.icon}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-stone-900">{t.label}</span>
+                    <span className="block text-xs text-stone-500">{t.hint}</span>
+                  </span>
+                  <input type="checkbox" checked={on} onChange={(e) => toggle(t.key, e.target.checked)} className="peer sr-only" />
+                  <span
+                    aria-hidden
+                    className="relative h-6 w-11 shrink-0 rounded-full bg-stone-300 transition peer-checked:bg-rose-500 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-300 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+                  />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+
+      {/* Thiết bị đã bật */}
+      {devices.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold text-stone-800">Thiết bị đang nhận ({devices.length})</p>
+          <ul className="space-y-2">
+            {devices.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-sm">
+                <span aria-hidden>📱</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {d.device ?? "Thiết bị"} <span className="text-xs text-stone-500">· bật từ {d.since}</span>
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => startBusy(async () => void (await removePushDevice(d.id)))}
+                  className="text-xs font-semibold text-stone-500 hover:text-rose-600"
+                >
+                  Gỡ
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

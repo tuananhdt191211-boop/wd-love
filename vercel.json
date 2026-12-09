@@ -1,4 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"]
+  "regions": ["sin1"],
+  "crons": [
+    { "path": "/api/cron/nhac-lich?khi=mai", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/nhac-lich?khi=nay", "schedule": "0 23 * * *" }
+  ]
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PushSettings } from "@/components/pwa/PushSettings";
 import { userAvatarUrl } from "@/lib/avatar";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
+import { vapidKeys } from "@/lib/push";
 import { AccountForm } from "./AccountForm";
 import { AvatarUploader } from "./AvatarUploader";
 
@@ -10,7 +12,14 @@ export const metadata: Metadata = { title: "Tài khoản" };
 
 export default async function AccountPage() {
   const user = await requireUser();
-  const studio = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { username: true, isPublic: true } });
+  const [studio, push, keys] = await Promise.all([
+    db.creatorProfile.findUnique({ where: { userId: user.id }, select: { username: true, isPublic: true } }),
+    db.user.findUnique({
+      where: { id: user.id },
+      select: { pushOff: true, pushSubs: { orderBy: { createdAt: "desc" }, select: { id: true, device: true, createdAt: true } } },
+    }),
+    vapidKeys(),
+  ]);
   const name = user.name ?? user.email;
   return (
     <div className="mx-auto grid max-w-2xl gap-6">
@@ -31,6 +40,20 @@ export default async function AccountPage() {
             </Link>
           </p>
         )}
+      </section>
+
+      <section id="thong-bao" className="scroll-mt-24 rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
+        <h2 className="font-bold text-stone-900">🔔 Thông báo trên điện thoại</h2>
+        <p className="mb-4 mt-1 text-sm text-stone-500">Lịch chụp sắp tới, người theo dõi mới, lượt thích, bình luận và tác phẩm mới của Studio bạn theo dõi.</p>
+        <PushSettings
+          publicKey={keys.publicKey}
+          off={push?.pushOff ?? []}
+          devices={(push?.pushSubs ?? []).map((d) => ({
+            id: d.id,
+            device: d.device,
+            since: d.createdAt.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+          }))}
+        />
       </section>
 
       <section className="rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">

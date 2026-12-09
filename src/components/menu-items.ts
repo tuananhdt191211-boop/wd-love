@@ -44,6 +44,10 @@ export function menuGroups(u: MenuUser): { title: string; items: MenuItem[] }[] 
         { href: "/quan-ly/dich-vu", icon: "🏪", label: "Trang dịch vụ cưới", note: "Đăng ký, nhận quản lý trang" },
       ],
     },
+    {
+      title: "Cài đặt",
+      items: [{ href: "/quan-ly/tai-khoan#thong-bao", icon: "🔔", label: "Thông báo trên điện thoại", note: "Lịch chụp, theo dõi, lượt thích, bình luận" }],
+    },
   ];
 }
 

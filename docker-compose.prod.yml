@@ -46,6 +46,7 @@ services:
     environment:
       DATABASE_URL: *db-url
       SESSION_SECRET: ${SESSION_SECRET:?thiếu SESSION_SECRET}
+      CRON_SECRET: ${CRON_SECRET:-}
       SITE_URL: ${SITE_URL}
       PAYMENT_BANK_BIN: ${PAYMENT_BANK_BIN:-}
       PAYMENT_ACCOUNT_NO: ${PAYMENT_ACCOUNT_NO:-}

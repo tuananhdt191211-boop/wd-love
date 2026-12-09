@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
+import { pushNewStudioMedia } from "@/lib/push-events";
 import crypto from "node:crypto";
 import sharp from "sharp";
 import exifr from "exifr";
@@ -195,6 +196,8 @@ async function handlePost(
   revalidateTag(studioProfileTag(album.profile.username), { expire: 0 });
   if (album.visibility === "PUBLIC") {
     revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
+    // Báo người theo dõi (gộp: mỗi album tối đa 1 lần / 6 giờ)
+    after(() => pushNewStudioMedia(media.id));
   }
 
   return NextResponse.json({ id: media.id, width: media.width, height: media.height });

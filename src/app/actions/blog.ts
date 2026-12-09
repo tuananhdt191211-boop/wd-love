@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { pushBlogComment, pushBlogLike } from "@/lib/push-events";
 import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -116,6 +118,7 @@ export async function toggleBlogLike(postId: string): Promise<{ liked: boolean; 
   );
   updateTag(blogPostTag(post.slug));
   updateTag(BLOG_TAG);
+  if (!existing) after(() => pushBlogLike(postId, user.id));
   return { liked: !existing, count: Math.max(0, updated.likeCount) };
 }
 
@@ -163,6 +166,7 @@ export async function addBlogComment(postId: string, body: string, replyToId?: s
   ]);
   updateTag(blogPostTag(post.slug));
   updateTag(BLOG_TAG);
+  after(() => pushBlogComment(c.id));
   return {
     ok: true,
     comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },
