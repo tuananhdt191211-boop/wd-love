@@ -174,7 +174,7 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
         </div>
       )}
 
-      <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
+      <div className="ui-reveal-grid columns-2 gap-3 sm:columns-3 lg:columns-4">
         {items.map((item, i) => {
           const isLiked = liked.has(item.id);
           const isPicked = item.id in picks;

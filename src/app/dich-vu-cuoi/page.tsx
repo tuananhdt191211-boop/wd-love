@@ -285,7 +285,7 @@ function FilterBar({ f, href }: { f: Filters; href: (c: Partial<Filters>) => str
 
 function GridSkeleton() {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="ui-reveal-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="h-80 animate-pulse rounded-3xl bg-white/70" />
       ))}
@@ -338,7 +338,7 @@ async function Listed({ f }: { f: Filters }) {
   return (
     <section>
       <SectionHead title={`Trên ${SITE_NAME}`} note="Trang có huy hiệu ✓ Đã xác thực do chính chủ quản lý: ảnh mẫu, bảng giá và liên hệ trực tiếp" />
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="ui-reveal-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map(({ v, km }, i) => (
           <VendorCardView key={v.id} v={v} km={km} rating={ratings[i]} />
         ))}
@@ -431,7 +431,7 @@ async function Nearby({ f, title }: { f: Filters; title: string }) {
         </a>
       </SectionHead>
       {shown.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="ui-reveal-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map(({ p, km, open }) => (
             <PlaceCard key={p.id} p={p} km={area.kind === "near" ? km : null} open={open} icon={f.focus.icon} />
           ))}

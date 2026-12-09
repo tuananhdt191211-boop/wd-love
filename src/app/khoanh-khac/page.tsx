@@ -60,7 +60,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
 
       <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-5">
         {items.length > 0 ? (
-          <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
+          <div className="ui-reveal-grid columns-2 gap-3 sm:columns-3 lg:columns-4">
             {items.map((m) => {
               const t = getTemplate(m.wedding.templateId);
               return (

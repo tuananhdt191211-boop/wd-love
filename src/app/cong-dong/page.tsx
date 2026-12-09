@@ -146,7 +146,7 @@ async function Feed({ f }: { f: Filters }) {
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="ui-reveal-grid space-y-5">
         {posts.map((p) => (
           <PostCard
             key={p.id}

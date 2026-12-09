@@ -24,7 +24,7 @@ export default async function DashboardPage() {
           <p className="mt-3 text-stone-600">Bạn chưa có thiệp nào. Tạo thiệp đầu tiên chỉ mất vài phút.</p>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+        <ul className="ui-reveal-grid mt-8 grid gap-4 sm:grid-cols-2">
           {weddings.map((w) => (
             <li key={w.id}>
               <Link href={`/quan-ly/${w.id}`} className="card block transition hover:shadow-md">

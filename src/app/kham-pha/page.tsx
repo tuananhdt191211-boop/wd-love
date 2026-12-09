@@ -262,7 +262,7 @@ async function ClientRequests({ f }: { f: Filters }) {
         ))}
       </div>
       {items.length > 0 ? (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="ui-reveal-grid mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((c) => (
             <li key={c.id} className="flex flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70">
               <Link href={`/studio/${c.username}`} className="flex items-center gap-3">

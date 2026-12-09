@@ -729,3 +729,62 @@ a:hover > .ui-logo-mark {
     transform: none;
   }
 }
+
+/* ================= Chuyển trang (src/app/template.tsx, <ViewTransition>) ================= */
+
+/* Header đứng yên làm mốc, chỉ nội dung chuyển */
+.ui-header,
+.lx-header {
+  view-transition-name: site-header;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+::view-transition-old(.page-out) {
+  animation: vt-page-out 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.page-in) {
+  animation: vt-page-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+@keyframes vt-page-out {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.99);
+    filter: blur(5px);
+  }
+}
+
+/* Cảm giác bấm: nút và chip lún nhẹ khi chạm */
+.btn-secondary:active:not(:disabled),
+.br-chip:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  .btn-secondary:active,
+  .br-chip:active {
+    transform: none;
+  }
+}

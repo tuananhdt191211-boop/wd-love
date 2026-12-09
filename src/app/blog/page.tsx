@@ -98,7 +98,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         )}
 
         {list.length > 0 ? (
-          <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${featured ? "mt-10" : ""}`}>
+          <div className={`ui-reveal-grid grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${featured ? "mt-10" : ""}`}>
             {list.map((p) => (
               <PostCard key={p.id} post={p} />
             ))}
