@@ -11,7 +11,7 @@ const OPTIONS = [
 ] as const;
 
 /** Form RSVP dùng màu của mẫu thiệp qua các biến CSS --accent, --text... */
-export function RsvpForm({ slug, guestName }: { slug: string; guestName?: string }) {
+export function RsvpForm({ slug, guestName, guestToken }: { slug: string; guestName?: string; guestToken?: string }) {
   const [state, action, pending] = useActionState(submitRsvp.bind(null, slug), {});
   const e = state.errors ?? {};
   const v = state.values ?? {};
@@ -25,6 +25,7 @@ export function RsvpForm({ slug, guestName }: { slug: string; guestName?: string
 
   return (
     <form action={action} className="space-y-4">
+      {guestToken && <input type="hidden" name="k" value={guestToken} />}
       <label className="block">
         <span className="mb-1 block text-sm">Họ tên *</span>
         <input name="name" required maxLength={80} defaultValue={v.name ?? guestName} className={input} />

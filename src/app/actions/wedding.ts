@@ -12,6 +12,7 @@ import { formToObject, invalid, rsvpSchema, weddingSchema, wishSchema, type Form
 import { getTemplate } from "@/templates";
 import { weddingTag } from "@/lib/public-data";
 import { MOMENTS_TAG } from "@/lib/moments";
+import { GUEST_TOKEN_RE } from "@/lib/guests";
 import { deleteFolder } from "@/lib/storage";
 
 function checkTemplateAllowed(
@@ -100,10 +101,17 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
   if (!wedding) return { message: "Thiệp không tồn tại" };
 
   const data = parsed.data;
+  // Khách mở từ link riêng trong danh sách khách mời: gắn câu trả lời về đúng khách
+  const token = formData.get("k");
+  const guest =
+    typeof token === "string" && GUEST_TOKEN_RE.test(token)
+      ? await db.guest.findFirst({ where: { token, weddingId: wedding.id }, select: { id: true } })
+      : null;
   await db.rsvp.create({
     data: {
       ...data,
       weddingId: wedding.id,
+      guestId: guest?.id ?? null,
       guestCount: data.attendance === "DECLINED" ? 0 : data.guestCount,
     },
   });

@@ -4,9 +4,12 @@ import { isAlbumStyle } from "@/lib/album";
 import { getPublicWedding } from "@/lib/public-data";
 import { PLANS } from "@/lib/plans";
 import { formatWeddingDate } from "@/lib/dates";
-import { eventsFor, sideFromParam } from "@/lib/events";
+import { db } from "@/lib/db";
+import { eventsFor, isSide, sideFromParam } from "@/lib/events";
+import { GUEST_TOKEN_PARAM, GUEST_TOKEN_RE } from "@/lib/guests";
 import { getTemplate } from "@/templates";
 import { Invitation } from "@/templates/Invitation";
+import { GuestBeacon } from "./GuestBeacon";
 import { RsvpForm } from "./RsvpForm";
 import { SongRequestForm } from "./SongRequestForm";
 import { WishForm } from "./WishForm";
@@ -16,6 +19,13 @@ export const instant = false;
 
 /** ?ben=nha-trai | nha-gai: link mời riêng cho khách một bên (khi hai họ tổ chức lễ khác ngày, khác nơi) */
 const sideOf = (v: string | string[] | undefined) => sideFromParam(Array.isArray(v) ? v[0] : v);
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/** Khách trong danh sách khách mời (?k=): tên và bên lấy từ danh sách, nên sửa tên sau khi gửi link vẫn đúng */
+async function listedGuest(weddingId: string, token: string | undefined) {
+  if (!token || !GUEST_TOKEN_RE.test(token)) return null;
+  return db.guest.findFirst({ where: { token, weddingId }, select: { name: true, side: true, token: true } });
+}
 
 export async function generateMetadata({ params, searchParams }: PageProps<"/thiep/[slug]">): Promise<Metadata> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
@@ -33,24 +43,29 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
   const wedding = await getPublicWedding(slug);
   if (!wedding) notFound();
 
-  // Link mời riêng: /thiep/{slug}?khach=Anh%20Nam
-  const rawGuest = query.khach;
-  const guestName = (Array.isArray(rawGuest) ? rawGuest[0] : rawGuest)?.trim().slice(0, 60) || undefined;
+  // Link mời riêng: /thiep/{slug}?khach=Anh%20Nam (&k=mã khách khi gửi từ danh sách khách mời)
+  const listed = await listedGuest(wedding.id, first(query[GUEST_TOKEN_PARAM]));
+  const guestName = listed?.name ?? (first(query.khach)?.trim().slice(0, 60) || undefined);
+  const listedSide = listed && isSide(listed.side) && listed.side !== "both" ? listed.side : undefined;
+  const side = sideOf(query.ben) ?? listedSide;
   const plan = PLANS[wedding.plan];
 
   return (
-    <Invitation
-      template={getTemplate(wedding.templateId)}
-      data={wedding}
-      side={sideOf(query.ben)}
-      guestName={guestName}
-      showBranding={plan.branding}
-      showGiftBox={plan.giftBox}
-      rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} />}
-      wishForm={<WishForm slug={wedding.slug} guestName={guestName} />}
-      songRequestForm={wedding.songRequests ? <SongRequestForm slug={wedding.slug} guestName={guestName} /> : undefined}
-      shuffleMusic={wedding.musicShuffle}
-      album={{ style: isAlbumStyle(wedding.albumStyle) ? wedding.albumStyle : "auto", seconds: wedding.albumSeconds }}
-    />
+    <>
+      {listed && <GuestBeacon token={listed.token} />}
+      <Invitation
+        template={getTemplate(wedding.templateId)}
+        data={wedding}
+        side={side}
+        guestName={guestName}
+        showBranding={plan.branding}
+        showGiftBox={plan.giftBox}
+        rsvp={<RsvpForm slug={wedding.slug} guestName={guestName} guestToken={listed?.token} />}
+        wishForm={<WishForm slug={wedding.slug} guestName={guestName} />}
+        songRequestForm={wedding.songRequests ? <SongRequestForm slug={wedding.slug} guestName={guestName} /> : undefined}
+        shuffleMusic={wedding.musicShuffle}
+        album={{ style: isAlbumStyle(wedding.albumStyle) ? wedding.albumStyle : "auto", seconds: wedding.albumSeconds }}
+      />
+    </>
   );
 }

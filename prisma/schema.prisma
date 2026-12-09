@@ -166,6 +166,7 @@ model Wedding {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   rsvps           Rsvp[]
+  guests          Guest[]
   wishes          Wish[]
   photos          Photo[]
   orders          Order[]
@@ -232,9 +233,39 @@ model Rsvp {
   attendance Attendance
   guestCount Int        @default(1)
   note       String?
+  /// Khách trong danh sách khách mời đã trả lời qua link riêng (?k=)
+  guestId    String?
+  guest      Guest?     @relation(fields: [guestId], references: [id], onDelete: SetNull)
   createdAt  DateTime   @default(now())
 
   @@index([weddingId])
+  @@index([guestId])
+}
+
+/// Danh sách khách mời của một thiệp: mỗi khách có link riêng /thiep/{slug}?khach=Tên&k={token}
+/// (tên hiện trên bìa, lượt mở và câu trả lời RSVP gắn về đúng khách).
+model Guest {
+  id         String    @id @default(cuid())
+  weddingId  String
+  wedding    Wedding   @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  /// Mã ngắn trong link (?k=), không đoán được
+  token      String    @unique
+  /// Tên in trên thiệp: "Anh Nam và gia đình"
+  name       String
+  /// both | groom | bride (khách của họ nào, như Wedding.eventSide)
+  side       String    @default("both")
+  /// Nhóm tự đặt: "Bạn đại học", "Đồng nghiệp"…
+  group      String?
+  phone      String?
+  note       String?
+  sentAt     DateTime?
+  openedAt   DateTime?
+  lastOpenAt DateTime?
+  openCount  Int       @default(0)
+  rsvps      Rsvp[]
+  createdAt  DateTime  @default(now())
+
+  @@index([weddingId, createdAt])
 }
 
 /// Sổ lưu bút: lời chúc khách để lại, hiển thị công khai trên thiệp.

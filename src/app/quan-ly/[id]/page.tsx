@@ -9,6 +9,7 @@ import {
   getMyWeddingSongRequests,
   getMyWeddingWishes,
 } from "@/lib/dal";
+import { db } from "@/lib/db";
 import { readExtraEvents } from "@/lib/events";
 import { getLibraryTracks, getOwnTracks, getPlaylistIds } from "@/lib/music";
 import { PLANS, formatVnd, nextPlanFor, upgradePrice, upgradesFrom } from "@/lib/plans";
@@ -33,7 +34,11 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
     getLibraryTracks(),
   ]);
   // Sau getMyWedding (đã kiểm tra quyền sở hữu)
-  const [ownTracks, playlistIds] = await Promise.all([getOwnTracks(wedding.id), getPlaylistIds(wedding.id)]);
+  const [ownTracks, playlistIds, guestCount] = await Promise.all([
+    getOwnTracks(wedding.id),
+    getPlaylistIds(wedding.id),
+    db.guest.count({ where: { weddingId: wedding.id } }),
+  ]);
   const plan = PLANS[wedding.plan];
   const next = upgradesFrom(wedding.plan)[0] ?? null;
   const photoPlan = nextPlanFor(wedding.plan, "maxPhotos");
@@ -67,6 +72,19 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
             Gửi link chung qua Zalo/Facebook, hoặc tạo link ghi riêng tên từng khách
             {sides.length > 0 ? " và link riêng cho khách nhà trai / nhà gái" : ""}.
           </p>
+          <Link
+            href={`/quan-ly/${wedding.id}/khach-moi`}
+            className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 transition hover:bg-rose-50"
+          >
+            <span>
+              <span className="block font-semibold text-stone-900">👥 Danh sách khách mời{guestCount ? ` (${guestCount})` : ""}</span>
+              <span className="block text-sm text-stone-600">
+                Dán cả danh sách tên, gửi link riêng cho từng người, xem ai đã mở thiệp và ai sẽ đến.
+              </span>
+            </span>
+            <span className="shrink-0 text-rose-600">→</span>
+          </Link>
+          <p className="mb-2 text-sm font-semibold text-stone-700">Hoặc tạo nhanh một link</p>
           <GuestLink baseUrl={inviteUrl} sides={sides} />
         </div>
         <div className="text-center">
