@@ -600,7 +600,7 @@ export async function addStudioComment(mediaId: string, body: string, replyToId?
 
   const c = await db.studioComment.create({
     data: { mediaId, userId: user.id, body: text, parentId },
-    select: { id: true, parentId: true, body: true, createdAt: true, user: { select: { name: true, creatorProfile: { select: { id: true, avatarKey: true, username: true, displayName: true, isPublic: true } } } } },
+    select: { id: true, parentId: true, body: true, createdAt: true, user: { select: { name: true, avatarKey: true, creatorProfile: { select: { id: true, avatarKey: true, username: true, displayName: true, isPublic: true } } } } },
   });
   return {
     ok: true,
@@ -613,7 +613,7 @@ export async function addStudioComment(mediaId: string, body: string, replyToId?
       author: {
         name: c.user.creatorProfile?.displayName ?? c.user.name ?? "Thành viên",
         username: c.user.creatorProfile?.isPublic ? c.user.creatorProfile.username : null,
-        avatar: commenterAvatar(c.user.creatorProfile),
+        avatar: commenterAvatar(c.user),
       },
     },
   };

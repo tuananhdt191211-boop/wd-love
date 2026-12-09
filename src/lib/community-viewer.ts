@@ -16,7 +16,7 @@ export const getCommunityViewer = cache(async () => {
   const user = await getCurrentUser();
   if (!user) return null;
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, displayName: true, role: true, avatarKey: true, isPublic: true } });
-  return { id: user.id, name: user.name, isAdmin: user.role === "ADMIN", profile, avatar: commenterAvatar(profile) };
+  return { id: user.id, name: user.name, isAdmin: user.role === "ADMIN", profile, avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }) };
 });
 
 /** Những bài trong danh sách mà người xem đã thích */
@@ -71,7 +71,7 @@ export async function getCommentsFor(posts: { id: string; authorId: string }[]) 
       createdAt: c.createdAt.toISOString(),
       hidden: !!c.hiddenAt,
       author: c.user.name || "Thành viên",
-      avatar: commenterAvatar(c.user.creatorProfile),
+      avatar: commenterAvatar(c.user),
       mine: c.userId === viewer?.id,
     });
   }

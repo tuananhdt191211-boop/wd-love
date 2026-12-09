@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import {
   addStudioComment,
   hideStudioComment,
@@ -335,8 +336,10 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
     };
   }, [next, onClose, onIndex, prev]);
 
-  return (
-    <div role="dialog" aria-modal aria-label={item.caption ?? "Xem ảnh"} className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white lg:flex-row" onClick={onClose}>
+  // Portal ra body: phần tử cha có transform (hiệu ứng của giao diện) làm "fixed" bám theo nó thay vì màn hình,
+  // khiến khung không phủ hết, header đè lên và ảnh tràn ra ngoài
+  return createPortal(
+    <div role="dialog" aria-modal aria-label={item.caption ?? "Xem ảnh"} className="fixed inset-0 z-[100] flex flex-col bg-[#0c0a09] text-white lg:flex-row" onClick={onClose}>
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-3 sm:p-6">
         <img
           key={item.id}
@@ -447,7 +450,8 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
       <button type="button" aria-label="Đóng" onClick={onClose} className="absolute right-4 top-3 text-3xl text-white/90 hover:text-white">
         ×
       </button>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { UserAvatar } from "@/components/UserAvatar";
 import { homeFor } from "@/lib/auth-redirect";
+import { userAvatarUrl } from "@/lib/avatar";
 import { getCurrentUser } from "@/lib/dal";
 
 function GuestLinks() {
@@ -20,9 +22,14 @@ async function AccountLinks() {
   const user = await getCurrentUser();
   if (!user) return <GuestLinks />;
   return (
-    <Link href={homeFor(user.role)} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
-      {user.role === "ADMIN" ? "Trang quản trị" : "Thiệp của tôi"}
-    </Link>
+    <>
+      <Link href={homeFor(user.role)} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+        {user.role === "ADMIN" ? "Trang quản trị" : "Thiệp của tôi"}
+      </Link>
+      <Link href="/quan-ly/tai-khoan" title="Tài khoản" className="rounded-full transition hover:opacity-80">
+        <UserAvatar url={userAvatarUrl(user.avatarKey)} name={user.name || user.email} size={34} className="ring-2 ring-white shadow-sm" />
+      </Link>
+    </>
   );
 }
 

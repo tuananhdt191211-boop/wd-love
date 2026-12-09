@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { Backdrop, Logo } from "@/components/site/Brand";
+import { UserAvatar } from "@/components/UserAvatar";
+import { userAvatarUrl } from "@/lib/avatar";
 import { requireUser } from "@/lib/dal";
 import { DashNav } from "./DashNav";
 
@@ -9,7 +11,6 @@ export const instant = false;
 
 export default async function DashboardLayout({ children }: LayoutProps<"/quan-ly">) {
   const user = await requireUser();
-  const initial = (user.name?.trim()[0] ?? user.email[0]).toUpperCase();
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
       <Backdrop fixed />
@@ -23,14 +24,12 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
                 Quản trị
               </Link>
             )}
-            <span className="flex items-center gap-2" title={user.email}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-rose-300 to-orange-400 text-sm font-bold text-white shadow-sm ring-2 ring-stone-200">
-                {initial}
-              </span>
-              <span className="hidden max-w-32 truncate font-semibold text-stone-700 sm:inline">{user.name}</span>
-            </span>
+            <Link href="/quan-ly/tai-khoan" className="flex items-center gap-2 rounded-full transition hover:opacity-80" title="Tài khoản">
+              <UserAvatar url={userAvatarUrl(user.avatarKey)} name={user.name || user.email} size={32} className="shadow-sm ring-2 ring-stone-200" />
+              <span className="hidden max-w-28 truncate font-semibold text-stone-700 2xl:inline">{user.name}</span>
+            </Link>
             <form action={logout}>
-              <button className="rounded-full px-3 py-1.5 font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-stone-900">Đăng xuất</button>
+              <button className="whitespace-nowrap rounded-full px-3 py-1.5 font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-stone-900">Đăng xuất</button>
             </form>
           </div>
         </div>

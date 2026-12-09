@@ -161,7 +161,7 @@ export async function addBlogComment(postId: string, body: string, replyToId?: s
   updateTag(BLOG_TAG);
   return {
     ok: true,
-    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar(profile), mine: true },
+    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },
   };
 }
 

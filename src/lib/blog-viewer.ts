@@ -35,7 +35,7 @@ const viewer = cache(async (postId: string, authorId: string) => {
     createdAt: c.createdAt.toISOString(),
     hidden: !!c.hiddenAt,
     author: c.user.name || "Thành viên",
-    avatar: commenterAvatar(c.user.creatorProfile),
+    avatar: commenterAvatar(c.user),
     mine: c.userId === user?.id,
   }));
   return { loggedIn: !!user, liked: !!liked, moderator, comments };

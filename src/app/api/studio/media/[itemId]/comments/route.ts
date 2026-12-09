@@ -42,7 +42,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
       body: true,
       createdAt: true,
       hiddenAt: true,
-      user: { select: { name: true, creatorProfile: { select: { id: true, avatarKey: true, username: true, displayName: true, isPublic: true } } } },
+      user: { select: { name: true, avatarKey: true, creatorProfile: { select: { id: true, avatarKey: true, username: true, displayName: true, isPublic: true } } } },
     },
   });
 
@@ -55,7 +55,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
     author: {
       name: c.user.creatorProfile?.displayName ?? c.user.name ?? "Thành viên",
       username: c.user.creatorProfile?.isPublic ? c.user.creatorProfile.username : null,
-      avatar: commenterAvatar(c.user.creatorProfile),
+      avatar: commenterAvatar(c.user),
     },
   }));
 

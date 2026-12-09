@@ -51,6 +51,8 @@ model User {
   role           Role            @default(USER)
   /// Bị admin khóa: không đăng nhập được, thiệp vẫn giữ nguyên
   blockedAt      DateTime?
+  /// Ảnh đại diện tài khoản (avatar/{userId}/….webp, công khai qua /media); Studio công khai có avatar riêng
+  avatarKey      String?
   createdAt      DateTime        @default(now())
   weddings       Wedding[]
   orders         Order[]

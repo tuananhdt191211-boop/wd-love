@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { reportPhoto, toggleLike } from "@/app/actions/moments";
 import { REPORT_REASONS } from "@/lib/report-reasons";
 
@@ -62,15 +63,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
   return (
     <figure className="group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm">
       <button type="button" onClick={() => setOpen(true)} onDoubleClick={() => !liked && like()} className="block w-full">
-        <img
-          src={sm}
-          alt={`Ảnh cưới của ${couple}`}
-          width={width}
-          height={height}
-          loading="lazy"
-          decoding="async"
-          className="w-full transition duration-500 group-hover:scale-[1.03]"
-        />
+        <img src={sm} alt={`Ảnh cưới của ${couple}`} width={width} height={height} loading="lazy" decoding="async" className="w-full transition duration-500 group-hover:scale-[1.03]" />
       </button>
       {pop > 0 && (
         <span key={pop} className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl text-white" aria-hidden>
@@ -97,12 +90,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
       </figcaption>
 
       <div className="absolute right-2 top-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-        <button
-          type="button"
-          onClick={() => setMenu((m) => !m)}
-          aria-label="Báo cáo ảnh"
-          className="rounded-full bg-black/40 px-2 text-white backdrop-blur"
-        >
+        <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Báo cáo ảnh" className="rounded-full bg-black/40 px-2 text-white backdrop-blur">
           ⋯
         </button>
         {menu && (
@@ -133,26 +121,29 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
         )}
       </div>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-modal
-          aria-label={`Ảnh cưới của ${couple}`}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <img src={lg} alt="" className="max-h-[82vh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
-          <div className="mt-4 flex items-center gap-4 text-white" onClick={(e) => e.stopPropagation()}>
-            <span className="font-semibold">{couple}</span>
-            <button type="button" onClick={like} className="rounded-full bg-white/15 px-3 py-1">
-              {liked ? "♥" : "♡"} {count}
+      {/* Portal ra body để "fixed" luôn phủ cả màn hình (thẻ ảnh có transform khi rê chuột / hiện dần) */}
+      {open &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal
+            aria-label={`Ảnh cưới của ${couple}`}
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0c0a09] p-4"
+            onClick={() => setOpen(false)}
+          >
+            <img src={lg} alt="" className="max-h-[82vh] max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+            <div className="mt-4 flex items-center gap-4 text-white" onClick={(e) => e.stopPropagation()}>
+              <span className="font-semibold">{couple}</span>
+              <button type="button" onClick={like} className="rounded-full bg-white/15 px-3 py-1">
+                {liked ? "♥" : "♡"} {count}
+              </button>
+            </div>
+            <button type="button" aria-label="Đóng" className="absolute right-4 top-3 text-3xl text-white">
+              ×
             </button>
-          </div>
-          <button type="button" aria-label="Đóng" className="absolute right-4 top-3 text-3xl text-white">
-            ×
-          </button>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </figure>
   );
 }

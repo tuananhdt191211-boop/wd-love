@@ -103,8 +103,9 @@ export default function PrivacyPage() {
         <div className="mt-12 space-y-12">
           <Section id="thu-thap" title="1. Dữ liệu chúng tôi thu thập">
             <p>
-              <b>Tài khoản:</b> họ tên, email và mật khẩu (chỉ lưu dạng mã hóa một chiều, không ai đọc được). Nếu bạn đăng nhập bằng Google
-              hoặc Facebook, xem mục 3.
+              <b>Tài khoản:</b> họ tên, email và mật khẩu (chỉ lưu dạng mã hóa một chiều, không ai đọc được), ảnh đại diện nếu bạn tải lên (cắt
+              vuông, đã bỏ thông tin EXIF; hiện công khai cạnh bình luận của bạn, gỡ được bất cứ lúc nào ở trang Tài khoản). Nếu bạn đăng nhập
+              bằng Google hoặc Facebook, xem mục 3.
             </p>
             <p>
               <b>Nội dung thiệp cưới</b> do bạn nhập: tên cô dâu chú rể, thông tin gia đình hai họ, ngày giờ và địa điểm tổ chức, câu chuyện,

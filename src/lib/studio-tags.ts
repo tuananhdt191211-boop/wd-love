@@ -1,3 +1,4 @@
+import { userAvatarUrl } from "./avatar";
 export const STUDIO_FEED_TAG = "studio:feed";
 export const studioProfileTag = (username: string) => `studio:profile:${username}`;
 export const studioAlbumTag = (albumId: string) => `studio:album:${albumId}`;
@@ -101,8 +102,16 @@ export function studioProfileImageUrl(profileId: string, kind: ProfileImageKind,
   return `/api/studio/profile/${profileId}/${kind}?v=${v}`;
 }
 
-/** Ảnh đại diện người bình luận: avatar Studio công khai của họ; null thì giao diện hiện chữ cái đầu */
-export const commenterAvatar = (p: { id: string; avatarKey: string | null; isPublic: boolean } | null | undefined) =>
-  p?.isPublic ? studioProfileImageUrl(p.id, "avatar", p.avatarKey) : null;
-/** select Prisma đi kèm commenterAvatar */
-export const COMMENTER_SELECT = { name: true, creatorProfile: { select: { id: true, avatarKey: true, isPublic: true } } } as const;
+/**
+ * Ảnh đại diện người bình luận: avatar Studio công khai nếu có, không thì ảnh đại diện tài khoản;
+ * null thì giao diện hiện chữ cái đầu.
+ */
+export const commenterAvatar = (u: {
+  avatarKey?: string | null;
+  creatorProfile?: { id: string; avatarKey: string | null; isPublic: boolean } | null;
+} | null | undefined) => {
+  const p = u?.creatorProfile;
+  return (p?.isPublic ? studioProfileImageUrl(p.id, "avatar", p.avatarKey) : null) ?? userAvatarUrl(u?.avatarKey);
+};
+/** select Prisma (trên User) đi kèm commenterAvatar */
+export const COMMENTER_SELECT = { name: true, avatarKey: true, creatorProfile: { select: { id: true, avatarKey: true, isPublic: true } } } as const;
