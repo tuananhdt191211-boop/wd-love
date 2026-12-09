@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, type CSSProperties } from "react";
+import { useActionState, type CSSProperties, type ReactNode } from "react";
 import { display } from "@/app/landing-fonts";
 import { login } from "@/app/actions/auth";
 import { Field, FormMessage, SubmitButton } from "@/components/ui";
 import { useNextParam } from "@/components/useNextParam";
+import { useOAuthError } from "@/components/useOAuthError";
 
-export function LoginForm() {
+/** social: nút Google/Facebook (server component trong Suspense, xem SocialLogin) */
+export function LoginForm({ social }: { social?: ReactNode }) {
   const [state, action] = useActionState(login, {});
   const next = useNextParam();
+  const oauthError = useOAuthError();
   // Giữ ?next= khi chuyển qua lại giữa đăng nhập và đăng ký
   const other = next ? `/dang-ky?next=${encodeURIComponent(next)}` : "/dang-ky";
   return (
@@ -19,7 +22,8 @@ export function LoginForm() {
         <p className="mt-1 text-sm text-stone-500">Đăng nhập để tiếp tục chăm chút tấm thiệp của hai bạn.</p>
       </div>
       <input type="hidden" name="next" value={next} />
-      <FormMessage message={state.message} />
+      <FormMessage message={state.message ?? oauthError} />
+      {social}
       <Field label="Email" name="email" type="email" defaultValue={state.values?.email} autoComplete="email" required errors={state.errors?.email} />
       <Field
         label="Mật khẩu"

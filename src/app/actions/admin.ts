@@ -173,6 +173,36 @@ const settingsSchema = z.object({
   SEPAY_API_KEY: z.string().regex(/^([A-Za-z0-9_-]{16,128})?$/, "Khóa gồm 16–128 chữ, số, - hoặc _"),
 });
 
+const loginSettingsSchema = z.object({
+  GOOGLE_CLIENT_ID: z.string().regex(/^([\w.-]+\.apps\.googleusercontent\.com)?$/, "Client ID dạng ….apps.googleusercontent.com"),
+  GOOGLE_CLIENT_SECRET: z.string().regex(/^([\w-]{10,100})?$/, "Client secret không hợp lệ"),
+  FACEBOOK_APP_ID: z.string().regex(/^(\d{5,25})?$/, "App ID chỉ gồm chữ số"),
+  FACEBOOK_APP_SECRET: z.string().regex(/^([a-f0-9]{32})?$/i, "App secret gồm 32 ký tự 0-9, a-f"),
+});
+
+/** Admin lưu khóa đăng nhập bằng Google / Facebook (src/lib/oauth.ts). Mỗi nhà cung cấp: đủ cả hai ô hoặc để trống cả hai (tắt). */
+export async function updateLoginSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const raw = formToObject(formData);
+  const clean = {
+    GOOGLE_CLIENT_ID: (raw.GOOGLE_CLIENT_ID ?? "").trim(),
+    GOOGLE_CLIENT_SECRET: (raw.GOOGLE_CLIENT_SECRET ?? "").trim(),
+    FACEBOOK_APP_ID: (raw.FACEBOOK_APP_ID ?? "").trim(),
+    FACEBOOK_APP_SECRET: (raw.FACEBOOK_APP_SECRET ?? "").trim(),
+  };
+  const parsed = loginSettingsSchema.safeParse(clean);
+  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  const d = parsed.data;
+  const errors: Record<string, string[]> = {};
+  if (!!d.GOOGLE_CLIENT_ID !== !!d.GOOGLE_CLIENT_SECRET) errors[d.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"] = ["Nhập đủ cả hai ô Google"];
+  if (!!d.FACEBOOK_APP_ID !== !!d.FACEBOOK_APP_SECRET) errors[d.FACEBOOK_APP_ID ? "FACEBOOK_APP_SECRET" : "FACEBOOK_APP_ID"] = ["Nhập đủ cả hai ô Facebook"];
+  if (Object.keys(errors).length) return invalid(errors, raw);
+  await saveSettings(d);
+  refresh();
+  const on = [d.GOOGLE_CLIENT_ID && "Google", d.FACEBOOK_APP_ID && "Facebook"].filter(Boolean).join(" và ");
+  return { ok: true, message: on ? `Đã lưu. Khách đăng nhập được bằng ${on}.` : "Đã lưu. Đăng nhập bằng Google/Facebook đang tắt.", values: d };
+}
+
 /** Admin lưu cài đặt thanh toán (tài khoản nhận tiền, khóa SePay, Zalo hỗ trợ). Có hiệu lực ngay, không cần khởi động lại. */
 export async function updatePaymentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();

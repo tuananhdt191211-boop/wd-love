@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/dal";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
+import { LoginSettingsForm } from "./LoginSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
 
 export const metadata = { title: "Cài đặt" };
@@ -15,6 +16,22 @@ export default async function AdminSettingsPage() {
         <p className="mt-1 text-sm text-stone-500">Lưu là có hiệu lực ngay, không cần khởi động lại máy chủ.</p>
       </div>
       <PaymentSettingsForm initial={settings} webhookUrl={`${siteUrl()}/api/thanh-toan/sepay`} />
+
+      <div className="pt-6">
+        <h1 className="text-2xl font-bold">Đăng nhập bằng Google / Facebook</h1>
+        <p className="mt-1 text-sm text-stone-500">
+          Khách bấm một nút là vào, không cần tạo mật khẩu. Để trống thì nút tương ứng không hiện ở trang đăng nhập.
+        </p>
+      </div>
+      <LoginSettingsForm
+        site={siteUrl()}
+        initial={{
+          GOOGLE_CLIENT_ID: settings.GOOGLE_CLIENT_ID,
+          GOOGLE_CLIENT_SECRET: settings.GOOGLE_CLIENT_SECRET,
+          FACEBOOK_APP_ID: settings.FACEBOOK_APP_ID,
+          FACEBOOK_APP_SECRET: settings.FACEBOOK_APP_SECRET,
+        }}
+      />
     </div>
   );
 }

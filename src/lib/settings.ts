@@ -14,6 +14,11 @@ export const SETTING_KEYS = [
   "PAYMENT_ACCOUNT_NAME",
   "SEPAY_API_KEY",
   "SUPPORT_ZALO",
+  // Đăng nhập bằng Google / Facebook (src/lib/oauth.ts); để trống là ẩn tùy chọn đó
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "FACEBOOK_APP_ID",
+  "FACEBOOK_APP_SECRET",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

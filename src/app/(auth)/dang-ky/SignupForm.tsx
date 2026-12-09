@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, type CSSProperties } from "react";
+import { useActionState, type CSSProperties, type ReactNode } from "react";
 import { display } from "@/app/landing-fonts";
 import { signup } from "@/app/actions/auth";
 import { Field, FormMessage, SubmitButton } from "@/components/ui";
 import { useNextParam } from "@/components/useNextParam";
 
-export function SignupForm() {
+/** social: nút Google/Facebook (server component trong Suspense, xem SocialLogin) */
+export function SignupForm({ social }: { social?: ReactNode }) {
   const [state, action] = useActionState(signup, {});
   const next = useNextParam();
   // Giữ ?next= khi chuyển qua lại giữa đăng nhập và đăng ký
@@ -20,6 +21,7 @@ export function SignupForm() {
       </div>
       <input type="hidden" name="next" value={next} />
       <FormMessage message={state.message} />
+      {social}
       <Field label="Họ tên" name="name" defaultValue={state.values?.name} autoComplete="name" required errors={state.errors?.name} />
       <Field label="Email" name="email" type="email" defaultValue={state.values?.email} autoComplete="email" required errors={state.errors?.email} />
       <Field
