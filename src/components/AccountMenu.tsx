@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
 import { UserAvatar } from "@/components/UserAvatar";
+import { InstallApp } from "@/components/pwa/InstallApp";
 
 export type MenuUser = {
   name: string;
@@ -151,6 +152,21 @@ export function AccountMenu({ user }: { user: MenuUser }) {
             ))}
 
             <div className="mt-2 border-t border-stone-100 pt-2">
+              <InstallApp
+                render={(install, label) => (
+                  <button
+                    type="button"
+                    onClick={install}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-stone-100"
+                  >
+                    <Icon>📲</Icon>
+                    <span className="leading-tight">
+                      <span className="block text-sm font-semibold text-stone-800">{label}</span>
+                      <span className="block text-xs text-stone-500">Miễn phí, mở nhanh từ màn hình chính</span>
+                    </span>
+                  </button>
+                )}
+              />
               <form action={logout}>
                 <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-stone-800 transition hover:bg-stone-100">
                   <Icon>↩</Icon> Đăng xuất

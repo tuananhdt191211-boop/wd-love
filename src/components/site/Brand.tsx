@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh hoa tĩnh đã nén sẵn trong public/hoa */
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import { InstallLink } from "@/components/pwa/InstallApp";
 import { display, script } from "@/app/landing-fonts";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { LOGO_PARTS, SITE_NAME } from "@/lib/site";
@@ -219,6 +220,7 @@ export function SiteFooter() {
               {label}
             </Link>
           ))}
+          <InstallLink className="font-semibold text-rose-600 transition hover:text-rose-700" />
         </nav>
         <p className="flex items-center gap-1.5">
           Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-rose-500" /> cho những ngày vui

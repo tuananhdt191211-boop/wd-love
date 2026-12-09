@@ -4,6 +4,7 @@ import { Backdrop, Logo } from "@/components/site/Brand";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser, requireUser } from "@/lib/dal";
 import { DashNav } from "./DashNav";
+import { InstallBanner } from "@/components/pwa/InstallBanner";
 
 // Khu quản lý luôn render theo từng người dùng, không có phần tĩnh đáng để prerender
 export const instant = false;
@@ -37,7 +38,10 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
         <DashNav mobile />
         <span className="ui-progress" aria-hidden />
       </header>
-      <main className="ui-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">{children}</main>
+      <main className="ui-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
+        <InstallBanner />
+        {children}
+      </main>
     </div>
   );
 }
