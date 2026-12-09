@@ -12,6 +12,12 @@ export function AiSettingsForm({ initial, presets }: { initial: Values; presets:
   const v = { ...initial, ...state.values };
   const [base, setBase] = useState(v.AI_BASE_URL);
   const [model, setModel] = useState(v.AI_MODEL);
+  // Kết quả Kiểm tra có thể điền sẵn model mới (model cũ bị nhà cung cấp ngừng): cập nhật ô Model theo kết quả đó
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    if (state.values?.AI_MODEL) setModel(state.values.AI_MODEL);
+  }
   const test = useRef<HTMLInputElement>(null);
   const preset = presets.find((p) => base && p.baseUrl === base);
   const [message, ...rest] = (state.message ?? "").split("\n");
@@ -89,7 +95,25 @@ export function AiSettingsForm({ initial, presets }: { initial: Values; presets:
         </button>
       </div>
       {message && <p className={`text-sm ${state.ok ? "text-emerald-700" : "text-red-600"}`}>{message}</p>}
-      {models.length > 0 && <p className="text-xs text-stone-500">Có {models.length} model, gõ vào ô Model để chọn trong danh sách.</p>}
+      {models.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-stone-500">
+            Có {models.length} model (nên dùng xếp trước). Bấm để chọn, rồi bấm <b>Kiểm tra</b> lại hoặc <b>Lưu</b>:
+          </p>
+          <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+            {models.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setModel(m)}
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] ring-1 transition ${m === model ? "bg-stone-900 text-white ring-stone-900" : "bg-stone-50 text-stone-700 ring-stone-200 hover:ring-stone-400"}`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </form>
   );
 }

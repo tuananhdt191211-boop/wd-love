@@ -18,7 +18,8 @@ export const AI_PRESETS = [
     id: "gemini",
     label: "Google Gemini (miễn phí)",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    model: "gemini-2.5-flash",
+    // Bí danh luôn trỏ tới bản Flash mới nhất (tên cố định như gemini-2.5-flash bị Google ngừng theo thời gian)
+    model: "gemini-flash-latest",
     keyUrl: "https://aistudio.google.com/apikey",
     note: "Gói miễn phí giới hạn số lượt mỗi phút/ngày; Google có thể dùng dữ liệu gói miễn phí để cải thiện sản phẩm.",
   },
@@ -73,9 +74,24 @@ export class AiError extends Error {
   constructor(
     message: string,
     readonly status = 0,
+    /** Lời nhắn gốc của nhà cung cấp (tiếng Anh), chỉ hiện cho admin */
+    readonly detail = "",
   ) {
     super(message);
   }
+}
+
+/** Lấy câu báo lỗi trong JSON của nhà cung cấp: {error:{message}} hoặc [{error:{message}}] (Gemini) */
+function providerMessage(raw: string) {
+  try {
+    const j = JSON.parse(raw) as unknown;
+    const o = (Array.isArray(j) ? j[0] : j) as { error?: { message?: unknown } | string; message?: unknown } | null;
+    const m = typeof o?.error === "string" ? o.error : (o?.error?.message ?? o?.message);
+    if (typeof m === "string") return m.slice(0, 200);
+  } catch {
+    // không phải JSON
+  }
+  return raw.replace(/\s+/g, " ").slice(0, 200);
 }
 
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
@@ -102,7 +118,8 @@ export async function aiChat(
     throw new AiError(timeout ? "AI trả lời quá lâu, thử lại sau nhé" : "Không kết nối được tới dịch vụ AI");
   }
   if (!res.ok) {
-    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    const raw = (await res.text().catch(() => "")).slice(0, 1000);
+    const detail = providerMessage(raw);
     console.error(`AI ${res.status}: ${detail}`);
     const msg =
       res.status === 429
@@ -112,7 +129,9 @@ export async function aiChat(
           : res.status === 404
             ? "Không tìm thấy model AI (admin kiểm tra lại tên model)"
             : "Dịch vụ AI đang lỗi, thử lại sau";
-    throw new AiError(msg, res.status);
+    // Một số nhà cung cấp báo model không có bằng 400 thay vì 404
+    const missingModel = res.status === 400 && /model/i.test(detail) && /not (found|supported|exist)|invalid|unknown|decommission|deprecat/i.test(detail);
+    throw new AiError(missingModel ? "Không tìm thấy model AI (admin kiểm tra lại tên model)" : msg, missingModel ? 404 : res.status, detail);
   }
   const data = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
   const content = data?.choices?.[0]?.message?.content;
@@ -150,8 +169,32 @@ export async function aiJson(messages: AiMessage[], opts: Parameters<typeof aiCh
   return again;
 }
 
-/** Kiểm tra kết nối cho trang cài đặt: danh sách model (nếu nhà cung cấp hỗ trợ) + một câu hỏi thử */
-export async function aiTest(cfg: AiConfig): Promise<{ ok: boolean; message: string; models: string[] }> {
+/** Bỏ model không dùng để trò chuyện (nhúng vector, tạo ảnh/video, giọng nói…) */
+const NOT_CHAT = /embed|imagen|veo|tts|aqa|image|audio|speech|live|native|whisper|guard|transcri|moderation|computer-use|robotics|learnlm|vision-only|rerank/i;
+
+/** Xếp model nên dùng lên trước: bản nhanh (flash/versatile, :free), ổn định, phiên bản mới */
+export function rankModels(ids: string[]) {
+  const score = (id: string) => {
+    const v = Number(/(\d+(?:\.\d+)?)/.exec(id.replace(/^.*\//, ""))?.[1] ?? 0);
+    let s = Math.min(v, 50);
+    if (/latest/i.test(id)) s += 30;
+    if (/flash|versatile|instant/i.test(id)) s += 8;
+    if (/:free/i.test(id)) s += 4;
+    if (/lite|mini|nano|8b|1b|3b/i.test(id)) s -= 3;
+    if (/preview|exp|beta/i.test(id)) s -= 5;
+    if (/gemma|thinking/i.test(id)) s -= 6;
+    return s;
+  };
+  return [...new Set(ids)].filter((id) => !NOT_CHAT.test(id)).sort((a, b) => score(b) - score(a) || a.localeCompare(b));
+}
+
+const PING: AiMessage[] = [{ role: "user", content: "Trả lời đúng một từ: OK" }];
+
+/**
+ * Kiểm tra kết nối cho trang cài đặt: lấy danh sách model (nếu có) + hỏi thử một câu.
+ * Model đã bị ngừng (404) thì thử lần lượt tối đa 3 model hợp nhất trong danh sách và trả về model chạy được để điền sẵn.
+ */
+export async function aiTest(cfg: AiConfig): Promise<{ ok: boolean; message: string; models: string[]; model?: string }> {
   let models: string[] = [];
   try {
     const res = await fetch(`${cfg.baseUrl}/models`, {
@@ -161,17 +204,41 @@ export async function aiTest(cfg: AiConfig): Promise<{ ok: boolean; message: str
     });
     if (res.ok) {
       const data = (await res.json()) as { data?: { id?: string }[] };
-      models = (data.data ?? []).map((m) => String(m.id ?? "").replace(/^models\//, "")).filter(Boolean).slice(0, 60);
+      models = rankModels((data.data ?? []).map((m) => String(m.id ?? "").replace(/^models\//, "")).filter(Boolean)).slice(0, 80);
     }
   } catch {
     // Không phải nhà cung cấp nào cũng có /models; vẫn thử câu hỏi bên dưới
   }
-  try {
-    const reply = await aiChat([{ role: "user", content: "Trả lời đúng một từ: OK" }], { config: cfg, maxTokens: 20, timeoutMs: 30_000 });
-    return { ok: true, message: `Kết nối được. Model trả lời: “${reply.slice(0, 60)}”`, models };
-  } catch (err) {
-    return { ok: false, message: err instanceof AiError ? err.message : "Không gọi được AI", models };
+  const tryModel = (model: string) => aiChat(PING, { config: { ...cfg, model }, maxTokens: 20, timeoutMs: 30_000 });
+
+  if (cfg.model) {
+    try {
+      const reply = await tryModel(cfg.model);
+      return { ok: true, message: `Kết nối được. Model ${cfg.model} trả lời: “${reply.slice(0, 60)}”`, models };
+    } catch (err) {
+      if (!(err instanceof AiError) || err.status !== 404 || !models.length) {
+        const msg = err instanceof AiError ? err.message + (err.detail ? ` — ${err.detail}` : "") : "Không gọi được AI";
+        return { ok: false, message: msg, models };
+      }
+    }
   }
+  // Model trống hoặc không còn: thử các model đứng đầu danh sách
+  for (const m of models.filter((m) => m !== cfg.model).slice(0, 3)) {
+    try {
+      const reply = await tryModel(m);
+      const why = cfg.model ? `Model “${cfg.model}” không còn dùng được. ` : "";
+      return { ok: true, model: m, message: `${why}Đã thử “${m}”: chạy tốt (trả lời “${reply.slice(0, 30)}”). Đã điền sẵn, bấm Lưu cấu hình AI.`, models };
+    } catch (err) {
+      if (err instanceof AiError && (err.status === 401 || err.status === 403 || err.status === 429)) {
+        return { ok: false, message: err.message + (err.detail ? ` — ${err.detail}` : ""), models };
+      }
+    }
+  }
+  return {
+    ok: false,
+    message: cfg.model ? `Không tìm thấy model “${cfg.model}”. Chọn một model trong danh sách bên dưới rồi bấm Kiểm tra lại.` : "Chưa chọn model",
+    models,
+  };
 }
 
 /** Kết quả AI kiểm tra nội dung chờ duyệt (lưu ở BlogPost.aiReview / VendorClaim.aiReview) */

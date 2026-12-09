@@ -267,14 +267,15 @@ export async function updateAiSettings(_prev: FormState, formData: FormData): Pr
   };
   const errors: Record<string, string[]> = {};
   if (d.AI_BASE_URL && !validAiBaseUrl(d.AI_BASE_URL)) errors.AI_BASE_URL = ["Địa chỉ phải là https://… (http chỉ dùng cho Ollama trên localhost)"];
-  if (d.AI_BASE_URL && !d.AI_MODEL) errors.AI_MODEL = ["Nhập tên model"];
+  if (d.AI_BASE_URL && !d.AI_MODEL && formData.get("test") !== "1") errors.AI_MODEL = ["Nhập tên model"];
   if (d.AI_MODEL && !/^[\w.:/@-]{2,120}$/.test(d.AI_MODEL)) errors.AI_MODEL = ["Tên model không hợp lệ"];
   if (d.AI_API_KEY.length > 300) errors.AI_API_KEY = ["Khóa quá dài"];
   if (Object.keys(errors).length) return invalid(errors, d);
 
   if (d.AI_BASE_URL && formData.get("test") === "1") {
     const t = await aiTest({ baseUrl: d.AI_BASE_URL, apiKey: d.AI_API_KEY, model: d.AI_MODEL });
-    return { ok: t.ok, message: t.message + (t.models.length ? `\nModel có sẵn: ${t.models.join(", ")}` : ""), values: d };
+    // Model tìm được thay cho model cũ đã bị ngừng: điền sẵn vào ô Model (chưa lưu)
+    return { ok: t.ok, message: t.message + (t.models.length ? `\nModel có sẵn: ${t.models.join(", ")}` : ""), values: { ...d, AI_MODEL: t.model ?? d.AI_MODEL } };
   }
   await saveSettings(d);
   refresh();
