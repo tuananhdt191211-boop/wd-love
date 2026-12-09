@@ -1,0 +1,99 @@
+/*
+ * Giao diện app (chỉ khi <html data-app>, xem src/components/app/app-mode.ts).
+ * Web trên máy tính và trình duyệt điện thoại KHÔNG bị ảnh hưởng: mọi quy tắc ở đây đều nằm dưới html[data-app].
+ * Dùng chung cho PWA đã cài, app Google Play (TWA) và app App Store (Capacitor) sau này.
+ */
+.app-only {
+  display: none;
+}
+
+html[data-app] {
+  --tabbar: calc(62px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+html[data-app] .app-only {
+  display: block;
+}
+/* Ẩn phần chỉ có ở web: menu chữ trên header, hàng menu cuộn ngang, chân trang, lời mời cài app */
+html[data-app] .ui-nav,
+html[data-app] .lx-nav,
+html[data-app] .site-footer,
+html[data-app] .web-only {
+  display: none !important;
+}
+/* Tai thỏ / Dynamic Island: header chừa khoảng trên */
+html[data-app] .ui-header,
+html[data-app] .lx-header {
+  padding-top: env(safe-area-inset-top);
+}
+html[data-app] .lx-header {
+  height: calc(64px + env(safe-area-inset-top)) !important;
+}
+/* Thanh dính dưới header (tab Cộng đồng, bộ lọc Mẫu thiệp): trên app không còn hàng menu cuộn ngang */
+html[data-app] .under-header {
+  top: calc(64px + env(safe-area-inset-top)) !important;
+}
+/* Nút nổi / thanh lưu dính đáy: đẩy lên trên thanh tab */
+html[data-app] body:has(.app-tabbar) .above-tabbar {
+  bottom: calc(var(--tabbar) + 12px) !important;
+}
+html[data-app] button,
+html[data-app] a {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Thanh tab dưới đáy */
+.app-tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 60;
+  height: var(--tabbar);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-top: 1px solid rgb(231 229 228 / 0.8);
+}
+.app-tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #78716c;
+  transition: color 0.15s;
+}
+.app-tab svg {
+  width: 25px;
+  height: 25px;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.app-tab[aria-current="page"] {
+  color: #e11d48;
+}
+.app-tab:active svg {
+  transform: scale(0.86);
+}
+@keyframes app-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes app-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-tab svg,
+  [class*="app-sheet-in"],
+  [class*="app-fade-in"] {
+    transition: none !important;
+    animation: none !important;
+  }
+}

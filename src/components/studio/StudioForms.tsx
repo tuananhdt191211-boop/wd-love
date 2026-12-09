@@ -311,7 +311,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
       </FormSection>
 
       {/* Thanh lưu dính đáy màn hình để không phải cuộn tìm nút */}
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 shadow-lg backdrop-blur">
+      <div className="above-tabbar sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 shadow-lg backdrop-blur">
         <div className="mr-auto min-w-0">
           <FormMessage message={state.ok ? "Đã lưu hồ sơ." : state.error} ok={state.ok} />
         </div>

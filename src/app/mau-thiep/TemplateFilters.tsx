@@ -33,7 +33,7 @@ export function TemplateFilters({ categories, openings, total }: { categories: O
   );
 
   return (
-    <div className="lx-filters sticky top-[64px] z-30 py-2.5 sm:py-3.5">
+    <div className="lx-filters under-header sticky top-[64px] z-30 py-2.5 sm:py-3.5">
       {css && <style>{css}</style>}
       <div className="mx-auto max-w-7xl px-5">
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">

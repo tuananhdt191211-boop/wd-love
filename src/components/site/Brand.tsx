@@ -210,7 +210,7 @@ const FOOTER_LINKS: [string, string][] = [
 /** Chân trang sáng: đường kẻ hồng mảnh, logo, liên kết, dòng ký tên */
 export function SiteFooter() {
   return (
-    <footer className="relative mt-auto border-t border-stone-200/80 bg-white/80 py-12 text-sm text-stone-500 backdrop-blur">
+    <footer className="site-footer relative mt-auto border-t border-stone-200/80 bg-white/80 py-12 text-sm text-stone-500 backdrop-blur">
       <span className="absolute inset-x-0 top-0 mx-auto h-px max-w-md bg-gradient-to-r from-transparent via-[#fb7185] to-transparent" aria-hidden />
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
         <Logo />

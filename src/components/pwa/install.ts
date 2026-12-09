@@ -31,7 +31,8 @@ export type InstallState = "installed" | "prompt" | "ios" | "manual" | "server";
 
 function snapshot(): InstallState {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  if (installed || standalone) return "installed";
+  // Đang chạy như app (PWA đã cài, app Google Play / App Store): không mời cài nữa
+  if (installed || standalone || document.documentElement.hasAttribute("data-app")) return "installed";
   if (deferred) return "prompt";
   const ua = navigator.userAgent;
   const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);

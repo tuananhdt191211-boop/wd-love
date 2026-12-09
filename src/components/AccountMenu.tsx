@@ -7,51 +7,9 @@ import { logout } from "@/app/actions/auth";
 import { UserAvatar } from "@/components/UserAvatar";
 import { InstallApp } from "@/components/pwa/InstallApp";
 
-export type MenuUser = {
-  name: string;
-  email: string;
-  avatarUrl: string | null;
-  isAdmin: boolean;
-  /** Hồ sơ Studio nếu đã tạo: role CLIENT không có lịch làm việc */
-  studio: { username: string; role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT"; isPublic: boolean } | null;
-};
+import { menuGroups as groups, type MenuItem as Item, type MenuUser } from "./menu-items";
 
-type Item = { href: string; icon: string; label: string; note?: string; match?: (p: string) => boolean };
-
-function groups(u: MenuUser): { title: string; items: Item[] }[] {
-  const creator = !!u.studio && u.studio.role !== "CLIENT";
-  return [
-    {
-      title: "Thiệp cưới",
-      items: [
-        { href: "/quan-ly", icon: "💌", label: "Thiệp của tôi", note: "Sửa thiệp, khách mời, lời chúc", match: (p) => p === "/quan-ly" || /^\/quan-ly\/(?!tao-moi|studio|blog|dich-vu|tai-khoan)[^/]+/.test(p) },
-        { href: "/quan-ly/tao-moi", icon: "✨", label: "Tạo thiệp mới" },
-      ],
-    },
-    {
-      title: "Studio & sáng tạo",
-      items: [
-        {
-          href: "/quan-ly/studio",
-          icon: "📷",
-          label: u.studio ? "Studio của tôi" : "Tạo Studio",
-          note: u.studio ? "Album, hồ sơ, thống kê tuần" : "Portfolio miễn phí cho thợ chụp, họa sĩ",
-          match: (p) => p === "/quan-ly/studio" || /^\/quan-ly\/studio\/(?!lich|da-luu)/.test(p),
-        },
-        ...(creator ? [{ href: "/quan-ly/studio/lich", icon: "📅", label: "Lịch làm việc" }] : []),
-        { href: "/quan-ly/studio/da-luu", icon: "🔖", label: "Tác phẩm đã lưu" },
-        ...(u.studio?.isPublic ? [{ href: `/studio/${u.studio.username}`, icon: "🌐", label: "Trang Studio công khai" }] : []),
-      ],
-    },
-    {
-      title: "Nội dung của tôi",
-      items: [
-        { href: "/quan-ly/blog", icon: "✍️", label: "Bài blog của tôi" },
-        { href: "/quan-ly/dich-vu", icon: "🏪", label: "Trang dịch vụ cưới", note: "Đăng ký, nhận quản lý trang" },
-      ],
-    },
-  ];
-}
+export type { MenuUser };
 
 /**
  * Menu tài khoản kiểu Facebook: bấm ảnh đại diện mở bảng chức năng cá nhân.

@@ -1,0 +1,136 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+/**
+ * Thanh tab dưới đáy của bản app (chỉ hiện khi <html data-app>, CSS .app-only trong app-shell.css).
+ * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
+ * thiệp khách mời, đăng nhập, quản trị).
+ */
+const HIDE = /^\/(thiep|xem-truoc|admin|dang-nhap|dang-ky|offline)(\/|$)|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
+
+type Tab = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
+
+const svg = (d: ReactNode) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {d}
+  </svg>
+);
+
+const TABS: Tab[] = [
+  {
+    href: "/quan-ly",
+    label: "Trang chủ",
+    icon: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
+    match: (p) => p === "/quan-ly",
+  },
+  {
+    href: "/kham-pha",
+    label: "Khám phá",
+    icon: svg(
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m15.5 8.5-2 5-5 2 2-5z" />
+      </>,
+    ),
+    match: (p) => /^\/(kham-pha|studio|dich-vu-cuoi|khoanh-khac|mau-thiep)(\/|$)/.test(p),
+  },
+  {
+    href: "/cong-dong",
+    label: "Cộng đồng",
+    icon: svg(
+      <>
+        <circle cx="9" cy="8" r="3.2" />
+        <path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8" />
+        <circle cx="17" cy="9" r="2.4" />
+        <path d="M16 14.3c2.3.2 3.9 1.7 4.5 4.2" />
+      </>,
+    ),
+    match: (p) => /^\/(cong-dong|blog)(\/|$)/.test(p),
+  },
+  {
+    href: "/quan-ly/toi",
+    label: "Tôi",
+    icon: svg(
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" />
+      </>,
+    ),
+    match: (p) => /^\/quan-ly\/(toi|tai-khoan|studio|blog|dich-vu)(\/|$)/.test(p),
+  },
+];
+
+const CREATE = [
+  { href: "/quan-ly/tao-moi", icon: "💌", label: "Tạo thiệp cưới", note: "Chọn mẫu, điền thông tin, gửi khách" },
+  { href: "/cong-dong", icon: "🖼️", label: "Đăng lên Cộng đồng", note: "Khoe tác phẩm hoặc hỏi đáp" },
+  { href: "/quan-ly/studio", icon: "📷", label: "Album Studio mới", note: "Portfolio, giao ảnh cho khách" },
+  { href: "/quan-ly/studio/lich", icon: "📅", label: "Thêm lịch hẹn", note: "Lịch chụp, lịch vẽ, tiền cọc" },
+  { href: "/quan-ly/blog/viet", icon: "✍️", label: "Viết bài blog", note: "Chia sẻ kinh nghiệm cưới" },
+];
+
+export function AppTabBar() {
+  const path = usePathname();
+  const [sheet, setSheet] = useState(false);
+  if (HIDE.test(path)) return null;
+
+  const tab = (t: Tab) => (
+    <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined} className="app-tab">
+      {t.icon}
+      {t.label}
+    </Link>
+  );
+
+  return (
+    <div className="app-only">
+      {/* Chừa chỗ cuối trang để nội dung không bị thanh tab che */}
+      <div style={{ height: "var(--tabbar)" }} aria-hidden />
+      <nav className="app-tabbar" aria-label="Thanh tab ứng dụng">
+        <div className="mx-auto flex h-[62px] max-w-lg items-stretch">
+          {tab(TABS[0])}
+          {tab(TABS[1])}
+          <button type="button" onClick={() => setSheet(true)} className="app-tab" aria-label="Tạo mới" aria-expanded={sheet}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-500/30">
+              <svg viewBox="0 0 24 24" className="!h-6 !w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </span>
+          </button>
+          {tab(TABS[2])}
+          {tab(TABS[3])}
+        </div>
+      </nav>
+      {sheet &&
+        createPortal(
+          <div className="fixed inset-0 z-[70] flex items-end bg-stone-900/45 [animation:app-fade-in_.2s_ease-out]" onClick={() => setSheet(false)} role="dialog" aria-modal="true" aria-label="Tạo mới">
+            <div
+              className="w-full rounded-t-3xl bg-white px-4 pt-3 shadow-2xl [animation:app-sheet-in_.28s_cubic-bezier(.2,.9,.3,1)]"
+              style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-stone-300" aria-hidden />
+              <p className="px-2 pb-2 text-base font-bold text-stone-900">Tạo mới</p>
+              {CREATE.map((c) => (
+                <Link key={c.href + c.label} href={c.href} onClick={() => setSheet(false)} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-stone-100">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-xl" aria-hidden>
+                    {c.icon}
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block font-semibold text-stone-900">{c.label}</span>
+                    <span className="block truncate text-xs text-stone-500">{c.note}</span>
+                  </span>
+                </Link>
+              ))}
+              <button type="button" onClick={() => setSheet(false)} className="mt-2 w-full rounded-2xl bg-stone-100 py-3 font-semibold text-stone-700 active:bg-stone-200">
+                Đóng
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

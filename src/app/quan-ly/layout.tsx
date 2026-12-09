@@ -19,7 +19,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <Logo href="/quan-ly" />
           <DashNav />
-          <div className="flex items-center gap-2 text-sm">
+          {/* Bản app: nút ＋ và tài khoản đã có trên thanh tab dưới đáy */}
+          <div className="web-only flex items-center gap-2 text-sm">
             {/* btn-primary tự đặt display, nên ẩn/hiện bằng thẻ bọc ngoài */}
             <span className="hidden xl:block">
               <Link href="/quan-ly/tao-moi" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">

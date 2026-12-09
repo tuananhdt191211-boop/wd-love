@@ -259,7 +259,7 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
       </div>
 
       {proofing && pickCount > 0 && (
-        <div className="sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl flex-wrap items-center gap-2 rounded-full bg-stone-900/95 py-2 pl-5 pr-2 text-sm text-white shadow-xl backdrop-blur">
+        <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl flex-wrap items-center gap-2 rounded-full bg-stone-900/95 py-2 pl-5 pr-2 text-sm text-white shadow-xl backdrop-blur">
           <span className="font-semibold">Đã chọn {pickCount} ảnh</span>
           <form
             className="ml-auto flex items-center gap-1.5"

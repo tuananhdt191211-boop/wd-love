@@ -52,6 +52,8 @@ services:
       PAYMENT_ACCOUNT_NAME: ${PAYMENT_ACCOUNT_NAME:-}
       SEPAY_API_KEY: ${SEPAY_API_KEY:-}
       SUPPORT_ZALO: ${SUPPORT_ZALO:-}
+      ANDROID_PACKAGE_NAME: ${ANDROID_PACKAGE_NAME:-}
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
     volumes:
       - ./data/storage:/app/storage
     depends_on:

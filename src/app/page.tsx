@@ -366,7 +366,7 @@ export default function Home() {
       </main>
 
       {/* ================= Footer ================= */}
-      <footer className="border-t border-[var(--lx-line)] bg-white/80 py-14 text-sm text-[var(--lx-dim)]">
+      <footer className="site-footer border-t border-[var(--lx-line)] bg-white/80 py-14 text-sm text-[var(--lx-dim)]">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-[1.5fr_1fr_1fr]">
           <div>
             <Logo />

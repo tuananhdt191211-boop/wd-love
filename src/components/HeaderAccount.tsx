@@ -38,7 +38,7 @@ async function AccountLinks() {
  */
 export function HeaderAccount() {
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="web-only flex items-center gap-3 text-sm">
       <Suspense fallback={<GuestLinks />}>
         <AccountLinks />
       </Suspense>

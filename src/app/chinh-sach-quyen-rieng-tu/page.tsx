@@ -253,7 +253,7 @@ export default function PrivacyPage() {
         </div>
       </main>
 
-      <footer className="flex justify-center border-t border-[var(--lx-line)] py-10">
+      <footer className="site-footer flex justify-center border-t border-[var(--lx-line)] py-10">
         <Logo />
       </footer>
     </div>

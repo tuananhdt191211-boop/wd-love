@@ -322,7 +322,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
 
       <AddButton
         label="Thêm lịch"
-        className="fixed bottom-5 right-5 z-30 grid h-14 w-14 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-3xl text-white shadow-lg shadow-rose-500/30 lg:hidden"
+        className="above-tabbar fixed bottom-5 right-5 z-30 grid h-14 w-14 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-3xl text-white shadow-lg shadow-rose-500/30 lg:hidden"
       >
         ＋
       </AddButton>

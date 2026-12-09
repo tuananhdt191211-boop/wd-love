@@ -376,7 +376,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
       </section>
 
       {/* Hai kiểu bài: Tác phẩm (bảng tin ảnh) và Bàn luận */}
-      <nav className="br-tabs sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
+      <nav className="br-tabs under-header sticky top-[64px] z-30 max-md:top-[106px]" aria-label="Kiểu bài">
         <div className="mx-auto flex max-w-6xl justify-center gap-8 px-5 text-sm font-semibold">
           {(
             [

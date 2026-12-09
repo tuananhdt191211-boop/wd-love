@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
+import { AppTabBar } from "@/components/app/AppTabBar";
+import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
 import { SITE_NAME } from "@/lib/site";
 import { beVietnam } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
 import "./bright-theme.css";
+import "./app-shell.css";
 
 export const metadata: Metadata = {
   title: { default: `${SITE_NAME} – Tạo thiệp cưới online`, template: `%s | ${SITE_NAME}` },
@@ -17,13 +20,20 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#f43f5e",
+  // Bản app vẽ tràn cả vùng tai thỏ / thanh home; app-shell.css chừa khoảng bằng env(safe-area-inset-*)
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${beVietnam.variable} h-full antialiased`}>
+    // data-app do script trong <head> đặt trước khi vẽ (chỉ khi chạy như app), nên React không so thuộc tính này
+    <html lang="vi" className={`${beVietnam.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}
+        <AppTabBar />
         <PwaRegister />
       </body>
     </html>
