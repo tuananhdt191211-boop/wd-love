@@ -234,7 +234,7 @@ function StampHero({ template: t, groomName, brideName, shortDate, images }: Her
         </div>
 
         {/* dấu bưu điện: vòng tròn ghi ngày + các đường lượn hủy tem */}
-        <svg viewBox="0 0 160 100" className="ph-postmark absolute -right-12 -top-6 w-48 text-[var(--accent)]" aria-hidden>
+        <svg viewBox="0 0 160 100" className="ph-postmark absolute -right-14 -top-14 w-44 text-[var(--accent)]" aria-hidden>
           <defs>
             <path id="ph-pm-top" d="M18 50 A 32 32 0 0 1 82 50" />
             <path id="ph-pm-bot" d="M14 50 A 36 36 0 0 0 86 50" />
@@ -346,16 +346,16 @@ function DiptychHero({ template: t, groomName, brideName, shortDate, images }: H
         </div>
         <Rise
           delay={1.2}
-          className="absolute left-1/2 top-1/2 grid h-24 w-24 -translate-x-1/2 -translate-y-1/2 place-content-center rounded-full border border-[var(--accent)]/50 bg-[var(--surface)] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.45)]"
+          className="absolute bottom-0 left-1/2 z-10 grid h-20 w-20 -translate-x-1/2 translate-y-1/2 place-content-center rounded-full border border-[var(--accent)]/50 bg-[var(--surface)] shadow-[0_0_0_5px_var(--bg),0_14px_30px_-12px_rgba(0,0,0,0.45)]"
         >
-          <span className={`${t.nameFont} text-4xl leading-none text-[var(--accent)]`}>&amp;</span>
+          <span className={`${t.nameFont} text-3xl leading-none text-[var(--accent)]`}>&amp;</span>
           <span className={`${t.headingFont} mt-1 text-[10px] font-semibold tracking-[0.2em]`}>
             {d}.{m}.{y.slice(2)}
           </span>
         </Rise>
       </div>
 
-      <div className="mt-7 grid w-full max-w-sm grid-cols-2 gap-2.5">
+      <div className="mt-14 grid w-full max-w-sm grid-cols-2 gap-2.5">
         <h1 className="contents">
           <span className={`${t.nameFont} text-3xl leading-tight`}>
             <AnimatedText text={groomName} delay={1.5} />
