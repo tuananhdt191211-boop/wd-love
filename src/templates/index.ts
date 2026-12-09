@@ -44,7 +44,12 @@ export type Layout =
   // Thiệp cưới Việt hiện đại (HeroesVN.tsx): ảnh vòm + lá thật, Song Hỷ đỏ vàng, ảnh bìa tràn màn hình
   | "arch"
   | "songhy"
-  | "cover";
+  | "cover"
+  // HeroesStyle.tsx: tạp chí Hàn Quốc, sổ tay scrapbook, vé boarding pass, dải phim + lịch tháng
+  | "seoul"
+  | "scrapbook"
+  | "boarding"
+  | "filmcal";
 
 /**
  * Kiểu thân thiệp (các mục sau phần mở đầu), Invitation.tsx + bodies.css:
@@ -56,8 +61,12 @@ export type Layout =
  *   khối "Thông tin lễ cưới" với hai họ và khối ngày THỨ | NGÀY | THÁNG
  * - deck: xem từng tấm như story: mỗi mục là một tấm thiệp giấy mép xé trên nền tối, vuốt/chạm để
  *   chuyển tấm, thanh tiến trình ở trên, chữ hiện dần từ mờ sang nét (BodyDeck.tsx + StoryDeck.tsx)
+ * - seoul: tạp chí cưới Hàn Quốc: nhiều khoảng trắng, chữ serif mảnh, số mục "— 01 —", nhãn chữ dọc,
+ *   ảnh viền trắng tràn màn hình (modern.css .body-seoul)
+ * - journal: sổ tay scrapbook: trang giấy chấm bi, mỗi mục là mẩu giấy dán băng keo washi đặt lệch,
+ *   tiêu đề viết tay, ảnh polaroid (modern.css .body-journal)
  */
-export type Body = "cards" | "suite" | "editorial" | "story" | "vn" | "deck";
+export type Body = "cards" | "suite" | "editorial" | "story" | "vn" | "deck" | "seoul" | "journal";
 
 export type Opening =
   | "envelope"
@@ -255,6 +264,10 @@ export const LAYOUT_LABEL: Record<Layout, string> = {
   arch: "Khung vòm",
   songhy: "Song Hỷ",
   cover: "Ảnh bìa",
+  seoul: "Tạp chí Hàn",
+  scrapbook: "Sổ tay",
+  boarding: "Vé máy bay",
+  filmcal: "Phim & lịch",
 };
 
 const LAYOUT_CATEGORY: Record<Layout, Category> = {
@@ -278,6 +291,10 @@ const LAYOUT_CATEGORY: Record<Layout, Category> = {
   arch: "thien-nhien",
   songhy: "truyen-thong",
   cover: "hien-dai",
+  seoul: "han-quoc",
+  scrapbook: "vui-tuoi",
+  boarding: "hien-dai",
+  filmcal: "co-dien",
 };
 
 export function categoryOf(t: Template): Category {
@@ -306,6 +323,10 @@ const LAYOUT_BODY: Record<Layout, Body> = {
   arch: "vn",
   songhy: "vn",
   cover: "vn",
+  seoul: "seoul",
+  scrapbook: "journal",
+  boarding: "journal",
+  filmcal: "seoul",
 };
 
 export const BODY_LABEL: Record<Body, string> = {
@@ -315,6 +336,8 @@ export const BODY_LABEL: Record<Body, string> = {
   story: "Câu chuyện",
   vn: "Thiệp Việt",
   deck: "Xem từng tấm",
+  seoul: "Tạp chí Hàn",
+  journal: "Sổ tay",
 };
 
 export function bodyOf(t: Template): Body {

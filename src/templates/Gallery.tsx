@@ -32,11 +32,11 @@ export function Gallery({ photos, layout, captionFont, kind = "auto", seconds = 
         <FlipDeck photos={photos} onOpen={show} seconds={seconds} />
       ) : carousel === "coverflow" ? (
         <Coverflow photos={photos} onOpen={show} seconds={seconds} />
-      ) : layout === "cinema" ? (
+      ) : layout === "cinema" || layout === "filmcal" ? (
         <Filmstrip photos={photos} onOpen={show} />
-      ) : layout === "polaroid" || layout === "vintage" ? (
+      ) : layout === "polaroid" || layout === "vintage" || layout === "scrapbook" || layout === "boarding" ? (
         <Polaroids photos={photos} onOpen={show} captionFont={captionFont} />
-      ) : layout === "magazine" || layout === "deco" || layout === "split" || layout === "minimal" ? (
+      ) : layout === "magazine" || layout === "deco" || layout === "split" || layout === "minimal" || layout === "seoul" ? (
         <Editorial photos={photos} onOpen={show} />
       ) : (
         <Masonry photos={photos} onOpen={show} />

@@ -29,6 +29,7 @@ import "./skins.css";
 import "./europe.css";
 import "./bodies.css";
 import "./story.css";
+import "./modern.css";
 
 export type InvitationData = {
   groomName: string;
@@ -226,7 +227,7 @@ export function Invitation({
       style={style}
       data-reveal={template.reveal}
       data-text={template.textFx}
-      className={`inv skin-${template.layout} body-${body} ${linen ? "eu-linen-page" : body === "vn" ? "vn-paper" : GRAIN.includes(template.layout) ? "paper-grain" : ""} min-h-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]`}
+      className={`inv skin-${template.layout} body-${body} ${linen ? "eu-linen-page" : body === "vn" ? "vn-paper" : body === "journal" ? "md-dots-page" : GRAIN.includes(template.layout) ? "paper-grain" : ""} min-h-full overflow-x-clip bg-[var(--bg)] text-[var(--text)]`}
     >
       <MusicProvider tracks={data.tracks} autoplay={!preview} shuffle={shuffleMusic && !preview}>
       {preview ? (
@@ -254,6 +255,8 @@ export function Invitation({
       <Effects kind={template.effect} flowers={template.decor?.flowers} />
       {template.decor?.frame && <DecorFrame decor={template.decor} />}
       <MusicButton />
+      {/* Thanh đọc tiến độ mảnh ở mép trên, chạy theo vị trí cuộn (modern.css, thuần CSS) */}
+      {body !== "deck" && <div className="md-progress" aria-hidden />}
 
       {body === "deck" ? (
         <BodyDeck
@@ -282,7 +285,8 @@ export function Invitation({
         />
       ) : (
       <div className={`mx-auto ${body === "editorial" ? "max-w-2xl" : "max-w-xl"} px-6 pb-14 text-center`}>
-        <div className="relative">
+        {/* md-hero-out: bìa mờ dần và lùi xa khi khách cuộn qua (modern.css) */}
+        <div className="md-hero-out relative">
           {/* floral tự vẽ hoa; cover là ảnh tràn màn hình, không rải hoa lên ảnh */}
           {template.decor && template.layout !== "floral" && template.layout !== "cover" && template.layout !== "songhy" && <DecorHero decor={template.decor} />}
           <Hero
@@ -292,6 +296,8 @@ export function Invitation({
             shortDate={shortDate}
             images={heroImages}
             ornament={ornament}
+            timeText={formatWeddingTime(data.eventDate)}
+            venueName={data.venueName}
           />
         </div>
 
@@ -634,6 +640,36 @@ function Interlude({
       </figure>
     );
   }
+  /* Tạp chí Hàn: ảnh dọc viền trắng mở dần như rèm, trích dẫn serif mảnh căn trái, số trang nhỏ */
+  if (body === "seoul") {
+    return (
+      <figure className="md-interlude-seoul relative mt-20 text-left">
+        <div className="md-unveil-scroll bg-[var(--surface)] p-2 shadow-[0_30px_60px_-36px_rgba(0,0,0,0.45)]">
+          <Photo src={src} className="aspect-[4/5] w-full" />
+        </div>
+        <figcaption className="mt-6 grid grid-cols-[auto_1fr] gap-4">
+          <span className={`${hf} text-[10px] uppercase tracking-[0.4em] text-[var(--accent)] [writing-mode:vertical-rl]`}>Moment</span>
+          <div>
+            <p className={`${hf} text-2xl font-light leading-snug`}>{quote}</p>
+            <p className="mt-3 text-[10px] uppercase tracking-[0.35em] text-[var(--muted)]">{note}</p>
+          </div>
+        </figcaption>
+      </figure>
+    );
+  }
+  /* Sổ tay: tấm polaroid dán băng keo, chú thích viết tay bên dưới */
+  if (body === "journal") {
+    return (
+      <figure className="md-pop relative mx-auto mt-16 w-[80%] max-w-xs">
+        <div className="md-polaroid relative rotate-[-3deg] bg-white p-2.5 pb-12 shadow-[0_18px_30px_-16px_rgba(0,0,0,0.45)]">
+          <span className="md-tape md-tape-top" aria-hidden />
+          <Photo src={src} className="aspect-[4/5] w-full" />
+          <figcaption className={`${nf} absolute inset-x-0 bottom-2 text-center text-2xl text-stone-700`}>{note}</figcaption>
+        </div>
+        <p className={`${nf} mx-auto mt-6 max-w-xs text-2xl leading-snug text-[var(--accent)]`}>{quote}</p>
+      </figure>
+    );
+  }
   if (body === "story") {
     return (
       <figure className="inv-sec reveal text-left">
@@ -687,6 +723,8 @@ function CoupleSection({
     editorial: { photo: "aspect-[3/4] grayscale-[20%]", tilt: ["", "mt-10"] },
     story: { photo: "aspect-square rounded-full border-4 border-[var(--bg)] shadow-[0_0_0_1px_var(--accent)]", tilt: ["", ""] },
     deck: { photo: "aspect-[3/4] rounded-t-full", tilt: ["", ""] },
+    seoul: { photo: "aspect-[3/4] border-[6px] border-[var(--surface)] shadow-[0_20px_40px_-26px_rgba(0,0,0,0.5)]", tilt: ["", "mt-12"] },
+    journal: { photo: "aspect-square border-[6px] border-b-[22px] border-white shadow-[0_14px_24px_-14px_rgba(0,0,0,0.5)]", tilt: ["-rotate-3", "rotate-3"] },
     vn: {
       photo:
         "aspect-[3/4] rounded-t-full border-[5px] border-[var(--surface)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_16px_30px_-16px_rgba(0,0,0,0.45)]",
@@ -895,6 +933,75 @@ function CeremonySection({
         <div className="vn-calendar">
           <HeartCalendar date={data.eventDate} hf={hf} />
         </div>
+      </section>
+    );
+  }
+
+  /* Tạp chí Hàn: bảng thông tin như trang lịch trình của tạp chí, vạch mảnh, ngày lớn chữ mảnh */
+  if (body === "seoul") {
+    return (
+      <section id="inv-ceremony" className="inv-sec inv-sec-seoul reveal scroll-mt-16 text-left">
+        <Heading label="The ceremony" title={data.eventTitle} hf={hf} />
+        {guestName && (
+          <p className="mb-6 text-[11px] uppercase tracking-[0.3em] text-[var(--muted)]">
+            Kính gửi <span className={`${nf} ml-2 text-2xl normal-case tracking-normal text-[var(--accent)]`}>{guestName}</span>
+          </p>
+        )}
+        <div className="flex items-end gap-4 border-b border-current/25 pb-4">
+          <span className={`${hf} text-[6.5rem] font-extralight leading-[0.8]`}>{String(day).padStart(2, "0")}</span>
+          <div className="pb-1">
+            <p className="text-[10px] uppercase tracking-[0.35em] text-[var(--muted)]">
+              {String(month).padStart(2, "0")} / {year}
+            </p>
+            <p className={`${hf} mt-1 text-xl capitalize`}>{weekday}</p>
+          </div>
+        </div>
+        <dl className="divide-y divide-current/15 text-sm">
+          {[
+            ["Time", formatWeddingTime(data.eventDate)],
+            ["Lunar", formatLunarDate(data.eventDate)],
+            ["Place", data.venueName],
+            ["Address", data.venueAddress],
+          ].map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-3 py-3">
+              <dt className="text-[10px] uppercase tracking-[0.35em] text-[var(--accent)]">{k}</dt>
+              <dd className={k === "Place" ? `${hf} text-lg` : ""}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {data.message && <p className={`${hf} mt-6 whitespace-pre-line text-lg font-light italic leading-relaxed`}>{data.message}</p>}
+        <HeartCalendar date={data.eventDate} hf={hf} />
+      </section>
+    );
+  }
+
+  /* Sổ tay: tờ giấy kẻ ô dán băng keo, chữ viết tay, ngày khoanh tròn */
+  if (body === "journal") {
+    return (
+      <section id="inv-ceremony" className="inv-sec inv-sec-journal md-grid-paper reveal relative scroll-mt-16">
+        <span className="md-tape md-tape-top" aria-hidden />
+        <Heading label="Save the date" title={data.eventTitle} hf={nf} />
+        {guestName && (
+          <p className={`${nf} -mt-2 mb-5 text-2xl text-[var(--accent)]`}>Gửi {guestName} thân mến ♡</p>
+        )}
+        <div className="flex items-center justify-center gap-4">
+          <span className="text-xs font-semibold uppercase tracking-[0.25em] capitalize">{weekday}</span>
+          <span className={`${hf} md-circled relative px-3 text-6xl leading-none text-[var(--accent)]`}>{String(day).padStart(2, "0")}</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.25em]">
+            Tháng {month}
+            <br />
+            {year}
+          </span>
+        </div>
+        <p className={`${nf} mt-5 text-4xl`}>{formatWeddingTime(data.eventDate)}</p>
+        <p className="mt-1 text-sm italic text-[var(--muted)]">(Tức {formatLunarDate(data.eventDate)})</p>
+        <div className="md-note mx-auto mt-6 max-w-xs -rotate-1 px-5 py-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--muted)]">📍 Ở đây nè</p>
+          <p className={`${hf} mt-1 text-lg font-semibold`}>{data.venueName}</p>
+          <p className="text-sm text-[var(--muted)]">{data.venueAddress}</p>
+        </div>
+        {data.message && <p className={`${nf} mt-6 whitespace-pre-line text-2xl leading-snug`}>{data.message}</p>}
+        <HeartCalendar date={data.eventDate} hf={hf} />
       </section>
     );
   }

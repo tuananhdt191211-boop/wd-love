@@ -4,6 +4,7 @@ import type { Template } from "./index";
 import "./skins.css";
 import "./europe.css";
 import "./bodies.css";
+import "./modern.css";
 
 /**
  * Ảnh minh họa thu nhỏ (3:4) của một mẫu, vẽ bằng HTML/CSS theo màu và bố cục của mẫu.
@@ -459,6 +460,92 @@ function Body({ t }: { t: Template }) {
             <Lines n={2} className="w-2/3 text-[var(--muted)]" />
           </div>
         </>
+      );
+    case "seoul":
+      return (
+        <div className="absolute inset-0 flex flex-col px-3 pt-2.5 text-left">
+          <p className={`${t.headingFont} flex justify-between border-b border-current/25 pb-0.5 text-[4px] uppercase tracking-[0.3em]`}>
+            <span>Vol. 2027</span>
+            <span>The wedding issue</span>
+          </p>
+          <div className="relative mt-1.5 bg-[var(--surface)] p-[3px] shadow-sm">
+            <Pic className="h-[5.5rem] w-full" />
+            <span className="absolute right-1.5 top-2 text-[4px] uppercase tracking-[0.3em] text-white [writing-mode:vertical-rl]">Our wedding day</span>
+          </div>
+          <p className={`${t.nameFont} mt-2 text-base font-light leading-none`}>Minh Khang</p>
+          <p className={`${t.headingFont} text-[6px] italic text-[var(--accent)]`}>and</p>
+          <p className={`${t.nameFont} text-base font-light leading-none`}>Thu Hà</p>
+          <p className={`${t.headingFont} mt-auto mb-2 grid grid-cols-3 border-y border-current/25 py-0.5 text-[4px] uppercase tracking-[0.2em]`}>
+            <span>20.12.27</span>
+            <span>Thứ 2</span>
+            <span>10:30</span>
+          </p>
+        </div>
+      );
+    case "scrapbook":
+      return (
+        <div className="md-dots-page absolute inset-0">
+          <p className={`${t.nameFont} md-label absolute left-1/2 top-[5%] -translate-x-1/2 -rotate-3 px-2 text-[9px] text-[var(--accent)]`}>save the date ♡</p>
+          <div className="absolute left-[16%] top-[19%] w-[58%] -rotate-[4deg] bg-white p-1 pb-3 shadow-md">
+            <span className="md-tape md-tape-top !h-2 !w-7" />
+            <Pic className="aspect-[4/5] w-full" />
+          </div>
+          <div className="absolute right-[6%] top-[14%] w-[30%] rotate-[9deg] bg-white p-[3px] pb-2 shadow-md">
+            <Pic className="aspect-square w-full" />
+          </div>
+          <div className="absolute bottom-[24%] left-[6%] w-[28%] -rotate-[11deg] bg-white p-[3px] pb-2 shadow-md">
+            <Pic className="aspect-square w-full" />
+          </div>
+          <Names t={t} className="absolute inset-x-0 bottom-[10%] text-center text-base" />
+          <span className="absolute bottom-[3%] right-[8%] grid h-7 w-7 place-content-center rounded-full border border-dashed border-[var(--accent)] text-[4px] font-bold text-[var(--accent)] -rotate-12">
+            20.12
+          </span>
+        </div>
+      );
+    case "boarding":
+      return (
+        <Center className="px-3">
+          <div className="w-full overflow-hidden rounded-md bg-[var(--surface)] text-left shadow-md">
+            <p className="flex justify-between bg-[var(--accent)] px-1.5 py-0.5 text-[4px] font-semibold uppercase tracking-[0.2em] text-[var(--surface)]">
+              <span>✈ Love Airlines</span>
+              <span>Boarding pass</span>
+            </p>
+            <Pic className="h-12 w-full" />
+            <div className={`${t.headingFont} grid grid-cols-[1fr_auto_1fr] items-center px-1.5 pt-1`}>
+              <span className="text-sm font-bold leading-none">KHA</span>
+              <span className="text-[7px] text-[var(--accent)]">✈</span>
+              <span className="text-right text-sm font-bold leading-none">HAA</span>
+            </div>
+            <div className="grid grid-cols-3 gap-0.5 px-1.5 py-1 text-[4px] uppercase">
+              <span>Ngày<br /><b className="text-[5px]">20.12</b></span>
+              <span>Giờ<br /><b className="text-[5px]">10:30</b></span>
+              <span>Cổng<br /><b className="text-[5px]">♥</b></span>
+            </div>
+            <div className="mx-1.5 border-t border-dashed border-current/40" />
+            <div className="md-barcode mx-1.5 my-1 h-3" />
+          </div>
+        </Center>
+      );
+    case "filmcal":
+      return (
+        <div className="absolute inset-0">
+          <div className="md-film absolute inset-x-0 top-[10%] flex -rotate-3 gap-1 !py-2.5 px-1">
+            {[0, 1, 2].map((i) => (
+              <Pic key={i} className="h-10 flex-1 rounded-[1px]" />
+            ))}
+          </div>
+          <Names t={t} className="absolute inset-x-0 top-[44%] text-center text-base" />
+          <div className="absolute inset-x-[22%] bottom-[6%] rotate-1 bg-[var(--surface)] px-1.5 py-1 text-center shadow-md">
+            <p className={`${t.headingFont} text-[6px]`}>Tháng 12</p>
+            <div className="mt-0.5 grid grid-cols-7 gap-[1px] text-[3.5px]">
+              {Array.from({ length: 28 }, (_, i) => (
+                <span key={i} className={i === 19 ? "rounded-full border border-[var(--accent)] font-bold text-[var(--accent)]" : "opacity-60"}>
+                  {i + 1}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
       );
     default:
       return (

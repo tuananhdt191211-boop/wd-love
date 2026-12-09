@@ -3,6 +3,7 @@ import { AnimatedText } from "./AnimatedText";
 import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
 import { AtelierHero } from "./HeroesEurope";
 import { ArchHero, CoverHero, SongHyHero } from "./HeroesVN";
+import { BoardingHero, FilmCalHero, ScrapbookHero, SeoulHero } from "./HeroesStyle";
 import { SmartPhoto } from "./SmartPhoto";
 import type { Template } from "./index";
 
@@ -14,6 +15,10 @@ export type HeroProps = {
   /** URL ảnh lớn: [0] là ảnh bìa. null = ô minh họa (xem trước mẫu) */
   images: (string | null)[];
   ornament: ReactNode;
+  /** Giờ lễ chính "10:30" (bìa vé máy bay, tạp chí) */
+  timeText?: string;
+  /** Tên nơi tổ chức (cuống vé máy bay) */
+  venueName?: string;
 };
 
 /**
@@ -60,6 +65,14 @@ export function Hero(props: HeroProps) {
       return <SongHyHero {...props} />;
     case "cover":
       return <CoverHero {...props} />;
+    case "seoul":
+      return <SeoulHero {...props} />;
+    case "scrapbook":
+      return <ScrapbookHero {...props} />;
+    case "boarding":
+      return <BoardingHero {...props} />;
+    case "filmcal":
+      return <FilmCalHero {...props} />;
     default:
       return <ClassicHero {...props} />;
   }
