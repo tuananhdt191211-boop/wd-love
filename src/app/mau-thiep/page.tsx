@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
 import { PLANS, formatVnd } from "@/lib/plans";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryOf, type Category, type Opening, type Template } from "@/templates";
-import { TemplateThumb } from "@/templates/TemplateThumb";
+import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
 import { TemplateFilters } from "./TemplateFilters";
 import { TiltGrid } from "./TiltGrid";
 import { searchKey } from "./search";
-import "./luxe.css";
+import "../luxe.css";
 
 export const metadata: Metadata = {
   title: "Mẫu thiệp cưới",
@@ -22,20 +22,6 @@ function countBy<K extends string>(keyOf: (t: Template) => K) {
   const m = new Map<K, number>();
   for (const t of TEMPLATES) m.set(keyOf(t), (m.get(keyOf(t)) ?? 0) + 1);
   return m;
-}
-
-/** Khung điện thoại kim loại chứa ảnh thu nhỏ của mẫu */
-function Device({ t, children }: { t: Template; children?: ReactNode }) {
-  return (
-    <div className="lx-device">
-      <div className="lx-screen">
-        <div className="lx-thumb">
-          <TemplateThumb template={t} />
-        </div>
-        {children}
-      </div>
-    </div>
-  );
 }
 
 const NAV: [string, string][] = [

@@ -1,5 +1,5 @@
 /*
- * Trang "Mẫu thiệp" kiểu Dark Luxe (lớp lx-*): nền nhung tối, chữ ngà, ánh vàng champagne.
+ * Giao diện Dark Luxe dùng chung (lớp lx-*): trang chủ và trang "Mẫu thiệp": nền nhung tối, chữ ngà, ánh vàng champagne.
  * Mẫu đặt trong khung điện thoại kim loại; nghiêng 3D theo chuột (TiltGrid đặt --rx/--ry), vệt sáng lướt khi rê chuột,
  * hiện dần khi cuộn tới. Mọi animation tắt dưới prefers-reduced-motion (cuối file).
  */
@@ -486,6 +486,121 @@
   color: var(--lx-ink);
 }
 
+
+/* ================= Trang chủ ================= */
+
+/* Bụi vàng bay lên chậm */
+.lx-dust {
+  position: absolute;
+  bottom: -4%;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: var(--lx-gold-hi);
+  box-shadow: 0 0 10px 2px rgb(241 220 170 / 0.6);
+  opacity: 0;
+  animation: lx-dust var(--t) linear var(--d) infinite;
+}
+@keyframes lx-dust {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(24px, -55vh, 0);
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(-12px, -110vh, 0);
+    opacity: 0;
+  }
+}
+
+/* Nút tài khoản (HeaderAccount dùng chung với trang sáng): đổi sang tông tối */
+.lx-account a {
+  color: var(--lx-dim);
+  transition: color 0.3s;
+}
+.lx-account a:hover {
+  color: var(--lx-ink);
+}
+.lx-account a.btn-primary {
+  border-radius: 999px;
+  border: 1px solid rgb(201 169 110 / 0.55);
+  background: transparent;
+  color: var(--lx-gold-hi);
+  box-shadow: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lx-account a.btn-primary:hover {
+  background: var(--lx-gold);
+  color: #1a140c;
+}
+
+/* Màn hình điện thoại ở phần đầu: nhung đỏ rượu */
+.lx-hero-screen {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(201 169 110 / 0.18), transparent 60%),
+    linear-gradient(180deg, #2a1015, #12080a 70%);
+}
+/* Thẻ thông báo nổi: kính tối viền vàng */
+.lx-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 1rem;
+  padding: 0.6rem 0.9rem;
+  background: rgb(22 18 14 / 0.82);
+  border: 1px solid rgb(201 169 110 / 0.25);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.8);
+}
+/* Vòng biểu tượng các bước */
+.lx-step {
+  background: radial-gradient(circle at 35% 30%, #2a231b, #120e0a);
+  border: 1px solid rgb(201 169 110 / 0.35);
+  box-shadow:
+    0 0 0 8px rgb(201 169 110 / 0.05),
+    0 20px 40px -20px rgb(201 169 110 / 0.5);
+}
+/* Câu hỏi thường gặp */
+.lx-faq {
+  border: 1px solid rgb(239 230 214 / 0.1);
+  background: rgb(255 255 255 / 0.02);
+  transition:
+    border-color 0.4s,
+    background 0.4s;
+}
+.lx-faq[open] {
+  border-color: rgb(201 169 110 / 0.45);
+  background: rgb(201 169 110 / 0.05);
+}
+/* Gói thường */
+.lx-plan {
+  border: 1px solid rgb(239 230 214 / 0.1);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
+  transition:
+    border-color 0.4s,
+    transform 0.4s;
+}
+.lx-plan:hover {
+  border-color: rgb(201 169 110 / 0.4);
+  transform: translateY(-4px);
+}
+/* Quầng sáng của phần kêu gọi cuối */
+.lx-cta-glow {
+  background: radial-gradient(50% 60% at 50% 50%, rgb(201 169 110 / 0.16), transparent 70%);
+}
+
 /* ---------- Điện thoại ---------- */
 @media (max-width: 640px) {
   .lx-eyebrow {
@@ -557,7 +672,8 @@
   .lx-fan-item,
   .lx-halo,
   .lx-orbit,
-  .lx-reveal {
+  .lx-reveal,
+  .lx-dust {
     animation: none !important;
   }
   .lx-fan-item {

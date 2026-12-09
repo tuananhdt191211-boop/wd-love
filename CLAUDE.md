@@ -26,7 +26,7 @@ No test runner is configured yet.
 ## Architecture
 
 - **Routes** (`src/app`):
-  - `/` is the landing page with pricing. It stays a static server component: every animation (envelope loop in the hero phone, template marquee, bento visuals, scroll reveals via `animation-timeline`) is plain CSS in `src/app/landing.css` (classes `lp-*`, disabled under `prefers-reduced-motion`), and its display/script fonts are in `src/app/landing-fonts.ts`.
+  - `/` is the landing page with pricing, styled "Dark Luxe" like `/mau-thiep`: the shared palette and components (`lx-*`: gold eyebrow, shimmering gold italic, metal phone frame `LuxeDevice`, glass chips, gold dust) live in `src/app/luxe.css`; `landing.css` keeps the landing-only animations (`lp-*`) with its color variables set to burgundy and gold. It stays a static server component: every animation (envelope loop in the hero phone, template marquee, bento visuals, scroll reveals via `animation-timeline`) is plain CSS in `src/app/landing.css` (classes `lp-*`, disabled under `prefers-reduced-motion`), and its display/script fonts are in `src/app/landing-fonts.ts`.
   - `(auth)/dang-ky` and `(auth)/dang-nhap` are signup and login.
   - `/quan-ly/**` is the owner dashboard. Its layout sets `instant = false`, so every page renders per request.
   - `/thiep/[slug]` is the public invitation guests open.
@@ -34,7 +34,7 @@ No test runner is configured yet.
   - `/khoanh-khac` is the public photo wall.
   - `/kham-pha`, `/studio/[username]`, `/studio/[username]/[slug]` (+ `/mo-khoa`) and `/quan-ly/studio/**` are Creator Studio.
   - Preview photos are static files in `public/mau/` (Unsplash License, sources in `public/mau/CREDITS.md`). A `storageKey` starting with `/` makes `photoUrl` serve from `public/` rather than `/media`.
-  - `/mau-thiep` is styled "Dark Luxe" (velvet black, ivory text, champagne gold; `src/app/mau-thiep/luxe.css`, classes `lx-*`): a hero with three featured templates fanned out in metal phone frames, a sticky glass filter bar with an accent-insensitive search (`data-q` built by `searchKey`, matched by the CSS rule `TemplateFilters` emits), and cards that tilt in 3D under the mouse (`TiltGrid`, one listener for the whole grid) and reveal on scroll.
+  - `/mau-thiep` is styled "Dark Luxe" (velvet black, ivory text, champagne gold; `src/app/luxe.css`, classes `lx-*`): a hero with three featured templates fanned out in metal phone frames, a sticky glass filter bar with an accent-insensitive search (`data-q` built by `searchKey`, matched by the CSS rule `TemplateFilters` emits), and cards that tilt in 3D under the mouse (`TiltGrid`, one listener for the whole grid) and reveal on scroll.
   - `/mau-thiep/[id]` is a static template preview (prev/next navigation; "Dùng mẫu này" goes to `/quan-ly/tao-moi?mau=<id>` for free templates).
 - **Data access:** reads that need a logged-in user go through `src/lib/dal.ts` (`requireUser`, `getMyWedding` …). These functions check ownership right next to the query. `src/proxy.ts` is only an optimistic cookie-presence redirect for `/quan-ly` and `/admin`. Server actions in `src/app/actions/` must re-check auth themselves (via the DAL).
 - **Sessions:** a jose HS256 JWT holding `{ userId }` in the httpOnly `session` cookie (`src/lib/session.ts`). Passwords are hashed with bcryptjs.

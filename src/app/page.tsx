@@ -2,12 +2,14 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
+import { LuxeDevice } from "@/components/site/LuxeDevice";
+import { Logo } from "@/components/site/Brand";
 import { PLANS, formatVnd } from "@/lib/plans";
 import { planFeatures } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId } from "@/templates";
-import { TemplateThumb } from "@/templates/TemplateThumb";
 import { display, script } from "./landing-fonts";
+import "./luxe.css";
 import "./landing.css";
 
 /** Hai hàng mẫu chạy ngang: đủ phong cách và kiểu mở đầu */
@@ -46,127 +48,111 @@ const FAQ: [string, string][] = [
   ],
 ];
 
-/** Cánh hoa rơi trên phần đầu (vị trí cố định để HTML tĩnh giống nhau mỗi lần render) */
-const PETALS = [
-  [6, 14, 13, 0, 40],
-  [16, 10, 17, 4, -30],
-  [28, 16, 15, 8, 60],
-  [41, 9, 19, 2, -50],
-  [53, 13, 14, 11, 30],
-  [64, 11, 18, 6, -40],
-  [76, 15, 16, 1, 50],
-  [87, 10, 20, 9, -20],
-  [95, 12, 15, 5, -60],
-  [34, 8, 22, 13, 20],
-].map(([x, s, t, d, dx]) => ({ "--x": `${x}%`, "--s": `${s}px`, "--t": `${t}s`, "--d": `-${d}s`, "--dx": `${dx}px` }) as CSSProperties);
-
-const HEARTS = [
-  [8, 22, 11, 0],
-  [20, 14, 9, 3],
-  [33, 30, 13, 6],
-  [47, 18, 10, 1],
-  [60, 26, 12, 5],
-  [72, 16, 9, 8],
-  [84, 24, 14, 2],
-  [93, 12, 10, 7],
+/** Bụi vàng bay lên (vị trí cố định để HTML tĩnh giống nhau mỗi lần render) */
+const DUST = [
+  [5, 3, 14, 0],
+  [14, 2, 18, 5],
+  [23, 4, 16, 9],
+  [36, 2, 20, 3],
+  [47, 3, 15, 12],
+  [58, 2, 19, 7],
+  [66, 4, 17, 1],
+  [77, 2, 21, 10],
+  [86, 3, 16, 4],
+  [94, 2, 18, 13],
 ].map(([x, s, t, d]) => ({ "--x": `${x}%`, "--s": `${s}px`, "--t": `${t}s`, "--d": `-${d}s` }) as CSSProperties);
+
+/** Header trang chủ: trong suốt trên phần đầu, kính mờ tối khi cuộn */
+const NAV: [string, string][] = [
+  ["/mau-thiep", "Mẫu thiệp"],
+  ["#tinh-nang", "Tính năng"],
+  ["/khoanh-khac", "Khoảnh khắc"],
+  ["/kham-pha", "Khám phá"],
+  ["#bang-gia", "Bảng giá"],
+  ["#hoi-dap", "Hỏi đáp"],
+];
 
 export default function Home() {
   const openings = Object.values(OPENING_LABEL);
+  const freeCount = TEMPLATES.filter((t) => !t.premium).length;
 
   return (
-    <div className="lp flex flex-1 flex-col overflow-x-clip text-stone-800">
+    <div className="lx-page lp flex flex-1 flex-col">
       {/* ================= Header ================= */}
-      <header className="lp-header sticky top-0 z-40 h-[68px] backdrop-blur-md">
-        <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br sm:flex from-[#e48ba0] to-[#8f3550] text-white shadow-md">
-              <HeartIcon className="h-4 w-4" />
-            </span>
-            <span className={`${script.className} whitespace-nowrap text-[26px] leading-none text-[#8f3550] sm:text-3xl`}>{SITE_NAME}</span>
-          </Link>
-          <nav className="lp-nav hidden items-center gap-7 text-sm font-semibold text-stone-600 md:flex">
-            <a href="#mau-thiep" className="hover:text-stone-900">
-              Mẫu thiệp
-            </a>
-            <a href="#tinh-nang" className="hover:text-stone-900">
-              Tính năng
-            </a>
-            <Link href="/khoanh-khac" className="hover:text-stone-900">
-              Khoảnh khắc
-            </Link>
-            <Link href="/kham-pha" className="hover:text-stone-900">
-              Khám phá
-            </Link>
-            <a href="#bang-gia" className="hover:text-stone-900">
-              Bảng giá
-            </a>
-            <a href="#hoi-dap" className="hover:text-stone-900">
-              Hỏi đáp
-            </a>
+      <header className="lx-header sticky top-0 z-40 h-[64px]">
+        <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-6 px-5">
+          <Logo light />
+          <nav className="lx-nav hidden items-center gap-7 text-[13px] font-medium tracking-wide lg:flex">
+            {NAV.map(([href, label]) =>
+              href.startsWith("#") ? (
+                <a key={href} href={href}>
+                  {label}
+                </a>
+              ) : (
+                <Link key={href} href={href} prefetch={false}>
+                  {label}
+                </Link>
+              ),
+            )}
           </nav>
-          <HeaderAccount />
+          <div className="lx-account">
+            <HeaderAccount />
+          </div>
         </div>
       </header>
+      {/* Điện thoại: menu là một hàng chữ cuộn ngang dưới header */}
+      <nav className="lx-nav flex gap-6 overflow-x-auto border-b border-[var(--lx-line)] px-5 py-3 text-[12px] font-medium tracking-wide [scrollbar-width:none] lg:hidden">
+        {NAV.map(([href, label]) => (
+          <a key={href} href={href} className="shrink-0">
+            {label}
+          </a>
+        ))}
+      </nav>
 
       <main className="flex-1">
         {/* ================= Hero ================= */}
-        <section className="relative -mt-[68px] overflow-hidden pt-[68px]">
-          <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#fbeff1] via-[#fdf7f4] to-[#fdfaf7]" aria-hidden>
-            <span className="lp-blob left-[-8%] top-[-10%] h-[420px] w-[420px] bg-[#f6c1cd]" />
-            <span className="lp-blob right-[-6%] top-[10%] h-[380px] w-[380px] bg-[#f3dcb8]" style={{ animationDelay: "-6s" }} />
-            <span className="lp-blob bottom-[-15%] left-[30%] h-[360px] w-[360px] bg-[#e9c6e3]" style={{ animationDelay: "-12s" }} />
-            <span className="absolute inset-0 bg-[radial-gradient(rgb(143_53_80/0.08)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
-          </div>
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-            {PETALS.map((style, i) => (
-              <span key={i} className="lp-petal" style={style} />
+        <section className="relative overflow-hidden">
+          {/* Bụi vàng lơ lửng bay lên */}
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {DUST.map((style, i) => (
+              <span key={i} className="lx-dust" style={style} />
             ))}
           </div>
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pb-24 pt-12 md:grid-cols-[1.05fr_1fr] md:pb-32 md:pt-20">
-            <div className="text-center md:text-left">
-              <p
-                className="lp-in inline-flex items-center gap-2.5 rounded-full border border-[#c2566f]/20 bg-white/70 px-4 py-1.5 text-sm font-semibold text-[#8f3550] shadow-sm backdrop-blur"
-                style={{ "--d": "0.05s" } as CSSProperties}
+          <div className="relative mx-auto grid max-w-7xl items-center gap-4 px-5 pb-20 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-28 lg:pt-20">
+            <div className="text-center lg:text-left">
+              <p className="lx-eyebrow lx-rise" style={{ "--d": "0.05s" } as CSSProperties}>
+                Thiệp cưới online
+              </p>
+              <h1
+                className={`${display.className} lx-rise mt-6 text-[2.8rem] font-normal leading-[1.04] tracking-tight sm:text-6xl lg:text-[4.6rem]`}
+                style={{ "--d": "0.15s" } as CSSProperties}
               >
-                <span className="lp-dot h-2 w-2 rounded-full bg-[#c2566f]" />
-                {TEMPLATES.length} mẫu thiệp · {openings.length} kiểu mở đầu
-              </p>
-              <h1 className={`${display.className} mt-7 text-[2.7rem] font-semibold leading-[1.08] text-[#3f1a2a] sm:text-6xl`}>
-                <span className="lp-in block" style={{ "--d": "0.15s" } as CSSProperties}>
-                  Thiệp cưới online
-                </span>
-                <span className="lp-in relative mt-1 inline-block" style={{ "--d": "0.3s" } as CSSProperties}>
-                  <span className={`${script.className} lp-shimmer px-1 text-[3.6rem] font-normal leading-[1.25] sm:text-[5rem]`}>
-                    đẹp như chuyện tình
-                  </span>
-                  <svg viewBox="0 0 400 24" className="lp-underline absolute -bottom-2 left-0 h-5 w-full" aria-hidden>
-                    <path d="M4 16 C 90 4, 180 22, 260 10 S 370 6, 396 14" fill="none" stroke="#c9a36a" strokeWidth="2.5" strokeLinecap="round" />
-                  </svg>
-                </span>
+                Lời mời cưới
+                <br />
+                <em className="lx-gold-text pr-2 font-normal">đáng nhớ nhất</em>
               </h1>
-              <p className="lp-in mx-auto mt-8 max-w-lg text-lg leading-relaxed text-stone-600 md:mx-0" style={{ "--d": "0.45s" } as CSSProperties}>
-                Chọn mẫu, điền thông tin, gửi một đường link qua Zalo hay Facebook. Khách mở phong bì, nghe nhạc, xác nhận
-                tham dự và mừng cưới ngay trên điện thoại.
+              <p className="lx-rise mx-auto mt-6 max-w-lg text-[15px] leading-relaxed text-[var(--lx-dim)] sm:text-base lg:mx-0" style={{ "--d": "0.3s" } as CSSProperties}>
+                Khách mở phong bì niêm sáp, nghe nhạc của hai bạn, xem album, xác nhận tham dự và gửi quà mừng, tất cả trong một đường
+                link gửi qua Zalo hay Facebook.
               </p>
-              <div className="lp-in mt-9 flex flex-wrap justify-center gap-3 md:justify-start" style={{ "--d": "0.6s" } as CSSProperties}>
-                <Link href="/dang-ky" className="lp-btn">
-                  Tạo thiệp miễn phí <span className="lp-arrow">→</span>
+              <div className="lx-rise mt-9 flex flex-wrap justify-center gap-3 lg:justify-start" style={{ "--d": "0.45s" } as CSSProperties}>
+                <Link href="/dang-ky" className="lx-btn lx-btn-gold">
+                  Tạo thiệp miễn phí <span aria-hidden>→</span>
                 </Link>
-                <Link href="/mau-thiep" className="lp-btn-ghost">
+                <Link href="/mau-thiep" prefetch={false} className="lx-btn lx-btn-ghost">
                   Xem {TEMPLATES.length} mẫu
                 </Link>
               </div>
-              <dl className="lp-in mx-auto mt-12 grid max-w-md grid-cols-3 gap-4 md:mx-0" style={{ "--d": "0.75s" } as CSSProperties}>
+              <dl className="lx-rise mt-10 grid grid-cols-3 gap-4 border-t border-[var(--lx-line)] pt-6 text-left sm:mt-12" style={{ "--d": "0.6s" } as CSSProperties}>
                 {[
-                  [`${TEMPLATES.length}`, "mẫu thiệp"],
-                  [`${openings.length}`, "màn mở đầu"],
-                  ["0đ", "để bắt đầu"],
+                  [`${TEMPLATES.length}`, "Mẫu thiệp"],
+                  [`${openings.length}`, "Màn mở đầu"],
+                  ["0đ", "Để bắt đầu"],
                 ].map(([n, l]) => (
-                  <div key={l} className="rounded-2xl border border-white bg-white/60 px-3 py-3 text-center shadow-sm backdrop-blur">
-                    <dt className={`${display.className} text-3xl font-semibold lining-nums text-[#8f3550]`}>{n}</dt>
-                    <dd className="mt-0.5 text-xs text-stone-500">{l}</dd>
+                  <div key={l} className="flex flex-col-reverse">
+                    <dt className="mt-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--lx-dim)]">{l}</dt>
+                    <dd className={`${display.className} text-3xl text-[var(--lx-gold-hi)] sm:text-4xl`}>{n}</dd>
                   </div>
                 ))}
               </dl>
@@ -177,15 +163,15 @@ export default function Home() {
         </section>
 
         {/* ================= Dải kiểu mở đầu ================= */}
-        <div className="relative z-10 -mx-12 -my-6 -rotate-2 bg-gradient-to-r from-[#8f3550] via-[#c2566f] to-[#8f3550] py-4 shadow-xl" aria-label="Các kiểu mở đầu thiệp">
+        <div className="relative border-y border-[var(--lx-line)] bg-[#0a0807] py-5" aria-label="Các kiểu mở đầu thiệp">
           <div className="lp-marquee overflow-hidden">
-            <div className="lp-track flex" style={{ "--t": "45s" } as CSSProperties}>
+            <div className="lp-track flex" style={{ "--t": "60s" } as CSSProperties}>
               {[0, 1].map((copy) => (
                 <ul key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
                   {openings.map((o) => (
-                    <li key={o} className={`${display.className} flex items-center whitespace-nowrap px-6 text-2xl italic text-white`}>
+                    <li key={o} className={`${display.className} flex items-center whitespace-nowrap px-6 text-xl italic text-[var(--lx-ink)] sm:text-2xl`}>
                       {o}
-                      <span className="ml-12 text-base not-italic text-[#f3d9a4]">✿</span>
+                      <span className="ml-12 text-xs not-italic text-[var(--lx-gold)]">✦</span>
                     </li>
                   ))}
                 </ul>
@@ -195,62 +181,51 @@ export default function Home() {
         </div>
 
         {/* ================= Mẫu thiệp ================= */}
-        <section id="mau-thiep" className="scroll-mt-20 bg-white pb-24 pt-28">
-          <div className="mx-auto max-w-6xl px-6">
+        <section id="mau-thiep" className="scroll-mt-20 pb-24 pt-24 sm:pt-28">
+          <div className="mx-auto max-w-7xl px-5">
             <SectionHeading
-              eyebrow="Mẫu thiệp"
+              eyebrow="Bộ sưu tập"
               title={
                 <>
-                  Chọn <em className="lp-shimmer">phong cách</em> của hai bạn
+                  Chọn <em className="lx-gold-text pr-1">phong cách</em> của hai bạn
                 </>
               }
-              desc="Hoa tươi, tối giản, truyền thống, Hàn Quốc, đen vàng… Mỗi mẫu có màn mở đầu, chữ chuyển động và hiệu ứng riêng."
+              desc={`Hoa tươi, châu Âu, tạp chí Hàn, vé máy bay, thiệp Việt… ${freeCount} mẫu miễn phí, mỗi mẫu một màn mở đầu và hiệu ứng riêng.`}
             />
           </div>
-          <div className="mt-14 space-y-6">
-            <TemplateRow ids={ROW_A} duration="80s" />
-            <TemplateRow ids={ROW_B} duration="95s" reverse />
+          <div className="mt-14 space-y-8">
+            <TemplateRow ids={ROW_A} duration="90s" />
+            <TemplateRow ids={ROW_B} duration="105s" reverse />
           </div>
           <div className="mt-14 text-center">
-            <Link href="/mau-thiep" className="lp-btn">
-              Khám phá tất cả {TEMPLATES.length} mẫu <span className="lp-arrow">→</span>
+            <Link href="/mau-thiep" prefetch={false} className="lx-btn lx-btn-gold">
+              Xem tất cả {TEMPLATES.length} mẫu <span aria-hidden>→</span>
             </Link>
           </div>
         </section>
 
         {/* ================= 3 bước ================= */}
-        <section className="relative overflow-hidden py-24">
-          <img
-            src="/hoa/peony-blush.webp"
-            alt=""
-            aria-hidden
-            className="lp-parallax pointer-events-none absolute -left-16 top-10 w-44 opacity-80 drop-shadow-xl md:w-56"
-          />
-          <img
-            src="/hoa/rose-cream.webp"
-            alt=""
-            aria-hidden
-            className="lp-parallax pointer-events-none absolute -right-12 bottom-6 w-40 rotate-12 opacity-80 drop-shadow-xl md:w-52"
-          />
-          <div className="relative mx-auto max-w-6xl px-6">
+        <section className="relative overflow-hidden border-t border-[var(--lx-line)] py-24">
+          <img src="/hoa/rose-cream.webp" alt="" aria-hidden className="lp-parallax pointer-events-none absolute -right-12 bottom-6 w-36 rotate-12 opacity-70 md:w-52" />
+          <div className="relative mx-auto max-w-6xl px-5">
             <SectionHeading eyebrow="Đơn giản" title="Có thiệp cưới chỉ trong 3 bước" />
             <div className="relative mt-16">
-              <div className="lp-draw-line absolute left-[16%] right-[16%] top-10 hidden h-0.5 bg-gradient-to-r from-[#e48ba0] via-[#c9a36a] to-[#8f3550] md:block" aria-hidden />
-              <ol className="grid gap-8 md:grid-cols-3">
+              <div className="lp-draw-line absolute left-[16%] right-[16%] top-10 hidden h-px bg-gradient-to-r from-transparent via-[var(--lx-gold)] to-transparent md:block" aria-hidden />
+              <ol className="grid gap-12 md:grid-cols-3 md:gap-8">
                 {[
                   ["Chọn mẫu", `${TEMPLATES.length} mẫu, đổi mẫu lúc nào cũng được mà không mất thông tin.`, <PaletteIcon key="i" />],
                   ["Điền thông tin", "Tên cô dâu chú rể, gia đình hai họ, giờ, địa điểm. Xem trước trực tiếp khi gõ.", <PenIcon key="i" />],
                   ["Gửi thiệp", "Gửi link qua Zalo, Facebook, tin nhắn hoặc in mã QR lên thiệp giấy.", <SendIcon key="i" />],
                 ].map(([title, desc, icon], i) => (
                   <li key={i} className="lp-reveal relative text-center" style={{ "--i": i } as CSSProperties}>
-                    <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white text-[#c2566f] shadow-[0_16px_40px_-16px_rgb(143_53_80/0.5)] ring-8 ring-[#fbeff1]">
+                    <div className="lx-step relative mx-auto flex h-20 w-20 items-center justify-center rounded-full text-[var(--lx-gold-hi)]">
                       {icon}
-                      <span className={`${display.className} absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#8f3550] text-sm font-semibold text-white`}>
+                      <span className={`${display.className} absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--lx-gold)] text-sm text-[#1a140c]`}>
                         {i + 1}
                       </span>
                     </div>
-                    <h3 className={`${display.className} mt-6 text-2xl font-semibold text-[#3f1a2a]`}>{title}</h3>
-                    <p className="mx-auto mt-2 max-w-xs text-stone-600">{desc}</p>
+                    <h3 className={`${display.className} mt-6 text-2xl`}>{title}</h3>
+                    <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[var(--lx-dim)]">{desc}</p>
                   </li>
                 ))}
               </ol>
@@ -259,13 +234,13 @@ export default function Home() {
         </section>
 
         {/* ================= Tính năng (bento) ================= */}
-        <section id="tinh-nang" className="scroll-mt-20 bg-gradient-to-b from-[#fdfaf7] via-[#fbf0f2] to-[#fdfaf7] py-24">
-          <div className="mx-auto max-w-6xl px-6">
+        <section id="tinh-nang" className="scroll-mt-20 border-t border-[var(--lx-line)] py-24">
+          <div className="mx-auto max-w-6xl px-5">
             <SectionHeading
               eyebrow="Tính năng"
               title={
                 <>
-                  Mọi thứ cho ngày vui, <em className="lp-shimmer">trong một đường link</em>
+                  Mọi thứ cho ngày vui, <em className="lx-gold-text pr-1">trong một đường link</em>
                 </>
               }
             />
@@ -308,14 +283,14 @@ export default function Home() {
         </section>
 
         {/* ================= Bảng giá ================= */}
-        <section id="bang-gia" className="scroll-mt-20 py-24">
-          <div className="mx-auto max-w-6xl px-6">
+        <section id="bang-gia" className="scroll-mt-20 border-t border-[var(--lx-line)] py-24">
+          <div className="mx-auto max-w-6xl px-5">
             <SectionHeading
               eyebrow="Bảng giá"
               title="Trả một lần cho mỗi đám cưới"
               desc="Không gia hạn, không phí ẩn. Tạo thiệp miễn phí trước, ưng ý rồi mới nâng cấp."
             />
-            <div className="mt-14 grid items-stretch gap-6 md:grid-cols-3">
+            <div className="mt-16 grid items-stretch gap-6 md:grid-cols-3">
               {(["FREE", "PREMIUM", "VIP"] as const).map((plan, i) => (
                 <PriceCard
                   key={plan}
@@ -324,6 +299,7 @@ export default function Home() {
                   name={PLANS[plan].label}
                   price={formatVnd(PLANS[plan].price)}
                   features={planFeatures(plan)}
+                  cta={plan === "FREE" ? "Dùng miễn phí" : `Chọn ${PLANS[plan].label}`}
                 />
               ))}
             </div>
@@ -331,32 +307,27 @@ export default function Home() {
         </section>
 
         {/* ================= Hỏi đáp ================= */}
-        <section id="hoi-dap" className="scroll-mt-20 bg-white py-24">
-          <div className="mx-auto grid max-w-6xl gap-12 px-6 md:grid-cols-[1fr_1.6fr]">
-            <div className="md:sticky md:top-28 md:self-start">
-              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#c2566f]">Hỏi đáp</p>
-              <h2 className={`${display.className} mt-3 text-4xl font-semibold leading-tight text-[#3f1a2a]`}>
+        <section id="hoi-dap" className="scroll-mt-20 border-t border-[var(--lx-line)] py-24">
+          <div className="mx-auto grid max-w-6xl gap-12 px-5 md:grid-cols-[1fr_1.6fr]">
+            <div className="text-center md:sticky md:top-28 md:self-start md:text-left">
+              <p className="lx-eyebrow">Hỏi đáp</p>
+              <h2 className={`${display.className} mt-4 text-4xl leading-tight sm:text-5xl`}>
                 Câu hỏi
                 <br />
-                <span className={`${script.className} lp-shimmer text-6xl font-normal`}>thường gặp</span>
+                <em className="lx-gold-text pr-1">thường gặp</em>
               </h2>
-              <p className="mt-4 text-stone-600">Chưa thấy câu trả lời? Cứ tạo thử một thiệp miễn phí, không cần thẻ thanh toán.</p>
-              <img src="/hoa/rose-pink-stem.webp" alt="" aria-hidden className="lp-float mt-8 hidden w-40 -rotate-12 drop-shadow-lg md:block" />
+              <p className="mt-4 text-sm leading-relaxed text-[var(--lx-dim)]">Chưa thấy câu trả lời? Cứ tạo thử một thiệp miễn phí, không cần thẻ thanh toán.</p>
             </div>
             <div className="lp-faq space-y-3">
               {FAQ.map(([q, a], i) => (
-                <details
-                  key={q}
-                  className="lp-reveal group rounded-2xl border border-stone-200 bg-[#fdfaf7] px-6 py-4 transition open:border-[#c2566f]/40 open:bg-white open:shadow-[0_20px_40px_-28px_rgb(143_53_80/0.5)]"
-                  style={{ "--i": i % 3 } as CSSProperties}
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-[#3f1a2a]">
+                <details key={q} className="lx-faq lp-reveal group rounded-2xl px-5 py-4 sm:px-6" style={{ "--i": i % 3 } as CSSProperties}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                     {q}
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fbeff1] text-lg text-[#c2566f] transition duration-300 group-open:rotate-45 group-open:bg-[#c2566f] group-open:text-white">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--lx-line)] text-lg text-[var(--lx-gold)] transition duration-300 group-open:rotate-45 group-open:border-[var(--lx-gold)]">
                       +
                     </span>
                   </summary>
-                  <p className="mt-3 leading-relaxed text-stone-600">{a}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--lx-dim)]">{a}</p>
                 </details>
               ))}
             </div>
@@ -364,90 +335,62 @@ export default function Home() {
         </section>
 
         {/* ================= Kêu gọi cuối ================= */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#8f3550] via-[#b04864] to-[#3f1a2a] py-28 text-center text-white">
+        <section className="relative overflow-hidden border-t border-[var(--lx-line)] py-28 text-center">
+          <div className="lx-cta-glow pointer-events-none absolute inset-0" aria-hidden />
           <div className="pointer-events-none absolute inset-0" aria-hidden>
-            {HEARTS.map((style, i) => (
-              <span key={i} className="lp-rise" style={style}>
-                ♥
-              </span>
+            {DUST.map((style, i) => (
+              <span key={i} className="lx-dust" style={style} />
             ))}
           </div>
-          <img src="/hoa/peony-pink.webp" alt="" aria-hidden className="lp-flower pointer-events-none absolute -left-10 -top-8 w-48 md:w-64" />
+          <img src="/hoa/rose-cream.webp" alt="" aria-hidden className="lp-flower pointer-events-none absolute -left-10 -top-8 w-40 opacity-90 md:w-60" />
           <img
-            src="/hoa/roses-pink.webp"
+            src="/hoa/anemone-white.webp"
             alt=""
             aria-hidden
-            className="lp-flower pointer-events-none absolute -bottom-10 -right-10 w-48 -scale-x-100 md:w-64"
+            className="lp-flower pointer-events-none absolute -bottom-8 -right-8 w-36 opacity-90 md:w-52"
             style={{ "--d": "0.5s" } as CSSProperties}
           />
-          <div className="lp-reveal relative mx-auto max-w-2xl px-6">
-            <p className={`${script.className} text-5xl text-[#f3d9a4] sm:text-6xl`}>Ngày vui đã gần</p>
-            <h2 className={`${display.className} mt-3 text-4xl font-semibold sm:text-5xl`}>Gửi lời mời thật đẹp ngay hôm nay</h2>
-            <p className="mt-4 text-lg text-white/80">Tạo miễn phí trong vài phút, không cần thẻ thanh toán.</p>
-            <Link
-              href="/dang-ky"
-              className="lp-btn mt-10 !bg-none !bg-white !text-[#8f3550] shadow-[0_20px_40px_-15px_rgb(0_0_0/0.5)]"
-            >
-              Tạo thiệp ngay <span className="lp-arrow">→</span>
+          <div className="lp-reveal relative mx-auto max-w-2xl px-5">
+            <p className="lx-eyebrow">Ngày vui đã gần</p>
+            <h2 className={`${display.className} mt-5 text-4xl leading-tight sm:text-6xl`}>
+              Gửi lời mời
+              <br />
+              <em className="lx-gold-text pr-1">thật đẹp</em> ngay hôm nay
+            </h2>
+            <p className="mt-5 text-[var(--lx-dim)]">Tạo miễn phí trong vài phút, không cần thẻ thanh toán.</p>
+            <Link href="/dang-ky" className="lx-btn lx-btn-gold mt-10">
+              Tạo thiệp ngay <span aria-hidden>→</span>
             </Link>
           </div>
         </section>
       </main>
 
       {/* ================= Footer ================= */}
-      <footer className="bg-[#2a1019] py-14 text-sm text-white/60">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 sm:grid-cols-[1.5fr_1fr_1fr]">
+      <footer className="border-t border-[var(--lx-line)] bg-[#080605] py-14 text-sm text-[var(--lx-dim)]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <p className={`${script.className} text-4xl text-white`}>{SITE_NAME}</p>
-            <p className="mt-3 max-w-xs">Thiệp cưới online, album ảnh cưới và slide chiếu tiệc cưới.</p>
+            <Logo light />
+            <p className="mt-4 max-w-xs leading-relaxed">Thiệp cưới online, album ảnh cưới và slide chiếu tiệc cưới.</p>
           </div>
-          <div>
-            <p className="font-semibold text-white">Sản phẩm</p>
-            <ul className="mt-3 space-y-2">
-              <li>
-                <Link href="/mau-thiep" className="hover:text-white">
-                  Mẫu thiệp
-                </Link>
-              </li>
-              <li>
-                <Link href="/khoanh-khac" className="hover:text-white">
-                  Khoảnh khắc cưới
-                </Link>
-              </li>
-              <li>
-                <Link href="/kham-pha" className="hover:text-white">
-                  Khám phá Studio
-                </Link>
-              </li>
-              <li>
-                <a href="#bang-gia" className="hover:text-white">
-                  Bảng giá
-                </a>
-              </li>
-              <li>
-                <a href="#hoi-dap" className="hover:text-white">
-                  Hỏi đáp
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="font-semibold text-white">Tài khoản</p>
-            <ul className="mt-3 space-y-2">
-              <li>
-                <Link href="/dang-ky" className="hover:text-white">
-                  Đăng ký
-                </Link>
-              </li>
-              <li>
-                <Link href="/dang-nhap" className="hover:text-white">
-                  Đăng nhập
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <FooterCol
+            title="Sản phẩm"
+            links={[
+              ["/mau-thiep", "Mẫu thiệp"],
+              ["/khoanh-khac", "Khoảnh khắc cưới"],
+              ["/kham-pha", "Khám phá Studio"],
+              ["#bang-gia", "Bảng giá"],
+              ["#hoi-dap", "Hỏi đáp"],
+            ]}
+          />
+          <FooterCol
+            title="Tài khoản"
+            links={[
+              ["/dang-ky", "Đăng ký"],
+              ["/dang-nhap", "Đăng nhập"],
+            ]}
+          />
         </div>
-        <p className="mx-auto mt-12 max-w-6xl border-t border-white/10 px-6 pt-6 text-center text-white/40">
+        <p className="mx-auto mt-12 max-w-6xl border-t border-[var(--lx-line)] px-5 pt-6 text-center text-xs text-[var(--lx-dim)]/70">
           © {SITE_NAME} · Ảnh hoa: CC0 / Public Domain
         </p>
       </footer>
@@ -457,16 +400,35 @@ export default function Home() {
 
 /* ======================================================================= */
 
+function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+  return (
+    <div>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--lx-gold)]">{title}</p>
+      <ul className="mt-4 space-y-2.5">
+        {links.map(([href, label]) => (
+          <li key={href}>
+            {href.startsWith("#") ? (
+              <a href={href} className="transition hover:text-[var(--lx-ink)]">
+                {label}
+              </a>
+            ) : (
+              <Link href={href} prefetch={false} className="transition hover:text-[var(--lx-ink)]">
+                {label}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: ReactNode; desc?: string }) {
   return (
     <div className="lp-reveal text-center">
-      <p className="inline-flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.3em] text-[#c2566f]">
-        <span className="h-px w-8 bg-[#c2566f]/50" />
-        {eyebrow}
-        <span className="h-px w-8 bg-[#c2566f]/50" />
-      </p>
-      <h2 className={`${display.className} mx-auto mt-4 max-w-3xl text-4xl font-semibold leading-tight text-[#3f1a2a] sm:text-5xl`}>{title}</h2>
-      {desc && <p className="mx-auto mt-4 max-w-2xl text-lg text-stone-600">{desc}</p>}
+      <p className="lx-eyebrow">{eyebrow}</p>
+      <h2 className={`${display.className} mx-auto mt-5 max-w-3xl text-[2.2rem] font-normal leading-[1.1] sm:text-5xl`}>{title}</h2>
+      {desc && <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-[var(--lx-dim)]">{desc}</p>}
     </div>
   );
 }
@@ -474,23 +436,20 @@ function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: Reac
 function TemplateRow({ ids, duration, reverse }: { ids: string[]; duration: string; reverse?: boolean }) {
   const list = ids.filter(isTemplateId).map(getTemplate);
   return (
-    <div className="lp-marquee overflow-hidden py-4">
+    <div className="lp-marquee overflow-hidden py-6">
       <div className={`lp-track flex ${reverse ? "reverse" : ""}`} style={{ "--t": duration } as CSSProperties}>
         {[0, 1].map((copy) => (
-          <ul key={copy} className="flex shrink-0 gap-6 pr-6" aria-hidden={copy === 1}>
+          <ul key={copy} className="flex shrink-0 gap-6 pr-6 sm:gap-8 sm:pr-8" aria-hidden={copy === 1}>
             {list.map((t) => (
-              <li key={t.id} className="w-44 shrink-0 sm:w-52">
-                <Link href={`/mau-thiep/${t.id}`} tabIndex={copy === 1 ? -1 : undefined} className="group block">
-                  <div className="lp-card-tilt relative overflow-hidden rounded-2xl shadow-md ring-1 ring-black/5">
-                    <TemplateThumb template={t} />
-                    <span className="absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-8 text-left text-xs font-semibold text-white transition duration-300 group-hover:translate-y-0">
-                      {OPENING_LABEL[t.opening]} · Xem thử →
+              <li key={t.id} className="w-40 shrink-0 sm:w-52">
+                <Link href={`/mau-thiep/${t.id}`} prefetch={false} tabIndex={copy === 1 ? -1 : undefined} className="lx-card">
+                  <LuxeDevice t={t}>
+                    <span className="lx-peek">
+                      Xem thử <span aria-hidden>⟶</span>
                     </span>
-                    {!t.premium && (
-                      <span className="absolute left-2 top-2 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">Miễn phí</span>
-                    )}
-                  </div>
-                  <p className="mt-2.5 text-center text-sm font-semibold text-stone-700">{t.name}</p>
+                  </LuxeDevice>
+                  <p className="mt-3 truncate text-[9px] font-semibold uppercase tracking-[0.28em] text-[var(--lx-gold)]">{OPENING_LABEL[t.opening]}</p>
+                  <p className={`${display.className} lx-card-name mt-1 truncate text-lg`}>{t.name}</p>
                 </Link>
               </li>
             ))}
@@ -505,44 +464,30 @@ function TemplateRow({ ids, duration, reverse }: { ids: string[]; duration: stri
 
 function HeroVisual() {
   return (
-    <div className="relative mx-auto h-[560px] w-full max-w-[440px]" aria-hidden>
-      {/* Huy hiệu chữ xoay */}
-      <svg viewBox="0 0 120 120" className="lp-badge absolute -left-2 top-2 z-20 h-28 w-28">
-        <defs>
-          <path id="lp-circle" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0" />
-        </defs>
-        <circle cx="60" cy="60" r="58" fill="white" opacity="0.85" />
-        {/* textLength = chu vi vòng tròn (2π·44 ≈ 276): chữ dàn đều vừa khít một vòng */}
-        <text fontSize="9" fill="#8f3550" fontWeight="600">
-          <textPath href="#lp-circle" textLength="270" lengthAdjust="spacing">
-            GỬI MỘT LINK • MỜI CẢ TRĂM KHÁCH •
-          </textPath>
-        </text>
-        <text x="60" y="68" textAnchor="middle" fontSize="24" fill="#c2566f">
-          ♥
-        </text>
-      </svg>
+    <div className="relative mx-auto h-[500px] w-full max-w-[420px] sm:h-[560px]" aria-hidden>
+      <span className="lx-halo" />
+      <span className="lx-orbit" />
 
       {/* Hoa thật quanh điện thoại */}
-      <img src="/hoa/fern.webp" alt="" className="lp-flower absolute -right-6 top-6 w-36 rotate-45" style={{ "--d": "0.2s" } as CSSProperties} />
-      <img src="/hoa/rose-pink.webp" alt="" className="lp-flower absolute -right-4 top-0 z-20 w-36" style={{ "--d": "0.5s" } as CSSProperties} />
-      <img src="/hoa/peony-blush.webp" alt="" className="lp-flower absolute -bottom-2 -left-4 z-20 w-40" style={{ "--d": "0.7s" } as CSSProperties} />
-      <img src="/hoa/anemone-white.webp" alt="" className="lp-flower absolute bottom-24 -left-8 z-20 w-20" style={{ "--d": "0.9s" } as CSSProperties} />
+      <img src="/hoa/fern.webp" alt="" className="lp-flower absolute -right-4 top-8 w-32 rotate-45 opacity-80 sm:w-36" style={{ "--d": "0.2s" } as CSSProperties} />
+      <img src="/hoa/rose-cream.webp" alt="" className="lp-flower absolute right-0 top-0 z-20 w-28 sm:w-36" style={{ "--d": "0.5s" } as CSSProperties} />
+      <img src="/hoa/peony-blush.webp" alt="" className="lp-flower absolute -bottom-2 left-0 z-20 w-32 sm:w-40" style={{ "--d": "0.7s" } as CSSProperties} />
+      <img src="/hoa/anemone-white.webp" alt="" className="lp-flower absolute bottom-24 -left-4 z-20 w-16 sm:w-20" style={{ "--d": "0.9s" } as CSSProperties} />
 
       {/* Điện thoại */}
-      <div className="lp-in absolute left-1/2 top-1/2 z-10 w-[260px] -translate-x-1/2 -translate-y-1/2" style={{ "--d": "0.3s" } as CSSProperties}>
-        <div className="lp-phone relative rounded-[2.6rem] p-2.5">
-          <div className="absolute left-1/2 top-2.5 z-20 h-5 w-24 -translate-x-1/2 rounded-b-2xl bg-[#1c1917]" />
-          <div className="relative flex aspect-[9/19] flex-col items-center overflow-hidden rounded-[2.1rem] bg-gradient-to-b from-[#fbeff1] to-[#f6dce2] px-4 pt-14 text-center">
-            <p className="text-[9px] uppercase tracking-[0.35em] text-[#8f3550]/70">Thân mời</p>
-            <p className={`${script.className} mt-1 text-2xl text-[#8f3550]`}>Anh Nam &amp; gia đình</p>
+      <div className="lx-rise absolute left-1/2 top-1/2 z-10 w-[236px] -translate-x-1/2 -translate-y-1/2 sm:w-[260px]" style={{ "--d": "0.3s" } as CSSProperties}>
+        <div className="lx-device !rounded-[2.6rem] !p-2.5">
+          <div className="absolute left-1/2 top-4 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
+          <div className="lx-hero-screen relative flex aspect-[9/19] flex-col items-center overflow-hidden rounded-[2.1rem] px-4 pt-14 text-center">
+            <p className="text-[9px] uppercase tracking-[0.4em] text-[var(--lx-gold)]">Thân mời</p>
+            <p className={`${script.className} mt-1 text-2xl text-[var(--lx-gold-hi)]`}>Anh Nam &amp; gia đình</p>
 
             {/* Phong bì */}
-            <div className="lp-env relative mt-[150px] h-[130px] w-[200px]">
+            <div className="lp-env relative mt-[150px] h-[130px] w-[200px] max-w-full">
               <div className="lp-env-back absolute inset-0 rounded-md" />
-              <div className="lp-env-card absolute inset-x-3 top-1.5 z-[2] flex h-[118px] flex-col items-center rounded bg-[#fffaf6] px-2 pt-2 shadow-md">
-                <img src="/mau/white-sm.webp" alt="" className="h-11 w-11 rounded-full object-cover ring-2 ring-[#f3d9a4]" />
-                <p className={`${script.className} mt-1 whitespace-nowrap text-[16px] leading-[1.05] text-[#8f3550]`}>
+              <div className="lp-env-card absolute inset-x-3 top-1.5 z-[2] flex h-[118px] flex-col items-center rounded bg-[#fbf6ec] px-2 pt-2 shadow-md">
+                <img src="/mau/white-sm.webp" alt="" className="h-11 w-11 rounded-full object-cover ring-2 ring-[#d9bb7f]" />
+                <p className={`${script.className} mt-1 whitespace-nowrap text-[16px] leading-[1.05] text-[#5a1a24]`}>
                   Minh Khang
                   <br />
                   &amp; Thu Hà
@@ -551,37 +496,37 @@ function HeroVisual() {
               </div>
               <div className="lp-env-front absolute inset-0 z-[3] rounded-md" />
               <div className="lp-env-flap absolute inset-x-0 top-0 h-[62%] rounded-t-md" />
-              <div className="lp-env-seal absolute left-1/2 top-[48%] z-[5] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#e9c27c,#b38440)] text-sm text-[#5a2a12] shadow-lg">
+              <div className="lp-env-seal absolute left-1/2 top-[48%] z-[5] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#f1dcaa,#b38a4c_60%,#7a5a2a)] text-sm text-[#3a2410] shadow-lg">
                 ♥
               </div>
             </div>
-            <p className="lp-tap mt-8 text-[9px] uppercase tracking-[0.3em] text-[#8f3550]/70">Chạm để mở thiệp</p>
+            <p className="lp-tap mt-8 text-[9px] uppercase tracking-[0.35em] text-[var(--lx-gold)]">Chạm để mở thiệp</p>
           </div>
         </div>
       </div>
 
       {/* Thẻ thông báo nổi */}
-      <div className="lp-chip absolute -left-4 top-[62%] z-30 flex items-center gap-2.5 rounded-2xl bg-white/95 px-3.5 py-2.5 shadow-xl" style={{ "--d": "1.2s" } as CSSProperties}>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">✓</span>
+      <div className="lx-chip lp-chip absolute left-0 top-[60%] z-30 sm:-left-4" style={{ "--d": "1.2s" } as CSSProperties}>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">✓</span>
         <span className="text-left text-xs">
-          <b className="block text-stone-800">Lan Anh sẽ tham dự</b>
-          <span className="text-stone-500">2 người · vừa xong</span>
+          <b className="block font-semibold text-[var(--lx-ink)]">Lan Anh sẽ tham dự</b>
+          <span className="text-[var(--lx-dim)]">2 người · vừa xong</span>
         </span>
       </div>
-      <div className="lp-chip absolute -right-4 top-[36%] z-30 flex items-center gap-2.5 rounded-2xl bg-white/95 px-3.5 py-2.5 shadow-xl" style={{ "--d": "1.6s" } as CSSProperties}>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#fbeff1] text-[#c2566f]">🎁</span>
+      <div className="lx-chip lp-chip absolute right-0 top-[34%] z-30 sm:-right-4" style={{ "--d": "1.6s" } as CSSProperties}>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--lx-gold)]/15 text-[var(--lx-gold-hi)]">✦</span>
         <span className="text-left text-xs">
-          <b className="block text-stone-800">Nhận quà mừng</b>
-          <span className="text-stone-500">qua mã VietQR</span>
+          <b className="block font-semibold text-[var(--lx-ink)]">Nhận quà mừng</b>
+          <span className="text-[var(--lx-dim)]">qua mã VietQR</span>
         </span>
       </div>
-      <div className="lp-chip absolute bottom-3 right-6 z-30 flex items-center gap-2 rounded-full bg-[#3f1a2a] px-4 py-2 text-xs text-white shadow-xl" style={{ "--d": "2s" } as CSSProperties}>
+      <div className="lx-chip lp-chip absolute bottom-3 right-4 z-30 !rounded-full !py-2" style={{ "--d": "2s" } as CSSProperties}>
         <span className="lp-eq flex h-3.5 items-end gap-0.5">
           {[0, 0.2, 0.4, 0.1].map((d) => (
-            <span key={d} className="w-0.5 rounded bg-[#f3d9a4]" style={{ height: "100%", "--d": `${d}s` } as CSSProperties} />
+            <span key={d} className="w-0.5 rounded bg-[var(--lx-gold-hi)]" style={{ height: "100%", "--d": `${d}s` } as CSSProperties} />
           ))}
         </span>
-        Đang phát nhạc cưới
+        <span className="text-xs text-[var(--lx-ink)]">Đang phát nhạc cưới</span>
       </div>
     </div>
   );
@@ -605,10 +550,10 @@ function Tile({
   children: ReactNode;
 }) {
   return (
-    <article className={`lp-tile lp-reveal flex flex-col p-7 ${className}`} style={{ "--i": i } as CSSProperties}>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#c2566f]">{eyebrow}</p>
-      <h3 className={`${display.className} mt-2 text-2xl font-semibold leading-snug text-[#3f1a2a]`}>{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-stone-600">{desc}</p>
+    <article className={`lp-tile lp-reveal flex flex-col p-6 sm:p-7 ${className}`} style={{ "--i": i } as CSSProperties}>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[var(--lx-gold)]">{eyebrow}</p>
+      <h3 className={`${display.className} mt-2.5 text-2xl leading-snug`}>{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-[var(--lx-dim)]">{desc}</p>
       <div className="relative mt-6 flex flex-1 items-end justify-center" aria-hidden>
         {children}
       </div>
@@ -619,7 +564,7 @@ function Tile({
 function RsvpVisual() {
   return (
     <div className="grid w-full gap-4 sm:grid-cols-[1fr_1.3fr]">
-      <div className="rounded-2xl bg-[#fbeff1] p-4">
+      <div className="rounded-2xl bg-[#f3ebdf] p-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
             ["86", "phản hồi"],
@@ -627,7 +572,7 @@ function RsvpVisual() {
             ["9", "vắng"],
           ].map(([n, l]) => (
             <div key={l} className="rounded-xl bg-white py-2 shadow-sm">
-              <div className={`${display.className} text-2xl font-semibold text-[#8f3550]`}>{n}</div>
+              <div className={`${display.className} text-2xl font-semibold text-[#5a1a24]`}>{n}</div>
               <div className="text-[10px] text-stone-500">{l}</div>
             </div>
           ))}
@@ -637,7 +582,7 @@ function RsvpVisual() {
           <span>86 / 120</span>
         </p>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white">
-          <div className="lp-bar h-full w-[72%] rounded-full bg-gradient-to-r from-[#e48ba0] to-[#8f3550]" />
+          <div className="lp-bar h-full w-[72%] rounded-full bg-gradient-to-r from-[#c9a96e] to-[#5a1a24]" />
         </div>
       </div>
       <ul className="space-y-2 text-sm">
@@ -664,7 +609,7 @@ function RsvpVisual() {
 function InviteVisual() {
   return (
     <div className="w-full">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#c2566f] to-[#8f3550] p-5 text-center text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#9a6b3a] to-[#5a1a24] p-5 text-center text-white shadow-lg">
         <span className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
         <p className="text-[10px] uppercase tracking-[0.35em] text-white/70">Thân mời</p>
         <p className={`${script.className} mt-1 h-10 whitespace-nowrap text-[24px] leading-10 sm:text-[26px]`}>
@@ -690,15 +635,15 @@ function FakeQr() {
     }
   const finder = (x: number, y: number) => (
     <g key={`${x}-${y}`}>
-      <rect x={x} y={y} width="7" height="7" fill="#3f1a2a" />
+      <rect x={x} y={y} width="7" height="7" fill="#1a1410" />
       <rect x={x + 1} y={y + 1} width="5" height="5" fill="white" />
-      <rect x={x + 2} y={y + 2} width="3" height="3" fill="#3f1a2a" />
+      <rect x={x + 2} y={y + 2} width="3" height="3" fill="#1a1410" />
     </g>
   );
   return (
     <svg viewBox={`0 0 ${n} ${n}`} className="h-full w-full" shapeRendering="crispEdges">
       {cells.map(([x, y]) => (
-        <rect key={`${x}.${y}`} x={x} y={y} width="1" height="1" fill="#3f1a2a" />
+        <rect key={`${x}.${y}`} x={x} y={y} width="1" height="1" fill="#1a1410" />
       ))}
       {finder(0, 0)}
       {finder(n - 7, 0)}
@@ -712,7 +657,7 @@ function GiftVisual() {
     <div className="relative">
       <div className="relative h-32 w-32 rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-stone-100">
         <FakeQr />
-        <span className="lp-scan absolute inset-x-1 h-0.5 rounded-full bg-[#c2566f] shadow-[0_0_12px_2px_rgb(194_86_111/0.6)]" />
+        <span className="lp-scan absolute inset-x-1 h-0.5 rounded-full bg-[#9a6b3a] shadow-[0_0_12px_2px_rgb(201_169_110/0.6)]" />
       </div>
       <div className="lp-toast absolute -right-16 -top-4 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg">
         ✓ Đã nhận quà
@@ -723,14 +668,14 @@ function GiftVisual() {
 
 function MusicVisual() {
   return (
-    <div className="flex w-full items-center gap-4 rounded-2xl bg-[#3f1a2a] p-4 text-white">
+    <div className="flex w-full items-center gap-4 rounded-2xl bg-[#1a1410] p-4 text-white">
       <div className="lp-vinyl h-16 w-16 shrink-0 rounded-full shadow-lg" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">Nhạc cưới của chúng mình</p>
         <p className="text-[11px] text-white/60">Bài 2 / 5 · khách yêu cầu</p>
         <div className="lp-eq mt-2 flex h-6 items-end gap-1">
           {[0, 0.3, 0.15, 0.45, 0.05, 0.35, 0.2, 0.5, 0.1, 0.4].map((d, k) => (
-            <span key={k} className="w-1.5 rounded-sm bg-gradient-to-t from-[#c2566f] to-[#f3d9a4]" style={{ height: "100%", "--d": `${d}s` } as CSSProperties} />
+            <span key={k} className="w-1.5 rounded-sm bg-gradient-to-t from-[#9a6b3a] to-[#f3d9a4]" style={{ height: "100%", "--d": `${d}s` } as CSSProperties} />
           ))}
         </div>
       </div>
@@ -740,7 +685,7 @@ function MusicVisual() {
 
 function LunarVisual() {
   return (
-    <div className="w-full rounded-2xl bg-gradient-to-br from-[#8f3550] to-[#5a1f33] p-5 text-center text-white">
+    <div className="w-full rounded-2xl bg-gradient-to-br from-[#5a1a24] to-[#5a1f33] p-5 text-center text-white">
       <div className="flex items-center justify-center gap-4">
         <span className="text-[10px] uppercase leading-tight tracking-[0.2em] text-white/70">
           Tháng
@@ -780,7 +725,7 @@ function EditorVisual() {
       <div className="space-y-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-100">
         <div className="flex gap-1.5">
           {["Mẫu", "Cặp đôi", "Lễ cưới", "Nhạc"].map((s, k) => (
-            <span key={s} className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${k === 1 ? "bg-[#c2566f] text-white" : "bg-white text-stone-500"}`}>
+            <span key={s} className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${k === 1 ? "bg-[#9a6b3a] text-white" : "bg-white text-stone-500"}`}>
               {s}
             </span>
           ))}
@@ -795,15 +740,15 @@ function EditorVisual() {
               <span className="lp-type" style={{ animationDelay: `${k * 0.6}s` }}>
                 {v}
               </span>
-              {k === 1 && <span className="lp-caret ml-0.5 inline-block h-4 w-px translate-y-0.5 bg-[#c2566f]" />}
+              {k === 1 && <span className="lp-caret ml-0.5 inline-block h-4 w-px translate-y-0.5 bg-[#9a6b3a]" />}
             </div>
           </div>
         ))}
       </div>
       <div className="mx-auto w-36 rounded-[1.6rem] bg-[#1c1917] p-1.5 shadow-xl">
-        <div className="flex aspect-[9/16] flex-col items-center justify-center rounded-[1.2rem] bg-gradient-to-b from-[#fbeff1] to-white text-center">
+        <div className="flex aspect-[9/16] flex-col items-center justify-center rounded-[1.2rem] bg-gradient-to-b from-[#f3ebdf] to-white text-center">
           <img src="/hoa/rose-pink.webp" alt="" className="w-12" />
-          <p className={`${script.className} mt-1 text-lg leading-tight text-[#8f3550]`}>
+          <p className={`${script.className} mt-1 text-lg leading-tight text-[#5a1a24]`}>
             <span className="lp-type">Minh Khang</span>
             <br />
             &amp; <span className="lp-type" style={{ animationDelay: "0.6s" }}>Thu Hà</span>
@@ -823,60 +768,49 @@ function PriceCard({
   price,
   features,
   highlight,
+  cta,
 }: {
   i: number;
   name: string;
   price: string;
   features: string[];
   highlight?: boolean;
+  cta: string;
 }) {
   return (
     <div
-      className={`lp-reveal relative flex flex-col rounded-[1.75rem] p-8 ${
-        highlight ? "lp-glow-border shadow-[0_40px_80px_-40px_rgb(143_53_80/0.6)] sm:-translate-y-3" : "border border-stone-200 bg-white"
-      }`}
+      className={`lp-reveal relative flex flex-col rounded-[1.75rem] p-7 sm:p-8 ${highlight ? "lp-glow-border md:-translate-y-3" : "lx-plan"}`}
       style={{ "--i": i } as CSSProperties}
     >
       {highlight && (
-        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#c2566f] to-[#8f3550] px-4 py-1 text-xs font-semibold text-white shadow-md">
-          ★ Được chọn nhiều
+        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#c9a96e] via-[#f1dcaa] to-[#c9a96e] px-4 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-[#1a140c] shadow-md">
+          ✦ Được chọn nhiều
         </span>
       )}
-      <h3 className={`${display.className} text-2xl font-semibold text-[#3f1a2a]`}>{name}</h3>
-      <div className="mt-3 flex items-baseline gap-1">
-        <span className={`${display.className} text-5xl font-semibold lining-nums ${highlight ? "lp-shimmer" : "text-[#3f1a2a]"}`}>{price}</span>
-        <span className="text-stone-500">/ đám cưới</span>
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[var(--lx-gold)]">{name}</h3>
+      <div className="mt-4 flex items-baseline gap-2">
+        <span className={`${display.className} text-5xl lining-nums ${highlight ? "lx-gold-text" : ""}`}>{price}</span>
+        <span className="text-sm text-[var(--lx-dim)]">/ đám cưới</span>
       </div>
-      <ul className="mt-7 flex-1 space-y-3 text-sm text-stone-700">
+      <div className="lx-rule mt-7" />
+      <ul className="mt-7 flex-1 space-y-3 text-sm text-[var(--lx-ink)]/90">
         {features.map((f) => (
           <li key={f} className="flex gap-3">
-            <span
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
-                highlight ? "bg-[#c2566f] text-white" : "bg-[#fbeff1] text-[#c2566f]"
-              }`}
-            >
-              ✓
+            <span className="mt-[3px] text-[11px] text-[var(--lx-gold)]" aria-hidden>
+              ✦
             </span>
             {f}
           </li>
         ))}
       </ul>
-      <Link href="/dang-ky" className={`mt-9 justify-center ${highlight ? "lp-btn" : "lp-btn-ghost"}`}>
-        {highlight ? "Bắt đầu, nâng cấp khi cần" : "Dùng miễn phí"}
+      <Link href="/dang-ky" className={`lx-btn mt-9 justify-center ${highlight ? "lx-btn-gold" : "lx-btn-ghost"}`}>
+        {cta}
       </Link>
     </div>
   );
 }
 
 /* ---------------- Biểu tượng ---------------- */
-
-function HeartIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z" />
-    </svg>
-  );
-}
 
 const iconProps = { viewBox: "0 0 24 24", className: "h-8 w-8", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 

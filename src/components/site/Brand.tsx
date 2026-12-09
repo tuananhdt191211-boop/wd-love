@@ -22,12 +22,17 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   return (
     // Không prefetch trang chủ: prefetch kéo theo ảnh lớn, ảnh hoa và font của trang chủ vào mọi trang có logo
     <Link href={href} prefetch={false} className="flex items-center gap-2">
-      <span className="ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e48ba0] to-[#8f3550] text-white shadow-md">
+      <span
+        className={`ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-md ${
+          // Nền tối (Dark Luxe): dấu logo vàng champagne
+          light ? "from-[#f1dcaa] to-[#9a7a45] text-[#1a140c]" : "from-[#e48ba0] to-[#8f3550] text-white"
+        }`}
+      >
         <HeartIcon className="h-4 w-4" />
       </span>
       <span
         className={`${script.className} whitespace-nowrap leading-none ${size === "lg" ? "text-4xl" : "text-[26px] sm:text-3xl"} ${
-          light ? "text-white" : "text-[#8f3550]"
+          light ? "text-[#f3e6cc]" : "text-[#8f3550]"
         }`}
       >
         {SITE_NAME}
