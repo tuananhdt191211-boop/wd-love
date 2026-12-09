@@ -14,7 +14,7 @@ const STATUS_TEXT: Record<Job["status"], string> = { wait: "Đang chờ", up: "�
  * Tải nhiều ảnh lên một album, lần lượt từng file (route handler, không qua server action vì giới hạn 1MB).
  * Họa sĩ (ARTIST) điền thêm thông số tranh; nhiếp ảnh gia để server tự đọc EXIF.
  */
-export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOTOGRAPHER" | "ARTIST" }) {
+export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT" }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);

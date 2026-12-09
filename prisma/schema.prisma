@@ -328,6 +328,8 @@ model Setting {
 enum CreatorRole {
   PHOTOGRAPHER
   ARTIST
+  /// Khách tìm thợ: hồ sơ giới thiệu nhu cầu, không có album / tác phẩm
+  CLIENT
 }
 
 enum AlbumVisibility {

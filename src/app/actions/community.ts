@@ -45,8 +45,8 @@ export async function createFeedPost(_prev: FormState, formData: FormData): Prom
   const d = parsed.data;
 
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, role: true } });
-  if (d.kind === "WORK" && !profile) {
-    return { ...invalid({}, raw), message: "Tạo hồ sơ Studio (nhiếp ảnh gia / họa sĩ) để đăng tác phẩm." };
+  if (d.kind === "WORK" && (!profile || profile.role === "CLIENT")) {
+    return { ...invalid({}, raw), message: "Tạo hồ sơ Studio nhiếp ảnh gia / họa sĩ để đăng tác phẩm." };
   }
 
   if (user.role !== "ADMIN") {
@@ -68,7 +68,7 @@ export async function createFeedPost(_prev: FormState, formData: FormData): Prom
         kind: d.kind,
         authorId: user.id,
         profileId: profile?.id ?? null,
-        role: profile?.role ?? null,
+        role: profile && profile.role !== "CLIENT" ? profile.role : null,
         title: d.title || null,
         body: d.body,
         topic: d.kind === "DISCUSSION" ? d.topic : null,

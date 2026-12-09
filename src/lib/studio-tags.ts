@@ -2,16 +2,58 @@ export const STUDIO_FEED_TAG = "studio:feed";
 export const studioProfileTag = (username: string) => `studio:profile:${username}`;
 export const studioAlbumTag = (albumId: string) => `studio:album:${albumId}`;
 
-export const STUDIO_SPECIALTIES = [
-  { value: "anh-cuoi", label: "Ảnh cưới" },
-  { value: "chan-dung", label: "Chân dung" },
-  { value: "phong-canh", label: "Phong cảnh" },
-  { value: "su-kien", label: "Sự kiện" },
-  { value: "son-dau", label: "Tranh sơn dầu" },
-  { value: "mau-nuoc", label: "Màu nước" },
-  { value: "digital-art", label: "Digital Art" },
-  { value: "minh-hoa", label: "Minh họa" },
-] as const;
+export type StudioRole = "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
+
+/**
+ * Thẻ của hồ sơ, chia theo vai trò: chuyên môn của nhiếp ảnh gia / họa sĩ, nhu cầu của khách hàng.
+ * Form chỉ hiện thẻ của vai trò đang chọn và server bỏ thẻ không thuộc vai trò. Không đổi `value` đã có
+ * (lưu trong CreatorProfile.specialties và dùng trong ?chuyen-mon=).
+ */
+export const SPECIALTIES_BY_ROLE = {
+  PHOTOGRAPHER: [
+    { value: "anh-cuoi", label: "Ảnh cưới" },
+    { value: "pre-wedding", label: "Pre-wedding" },
+    { value: "phong-su-cuoi", label: "Phóng sự cưới" },
+    { value: "quay-phim", label: "Quay phim cưới" },
+    { value: "chan-dung", label: "Chân dung" },
+    { value: "gia-dinh", label: "Gia đình & em bé" },
+    { value: "ky-yeu", label: "Kỷ yếu" },
+    { value: "thoi-trang", label: "Thời trang" },
+    { value: "su-kien", label: "Sự kiện" },
+    { value: "san-pham", label: "Sản phẩm" },
+    { value: "phong-canh", label: "Phong cảnh" },
+  ],
+  ARTIST: [
+    { value: "ve-chan-dung", label: "Vẽ chân dung" },
+    { value: "ky-hoa-tiec-cuoi", label: "Ký họa tại tiệc cưới" },
+    { value: "son-dau", label: "Tranh sơn dầu" },
+    { value: "mau-nuoc", label: "Màu nước" },
+    { value: "digital-art", label: "Digital Art" },
+    { value: "minh-hoa", label: "Minh họa" },
+    { value: "thiet-ke-thiep", label: "Thiết kế thiệp" },
+    { value: "thu-phap", label: "Thư pháp" },
+    { value: "tranh-tuong", label: "Tranh tường" },
+    { value: "chibi", label: "Chibi / hoạt hình" },
+  ],
+  CLIENT: [
+    { value: "tim-chup-cuoi", label: "Tìm thợ chụp cưới" },
+    { value: "tim-pre-wedding", label: "Tìm chụp pre-wedding" },
+    { value: "tim-quay-phim", label: "Tìm quay phim cưới" },
+    { value: "tim-chup-gia-dinh", label: "Chụp gia đình / em bé" },
+    { value: "tim-ve-chan-dung", label: "Đặt vẽ chân dung" },
+    { value: "tim-ky-hoa", label: "Mời ký họa tại tiệc" },
+    { value: "tim-thiet-ke-thiep", label: "Thiết kế thiệp riêng" },
+    { value: "tim-tranh-qua-tang", label: "Tranh làm quà tặng" },
+  ],
+} as const satisfies Record<StudioRole, readonly { value: string; label: string }[]>;
+
+/** Mọi thẻ (để tra nhãn) */
+export const STUDIO_SPECIALTIES = [...SPECIALTIES_BY_ROLE.PHOTOGRAPHER, ...SPECIALTIES_BY_ROLE.ARTIST, ...SPECIALTIES_BY_ROLE.CLIENT];
+/** Thẻ của người sáng tác (bộ lọc tác phẩm ở Khám phá) */
+export const CREATOR_SPECIALTIES = [...SPECIALTIES_BY_ROLE.PHOTOGRAPHER, ...SPECIALTIES_BY_ROLE.ARTIST];
+
+export const specialtyLabel = (v: string) => STUDIO_SPECIALTIES.find((s) => s.value === v)?.label ?? v;
+export const isCreatorRole = (role: StudioRole) => role !== "CLIENT";
 
 export const STUDIO_LIMITS = {
   MAX_STORAGE_BYTES: BigInt(2 * 1024 * 1024 * 1024), // 2GB mặc định mỗi Studio
@@ -23,7 +65,10 @@ export type StudioVariant = "thumb" | "preview" | "original";
 /** Ảnh Studio chỉ phát qua route có kiểm tra quyền, không bao giờ qua /media */
 export const studioMediaUrl = (id: string, variant: StudioVariant = "thumb") => `/api/studio/media/${id}?variant=${variant}`;
 
-export const ROLE_LABEL = { PHOTOGRAPHER: "Nhiếp ảnh gia", ARTIST: "Họa sĩ" } as const;
+export const ROLE_LABEL = { PHOTOGRAPHER: "Nhiếp ảnh gia", ARTIST: "Họa sĩ", CLIENT: "Khách hàng" } as const;
+export const ROLE_ICON = { PHOTOGRAPHER: "📷", ARTIST: "🎨", CLIENT: "🤝" } as const;
+/** Nhãn vai trò dạng chip: màu riêng mỗi vai trò */
+export const ROLE_CHIP = { PHOTOGRAPHER: "bg-sky-100 text-sky-700", ARTIST: "bg-violet-100 text-violet-700", CLIENT: "bg-amber-100 text-amber-800" } as const;
 
 /** Nhãn hiển thị thông số EXIF (ảnh chụp) và thông số tranh, theo thứ tự hiện trong Lightbox */
 export const META_LABELS: [key: string, label: string][] = [

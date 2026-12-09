@@ -20,14 +20,13 @@ import {
 import { LINK_KINDS, LINK_META, normalizeLink } from "@/lib/studio-links";
 import { UNLOCK_PRICE, newStudioOrderCode } from "@/lib/studio-payments";
 import {
+  SPECIALTIES_BY_ROLE,
   STUDIO_FEED_TAG,
-  STUDIO_SPECIALTIES,
   studioAlbumTag,
   studioProfileTag,
 } from "@/lib/studio-tags";
 
 const VISIBILITIES = ["PUBLIC", "PASSCODE", "PRIVATE"] as const;
-const SPECIALTY_VALUES = new Set<string>(STUDIO_SPECIALTIES.map((s) => s.value));
 
 export type StudioActionState = {
   ok?: boolean;
@@ -45,7 +44,7 @@ const profileSchema = z.object({
     .max(30, "Tên đường dẫn tối đa 30 ký tự")
     .regex(/^[a-z0-9-]+$/, "Chỉ dùng chữ thường không dấu, số và dấu gạch ngang"),
   displayName: z.string().trim().min(2, "Nhập tên hiển thị").max(60),
-  role: z.enum(["PHOTOGRAPHER", "ARTIST"]),
+  role: z.enum(["PHOTOGRAPHER", "ARTIST", "CLIENT"], "Chọn bạn là ai"),
   bio: z.string().trim().max(1500, "Giới thiệu tối đa 1.500 ký tự").optional().default(""),
   contactZalo: z.string().trim().max(20).optional().default(""),
   location: z.string().trim().max(80, "Khu vực tối đa 80 ký tự").optional().default(""),
@@ -98,7 +97,9 @@ export async function saveCreatorProfile(
     ...raw,
     isPublic: formData.get("isPublic") === "on",
   });
-  const specialties = [...new Set(formData.getAll("specialties").map(String))].filter((v) => SPECIALTY_VALUES.has(v));
+  // Chỉ giữ thẻ thuộc vai trò đang chọn (form có thể còn gửi thẻ của vai trò cũ)
+  const roleTags = new Set<string>((SPECIALTIES_BY_ROLE[raw.role as keyof typeof SPECIALTIES_BY_ROLE] ?? []).map((t) => t.value));
+  const specialties = [...new Set(formData.getAll("specialties").map(String))].filter((v) => roleTags.has(v)).slice(0, 12);
   // Ô chọn cũng được trả lại để form khôi phục khi lỗi
   const echo = { ...raw, specialties: specialties.join(","), isPublic: formData.get("isPublic") === "on" ? "on" : "" };
 
@@ -109,7 +110,15 @@ export async function saveCreatorProfile(
       values: echo,
     };
   }
-  const existing = await db.creatorProfile.findUnique({ where: { userId: user.id } });
+  const existing = await db.creatorProfile.findUnique({ where: { userId: user.id }, include: { _count: { select: { albums: true } } } });
+  // Hồ sơ khách hàng không có album: phải xóa album trước khi chuyển sang
+  if (parsed.data.role === "CLIENT" && existing && existing._count.albums > 0) {
+    return {
+      error: "Studio đang có album. Xóa hết album trước khi chuyển sang hồ sơ Khách hàng.",
+      fieldErrors: { role: ["Còn album nên chưa chuyển sang Khách hàng được"] },
+      values: echo,
+    };
+  }
 
   const conflict = await db.creatorProfile.findFirst({
     where: {
@@ -166,6 +175,9 @@ export async function createStudioAlbum(
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id } });
   if (!profile) {
     return { error: "Vui lòng tạo hồ sơ Studio trước khi tạo album" };
+  }
+  if (profile.role === "CLIENT") {
+    return { error: "Hồ sơ Khách hàng không có album. Đổi sang Nhiếp ảnh gia hoặc Họa sĩ để đăng tác phẩm." };
   }
 
   const raw = {
@@ -381,9 +393,10 @@ export async function toggleStudioFollow(profileId: string): Promise<{ following
   const user = await requireUser();
   const profile = await db.creatorProfile.findUnique({
     where: { id: profileId },
-    select: { id: true, userId: true, username: true },
+    select: { id: true, userId: true, username: true, role: true },
   });
-  if (!profile || profile.userId === user.id) {
+  // Hồ sơ khách hàng không có tác phẩm để theo dõi
+  if (!profile || profile.userId === user.id || profile.role === "CLIENT") {
     throw new Error("Không thể theo dõi hồ sơ này");
   }
 

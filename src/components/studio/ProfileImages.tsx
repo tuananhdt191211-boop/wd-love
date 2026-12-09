@@ -8,7 +8,18 @@ import type { ProfileImageKind } from "@/lib/studio-tags";
 type Slot = { kind: ProfileImageKind; label: string; hint: string; accept: string; url: string | null };
 
 /** Tải / gỡ avatar, ảnh bìa và logo watermark PNG của Studio (route /api/studio/profile/images) */
-export function ProfileImages({ avatarUrl, coverUrl, watermarkUrl }: { avatarUrl: string | null; coverUrl: string | null; watermarkUrl: string | null }) {
+export function ProfileImages({
+  avatarUrl,
+  coverUrl,
+  watermarkUrl,
+  watermark = true,
+}: {
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  watermarkUrl: string | null;
+  /** Khách hàng không có album nên không cần logo watermark */
+  watermark?: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<ProfileImageKind | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +28,7 @@ export function ProfileImages({ avatarUrl, coverUrl, watermarkUrl }: { avatarUrl
     { kind: "avatar", label: "Ảnh đại diện", hint: "Ảnh vuông, cắt tự động 400×400", accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
     { kind: "cover", label: "Ảnh bìa", hint: "Ảnh ngang, cắt tự động 1800×600", accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
     { kind: "watermark", label: "Logo watermark", hint: "PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", accept: "image/png", url: watermarkUrl },
-  ];
+  ].filter((s) => watermark || s.kind !== "watermark") as Slot[];
 
   async function upload(kind: ProfileImageKind, file: File | undefined) {
     if (!file) return;
@@ -49,7 +60,7 @@ export function ProfileImages({ avatarUrl, coverUrl, watermarkUrl }: { avatarUrl
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 ${watermark ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {slots.map((s) => (
           <div key={s.kind} className="rounded-2xl border border-stone-200 bg-white p-3">
             <div

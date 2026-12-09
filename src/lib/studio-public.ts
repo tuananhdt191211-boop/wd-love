@@ -208,3 +208,39 @@ export async function getCachedPublicAlbumItems(albumId: string) {
     },
   });
 }
+
+/**
+ * Tab "Khách tìm thợ" ở Khám phá: hồ sơ CLIENT công khai, mới cập nhật trước.
+ * Dùng chung tag STUDIO_FEED_TAG (saveCreatorProfile và đổi avatar đã xóa tag này).
+ */
+export async function getClientRequests(opts: { need?: string; cursor?: string; take?: number }) {
+  "use cache";
+  cacheTag(STUDIO_FEED_TAG);
+
+  const take = Math.min(opts.take ?? 18, 48);
+  const rows = await db.creatorProfile.findMany({
+    where: {
+      role: "CLIENT",
+      isPublic: true,
+      user: { blockedAt: null },
+      ...(opts.need ? { specialties: { has: opts.need } } : {}),
+    },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: take + 1,
+    ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      avatarKey: true,
+      bio: true,
+      location: true,
+      specialties: true,
+      contactZalo: true,
+      updatedAt: true,
+    },
+  });
+  const hasMore = rows.length > take;
+  const items = hasMore ? rows.slice(0, take) : rows;
+  return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
+}

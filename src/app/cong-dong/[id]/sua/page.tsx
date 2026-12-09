@@ -38,7 +38,7 @@ async function EditSlot({ id }: { id: string }) {
       viewer={{
         name: viewer.profile?.displayName || viewer.name,
         avatarUrl: viewer.profile ? studioProfileImageUrl(viewer.profile.id, "avatar", viewer.profile.avatarKey) : null,
-        hasProfile: !!viewer.profile,
+        hasProfile: !!viewer.profile && viewer.profile.role !== "CLIENT",
       }}
     />
   );

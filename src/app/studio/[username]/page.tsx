@@ -10,7 +10,7 @@ import { SocialButtons, SocialIcon, SocialList } from "@/components/studio/Socia
 import { IfOwner, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components/studio/StudioServer";
 import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
-import { ROLE_LABEL, STUDIO_SPECIALTIES, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 
 // Mỗi Studio có username riêng nên không prerender được; dữ liệu đã cache trong getPublicProfile.
 export const instant = false;
@@ -25,7 +25,8 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   // Hồ sơ đang ẩn: không để lộ tên qua thẻ <title> cho người ngoài
   if (!profile.isPublic) return { robots: { index: false, follow: false } };
   const title = `${profile.displayName} · ${ROLE_LABEL[profile.role]}`;
-  const description = profile.bio?.slice(0, 180) ?? `Tác phẩm của ${profile.displayName} trên Creator Studio.`;
+  const description =
+    profile.bio?.slice(0, 180) ?? (isCreatorRole(profile.role) ? `Tác phẩm của ${profile.displayName} trên Creator Studio.` : `Nhu cầu của ${profile.displayName} trên Creator Studio.`);
   return {
     title,
     description,
@@ -33,8 +34,6 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
     robots: profile.role === "ARTIST" ? "index, follow, noai, noimageai" : undefined,
   };
 }
-
-const specialtyLabel = (v: string) => STUDIO_SPECIALTIES.find((s) => s.value === v)?.label ?? v;
 
 async function Follow({ profile }: { profile: Profile["profile"] }) {
   const state = await getFollowState(profile.id);
@@ -136,6 +135,8 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
   const zalo = profile.contactZalo ? { href: zaloLink(profile.contactZalo), phone: profile.contactZalo } : null;
   const hasAbout = !!profile.bio || profile.specialties.length > 0;
   const hasContact = !!zalo || Object.values(links).some(Boolean);
+  // Khách hàng: chỉ có hồ sơ nhu cầu, không có tác phẩm, album hay người theo dõi
+  const creator = isCreatorRole(profile.role);
 
   return (
     <>
@@ -161,8 +162,8 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             <div className="min-w-0 flex-1 text-center sm:pb-1 sm:text-left">
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <h1 className={`${display.className} text-3xl font-semibold leading-tight text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
-                <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${profile.role === "ARTIST" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
-                  {profile.role === "ARTIST" ? "🎨" : "📷"} {ROLE_LABEL[profile.role]}
+                <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${ROLE_CHIP[profile.role]}`}>
+                  {ROLE_ICON[profile.role]} {ROLE_LABEL[profile.role]}
                 </span>
                 {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
               </div>
@@ -173,9 +174,11 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:pb-1">
               <SocialButtons links={links} />
-              <Suspense fallback={<span className="btn-secondary px-5 py-2 text-sm opacity-60">+ Theo dõi</span>}>
-                <Follow profile={profile} />
-              </Suspense>
+              {creator && (
+                <Suspense fallback={<span className="btn-secondary px-5 py-2 text-sm opacity-60">+ Theo dõi</span>}>
+                  <Follow profile={profile} />
+                </Suspense>
+              )}
               {zalo && (
                 <a href={zalo.href} target="_blank" rel="noopener noreferrer" className="btn-secondary gap-1.5 px-5 py-2 text-sm">
                   <SocialIcon kind="zalo" className="h-4 w-4" /> Zalo
@@ -184,11 +187,13 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-3 divide-x divide-stone-100 rounded-2xl bg-stone-50/80 py-3 sm:mx-auto sm:max-w-md">
-            <Stat value={workCount} label="Tác phẩm" />
-            <Stat value={profile._count.followers} label="Theo dõi" />
-            <Stat value={totalLikes} label="Lượt thích" />
-          </div>
+          {creator && (
+            <div className="mt-6 grid grid-cols-3 divide-x divide-stone-100 rounded-2xl bg-stone-50/80 py-3 sm:mx-auto sm:max-w-md">
+              <Stat value={workCount} label="Tác phẩm" />
+              <Stat value={profile._count.followers} label="Theo dõi" />
+              <Stat value={totalLikes} label="Lượt thích" />
+            </div>
+          )}
         </div>
 
         {(hasAbout || hasContact) && (
@@ -196,17 +201,17 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             {hasAbout && (
               <div className="rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> Giới thiệu
+                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> {creator ? "Giới thiệu" : "Nhu cầu"}
                 </h2>
                 {profile.bio && <p className="mt-4 whitespace-pre-line break-words leading-relaxed text-stone-700">{profile.bio}</p>}
                 {profile.specialties.length > 0 && (
                   <div className="mt-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Chuyên môn</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{creator ? "Chuyên môn" : "Đang cần"}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {profile.specialties.map((s) => (
                         <Link
                           key={s}
-                          href={`/kham-pha?chuyen-mon=${s}`}
+                          href={creator ? `/kham-pha?chuyen-mon=${s}` : `/kham-pha?tab=khach&can=${s}`}
                           className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-100"
                         >
                           #{specialtyLabel(s)}
@@ -239,37 +244,41 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
           )}
         </IfOwner>
 
-        <nav className="mt-10 flex gap-6 border-b border-stone-200 text-sm font-semibold" aria-label="Nội dung Studio">
-          {tabs.map(([key, label, n]) => (
-            <Link
-              key={key}
-              href={key === "tac-pham" ? `/studio/${profile.username}` : `/studio/${profile.username}?tab=album`}
-              scroll={false}
-              aria-current={tab === key ? "page" : undefined}
-              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-rose-500 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
-            >
-              {label} <span className="font-normal text-stone-400">{n}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mt-6">
-          {tab === "tac-pham" ? (
-            <LikedGallery items={items} emptyText="Chưa có tác phẩm công khai nào." />
-          ) : profile.albums.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {profile.albums.map((a) => (
-                <AlbumCard key={a.id} href={`/studio/${profile.username}/${a.slug}`} title={a.title} count={a._count.items} coverId={a.items[0]?.id} />
+        {creator && (
+          <>
+            <nav className="mt-10 flex gap-6 border-b border-stone-200 text-sm font-semibold" aria-label="Nội dung Studio">
+              {tabs.map(([key, label, n]) => (
+                <Link
+                  key={key}
+                  href={key === "tac-pham" ? `/studio/${profile.username}` : `/studio/${profile.username}?tab=album`}
+                  scroll={false}
+                  aria-current={tab === key ? "page" : undefined}
+                  className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-rose-500 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
+                >
+                  {label} <span className="font-normal text-stone-400">{n}</span>
+                </Link>
               ))}
-            </div>
-          ) : (
-            <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">Chưa có album công khai nào.</p>
-          )}
-        </div>
+            </nav>
 
-        <IfOwner userId={profile.userId}>
-          <PrivateAlbums profileId={profile.id} userId={profile.userId} username={profile.username} />
-        </IfOwner>
+            <div className="mt-6">
+              {tab === "tac-pham" ? (
+                <LikedGallery items={items} emptyText="Chưa có tác phẩm công khai nào." />
+              ) : profile.albums.length > 0 ? (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                  {profile.albums.map((a) => (
+                    <AlbumCard key={a.id} href={`/studio/${profile.username}/${a.slug}`} title={a.title} count={a._count.items} coverId={a.items[0]?.id} />
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">Chưa có album công khai nào.</p>
+              )}
+            </div>
+
+            <IfOwner userId={profile.userId}>
+              <PrivateAlbums profileId={profile.id} userId={profile.userId} username={profile.username} />
+            </IfOwner>
+          </>
+        )}
       </section>
     </>
   );

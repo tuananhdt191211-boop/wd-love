@@ -2,13 +2,11 @@ import Link from "next/link";
 import type { FeedCommentView } from "@/app/actions/community";
 import { exifLine, timeAgo, topicLabel } from "@/lib/community";
 import type { FeedPostData } from "@/lib/community-public";
-import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar } from "./Composer";
 import { ClampText, PostInteractive } from "./FeedClient";
 
 export type CardViewer = { id: string; isAdmin: boolean; name: string | null } | null;
-
-const ROLE_ICON = { PHOTOGRAPHER: "📷", ARTIST: "🎨" } as const;
 
 export function authorOf(post: FeedPostData) {
   const p = post.profile;
@@ -46,7 +44,7 @@ export function PostHeader({ post }: { post: FeedPostData }) {
             name
           )}
           {a.role && (
-            <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.role === "ARTIST" ? "bg-violet-100 text-violet-700" : "bg-sky-100 text-sky-700"}`}>
+            <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${ROLE_CHIP[a.role]}`}>
               {ROLE_ICON[a.role]} {ROLE_LABEL[a.role]}
             </span>
           )}

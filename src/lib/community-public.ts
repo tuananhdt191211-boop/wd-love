@@ -68,7 +68,7 @@ export async function getActiveCreators() {
   const ids = groups.flatMap((g) => (g.profileId ? [g.profileId] : []));
   if (!ids.length) return [];
   const profiles = await db.creatorProfile.findMany({
-    where: { id: { in: ids }, isPublic: true, user: { blockedAt: null } },
+    where: { id: { in: ids }, isPublic: true, role: { not: "CLIENT" }, user: { blockedAt: null } },
     select: { id: true, username: true, displayName: true, role: true, avatarKey: true },
   });
   return ids.flatMap((id) => profiles.find((p) => p.id === id) ?? []).slice(0, 6);

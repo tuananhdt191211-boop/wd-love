@@ -8,7 +8,7 @@ import {
   type StudioActionState,
 } from "@/app/actions/studio";
 import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/components/ui";
-import { STUDIO_SPECIALTIES } from "@/lib/studio-tags";
+import { SPECIALTIES_BY_ROLE, type StudioRole } from "@/lib/studio-tags";
 import { LINK_KINDS, LINK_META } from "@/lib/studio-links";
 import { SocialIcon } from "./SocialLinks";
 
@@ -86,7 +86,7 @@ function Toggle({ name, label, hint, defaultChecked }: { name: string; label: st
 type ProfileInput = {
   username: string;
   displayName: string;
-  role: "PHOTOGRAPHER" | "ARTIST";
+  role: StudioRole;
   bio: string | null;
   contactZalo: string | null;
   location: string | null;
@@ -98,110 +98,179 @@ type ProfileInput = {
   isPublic: boolean;
 } | null;
 
-/** Tạo / sửa hồ sơ Studio (username là đường dẫn /studio/{username}) */
+const ROLE_CARDS: { role: StudioRole; icon: string; title: string; desc: string }[] = [
+  { role: "PHOTOGRAPHER", icon: "📷", title: "Nhiếp ảnh gia", desc: "Khoe ảnh, mở album trả ảnh cho khách, bán bản gốc" },
+  { role: "ARTIST", icon: "🎨", title: "Họa sĩ", desc: "Khoe tranh, nhận đặt vẽ, ký họa tiệc cưới, thiết kế thiệp" },
+  { role: "CLIENT", icon: "🤝", title: "Khách hàng", desc: "Đăng nhu cầu để thợ chụp, họa sĩ tìm đến bạn" },
+];
+
+/** Gợi ý theo vai trò cho ô giới thiệu và tiêu đề nhóm thẻ */
+const ROLE_COPY: Record<StudioRole, { tags: string; tagsHint: string; bio: string; bioPlaceholder: string }> = {
+  PHOTOGRAPHER: {
+    tags: "Chuyên môn",
+    tagsHint: "Khách lọc theo các thẻ này ở trang Khám phá.",
+    bio: "Giới thiệu (phong cách, kinh nghiệm, gói chụp, bảng giá…)",
+    bioPlaceholder: "Mình là nhiếp ảnh gia cưới 6 năm kinh nghiệm, phong cách tự nhiên, ánh sáng mềm. Gói phóng sự cưới từ…",
+  },
+  ARTIST: {
+    tags: "Chuyên môn",
+    tagsHint: "Khách lọc theo các thẻ này ở trang Khám phá.",
+    bio: "Giới thiệu (chất liệu, phong cách, thời gian hoàn thành, giá…)",
+    bioPlaceholder: "Mình vẽ chân dung màu nước và ký họa trực tiếp tại tiệc cưới, hoàn thành tranh trong 7 ngày…",
+  },
+  CLIENT: {
+    tags: "Bạn đang cần",
+    tagsHint: "Thợ chụp và họa sĩ xem nhu cầu này ở mục “Khách tìm thợ”.",
+    bio: "Mô tả nhu cầu (ngày cưới, địa điểm, phong cách thích, ngân sách…)",
+    bioPlaceholder: "Bọn mình cưới tháng 12/2027 ở Đà Nẵng, cần thợ chụp phóng sự cả ngày, thích màu phim, ngân sách khoảng…",
+  },
+};
+
+function FormSection({ step, title, hint, children }: { step: number; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5">
+      <h3 className="flex items-center gap-2.5 font-bold text-stone-900">
+        <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-xs text-white">{step}</span>
+        {title}
+      </h3>
+      {hint && <p className="ml-[2.375rem] mt-0.5 text-xs text-stone-500">{hint}</p>}
+      <div className="mt-4 space-y-4">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Tạo / sửa hồ sơ (username là đường dẫn /studio/{username}), chia 5 phần đánh số.
+ * Thẻ chuyên môn đổi ngay theo vai trò đang chọn; thẻ đã tick của từng vai trò được giữ lại nếu đổi qua đổi lại.
+ */
 export function StudioProfileForm({ profile, suggestedName }: { profile: ProfileInput; suggestedName?: string }) {
   const [state, action] = useActionState<StudioActionState, FormData>(saveCreatorProfile, {});
   const v = state.values;
   const errors = state.fieldErrors ?? {};
-  const specialties = v ? v.specialties.split(",").filter(Boolean) : (profile?.specialties ?? []);
+  const savedRole = (v?.role ?? profile?.role ?? "PHOTOGRAPHER") as StudioRole;
+  const [role, setRole] = useState<StudioRole>(savedRole);
+  const [tags, setTags] = useState<Set<string>>(() => new Set(v ? v.specialties.split(",").filter(Boolean) : (profile?.specialties ?? [])));
   const isPublic = v ? v.isPublic === "on" : (profile?.isPublic ?? true);
-  const role = v?.role ?? profile?.role ?? "PHOTOGRAPHER";
+  const copy = ROLE_COPY[role];
+  const roleTags = SPECIALTIES_BY_ROLE[role];
+  const picked = roleTags.filter((t) => tags.has(t.value)).length;
+
+  const toggleTag = (value: string) =>
+    setTags((cur) => {
+      const next = new Set(cur);
+      if (next.has(value)) next.delete(value);
+      else next.add(value);
+      return next;
+    });
 
   return (
     <form action={action} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Tên hiển thị"
-          name="displayName"
-          required
-          maxLength={60}
-          defaultValue={v?.displayName ?? profile?.displayName ?? suggestedName ?? ""}
-          errors={errors.displayName}
-        />
-        <label className="block">
-          <span className="field-label">Đường dẫn trang cá nhân</span>
-          <span className="flex items-center overflow-hidden rounded-xl">
-            <span className="shrink-0 pr-1 text-sm text-stone-500">/studio/</span>
-            <input
-              name="username"
-              required
-              minLength={3}
-              maxLength={30}
-              pattern="[a-z0-9\-]+"
-              defaultValue={v?.username ?? profile?.username ?? (suggestedName ? toSlug(suggestedName, 30) : "")}
-              className="field-input"
-              aria-invalid={!!errors.username?.length}
-            />
-          </span>
-          <FieldErrors errors={errors.username} />
-        </label>
-      </div>
-
-      <fieldset>
-        <legend className="field-label">Bạn là</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["PHOTOGRAPHER", "📷 Nhiếp ảnh gia"],
-              ["ARTIST", "🎨 Họa sĩ"],
-            ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="cursor-pointer">
-              <input type="radio" name="role" value={value} defaultChecked={role === value} className="peer sr-only" />
-              <span className="inline-block rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm font-semibold text-stone-600 transition peer-checked:border-rose-400 peer-checked:bg-rose-50 peer-checked:text-rose-600 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400">
-                {label}
+      <FormSection step={1} title="Bạn là ai?">
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Vai trò">
+          {ROLE_CARDS.map((c) => (
+            <label key={c.role} className="cursor-pointer">
+              <input type="radio" name="role" value={c.role} checked={role === c.role} onChange={() => setRole(c.role)} className="peer sr-only" />
+              <span className="flex h-full gap-3 rounded-2xl border-2 border-stone-200 bg-white p-3 transition hover:border-rose-200 peer-checked:border-rose-400 peer-checked:bg-rose-50/60 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-300 sm:flex-col sm:gap-1.5">
+                <span className="text-2xl leading-none">{c.icon}</span>
+                <span>
+                  <span className="block font-semibold text-stone-900">{c.title}</span>
+                  <span className="block text-xs leading-snug text-stone-500">{c.desc}</span>
+                </span>
               </span>
             </label>
           ))}
         </div>
-      </fieldset>
+        <FieldErrors errors={errors.role} />
+      </FormSection>
 
-      <fieldset>
-        <legend className="field-label">Chuyên môn</legend>
-        <div className="flex flex-wrap gap-2">
-          {STUDIO_SPECIALTIES.map((s) => (
-            <label key={s.value} className="cursor-pointer">
-              <input type="checkbox" name="specialties" value={s.value} defaultChecked={specialties.includes(s.value)} className="peer sr-only" />
-              <span className="inline-block rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600 transition peer-checked:border-rose-400 peer-checked:bg-rose-50 peer-checked:text-rose-600 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-400">
-                {s.label}
-              </span>
-            </label>
-          ))}
+      <FormSection step={2} title="Thông tin cơ bản">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Tên hiển thị"
+            name="displayName"
+            required
+            maxLength={60}
+            defaultValue={v?.displayName ?? profile?.displayName ?? suggestedName ?? ""}
+            errors={errors.displayName}
+          />
+          <label className="block">
+            <span className="field-label">Đường dẫn trang cá nhân</span>
+            <span className="flex items-center overflow-hidden rounded-xl">
+              <span className="shrink-0 pr-1 text-sm text-stone-500">/studio/</span>
+              <input
+                name="username"
+                required
+                minLength={3}
+                maxLength={30}
+                pattern="[a-z0-9\-]+"
+                defaultValue={v?.username ?? profile?.username ?? (suggestedName ? toSlug(suggestedName, 30) : "")}
+                className="field-input"
+                aria-invalid={!!errors.username?.length}
+              />
+            </span>
+            <FieldErrors errors={errors.username} />
+          </label>
+          <Field
+            label={role === "CLIENT" ? "Khu vực của bạn" : "Khu vực hoạt động"}
+            name="location"
+            maxLength={80}
+            placeholder={role === "CLIENT" ? "Đà Nẵng" : "Hà Nội · nhận chụp toàn quốc"}
+            defaultValue={v?.location ?? profile?.location ?? ""}
+            errors={errors.location}
+          />
+          <Field
+            label="Số Zalo liên hệ"
+            name="contactZalo"
+            inputMode="tel"
+            maxLength={20}
+            placeholder="09xx xxx xxx"
+            defaultValue={v?.contactZalo ?? profile?.contactZalo ?? ""}
+            errors={errors.contactZalo}
+          />
         </div>
-      </fieldset>
+      </FormSection>
 
-      <TextArea
-        label="Giới thiệu (phong cách, kinh nghiệm, dịch vụ, bảng giá…)"
-        name="bio"
-        rows={6}
-        maxLength={1500}
-        placeholder="Mình là nhiếp ảnh gia cưới 6 năm kinh nghiệm, theo phong cách tự nhiên, ánh sáng mềm…"
-        defaultValue={v?.bio ?? profile?.bio ?? ""}
-        errors={errors.bio}
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Khu vực hoạt động"
-          name="location"
-          maxLength={80}
-          placeholder="Hà Nội · nhận chụp toàn quốc"
-          defaultValue={v?.location ?? profile?.location ?? ""}
-          errors={errors.location}
+      <FormSection step={3} title={`${copy.tags} & giới thiệu`} hint={copy.tagsHint}>
+        <fieldset>
+          <legend className="field-label">
+            {copy.tags} <span className="font-normal text-stone-500">· đã chọn {picked}</span>
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {roleTags.map((t) => {
+              const on = tags.has(t.value);
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleTag(t.value)}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
+                    on ? "border-transparent bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-sm" : "border-stone-200 bg-white text-stone-600 hover:border-rose-300 hover:text-rose-600"
+                  }`}
+                >
+                  {on ? "✓ " : "+ "}
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+          {/* Chỉ gửi thẻ của vai trò đang chọn */}
+          {roleTags.filter((t) => tags.has(t.value)).map((t) => (
+            <input key={t.value} type="hidden" name="specialties" value={t.value} />
+          ))}
+        </fieldset>
+        <TextArea
+          label={copy.bio}
+          name="bio"
+          rows={6}
+          maxLength={1500}
+          placeholder={copy.bioPlaceholder}
+          defaultValue={v?.bio ?? profile?.bio ?? ""}
+          errors={errors.bio}
         />
-        <Field
-          label="Số Zalo liên hệ"
-          name="contactZalo"
-          inputMode="tel"
-          maxLength={20}
-          placeholder="09xx xxx xxx"
-          defaultValue={v?.contactZalo ?? profile?.contactZalo ?? ""}
-          errors={errors.contactZalo}
-        />
-      </div>
+      </FormSection>
 
-      <fieldset>
-        <legend className="field-label">Liên kết cá nhân</legend>
-        <p className="-mt-0.5 mb-2 text-xs text-stone-500">Hiện thành nút trên trang Studio. Với Instagram / TikTok chỉ cần gõ @tên tài khoản.</p>
+      <FormSection step={4} title="Liên kết cá nhân" hint="Hiện thành nút trên trang của bạn. Với Instagram / TikTok chỉ cần gõ @tên tài khoản.">
         <div className="grid gap-3 sm:grid-cols-2">
           {LINK_KINDS.map((k) => {
             const m = LINK_META[k];
@@ -226,11 +295,28 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
             );
           })}
         </div>
-      </fieldset>
-      <Toggle name="isPublic" label="Công khai trang cá nhân" hint="Tắt thì chỉ bạn xem được trang /studio của mình; album PIN vẫn trả khách được." defaultChecked={isPublic} />
+      </FormSection>
 
-      <FormMessage message={state.ok ? "Đã lưu hồ sơ Studio." : state.error} ok={state.ok} />
-      <SubmitButton>{profile ? "Lưu hồ sơ" : "Tạo Studio"}</SubmitButton>
+      <FormSection step={5} title="Hiển thị">
+        <Toggle
+          name="isPublic"
+          label="Công khai trang cá nhân"
+          hint={
+            role === "CLIENT"
+              ? "Bật để thợ chụp, họa sĩ thấy nhu cầu của bạn ở mục “Khách tìm thợ”."
+              : "Tắt thì chỉ bạn xem được trang /studio của mình; album PIN vẫn trả khách được."
+          }
+          defaultChecked={isPublic}
+        />
+      </FormSection>
+
+      {/* Thanh lưu dính đáy màn hình để không phải cuộn tìm nút */}
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 shadow-lg backdrop-blur">
+        <div className="mr-auto min-w-0">
+          <FormMessage message={state.ok ? "Đã lưu hồ sơ." : state.error} ok={state.ok} />
+        </div>
+        <SubmitButton>{profile ? "Lưu hồ sơ" : role === "CLIENT" ? "Tạo hồ sơ khách hàng" : "Tạo Studio"}</SubmitButton>
+      </div>
     </form>
   );
 }
