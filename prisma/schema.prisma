@@ -43,17 +43,17 @@ enum OrderStatus {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id             String          @id @default(cuid())
+  email          String          @unique
   /// null = tài khoản chỉ đăng nhập bằng Google/Facebook (OAuthAccount), chưa đặt mật khẩu
-  passwordHash String?
-  name         String
-  role         Role      @default(USER)
+  passwordHash   String?
+  name           String
+  role           Role            @default(USER)
   /// Bị admin khóa: không đăng nhập được, thiệp vẫn giữ nguyên
-  blockedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  weddings     Wedding[]
-  orders       Order[]
+  blockedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  weddings       Wedding[]
+  orders         Order[]
   creatorProfile CreatorProfile?
   studioFollows  StudioFollow[]
   studioLikes    StudioLike[]
@@ -68,6 +68,8 @@ model User {
   feedComments   FeedComment[]
   feedLikes      FeedLike[]
   feedReports    FeedReport[]
+  vendors        Vendor[]
+  vendorImages   VendorImage[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -113,36 +115,36 @@ model Wedding {
   brideMother        String?
   brideFamilyAddress String?
 
-  dressCode String?
+  dressCode    String?
   /// Bảng màu trang phục gợi ý, mã hex: ["#111111", "#a8c2a5"]
-  dressColors String[] @default([])
+  dressColors  String[] @default([])
   /// Khách sạn gợi ý cho khách ở xa (không bắt buộc)
   hotelName    String?
   hotelAddress String?
   hotelUrl     String?
   /// Trạm phát nhạc: khách được gửi yêu cầu bài hát qua thiệp
-  songRequests Boolean @default(true)
+  songRequests Boolean  @default(true)
   /// Trạm phát nhạc: xáo thứ tự danh sách phát mỗi lần khách mở thiệp
-  musicShuffle Boolean @default(false)
+  musicShuffle Boolean  @default(false)
   /// Album ảnh: "auto" (theo mẫu) | "coverflow" (carousel 3D) | "flip" (lật ảnh); xem src/lib/album.ts
-  albumStyle   String  @default("auto")
+  albumStyle   String   @default("auto")
   /// Số giây tự chuyển ảnh trong carousel; 0 = không tự chuyển
-  albumSeconds Int     @default(4)
+  albumSeconds Int      @default(4)
 
   /// Tên lễ: Lễ Thành Hôn / Lễ Vu Quy / Tiệc Cưới...
-  eventTitle  String  @default("Lễ Thành Hôn")
+  eventTitle   String  @default("Lễ Thành Hôn")
   /// Lễ chính dành cho khách nào: "both" | "groom" (nhà trai) | "bride" (nhà gái)
-  eventSide   String  @default("both")
+  eventSide    String  @default("both")
   /// Các lễ khác (VD lễ Vu Quy nhà gái + lễ Thành Hôn nhà trai khác ngày, khác nơi):
   /// [{ title, date (ISO), venueName, venueAddress, mapUrl, side }], xem src/lib/events.ts
-  extraEvents Json    @default("[]")
+  extraEvents  Json    @default("[]")
   /// Đoạn giới thiệu cặp đôi (mục "Cô dâu & chú rể")
-  coupleStory String?
+  coupleStory  String?
   /// Ảnh chân dung (id của Photo) cho mục cô dâu & chú rể
   groomPhotoId String?
   bridePhotoId String?
   /// Lịch trình ngày cưới: [{ time: "17:00", title: "Đón khách" }, ...]
-  timeline  Json    @default("[]")
+  timeline     Json    @default("[]")
 
   // Hộp quà mừng: tài khoản nhận mừng cưới (mã BIN ngân hàng theo chuẩn VietQR)
   groomBankBin     String?
@@ -153,18 +155,18 @@ model Wedding {
   brideBankHolder  String?
 
   /// Admin ẩn thiệp vi phạm: trang công khai trả 404
-  hiddenAt     DateTime?
+  hiddenAt DateTime?
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  rsvps        Rsvp[]
-  wishes       Wish[]
-  photos       Photo[]
-  orders       Order[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  rsvps           Rsvp[]
+  wishes          Wish[]
+  photos          Photo[]
+  orders          Order[]
   /// Danh sách phát trên thiệp (thứ tự theo sortOrder)
-  playlist     WeddingTrack[]
+  playlist        WeddingTrack[]
   /// Nhạc riêng chủ thiệp tự tải lên
-  ownTracks    Track[]
+  ownTracks       Track[]
   songRequestList SongRequest[]
 
   @@index([ownerId])
@@ -173,16 +175,16 @@ model Wedding {
 /// Bài nhạc. weddingId null = kho nhạc chung do admin quản lý (/admin/nhac);
 /// có weddingId = nhạc riêng chủ thiệp tự tải lên, chỉ thiệp đó dùng được.
 model Track {
-  id         String   @id @default(cuid())
+  id         String         @id @default(cuid())
   title      String
   artist     String?
   /// Nhóm trong kho nhạc: "Nhạc cưới Việt", "Không lời"...
   category   String?
-  storageKey String   @unique
+  storageKey String         @unique
   sizeBytes  Int
   weddingId  String?
-  wedding    Wedding? @relation(fields: [weddingId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
+  wedding    Wedding?       @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
   playlists  WeddingTrack[]
 
   @@index([weddingId])
@@ -255,10 +257,10 @@ model Photo {
   sortOrder  Int      @default(0)
   createdAt  DateTime @default(now())
 
-  shareStatus ShareStatus @default(PRIVATE)
+  shareStatus ShareStatus   @default(PRIVATE)
   /// Lúc chủ thiệp xin công khai / lúc được duyệt
   sharedAt    DateTime?
-  likeCount   Int         @default(0)
+  likeCount   Int           @default(0)
   likes       PhotoLike[]
   reports     PhotoReport[]
 
@@ -292,26 +294,26 @@ model PhotoReport {
 
 /// Đơn nâng cấp Premium cho một đám cưới.
 model Order {
-  id        String      @id @default(cuid())
+  id         String      @id @default(cuid())
   /// Mã ghi trong nội dung chuyển khoản để đối soát tự động
-  code      String      @unique
-  userId    String
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  weddingId String
-  wedding   Wedding     @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  code       String      @unique
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weddingId  String
+  wedding    Wedding     @relation(fields: [weddingId], references: [id], onDelete: Cascade)
   /// Gói được nâng lên khi đơn thanh toán xong
-  plan      Plan        @default(PREMIUM)
+  plan       Plan        @default(PREMIUM)
   /// Số tiền VND phải trả (nâng từ gói thấp lên gói cao chỉ trả phần chênh)
-  amount    Int
-  status    OrderStatus @default(PENDING)
-  paidAt    DateTime?
+  amount     Int
+  status     OrderStatus @default(PENDING)
+  paidAt     DateTime?
   /// Số tiền thực nhận theo sao kê (có thể khác amount nếu khách chuyển thiếu/dư)
   paidAmount Int?
   /// Mã giao dịch ngân hàng (id giao dịch của SePay): chặn webhook gửi lặp ghi nhận hai lần
-  bankRef   String?     @unique
+  bankRef    String?     @unique
   /// Ghi chú khi admin nâng cấp hoặc xác nhận thủ công
-  note      String?
-  createdAt DateTime    @default(now())
+  note       String?
+  createdAt  DateTime    @default(now())
 
   @@index([userId])
   @@index([weddingId])
@@ -339,12 +341,12 @@ enum AlbumVisibility {
 }
 
 model CreatorProfile {
-  id           String        @id @default(cuid())
-  userId       String        @unique
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username     String        @unique
+  id           String         @id @default(cuid())
+  userId       String         @unique
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username     String         @unique
   displayName  String
-  role         CreatorRole   @default(PHOTOGRAPHER)
+  role         CreatorRole    @default(PHOTOGRAPHER)
   bio          String?
   contactZalo  String?
   /// Khu vực hoạt động, vd "Hà Nội · nhận chụp toàn quốc"
@@ -357,14 +359,15 @@ model CreatorProfile {
   avatarKey    String?
   coverKey     String?
   watermarkKey String?
-  specialties  String[]      @default([])
-  isPublic     Boolean       @default(true)
-  storageBytes BigInt        @default(0)
+  specialties  String[]       @default([])
+  isPublic     Boolean        @default(true)
+  storageBytes BigInt         @default(0)
   albums       StudioAlbum[]
   followers    StudioFollow[]
   feedPosts    FeedPost[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  vendors      Vendor[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   @@index([isPublic, role])
 }
@@ -393,9 +396,9 @@ model StudioAlbum {
 }
 
 model StudioMedia {
-  id          String       @id @default(cuid())
+  id          String          @id @default(cuid())
   albumId     String
-  album       StudioAlbum  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  album       StudioAlbum     @relation(fields: [albumId], references: [id], onDelete: Cascade)
   thumbKey    String
   previewKey  String
   originalKey String?
@@ -405,16 +408,16 @@ model StudioMedia {
   height      Int
   sizeBytes   Int
   caption     String?
-  tags        String[]     @default([])
-  showOnFeed  Boolean      @default(true)
-  likeCount   Int          @default(0)
-  sortOrder   Int          @default(0)
-  metadata    Json?        // EXIF { camera, lens, focalLength, fNumber, shutter, iso } hoặc Artwork { medium, dimensions, year, status }
+  tags        String[]        @default([])
+  showOnFeed  Boolean         @default(true)
+  likeCount   Int             @default(0)
+  sortOrder   Int             @default(0)
+  metadata    Json? // EXIF { camera, lens, focalLength, fNumber, shutter, iso } hoặc Artwork { medium, dimensions, year, status }
   likes       StudioLike[]
   picks       StudioPick[]
   comments    StudioComment[]
   saves       StudioSave[]
-  createdAt   DateTime     @default(now())
+  createdAt   DateTime        @default(now())
 
   @@index([albumId, sortOrder])
   @@index([showOnFeed, createdAt])
@@ -690,4 +693,68 @@ model FeedReport {
 
   @@id([postId, userId])
   @@index([resolvedAt, createdAt])
+}
+
+// ============ Dịch vụ cưới (danh bạ nhà cung cấp) ============
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Một nhà cung cấp dịch vụ cưới (studio, váy cưới, trang điểm, hoa…). Tự đăng ký, admin duyệt (src/lib/vendors.ts)
+model Vendor {
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  /// Người đăng ký / quản lý trang; null nếu tài khoản đã xóa
+  ownerId       String?
+  owner         User?           @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  /// Studio (Creator Studio) gắn kèm để khách xem portfolio
+  profileId     String?
+  profile       CreatorProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  /// VENDOR_CATEGORIES
+  category      String
+  name          String
+  tagline       String?
+  description   String          @default("")
+  /// Mã tỉnh/thành (PROVINCES, 34 tỉnh thành từ 1/7/2025)
+  province      String
+  address       String?
+  lat           Float?
+  lng           Float?
+  /// Địa điểm Google Maps (Places API) để hiện sao và số đánh giá Google
+  googlePlaceId String?
+  priceFrom     Int?
+  phone         String?
+  zalo          String?
+  websiteUrl    String?
+  facebookUrl   String?
+  status        VendorStatus    @default(PENDING)
+  rejectReason  String?
+  hiddenAt      DateTime?
+  images        VendorImage[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([status, category, province])
+  @@index([ownerId])
+  @@index([profileId])
+}
+
+/// Ảnh của nhà cung cấp: tải lên trước (vendorId = null), saveVendor gắn vào trang
+model VendorImage {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  vendorId  String?
+  vendor    Vendor?  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  key       String   @unique
+  width     Int
+  height    Int
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([vendorId, sortOrder])
+  @@index([ownerId, vendorId])
 }

@@ -12,6 +12,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { BLOG_KEY_RE } from "./blog";
 import { FEED_KEY_RE } from "./community";
+import { VENDOR_KEY_RE } from "./vendors";
 
 /**
  * Kho lưu file (ảnh cưới, nhạc nền, ảnh Creator Studio). Hai nơi lưu, cùng một API:
@@ -30,7 +31,7 @@ const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a)$/;
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key) || FEED_KEY_RE.test(key) || VENDOR_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {

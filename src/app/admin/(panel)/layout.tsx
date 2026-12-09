@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: { default: "Quản trị", template: 
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const admin = await requireAdmin();
-  const [pending, reports, orders, blog, community] = await Promise.all([
+  const [pending, reports, orders, blog, community, vendors] = await Promise.all([
     db.photo.count({ where: { shareStatus: "PENDING" } }),
     db.photoReport.count({ where: { resolvedAt: null } }),
     // Đơn chờ trong 3 ngày gần đây: khách có thể đã chuyển khoản mà webhook chưa nhận ra
@@ -20,6 +20,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     db.blogPost.count({ where: { status: "PENDING" } }),
     // Bài cộng đồng có báo cáo chưa xử lý
     db.feedPost.count({ where: { reports: { some: { resolvedAt: null } } } }),
+    // Trang nhà cung cấp chờ duyệt
+    db.vendor.count({ where: { status: "PENDING" } }),
   ]);
 
   return (
@@ -31,7 +33,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <p className="truncate text-xs text-stone-500 md:mt-1">{admin.email}</p>
         </div>
-        <AdminNav moderation={pending + reports} orders={orders} blog={blog} community={community} />
+        <AdminNav moderation={pending + reports} orders={orders} blog={blog} community={community} vendors={vendors} />
         <div className="flex gap-5 border-t border-stone-800 px-5 py-3 text-sm md:block md:space-y-2 md:py-4">
           <Link href="/" className="block hover:text-white">
             ↗ Xem trang chủ

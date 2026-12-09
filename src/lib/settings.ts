@@ -21,6 +21,8 @@ export const SETTING_KEYS = [
   "FACEBOOK_APP_SECRET",
   // Email nhận yêu cầu về dữ liệu cá nhân (trang /chinh-sach-quyen-rieng-tu)
   "SUPPORT_EMAIL",
+  // Google Places API (New): sao đánh giá và gợi ý địa điểm ở /dich-vu-cuoi (src/lib/google-places.ts); trống = tắt phần Google
+  "GOOGLE_MAPS_API_KEY",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

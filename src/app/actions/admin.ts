@@ -15,6 +15,7 @@ import { PLANS, upgradePrice } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, trackSchema, type FormState } from "@/lib/validation";
+import { VENDOR_TAG } from "@/lib/vendors";
 
 /*
  * Thao tác của admin. Mỗi hàm tự gọi requireAdmin(): server action là endpoint công khai,
@@ -29,6 +30,8 @@ export async function setUserBlocked(userId: string, blocked: boolean) {
   await db.user.update({ where: { id: userId }, data: { blockedAt: blocked ? new Date() : null } });
   // Ảnh công khai của người bị khóa cũng không hiện nữa (lọc trong lib/moments)
   updateTag(MOMENTS_TAG);
+  // Trang Dịch vụ cưới của người bị khóa cũng ẩn (lọc trong lib/vendors-public)
+  updateTag(VENDOR_TAG);
   refresh();
 }
 
@@ -234,4 +237,21 @@ export async function updatePaymentSettings(_prev: FormState, formData: FormData
   await saveSettings(d);
   refresh();
   return { ok: true, message: "Đã lưu. Khách thanh toán được ngay với thông tin này.", values: d };
+}
+
+/** Admin lưu khóa Google Maps (Places API) cho trang Dịch vụ cưới; trống = tắt phần Google */
+export async function updateMapsSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const key = String(formData.get("GOOGLE_MAPS_API_KEY") ?? "").trim();
+  if (key && !/^[A-Za-z0-9_-]{30,60}$/.test(key)) {
+    return invalid({ GOOGLE_MAPS_API_KEY: ["Khóa không hợp lệ (thường bắt đầu bằng AIza…)"] }, { GOOGLE_MAPS_API_KEY: key });
+  }
+  await saveSettings({ GOOGLE_MAPS_API_KEY: key });
+  updateTag(VENDOR_TAG);
+  refresh();
+  return {
+    ok: true,
+    message: key ? "Đã lưu. Trang Dịch vụ cưới hiện sao đánh giá và gợi ý từ Google Maps." : "Đã lưu. Phần Google Maps đang tắt.",
+    values: { GOOGLE_MAPS_API_KEY: key },
+  };
 }

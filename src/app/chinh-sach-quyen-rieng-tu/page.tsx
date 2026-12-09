@@ -125,6 +125,11 @@ export default function PrivacyPage() {
               EXIF khác bị xóa khi tải lên), bình luận, lượt thích và báo cáo bạn gửi. Bài đăng hiển thị công khai; bạn tự xóa được bài của mình.
             </p>
             <p>
+              <b>Dịch vụ cưới:</b> nếu bạn đăng ký nhà cung cấp, thông tin trang (tên, địa chỉ, vị trí trên bản đồ, số điện thoại, Zalo, liên kết,
+              ảnh) hiển thị công khai sau khi được duyệt; bạn tự sửa hoặc xóa được. Khi bạn bấm “Gần tôi”, trình duyệt hỏi quyền vị trí; tọa độ chỉ
+              được làm tròn khoảng 1 km, đặt vào đường dẫn trang để sắp xếp kết quả và tìm gợi ý trên Google Maps, chúng tôi không lưu lại.
+            </p>
+            <p>
               <b>Thanh toán:</b> mã đơn hàng, gói, số tiền và mã giao dịch ngân hàng để đối chiếu. Bạn chuyển khoản trực tiếp bằng app ngân
               hàng; chúng tôi không nhận và không lưu thông tin thẻ.
             </p>
@@ -184,6 +189,7 @@ export default function PrivacyPage() {
               <li>Nhà cung cấp cơ sở dữ liệu và lưu trữ tệp đám mây (ảnh, nhạc), đặt tại khu vực Singapore hoặc gần nhất có thể.</li>
               <li>SePay: thông báo giao dịch chuyển khoản để tự động xác nhận thanh toán.</li>
               <li>Google / Facebook: chỉ khi bạn chọn đăng nhập bằng các nền tảng này.</li>
+              <li>Google Maps Platform: tọa độ gần đúng hoặc tỉnh/thành bạn chọn ở trang Dịch vụ cưới, để tìm địa điểm và lấy đánh giá.</li>
             </ul>
             <p>Chúng tôi chỉ cung cấp dữ liệu cho cơ quan nhà nước khi có yêu cầu hợp lệ theo quy định pháp luật.</p>
           </Section>

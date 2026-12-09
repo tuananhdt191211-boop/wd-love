@@ -1,0 +1,128 @@
+/* eslint-disable @next/next/no-img-element -- ảnh nhà cung cấp đã nén sẵn khi tải lên, phát qua /media */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { display } from "@/components/site/Brand";
+import { requireUser } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { provinceName, VENDOR_LIMITS, vendorCategory, vendorImageUrl } from "@/lib/vendors";
+import { DeleteVendorButton } from "./DeleteVendorButton";
+
+export const metadata: Metadata = { title: "Dịch vụ của tôi" };
+
+const STATUS = {
+  PENDING: { label: "Chờ duyệt", cls: "bg-amber-50 text-amber-800 ring-amber-200" },
+  APPROVED: { label: "Đang hiện", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  REJECTED: { label: "Chưa được duyệt", cls: "bg-red-50 text-red-700 ring-red-200" },
+} as const;
+
+export default async function MyVendorsPage({ searchParams }: PageProps<"/quan-ly/dich-vu">) {
+  const [user, sp] = await Promise.all([requireUser(), searchParams]);
+  const vendors = await db.vendor.findMany({
+    where: { ownerId: user.id },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      category: true,
+      province: true,
+      tagline: true,
+      status: true,
+      rejectReason: true,
+      hiddenAt: true,
+      googlePlaceId: true,
+      updatedAt: true,
+      images: { select: { key: true }, orderBy: { sortOrder: "asc" }, take: 1 },
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+  const sent = sp["da-gui"];
+  const canAdd = user.role === "ADMIN" || vendors.length < VENDOR_LIMITS.perOwner;
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="ui-eyebrow">Dịch vụ cưới</p>
+          <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>Dịch vụ của tôi</h1>
+          <p className="mt-2 max-w-xl text-sm text-stone-500">
+            Giới thiệu studio, tiệm váy cưới, trang điểm, hoa cưới… của bạn tới các cặp đôi đang tìm dịch vụ quanh khu vực. Mỗi trang được duyệt trước khi hiện.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/dich-vu-cuoi" className="btn-secondary px-5 py-2 text-sm">
+            Xem danh bạ
+          </Link>
+          {canAdd && (
+            <Link href="/quan-ly/dich-vu/moi" className="btn-primary px-5 py-2 text-sm">
+              ＋ Đăng ký dịch vụ
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {sent && (
+        <p className="mt-6 rounded-2xl bg-emerald-50 px-5 py-4 text-sm text-emerald-800 ring-1 ring-emerald-200">
+          {sent === "dang" ? "✓ Đã lưu, trang hiện ngay trên danh bạ." : "✓ Đã gửi. Trang sẽ hiện trên danh bạ ngay khi được duyệt."}
+        </p>
+      )}
+
+      {vendors.length === 0 ? (
+        <div className="card mt-8 text-center">
+          <p className="text-4xl">🏪</p>
+          <p className={`${display.className} mt-3 text-2xl`}>Bạn chưa đăng dịch vụ nào</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
+            Đăng miễn phí, gắn với Google Maps để hiện sao đánh giá, và xuất hiện khi các cặp đôi tìm “gần tôi”.
+          </p>
+          <Link href="/quan-ly/dich-vu/moi" className="btn-primary mt-6">
+            Đăng ký dịch vụ đầu tiên
+          </Link>
+        </div>
+      ) : (
+        <ul className="mt-8 space-y-4">
+          {vendors.map((v) => {
+            const st = STATUS[v.status];
+            const cat = vendorCategory(v.category);
+            const live = v.status === "APPROVED" && !v.hiddenAt;
+            return (
+              <li key={v.id} className="card flex flex-col gap-4 !p-4 sm:flex-row">
+                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-rose-100 to-amber-100 sm:w-40">
+                  {v.images[0] ? (
+                    <img src={vendorImageUrl(v.images[0].key, "sm")} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full items-center justify-center text-4xl">{cat?.icon}</span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className={`rounded-full px-2.5 py-0.5 font-semibold ring-1 ${st.cls}`}>{st.label}</span>
+                    {v.hiddenAt && <span className="rounded-full bg-stone-100 px-2.5 py-0.5 font-semibold text-stone-600">Đã bị ẩn</span>}
+                    <span className="text-stone-500">
+                      {cat?.label} · {provinceName(v.province)}
+                    </span>
+                    {v.googlePlaceId && <span className="text-stone-500">· Đã gắn Google Maps</span>}
+                  </div>
+                  <p className="mt-2 font-semibold text-stone-900">{v.name}</p>
+                  {v.tagline && <p className="mt-1 line-clamp-2 text-sm text-stone-500">{v.tagline}</p>}
+                  {(v.status === "REJECTED" || v.hiddenAt) && v.rejectReason && (
+                    <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Lý do: {v.rejectReason} Bạn có thể sửa rồi gửi lại.</p>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    {live && (
+                      <Link href={`/dich-vu-cuoi/${v.slug}`} className="text-sm font-semibold text-brand hover:underline">
+                        Xem trang ↗
+                      </Link>
+                    )}
+                    <Link href={`/quan-ly/dich-vu/${v.id}`} className="text-sm font-semibold text-stone-600 hover:text-stone-900">
+                      Sửa
+                    </Link>
+                    <DeleteVendorButton id={v.id} />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

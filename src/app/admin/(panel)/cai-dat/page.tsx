@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/dal";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
 import { LoginSettingsForm } from "./LoginSettingsForm";
+import { MapsSettingsForm } from "./MapsSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
 
 export const metadata = { title: "Cài đặt" };
@@ -33,6 +34,14 @@ export default async function AdminSettingsPage() {
           SUPPORT_EMAIL: settings.SUPPORT_EMAIL,
         }}
       />
+
+      <div className="pt-6">
+        <h1 className="text-2xl font-bold">Google Maps (Dịch vụ cưới)</h1>
+        <p className="mt-1 text-sm text-stone-500">
+          Hiện sao và số đánh giá Google của các nhà cung cấp, và gợi ý thêm địa điểm từ Google Maps quanh khu vực khách chọn.
+        </p>
+      </div>
+      <MapsSettingsForm initial={settings.GOOGLE_MAPS_API_KEY} />
     </div>
   );
 }
