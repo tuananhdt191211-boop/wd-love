@@ -1,39 +1,133 @@
 import type { Metadata } from "next";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import { display, Logo } from "@/components/site/Brand";
 import { PLANS, formatVnd } from "@/lib/plans";
-import { SITE_NAME } from "@/lib/site";
-import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryOf, type Category, type Opening } from "@/templates";
+import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryOf, type Category, type Opening, type Template } from "@/templates";
 import { TemplateThumb } from "@/templates/TemplateThumb";
 import { TemplateFilters } from "./TemplateFilters";
+import { TiltGrid } from "./TiltGrid";
+import { searchKey } from "./search";
+import "./luxe.css";
 
 export const metadata: Metadata = {
   title: "Mẫu thiệp cưới",
-  description: `${TEMPLATES.length} mẫu thiệp cưới online: hoa tươi, tối giản, truyền thống, Hàn Quốc… với màn mở đầu, nhạc nền, album ảnh và hiệu ứng chuyển động.`,
+  description: `${TEMPLATES.length} mẫu thiệp cưới online: hoa tươi, tối giản, truyền thống, Hàn Quốc… với màn mở đầu 3D, nhạc nền, album ảnh và hiệu ứng chuyển động.`,
 };
 
-function countBy<K extends string>(keyOf: (t: (typeof TEMPLATES)[number]) => K) {
+/** Ba mẫu đặt xòe ở phần mở đầu: chọn các kiểu khác hẳn nhau để khách thấy độ đa dạng ngay */
+const FEATURED = ["nhung-do", "tap-chi-sua", "ve-bay-troi-xanh"];
+
+function countBy<K extends string>(keyOf: (t: Template) => K) {
   const m = new Map<K, number>();
   for (const t of TEMPLATES) m.set(keyOf(t), (m.get(keyOf(t)) ?? 0) + 1);
   return m;
 }
 
+/** Khung điện thoại kim loại chứa ảnh thu nhỏ của mẫu */
+function Device({ t, children }: { t: Template; children?: ReactNode }) {
+  return (
+    <div className="lx-device">
+      <div className="lx-screen">
+        <div className="lx-thumb">
+          <TemplateThumb template={t} />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const NAV: [string, string][] = [
+  ["/mau-thiep", "Mẫu thiệp"],
+  ["/khoanh-khac", "Khoảnh khắc"],
+  ["/kham-pha", "Khám phá"],
+  ["/#bang-gia", "Bảng giá"],
+];
+
 export default function TemplatesPage() {
   const cats = countBy(categoryOf);
   const opens = countBy((t) => t.opening);
   const freeCount = TEMPLATES.filter((t) => !t.premium).length;
+  const featured = FEATURED.map((id) => TEMPLATES.find((t) => t.id === id)).filter((t): t is Template => !!t);
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10">
-      <Link href="/" prefetch={false} className="text-sm font-semibold text-brand">
-        ← {SITE_NAME}
-      </Link>
-      <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Mẫu thiệp cưới</h1>
-      <p className="mt-2 max-w-2xl text-stone-600">
-        {TEMPLATES.length} mẫu với {Object.keys(OPENING_LABEL).length} kiểu màn mở đầu (phong bì, hoa nở, cuộn thư, quạt
-        xòe, vé máy bay…), hoa tươi thật trang trí, chữ hiện từng nét và hiệu ứng riêng. {freeCount} mẫu miễn phí; các mẫu
-        Premium mở khóa với {formatVnd(PLANS.PREMIUM.price)} một lần cho mỗi đám cưới. Bấm vào một mẫu để xem thử như
-        khách của bạn sẽ thấy.
-      </p>
+    <div className="lx-page">
+      <header className="lx-header sticky top-0 z-40 h-[64px]">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-6 px-5">
+          <Logo light />
+          <nav className="lx-nav hidden items-center gap-8 text-[13px] font-medium tracking-wide md:flex">
+            {NAV.map(([href, label]) => (
+              <Link key={href} href={href} prefetch={false} aria-current={href === "/mau-thiep" ? "page" : undefined}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Link href="/dang-ky" className="lx-btn lx-btn-ghost !px-5 !py-2 !text-[11px]">
+            Tạo thiệp
+          </Link>
+        </div>
+      </header>
+
+      {/* Điện thoại: menu là một hàng chữ mảnh dưới header (header giữ cao 64px cho thanh lọc dính bên dưới) */}
+      <nav className="lx-nav flex justify-center gap-6 border-b border-[var(--lx-line)] px-5 py-3 text-[12px] font-medium tracking-wide md:hidden">
+        {NAV.map(([href, label]) => (
+          <Link key={href} href={href} prefetch={false} aria-current={href === "/mau-thiep" ? "page" : undefined}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {/* ---------- Mở đầu ---------- */}
+      <section className="mx-auto grid max-w-7xl items-center gap-2 px-5 pb-10 pt-10 sm:gap-6 sm:pb-16 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+        <div className="text-center lg:text-left">
+          <p className="lx-eyebrow lx-rise" style={{ "--d": "0.05s" } as CSSProperties}>
+            The wedding collection
+          </p>
+          <h1
+            className={`${display.className} lx-rise mt-6 text-[2.75rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.4rem]`}
+            style={{ "--d": "0.15s" } as CSSProperties}
+          >
+            Thiệp cưới
+            <br />
+            <em className="lx-gold-text pr-2 font-normal">như một tác phẩm</em>
+          </h1>
+          <p className="lx-rise mx-auto mt-6 max-w-lg text-[15px] leading-relaxed text-[var(--lx-dim)] lg:mx-0" style={{ "--d": "0.3s" } as CSSProperties}>
+            {TEMPLATES.length} thiết kế, mỗi mẫu một màn mở đầu riêng: phong bì niêm sáp 3D, cánh cổng sơn mài, vé máy bay, cuộn
+            phim… Hoa thật, chữ hiện từng nét, nhạc nền và album ảnh của chính bạn.
+          </p>
+          <div className="lx-rise mt-9 flex flex-wrap justify-center gap-3 lg:justify-start" style={{ "--d": "0.45s" } as CSSProperties}>
+            <a href="#bo-suu-tap" className="lx-btn lx-btn-gold">
+              Xem bộ sưu tập <span aria-hidden>↓</span>
+            </a>
+            <Link href="/dang-ky" className="lx-btn lx-btn-ghost">
+              Tạo thiệp miễn phí
+            </Link>
+          </div>
+          <dl className="lx-rise mt-10 grid sm:mt-12 grid-cols-3 gap-4 border-t border-[var(--lx-line)] pt-6 text-left" style={{ "--d": "0.6s" } as CSSProperties}>
+            {[
+              [TEMPLATES.length, "Mẫu thiệp"],
+              [Object.keys(OPENING_LABEL).length, "Màn mở đầu"],
+              [freeCount, "Mẫu miễn phí"],
+            ].map(([n, label]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="mt-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--lx-dim)]">{label}</dt>
+                <dd className={`${display.className} text-3xl text-[var(--lx-gold-hi)] sm:text-4xl`}>{n}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="lx-fan" aria-hidden>
+          <span className="lx-halo" />
+          <span className="lx-orbit" />
+          {featured.map((t) => (
+            <div key={t.id} className="lx-fan-item">
+              <Device t={t} />
+            </div>
+          ))}
+        </div>
+      </section>
 
       <TemplateFilters
         total={TEMPLATES.length}
@@ -45,37 +139,47 @@ export default function TemplatesPage() {
           .map((o) => ({ value: o, label: OPENING_LABEL[o], count: opens.get(o)! }))}
       />
 
-      <ul className="tpl-grid mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-        {TEMPLATES.map((t) => (
-          <li
-            key={t.id}
-            data-cat={categoryOf(t)}
-            data-open={t.opening}
-            data-plan={t.premium ? "premium" : "free"}
-            // Thẻ ngoài màn hình không vẽ: font và ảnh của 210 mẫu chỉ tải khi khách cuộn tới
-            className="[contain-intrinsic-size:auto_26rem] [content-visibility:auto]"
-          >
-            {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
-            <Link href={`/mau-thiep/${t.id}`} prefetch={false} className="group block">
-              <div className="relative overflow-hidden rounded-2xl shadow-sm ring-1 ring-stone-200 transition group-hover:-translate-y-1 group-hover:shadow-lg">
-                <TemplateThumb template={t} />
-                <span
-                  className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    t.premium ? "bg-white/90 text-amber-700" : "bg-emerald-600 text-white"
-                  }`}
-                >
-                  {t.premium ? "★ Premium" : "Miễn phí"}
-                </span>
-              </div>
-              <p className="mt-2 font-semibold">{t.name}</p>
-              <p className="text-xs text-stone-500">
-                {CATEGORY_LABEL[categoryOf(t)]} · {OPENING_LABEL[t.opening]}
-              </p>
-              <p className="line-clamp-2 text-xs text-stone-500">{t.description}</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </main>
+      {/* ---------- Bộ sưu tập ---------- */}
+      <main id="bo-suu-tap" className="mx-auto max-w-7xl scroll-mt-32 px-5 pb-28 pt-12">
+        <p className="mb-10 text-center text-[13px] text-[var(--lx-dim)]">
+          Mẫu Premium mở khóa với {formatVnd(PLANS.PREMIUM.price)}, trả một lần cho mỗi đám cưới. Bấm vào một mẫu để xem thử đúng như
+          khách của bạn sẽ thấy.
+        </p>
+        <TiltGrid className="tpl-grid lx-grid grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4 lg:gap-x-10 lg:gap-y-16">
+          {TEMPLATES.map((t) => (
+            <li
+              key={t.id}
+              data-cat={categoryOf(t)}
+              data-open={t.opening}
+              data-plan={t.premium ? "premium" : "free"}
+              data-q={searchKey(`${t.name} ${t.description} ${CATEGORY_LABEL[categoryOf(t)]} ${OPENING_LABEL[t.opening]}`)}
+              // Thẻ ngoài màn hình không vẽ: font và ảnh của các mẫu chỉ tải khi khách cuộn tới
+              className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]"
+            >
+              {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
+              <Link href={`/mau-thiep/${t.id}`} prefetch={false} className="lx-card lx-reveal outline-none">
+                <div className="relative">
+                  <span className={`lx-badge ${t.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{t.premium ? "✦ Premium" : "Miễn phí"}</span>
+                  <Device t={t}>
+                    <span className="lx-peek">
+                      Xem thử <span aria-hidden>⟶</span>
+                    </span>
+                  </Device>
+                </div>
+                <p className="mt-4 truncate text-[8.5px] font-semibold uppercase tracking-[0.2em] text-[var(--lx-gold)] sm:mt-5 sm:text-[9.5px] sm:tracking-[0.32em]">
+                  {CATEGORY_LABEL[categoryOf(t)]} · {OPENING_LABEL[t.opening]}
+                </p>
+                <h2 className={`${display.className} lx-card-name mt-1 text-lg leading-tight sm:mt-1.5 sm:text-xl`}>{t.name}</h2>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--lx-dim)] sm:mt-1.5 sm:text-[13px]">{t.description}</p>
+              </Link>
+            </li>
+          ))}
+        </TiltGrid>
+      </main>
+
+      <footer className="flex justify-center border-t border-[var(--lx-line)] py-10">
+        <Logo light />
+      </footer>
+    </div>
   );
 }

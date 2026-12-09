@@ -514,7 +514,7 @@ function Body({ t }: { t: Template }) {
             <div className={`${t.headingFont} grid grid-cols-[1fr_auto_1fr] items-center px-1.5 pt-1`}>
               <span className="text-sm font-bold leading-none">KHA</span>
               <span className="text-[7px] text-[var(--accent)]">✈</span>
-              <span className="text-right text-sm font-bold leading-none">HAA</span>
+              <span className="text-right text-sm font-bold leading-none">THA</span>
             </div>
             <div className="grid grid-cols-3 gap-0.5 px-1.5 py-1 text-[4px] uppercase">
               <span>Ngày<br /><b className="text-[5px]">20.12</b></span>
