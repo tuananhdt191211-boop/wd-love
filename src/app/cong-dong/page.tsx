@@ -112,7 +112,7 @@ async function Feed({ f }: { f: Filters }) {
       ? await getFollowingPosts(viewer.id, f.sau)
       : await getFeedPage({ kind: f.tab === "ban-luan" ? "DISCUSSION" : "WORK", role, topic: f.chuDe, cursor: f.sau });
   const [liked, threads] = await Promise.all([getLikedIds(posts.map((p) => p.id)), getCommentsFor(posts)]);
-  const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name };
+  const cardViewer = viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name, avatar: viewer.avatar };
 
   if (!posts.length) {
     return (

@@ -7,6 +7,7 @@ import { getCurrentUser, requireAdmin, requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { deleteFile } from "@/lib/storage";
+import { COMMENTER_SELECT, commenterAvatar } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 
 /**
@@ -172,6 +173,8 @@ export type FeedCommentView = {
   createdAt: string;
   hidden: boolean;
   author: string;
+  /** Avatar Studio công khai của người bình luận (null = chữ cái đầu) */
+  avatar: string | null;
   mine: boolean;
 };
 
@@ -200,15 +203,16 @@ export async function addFeedComment(postId: string, body: string, replyToId?: s
     parentId = target.parentId ?? target.id;
   }
 
-  const [c] = await db.$transaction([
+  const [c, profile] = await db.$transaction([
     db.feedComment.create({ data: { postId, userId: user.id, body: text, parentId }, select: { id: true, parentId: true, body: true, createdAt: true } }),
+    db.creatorProfile.findUnique({ where: { userId: user.id }, select: COMMENTER_SELECT.creatorProfile.select }),
     db.feedPost.update({ where: { id: postId }, data: { commentCount: { increment: 1 } } }),
   ]);
   updateTag(feedPostTag(postId));
   updateTag(FEED_TAG);
   return {
     ok: true,
-    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", mine: true },
+    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar(profile), mine: true },
   };
 }
 

@@ -11,6 +11,7 @@ import { clientIp, hit } from "@/lib/rate-limit";
 import { slugify } from "@/lib/slug";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
+import { COMMENTER_SELECT, commenterAvatar } from "@/lib/studio-tags";
 
 /**
  * Blog cộng đồng. Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
@@ -121,6 +122,8 @@ export type BlogCommentView = {
   createdAt: string;
   hidden: boolean;
   author: string;
+  /** Avatar Studio công khai của người bình luận (null = chữ cái đầu) */
+  avatar: string | null;
   mine: boolean;
 };
 
@@ -149,15 +152,16 @@ export async function addBlogComment(postId: string, body: string, replyToId?: s
     parentId = target.parentId ?? target.id;
   }
 
-  const [c] = await db.$transaction([
+  const [c, profile] = await db.$transaction([
     db.blogComment.create({ data: { postId, userId: user.id, body: text, parentId }, select: { id: true, parentId: true, body: true, createdAt: true } }),
+    db.creatorProfile.findUnique({ where: { userId: user.id }, select: COMMENTER_SELECT.creatorProfile.select }),
     db.blogPost.update({ where: { id: postId }, data: { commentCount: { increment: 1 } } }),
   ]);
   updateTag(blogPostTag(post.slug));
   updateTag(BLOG_TAG);
   return {
     ok: true,
-    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", mine: true },
+    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar(profile), mine: true },
   };
 }
 

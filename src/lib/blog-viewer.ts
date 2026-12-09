@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { BlogCommentView } from "@/app/actions/blog";
 import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { COMMENTER_SELECT, commenterAvatar } from "./studio-tags";
 
 /**
  * Phần của trang bài viết phụ thuộc người xem (đọc cookie, nằm trong <Suspense> ngoài "use cache"):
@@ -22,7 +23,7 @@ const viewer = cache(async (postId: string, authorId: string) => {
     db.blogComment.findMany({
       // Người ẩn bình luận vẫn thấy chúng (mờ, có nút hiện lại); người khác không thấy
       where: { postId: post.id, ...(!moderator && { hiddenAt: null, OR: [{ parentId: null }, { parent: { hiddenAt: null } }] }) },
-      select: { id: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: { name: true } } },
+      select: { id: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: COMMENTER_SELECT } },
       orderBy: { createdAt: "asc" },
       take: 500,
     }),
@@ -34,6 +35,7 @@ const viewer = cache(async (postId: string, authorId: string) => {
     createdAt: c.createdAt.toISOString(),
     hidden: !!c.hiddenAt,
     author: c.user.name || "Thành viên",
+    avatar: commenterAvatar(c.user.creatorProfile),
     mine: c.userId === user?.id,
   }));
   return { loggedIn: !!user, liked: !!liked, moderator, comments };

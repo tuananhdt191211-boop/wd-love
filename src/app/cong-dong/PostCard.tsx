@@ -6,7 +6,7 @@ import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, studioProfileImageUrl } from "@/lib/s
 import { Avatar } from "./Composer";
 import { ClampText, PostInteractive } from "./FeedClient";
 
-export type CardViewer = { id: string; isAdmin: boolean; name: string | null } | null;
+export type CardViewer = { id: string; isAdmin: boolean; name: string | null; avatar?: string | null } | null;
 
 export function authorOf(post: FeedPostData) {
   const p = post.profile;
@@ -133,6 +133,7 @@ export function PostCard({
         flags={{
           loggedIn: !!viewer,
           name: viewer?.name ?? null,
+          avatar: viewer?.avatar ?? null,
           moderator,
           canDelete: owner || !!viewer?.isAdmin,
           canEdit: owner,

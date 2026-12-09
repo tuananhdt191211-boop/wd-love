@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { COMMUNITY_LIMITS } from "./community";
 import { POST_SELECT, PUBLIC_POST } from "./community-public";
+import { COMMENTER_SELECT, commenterAvatar } from "./studio-tags";
 
 /**
  * Phần Cộng đồng phụ thuộc người xem (đọc cookie, nằm trong <Suspense> ngoài "use cache").
@@ -14,8 +15,8 @@ import { POST_SELECT, PUBLIC_POST } from "./community-public";
 export const getCommunityViewer = cache(async () => {
   const user = await getCurrentUser();
   if (!user) return null;
-  const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, displayName: true, role: true, avatarKey: true } });
-  return { id: user.id, name: user.name, isAdmin: user.role === "ADMIN", profile };
+  const profile = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, displayName: true, role: true, avatarKey: true, isPublic: true } });
+  return { id: user.id, name: user.name, isAdmin: user.role === "ADMIN", profile, avatar: commenterAvatar(profile) };
 });
 
 /** Những bài trong danh sách mà người xem đã thích */
@@ -57,7 +58,7 @@ export async function getCommentsFor(posts: { id: string; authorId: string }[]) 
         ...(otherIds.length ? [{ postId: { in: otherIds }, hiddenAt: null, OR: [{ parentId: null }, { parent: { hiddenAt: null } }] }] : []),
       ],
     },
-    select: { id: true, postId: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: { name: true } } },
+    select: { id: true, postId: true, parentId: true, body: true, createdAt: true, hiddenAt: true, userId: true, user: { select: COMMENTER_SELECT } },
     orderBy: { createdAt: "asc" },
     take: 300 * posts.length,
   });
@@ -70,6 +71,7 @@ export async function getCommentsFor(posts: { id: string; authorId: string }[]) 
       createdAt: c.createdAt.toISOString(),
       hidden: !!c.hiddenAt,
       author: c.user.name || "Thành viên",
+      avatar: commenterAvatar(c.user.creatorProfile),
       mine: c.userId === viewer?.id,
     });
   }

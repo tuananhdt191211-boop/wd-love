@@ -51,7 +51,7 @@ type Props = {
   emptyText?: string;
 };
 
-type Comment = { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } };
+type Comment = { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null; avatar?: string | null } };
 
 function metaRows(metadata: GalleryItem["metadata"]) {
   if (!metadata || typeof metadata !== "object") return [];
@@ -354,7 +354,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
             type="button"
             aria-label="Ảnh trước"
             onClick={(e) => (e.stopPropagation(), onIndex(prev))}
-            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-stone-200 px-3 py-2 text-2xl backdrop-blur hover:bg-white/20"
+            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl text-white backdrop-blur hover:bg-white/20"
           >
             ‹
           </button>
@@ -364,7 +364,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
             type="button"
             aria-label="Ảnh sau"
             onClick={(e) => (e.stopPropagation(), onIndex(next))}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-stone-200 px-3 py-2 text-2xl backdrop-blur hover:bg-white/20"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-3 py-2 text-2xl text-white backdrop-blur hover:bg-white/20"
           >
             ›
           </button>
@@ -427,7 +427,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
         {proofing && <ProofingPanel key={item.id} mediaId={item.id} {...proofing} />}
 
         {rows.length > 0 && (
-          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-stone-100 p-4 text-sm">
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-white/5 p-4 text-sm">
             {rows.map((r) => (
               <div key={r.key} className={r.key === "camera" || r.key === "lens" ? "col-span-2" : ""}>
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{r.label}</dt>
@@ -482,7 +482,7 @@ function ProofingPanel({ mediaId, picked, note, onPick, onNote }: NonNullable<Li
           maxLength={500}
           rows={2}
           placeholder="VD: làm sáng da, xóa người phía sau…"
-          className="mt-1 w-full rounded-xl bg-stone-200 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
+          className="mt-1 w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
         />
         <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
           <span className={status === "error" ? "text-red-300" : "text-white/60"}>
@@ -547,7 +547,7 @@ function CommentBox({
         rows={1}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="min-h-9 flex-1 resize-y rounded-2xl bg-stone-200 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
+        className="min-h-9 flex-1 resize-y rounded-2xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30"
       />
       {onCancel && (
         <button type="button" onClick={onCancel} className="pb-2 text-xs text-white/60 hover:text-white">
@@ -625,9 +625,9 @@ function Comments({ mediaId, loginHref }: { mediaId: string; loginHref: string }
 
   const bubble = (c: Comment, rootId: string, small = false) => (
     <div className={`flex gap-2 ${c.hidden ? "opacity-50" : ""}`}>
-      <Avatar name={c.author.name} size={small ? 24 : 30} />
+      <Avatar name={c.author.name} url={c.author.avatar} size={small ? 24 : 30} />
       <div className="min-w-0 flex-1">
-        <div className="inline-block max-w-full rounded-2xl bg-stone-200 px-3 py-2">
+        <div className="inline-block max-w-full rounded-2xl bg-white/10 px-3 py-2 text-white">
           {c.author.username ? (
             <Link href={`/studio/${c.author.username}`} className="block text-xs font-semibold hover:underline">
               {c.author.name}

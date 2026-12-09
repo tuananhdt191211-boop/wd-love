@@ -35,7 +35,7 @@ async function Post({ post }: { post: FeedPostData }) {
       detail
       post={post}
       liked={liked.has(post.id)}
-      viewer={viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name }}
+      viewer={viewer && { id: viewer.id, isAdmin: viewer.isAdmin, name: viewer.name, avatar: viewer.avatar }}
       comments={t?.comments ?? []}
       moderator={t?.moderator ?? false}
     />

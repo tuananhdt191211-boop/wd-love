@@ -20,6 +20,7 @@ import {
 import { LINK_KINDS, LINK_META, normalizeLink } from "@/lib/studio-links";
 import { UNLOCK_PRICE, newStudioOrderCode } from "@/lib/studio-payments";
 import {
+  commenterAvatar,
   SPECIALTIES_BY_ROLE,
   STUDIO_FEED_TAG,
   studioAlbumTag,
@@ -566,7 +567,7 @@ export async function setStudioGuestName(albumId: string, guestName: string): Pr
 export type CommentResult =
   | {
       ok: true;
-      comment: { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } };
+      comment: { id: string; parentId: string | null; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null; avatar: string | null } };
     }
   | { ok: false; error: string; needLogin?: boolean };
 
@@ -599,7 +600,7 @@ export async function addStudioComment(mediaId: string, body: string, replyToId?
 
   const c = await db.studioComment.create({
     data: { mediaId, userId: user.id, body: text, parentId },
-    select: { id: true, parentId: true, body: true, createdAt: true, user: { select: { name: true, creatorProfile: { select: { username: true, displayName: true, isPublic: true } } } } },
+    select: { id: true, parentId: true, body: true, createdAt: true, user: { select: { name: true, creatorProfile: { select: { id: true, avatarKey: true, username: true, displayName: true, isPublic: true } } } } },
   });
   return {
     ok: true,
@@ -612,6 +613,7 @@ export async function addStudioComment(mediaId: string, body: string, replyToId?
       author: {
         name: c.user.creatorProfile?.displayName ?? c.user.name ?? "Thành viên",
         username: c.user.creatorProfile?.isPublic ? c.user.creatorProfile.username : null,
+        avatar: commenterAvatar(c.user.creatorProfile),
       },
     },
   };

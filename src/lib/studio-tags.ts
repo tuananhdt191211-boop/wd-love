@@ -100,3 +100,9 @@ export function studioProfileImageUrl(profileId: string, kind: ProfileImageKind,
   const v = key.split("/").pop()?.replace(/\.[a-z]+$/, "").slice(-12) ?? "";
   return `/api/studio/profile/${profileId}/${kind}?v=${v}`;
 }
+
+/** Ảnh đại diện người bình luận: avatar Studio công khai của họ; null thì giao diện hiện chữ cái đầu */
+export const commenterAvatar = (p: { id: string; avatarKey: string | null; isPublic: boolean } | null | undefined) =>
+  p?.isPublic ? studioProfileImageUrl(p.id, "avatar", p.avatarKey) : null;
+/** select Prisma đi kèm commenterAvatar */
+export const COMMENTER_SELECT = { name: true, creatorProfile: { select: { id: true, avatarKey: true, isPublic: true } } } as const;

@@ -19,7 +19,7 @@ const loginHref = (postId: string) => `/dang-nhap?next=${encodeURIComponent(`/co
 
 export type PostImg = { id: string; key: string; width: number; height: number; exif: string | null };
 export type PostView = { id: string; title: string; body: string; images: PostImg[]; likeCount: number };
-export type ViewerFlags = { loggedIn: boolean; name: string | null; moderator: boolean; canDelete: boolean; canEdit: boolean; canReport: boolean };
+export type ViewerFlags = { loggedIn: boolean; name: string | null; avatar?: string | null; moderator: boolean; canDelete: boolean; canEdit: boolean; canReport: boolean };
 
 /** Đoạn văn dài thu gọn, bấm "Xem thêm" để mở */
 export function ClampText({ text, lines = 4, className = "" }: { text: string; lines?: number; className?: string }) {
@@ -274,7 +274,10 @@ function useComments(postId: string, initial: FeedCommentView[]) {
 }
 type CommentsState = ReturnType<typeof useComments>;
 
-function Initial({ name, small }: { name: string; small?: boolean }) {
+/** Ảnh đại diện người bình luận (avatar Studio công khai), không có thì chữ cái đầu */
+function Initial({ name, small, url }: { name: string; small?: boolean; url?: string | null }) {
+  if (url)
+    return <img src={url} alt="" loading="lazy" className={`shrink-0 rounded-full bg-stone-100 object-cover ${small ? "h-7 w-7" : "h-8 w-8"}`} />;
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 font-bold text-white ${small ? "h-7 w-7 text-[11px]" : "h-8 w-8 text-xs"}`}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
@@ -285,6 +288,7 @@ function Initial({ name, small }: { name: string; small?: boolean }) {
 /** Ô bình luận kiểu Facebook: một dòng tự giãn, Enter để gửi, Shift+Enter xuống dòng */
 function CommentInput({
   name,
+  avatar,
   onSubmit,
   placeholder,
   initial = "",
@@ -293,6 +297,7 @@ function CommentInput({
   onCancel,
 }: {
   name: string;
+  avatar?: string | null;
   onSubmit: (text: string) => Promise<boolean>;
   placeholder: string;
   initial?: string;
@@ -316,7 +321,7 @@ function CommentInput({
       }}
       className="flex items-start gap-2"
     >
-      <Initial name={name} small={!!onCancel} />
+      <Initial name={name} url={avatar} small={!!onCancel} />
       <div className="flex min-w-0 flex-1 items-end rounded-2xl bg-stone-100 pr-1 ring-rose-200 transition focus-within:bg-white focus-within:ring-2">
         <textarea
           ref={inputRef}
@@ -359,7 +364,7 @@ function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: Comm
 
   const item = (cm: FeedCommentView, rootId: string) => (
     <div className={`cd-comment flex gap-2 ${cm.hidden ? "opacity-45" : ""}`}>
-      <Initial name={cm.author} small={cm.parentId !== null} />
+      <Initial name={cm.author} url={cm.avatar} small={cm.parentId !== null} />
       <div className="min-w-0">
         <div className="inline-block max-w-full rounded-2xl bg-stone-100 px-3.5 py-2">
           <p className="text-[13px] font-semibold text-stone-900">
@@ -411,6 +416,7 @@ function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: Comm
                         <CommentInput
                           key={c.replyTo.name}
                           name={me}
+                          avatar={flags.avatar}
                           autoFocus
                           initial={`@${c.replyTo.name} `}
                           placeholder="Viết câu trả lời…"
@@ -427,7 +433,7 @@ function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: Comm
         </ul>
       )}
       {flags.loggedIn ? (
-        <CommentInput name={me} inputRef={inputRef} placeholder="Viết bình luận…" onSubmit={(t) => c.send(t)} />
+        <CommentInput name={me} avatar={flags.avatar} inputRef={inputRef} placeholder="Viết bình luận…" onSubmit={(t) => c.send(t)} />
       ) : (
         <p className="text-sm text-stone-500">
           <Link href={loginHref(postId)} className="font-semibold text-rose-600 hover:underline">

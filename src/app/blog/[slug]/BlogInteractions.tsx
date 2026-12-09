@@ -83,7 +83,10 @@ function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("vi-VN");
 }
 
-function Avatar({ name }: { name: string }) {
+/** Ảnh đại diện người bình luận (avatar Studio công khai), không có thì chữ cái đầu */
+function Avatar({ name, url }: { name: string; url?: string | null }) {
+  // eslint-disable-next-line @next/next/no-img-element -- avatar đã nén sẵn, phát qua /api/studio/profile
+  if (url) return <img src={url} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-stone-100 object-cover" />;
   return (
     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-300 text-sm font-bold text-white">
       {name.trim()[0]?.toUpperCase() ?? "?"}
@@ -175,7 +178,7 @@ export function BlogComments({
 
   const item = (c: BlogCommentView, rootId: string) => (
     <div className={`bl-comment-in flex gap-3 ${c.hidden ? "opacity-45" : ""}`}>
-      <Avatar name={c.author} />
+      <Avatar name={c.author} url={c.avatar} />
       <div className="min-w-0 flex-1">
         <div className="rounded-2xl rounded-tl-sm bg-stone-100 px-4 py-2.5 ring-1 ring-stone-200">
           <p className="text-sm font-semibold text-stone-900">
