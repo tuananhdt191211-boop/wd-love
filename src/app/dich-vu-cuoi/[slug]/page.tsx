@@ -66,7 +66,7 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-6">
         <nav className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500">
           <Link href="/dich-vu-cuoi" className="hover:text-rose-600">
-            Dịch vụ cưới
+            Studio cưới
           </Link>
           <span aria-hidden>›</span>
           <Link href={`/dich-vu-cuoi?muc=${v.category}&tinh=${v.province}`} className="hover:text-rose-600">

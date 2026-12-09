@@ -12,7 +12,7 @@ import { slugify } from "@/lib/slug";
 import { deleteFile } from "@/lib/storage";
 import { normalizeLink } from "@/lib/studio-links";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
-import { inVietnam, PROVINCES, province, STUDIO_CATEGORIES, VENDOR_CATEGORIES, VENDOR_LIMITS, VENDOR_TAG, vendorTag } from "@/lib/vendors";
+import { ACTIVE_CATEGORIES, inVietnam, PROVINCES, province, STUDIO_CATEGORIES, VENDOR_CATEGORIES, VENDOR_LIMITS, VENDOR_TAG, vendorTag } from "@/lib/vendors";
 
 /**
  * Dịch vụ cưới. Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
@@ -26,7 +26,7 @@ const coord = z.union([z.literal(""), z.coerce.number().finite()]);
 
 const vendorSchema = z.object({
   name: z.string().trim().min(NMIN, `Tên cần ít nhất ${NMIN} ký tự`).max(NMAX, `Tên tối đa ${NMAX} ký tự`),
-  category: z.enum(VENDOR_CATEGORIES.map((c) => c.value) as [string, ...string[]], "Chọn loại dịch vụ"),
+  category: z.enum(VENDOR_CATEGORIES.map((c) => c.value) as [string, ...string[]], "Chọn loại dịch vụ").refine((c) => ACTIVE_CATEGORIES.includes(c), "Hiện chỉ nhận studio chụp ảnh, quay phim, váy cưới và vest chú rể"),
   province: z.enum(PROVINCES.map((p) => p.value) as [string, ...string[]], "Chọn tỉnh / thành phố"),
   tagline: optional(VENDOR_LIMITS.tagline, `Câu giới thiệu tối đa ${VENDOR_LIMITS.tagline} ký tự`),
   description: optional(VENDOR_LIMITS.description, `Giới thiệu tối đa ${VENDOR_LIMITS.description.toLocaleString("vi-VN")} ký tự`),

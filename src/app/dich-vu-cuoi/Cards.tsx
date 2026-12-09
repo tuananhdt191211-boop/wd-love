@@ -2,7 +2,8 @@
 import Link from "next/link";
 import type { GooglePlace, GoogleRating } from "@/lib/google-places";
 import { studioProfileImageUrl } from "@/lib/studio-tags";
-import { formatKm, formatPrice, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
+import { formatKm, formatPrice, mapsSearchUrl, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
+import { PlacePhoto } from "./PlacePhoto";
 import type { VendorCard } from "@/lib/vendors-public";
 
 /** Sao đánh giá: 5 sao tô theo phần trăm */
@@ -69,26 +70,65 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
   );
 }
 
-/** Kết quả gợi ý từ Google Maps: mở thẳng địa điểm trên Google Maps */
-export function GoogleCard({ p, km }: { p: GooglePlace; km: number | null }) {
-  const href = p.mapsUri ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${p.id}`;
+/** Địa điểm Google Maps: ảnh, sao, khoảng cách, giờ mở cửa và các nút liên hệ nhanh */
+export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | null; open: boolean | null; icon: string }) {
+  const maps = p.mapsUri ?? mapsSearchUrl(p.name, p.id);
+  const dir = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: p.name, destination_place_id: p.id })}`;
+  const tel = p.phone?.replace(/[^\d+]/g, "");
+  const btn = "inline-flex flex-1 items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition";
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
-      className="group flex h-full flex-col rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-rose-200 hover:shadow-md"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-semibold leading-snug text-stone-900 group-hover:text-rose-600">{p.name}</h3>
-        {km !== null && <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-600">{formatKm(km)}</span>}
+    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm transition hover:shadow-lg">
+      <a href={maps} target="_blank" rel="noopener noreferrer nofollow" className="relative block aspect-[4/3] overflow-hidden bg-stone-100">
+        <PlacePhoto name={p.photo?.name ?? null} icon={icon} />
+        {km !== null && (
+          <span className="absolute right-3 top-3 rounded-full bg-stone-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">📍 {formatKm(km)}</span>
+        )}
+        {open !== null && (
+          <span
+            className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur ${open ? "bg-emerald-500/90 text-white" : "bg-white/90 text-stone-600"}`}
+          >
+            {open ? "Đang mở cửa" : "Đã đóng cửa"}
+          </span>
+        )}
+      </a>
+      {p.photo?.author && (
+        <p className="truncate px-4 pt-1.5 text-[10px] text-stone-400">
+          Ảnh:{" "}
+          {p.photo.authorUri ? (
+            <a href={p.photo.authorUri} target="_blank" rel="noopener noreferrer nofollow" className="hover:underline">
+              {p.photo.author}
+            </a>
+          ) : (
+            p.photo.author
+          )}{" "}
+          · Google Maps
+        </p>
+      )}
+      <div className="flex flex-1 flex-col p-4 pt-2">
+        <a href={maps} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold leading-snug text-stone-900 hover:text-rose-600">
+          {p.name}
+        </a>
+        <div className="mt-1.5">
+          {p.rating != null ? <GoogleScore rating={p.rating} count={p.count} /> : <span className="text-xs text-stone-400">Chưa có đánh giá trên Google Maps</span>}
+        </div>
+        <p className="mt-1.5 line-clamp-2 text-xs text-stone-500">{p.address}</p>
+        <div className="mt-auto flex gap-1.5 pt-4">
+          {tel && (
+            <a href={`tel:${tel}`} className={`${btn} bg-rose-500 text-white hover:bg-rose-600`}>
+              📞 Gọi
+            </a>
+          )}
+          <a href={dir} target="_blank" rel="noopener noreferrer nofollow" className={`${btn} bg-stone-100 text-stone-800 hover:bg-stone-200`}>
+            🧭 Chỉ đường
+          </a>
+          {p.website && (
+            <a href={p.website} target="_blank" rel="noopener noreferrer nofollow" className={`${btn} bg-stone-100 text-stone-800 hover:bg-stone-200`}>
+              🌐 Web
+            </a>
+          )}
+        </div>
       </div>
-      <p className="mt-1 line-clamp-2 text-xs text-stone-500">{p.address}</p>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        {p.rating != null ? <GoogleScore rating={p.rating} count={p.count} /> : <span className="text-xs text-stone-400">Chưa có đánh giá</span>}
-        <span className="text-xs font-semibold text-rose-600">Xem trên Google Maps ↗</span>
-      </div>
-    </a>
+    </article>
   );
 }
 

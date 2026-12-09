@@ -17,7 +17,7 @@ export default async function NewVendorPage() {
         ← Dịch vụ của tôi
       </Link>
       <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>Đăng ký nhà cung cấp</h1>
-      <p className="mt-2 text-sm text-stone-500">Miễn phí. Trang của bạn hiện ở mục Dịch vụ cưới cho các cặp đôi đang tìm quanh khu vực của bạn.</p>
+      <p className="mt-2 text-sm text-stone-500">Miễn phí. Trang của bạn hiện ở mục Studio cưới cho các cặp đôi đang tìm quanh khu vực của bạn.</p>
       <div className="card mt-8">
         <VendorForm
           isAdmin={user.role === "ADMIN"}

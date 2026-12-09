@@ -26,7 +26,16 @@ export type GooglePlace = {
   rating: number | null;
   count: number;
   mapsUri: string | null;
+  phone: string | null;
+  website: string | null;
+  /** Giờ mở cửa hằng tuần (Google), tính "đang mở" bằng openNow() lúc hiển thị */
+  periods: Period[] | null;
+  /** Ảnh đầu tiên: tên ảnh để lấy qua /api/dich-vu-cuoi/anh-google, kèm tác giả (Google bắt buộc ghi) */
+  photo: { name: string; author: string | null; authorUri: string | null } | null;
 };
+
+type Point = { day: number; hour: number; minute: number };
+export type Period = { open?: Point; close?: Point };
 
 type RawPlace = {
   id?: string;
@@ -36,6 +45,10 @@ type RawPlace = {
   rating?: number;
   userRatingCount?: number;
   googleMapsUri?: string;
+  nationalPhoneNumber?: string;
+  websiteUri?: string;
+  regularOpeningHours?: { periods?: Period[] };
+  photos?: { name?: string; authorAttributions?: { displayName?: string; uri?: string }[] }[];
 };
 
 export async function mapsKey() {
@@ -68,7 +81,64 @@ function toPlace(p: RawPlace): GooglePlace | null {
     rating: typeof p.rating === "number" ? p.rating : null,
     count: p.userRatingCount ?? 0,
     mapsUri: p.googleMapsUri ?? null,
+    phone: p.nationalPhoneNumber ?? null,
+    website: p.websiteUri?.startsWith("http") ? p.websiteUri : null,
+    periods: p.regularOpeningHours?.periods?.length ? p.regularOpeningHours.periods : null,
+    photo:
+      p.photos?.[0]?.name && PHOTO_NAME_RE.test(p.photos[0].name)
+        ? { name: p.photos[0].name, author: p.photos[0].authorAttributions?.[0]?.displayName ?? null, authorUri: p.photos[0].authorAttributions?.[0]?.uri ?? null }
+        : null,
   };
+}
+
+/** Tên ảnh Google: places/{placeId}/photos/{photoRef} */
+export const PHOTO_NAME_RE = /^places\/[A-Za-z0-9_-]{10,300}\/photos\/[A-Za-z0-9_-]{10,1000}$/;
+
+/**
+ * Địa điểm có đang mở cửa lúc `now` không, theo giờ Việt Nam. null = Google không có giờ mở cửa.
+ * Tính lúc hiển thị (không cache) vì kết quả tìm kiếm được cache nhiều ngày.
+ */
+export function openNow(periods: Period[] | null, now = new Date()): boolean | null {
+  if (!periods?.length) return null;
+  const WEEK = 7 * 1440;
+  const vn = new Date(now.getTime() + 7 * 3_600_000);
+  const t = vn.getUTCDay() * 1440 + vn.getUTCHours() * 60 + vn.getUTCMinutes();
+  const at = (p: Point) => p.day * 1440 + (p.hour ?? 0) * 60 + (p.minute ?? 0);
+  for (const p of periods) {
+    if (!p.open) continue;
+    if (!p.close) return true; // mở 24/7
+    const o = at(p.open);
+    let c = at(p.close);
+    if (c <= o) c += WEEK; // khoảng vắt qua cuối tuần (tối Thứ Bảy → sáng Chủ Nhật)
+    if ((t >= o && t < c) || (t + WEEK >= o && t + WEEK < c)) return true;
+  }
+  return false;
+}
+
+async function cachedPhotoUri(key: string, name: string): Promise<string | null> {
+  "use cache";
+  cacheLife({ stale: 3600, revalidate: 86_400, expire: 2 * 86_400 });
+  const res = await fetch(`${BASE}/${name}/media?maxWidthPx=640&skipHttpRedirect=true`, {
+    headers: { "X-Goog-Api-Key": key },
+    signal: AbortSignal.timeout(8000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Google photo ${res.status}`);
+  const uri = ((await res.json()) as { photoUri?: string }).photoUri;
+  return uri?.startsWith("https://") ? uri : null;
+}
+
+/** Link ảnh thật (googleusercontent) của một ảnh địa điểm; null nếu chưa có khóa hoặc lỗi */
+export async function placePhotoUri(name: string) {
+  if (!PHOTO_NAME_RE.test(name)) return null;
+  const key = await mapsKey();
+  if (!key) return null;
+  try {
+    return await cachedPhotoUri(key, name);
+  } catch (err) {
+    console.error("placePhotoUri:", err);
+    return null;
+  }
 }
 
 async function cachedRating(key: string, placeId: string): Promise<GoogleRating> {
@@ -97,12 +167,13 @@ async function cachedSearch(key: string, query: string, lat: number, lng: number
   const data = (await call(
     key,
     "/places:searchText",
-    "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri",
+    // Cùng nhóm giá Enterprise với rating: thêm điện thoại, website, giờ mở cửa, ảnh không tốn thêm lượt tìm
+    "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri,places.nationalPhoneNumber,places.websiteUri,places.regularOpeningHours.periods,places.photos",
     {
       textQuery: query,
       languageCode: "vi",
       regionCode: "VN",
-      pageSize: 12,
+      pageSize: 20,
       locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: radiusM } },
     },
   )) as { places?: RawPlace[] };

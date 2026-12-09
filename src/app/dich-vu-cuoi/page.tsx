@@ -2,37 +2,39 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
-import { mapsKey, placeRating, searchPlaces } from "@/lib/google-places";
+import { mapsKey, openNow, placeRating, searchPlaces } from "@/lib/google-places";
 import { SITE_NAME } from "@/lib/site";
 import {
   distanceKm,
+  FOCUS,
+  focusOf,
   inVietnam,
   isProvince,
-  isVendorCategory,
   locationMatches,
+  mapsSearchUrl,
   nearestProvince,
   province as findProvince,
   PROVINCES,
-  VENDOR_CATEGORIES,
-  VENDOR_LIMITS,
-  vendorCategory,
-  type VendorCategory,
+  RADII,
+  type Focus,
 } from "@/lib/vendors";
 import { getPhotographerStudios, getVendors } from "@/lib/vendors-public";
 import { AreaBar } from "./AreaBar";
-import { GoogleCard, StudioMini, VendorCardView } from "./Cards";
+import { PlaceCard, StudioMini, VendorCardView } from "./Cards";
 
-// Đọc ?muc= ?tinh= ?lat= ?lng= theo từng request; danh sách đã cache trong vendors-public.ts
+// Đọc bộ lọc trên URL theo từng request; dữ liệu đã cache trong vendors-public.ts / google-places.ts
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Dịch vụ cưới quanh bạn",
-  description: `Tìm studio chụp ảnh cưới, váy cưới, trang điểm, hoa cưới, nhà hàng tiệc cưới… gần bạn, kèm đánh giá Google Maps. Danh bạ nhà cung cấp trên ${SITE_NAME}.`,
+  title: "Studio cưới, váy cô dâu & vest chú rể gần bạn",
+  description: `Tìm studio chụp ảnh cưới, tiệm váy cô dâu và vest chú rể gần bạn: khoảng cách, giờ mở cửa, đánh giá Google Maps, gọi và chỉ đường một chạm. Trên ${SITE_NAME}.`,
 };
 
 type At = { lat: number; lng: number };
 type Province = (typeof PROVINCES)[number];
 type Area = { kind: "near"; at: At; province: Province } | { kind: "province"; province: Province } | null;
+type Sort = "gan" | "sao" | "nhieu";
+type Filters = { focus: Focus; kind: Focus["kinds"][number]; area: Area; radius: number; sort: Sort; minStars: number; openOnly: boolean };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -47,38 +49,88 @@ function parseArea(sp: Record<string, string | string[] | undefined>): Area {
   return isProvince(tinh) ? { kind: "province", province: findProvince(tinh)! } : null;
 }
 
-export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-cuoi">) {
-  const sp = await searchParams;
-  const rawCat = one(sp.muc);
-  const category = isVendorCategory(rawCat) ? rawCat : null;
+function parseFilters(sp: Record<string, string | string[] | undefined>): Filters {
+  const focus = focusOf(one(sp.muc));
+  const kind = focus.kinds.find((k) => k.value === one(sp.kieu)) ?? focus.kinds[0];
   const area = parseArea(sp);
-  const areaParams: Record<string, string> =
-    area?.kind === "near" ? { lat: String(area.at.lat), lng: String(area.at.lng) } : area ? { tinh: area.province.value } : {};
-  const href = (cat: string | null) => {
-    const q = new URLSearchParams({ ...(cat && { muc: cat }), ...areaParams }).toString();
-    return q ? `/dich-vu-cuoi?${q}` : "/dich-vu-cuoi";
-  };
-  const cat = category ? vendorCategory(category)! : null;
-  const where = area?.kind === "near" ? `gần bạn (${area.province.name})` : area ? area.province.name : "toàn quốc";
-  const key = `${category}|${JSON.stringify(areaParams)}`;
+  const r = Number(one(sp.r));
+  const radius = (RADII as readonly number[]).includes(r) ? r : 10;
+  const rawSort = one(sp.sx);
+  const sort: Sort = rawSort === "sao" || rawSort === "nhieu" ? rawSort : area?.kind === "near" ? "gan" : "sao";
+  const stars = Number(one(sp.sao));
+  return { focus, kind, area, radius, sort, minStars: stars === 4 || stars === 4.5 ? stars : 0, openOnly: one(sp.mo) === "1" };
+}
+
+/** Tham số URL của bộ lọc (bỏ giá trị mặc định cho gọn link) */
+function toParams(f: Filters, change: Partial<Filters> = {}): Record<string, string> {
+  const n = { ...f, ...change };
+  const q: Record<string, string> = {};
+  if (n.focus.value !== FOCUS[0].value) q.muc = n.focus.value;
+  if (n.kind.value) q.kieu = n.kind.value;
+  if (n.area?.kind === "near") Object.assign(q, { lat: String(n.area.at.lat), lng: String(n.area.at.lng) });
+  else if (n.area) q.tinh = n.area.province.value;
+  if (n.area?.kind === "near" && n.radius !== 10) q.r = String(n.radius);
+  if (n.sort !== (n.area?.kind === "near" ? "gan" : "sao")) q.sx = n.sort;
+  if (n.minStars) q.sao = String(n.minStars);
+  if (n.openOnly) q.mo = "1";
+  return q;
+}
+
+const toHref = (q: Record<string, string>) => {
+  const s = new URLSearchParams(q).toString();
+  return s ? `/dich-vu-cuoi?${s}` : "/dich-vu-cuoi";
+};
+
+/** Điểm xếp hạng "đánh giá cao": kéo về 4,0 khi ít lượt đánh giá (5★ từ 3 người không vượt 4,8★ từ 500 người) */
+const score = (rating: number | null, count: number) => ((rating ?? 0) * count + 4 * 20) / (count + 20);
+
+export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-cuoi">) {
+  const f = parseFilters(await searchParams);
+  const { focus, kind, area } = f;
+  const href = (change: Partial<Filters>) => toHref(toParams(f, change));
+  const where = area?.kind === "near" ? `gần bạn` : area ? `ở ${area.province.name}` : "";
+  const key = JSON.stringify(toParams(f));
+  const base = toParams(f, { area: null });
 
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="dich-vu-cuoi" />
 
-      <section className="relative mx-auto w-full max-w-6xl px-5 pb-8 pt-14 text-center sm:pt-20">
+      <section className="relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
         <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
-        <p className="br-eyebrow justify-center">Dịch vụ cưới</p>
-        <h1 className={`${display.className} mt-5 text-[2.5rem] leading-[1.08] sm:text-6xl`}>
-          Mọi thứ cho ngày cưới, <em className="br-grad-text pr-1">ngay quanh bạn</em>
+        <p className="br-eyebrow justify-center">Studio cưới quanh bạn</p>
+        <h1 className={`${display.className} mt-5 text-[2.3rem] leading-[1.08] sm:text-6xl`}>
+          Studio, váy cưới & vest, <em className="br-grad-text pr-1">ngay gần bạn</em>
         </h1>
-        <p className="mx-auto mt-5 max-w-xl leading-relaxed text-stone-500">
-          Studio chụp ảnh, váy cưới, trang điểm, hoa, tráp ăn hỏi, nhà hàng… được gợi ý theo vị trí của bạn hoặc tỉnh/thành bạn chọn, kèm đánh giá
-          thật từ Google Maps.
+        <p className="mx-auto mt-4 max-w-xl leading-relaxed text-stone-500">
+          Xem khoảng cách, giờ mở cửa và đánh giá thật trên Google Maps. Gọi, chỉ đường hoặc xem portfolio chỉ với một chạm.
         </p>
-        <div className="mt-7">
+
+        {/* Ba mảng chính */}
+        <div className="mx-auto mt-7 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
+          {FOCUS.map((x) => (
+            <Link
+              key={x.value}
+              href={href({ focus: x, kind: x.kinds[0] })}
+              scroll={false}
+              aria-current={x.value === focus.value ? "page" : undefined}
+              className={`flex flex-col items-center gap-1 rounded-3xl border px-2 py-4 text-sm font-semibold transition sm:text-base ${
+                x.value === focus.value
+                  ? "border-transparent bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-500/25"
+                  : "border-stone-200 bg-white text-stone-700 hover:border-rose-300"
+              }`}
+            >
+              <span className="text-3xl" aria-hidden>
+                {x.icon}
+              </span>
+              {x.label}
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-6">
           <AreaBar
-            base={category ? { muc: category } : {}}
+            base={base}
             provinceValue={area?.kind === "province" ? area.province.value : ""}
             near={area?.kind === "near"}
             nearLabel={area?.kind === "near" ? `Gần tôi · ${area.province.name}` : null}
@@ -86,38 +138,26 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
         </div>
       </section>
 
-      <nav className="mx-auto w-full max-w-6xl px-5" aria-label="Loại dịch vụ">
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
-          {[{ value: null, label: "Tất cả", icon: "✨" } as const, ...VENDOR_CATEGORIES].map((c) => (
-            <Link key={c.value ?? "all"} href={href(c.value)} scroll={false} aria-current={c.value === category ? "page" : undefined} className="br-chip shrink-0">
-              <span aria-hidden>{c.icon}</span> {c.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <FilterBar f={f} href={href} />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-14 px-5 pb-20 pt-10">
-        <Suspense key={key} fallback={<GridSkeleton />}>
-          <Directory category={category} area={area} title={`${cat ? cat.label : "Nhà cung cấp"} ${where}`} />
-        </Suspense>
-
-        {(!category || category === "chup-anh") && (
-          <Suspense key={`s${key}`} fallback={null}>
-            <Studios area={area} />
-          </Suspense>
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-5 pb-20 pt-8">
+        {area ? (
+          <>
+            <Suspense key={`v${key}`} fallback={null}>
+              <Listed f={f} />
+            </Suspense>
+            {focus.value === "studio" && (
+              <Suspense key={`s${key}`} fallback={null}>
+                <Photographers area={area} />
+              </Suspense>
+            )}
+            <Suspense key={`g${key}`} fallback={<GridSkeleton />}>
+              <Nearby f={f} title={`${kind.value ? kind.label : focus.label} ${where}`} />
+            </Suspense>
+          </>
+        ) : (
+          <PickArea focus={focus} />
         )}
-
-        {cat && area && (
-          <Suspense key={`g${key}`} fallback={<GridSkeleton small />}>
-            <GoogleSuggestions category={category!} query={cat.google} area={area} />
-          </Suspense>
-        )}
-        {cat && !area && (
-          <p className="rounded-3xl border border-dashed border-stone-200 bg-white/60 p-6 text-center text-sm text-stone-500">
-            Bấm <b>📍 Gần tôi</b> hoặc chọn tỉnh/thành để xem thêm gợi ý {cat.label.toLowerCase()} từ Google Maps.
-          </p>
-        )}
-
         <JoinCta />
       </main>
       <SiteFooter />
@@ -125,17 +165,80 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
   );
 }
 
-function GridSkeleton({ small = false }: { small?: boolean }) {
+const chip = "br-chip shrink-0 !py-1.5 !text-xs sm:!text-sm";
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${small ? "" : "xl:grid-cols-4"}`}>
-      {Array.from({ length: small ? 3 : 8 }, (_, i) => (
-        <div key={i} className={`animate-pulse rounded-3xl bg-white/70 ${small ? "h-28" : "h-72"}`} />
+    <div className="flex items-center gap-2">
+      <span className="shrink-0 text-xs font-semibold text-stone-400">{label}</span>
+      <div className="-mr-5 flex gap-1.5 overflow-x-auto pb-1 pr-5 [scrollbar-width:none]">{children}</div>
+    </div>
+  );
+}
+
+/** Kiểu con + bán kính + sắp xếp + sao + đang mở cửa: chip link, giữ nguyên các lựa chọn khác */
+function FilterBar({ f, href }: { f: Filters; href: (c: Partial<Filters>) => string }) {
+  const near = f.area?.kind === "near";
+  return (
+    <nav aria-label="Bộ lọc" className="mx-auto w-full max-w-6xl space-y-2.5 px-5">
+      <Row label="Kiểu">
+        {f.focus.kinds.map((k) => (
+          <Link key={k.value || "all"} href={href({ kind: k })} scroll={false} aria-current={k.value === f.kind.value ? "page" : undefined} className={chip}>
+            {k.label}
+          </Link>
+        ))}
+      </Row>
+      {f.area && (
+        <div className="flex flex-wrap gap-x-6 gap-y-2.5">
+          {near && (
+            <Row label="Trong vòng">
+              {RADII.map((r) => (
+                <Link key={r} href={href({ radius: r })} scroll={false} aria-current={r === f.radius ? "page" : undefined} className={chip}>
+                  {r} km
+                </Link>
+              ))}
+            </Row>
+          )}
+          <Row label="Xếp theo">
+            {(
+              [
+                near && ["gan", "Gần nhất"],
+                ["sao", "Đánh giá cao"],
+                ["nhieu", "Nhiều đánh giá"],
+              ].filter(Boolean) as [Sort, string][]
+            ).map(([v, l]) => (
+              <Link key={v} href={href({ sort: v })} scroll={false} aria-current={v === f.sort ? "page" : undefined} className={chip}>
+                {l}
+              </Link>
+            ))}
+          </Row>
+          <Row label="Lọc">
+            {[4, 4.5].map((s) => (
+              <Link key={s} href={href({ minStars: f.minStars === s ? 0 : s })} scroll={false} aria-current={f.minStars === s ? "page" : undefined} className={chip}>
+                ★ {s.toLocaleString("vi-VN")}+
+              </Link>
+            ))}
+            <Link href={href({ openOnly: !f.openOnly })} scroll={false} aria-current={f.openOnly ? "page" : undefined} className={chip}>
+              Đang mở cửa
+            </Link>
+          </Row>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+function GridSkeleton() {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="h-80 animate-pulse rounded-3xl bg-white/70" />
       ))}
     </div>
   );
 }
 
-function SectionHead({ title, note, children }: { title: string; note?: string; children?: ReactNode }) {
+function SectionHead({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -147,53 +250,54 @@ function SectionHead({ title, note, children }: { title: string; note?: string; 
   );
 }
 
-/** Danh bạ riêng: lọc theo khu vực, sắp theo khoảng cách khi khách dùng định vị */
-async function Directory({ category, area, title }: { category: VendorCategory | null; area: Area; title: string }) {
-  const all = await getVendors(category);
-  const withKm = all.map((v) => ({ v, km: area?.kind === "near" && v.lat != null && v.lng != null ? distanceKm(area.at, { lat: v.lat, lng: v.lng }) : null }));
-  const list = (
-    area?.kind === "near"
-      ? withKm
-          .filter(({ v, km }) => (km !== null ? km <= VENDOR_LIMITS.nearKm : v.province === area.province.value))
-          .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity))
-      : area
-        ? withKm.filter(({ v }) => v.province === area.province.value)
-        : withKm
-  ).slice(0, 48);
-  const ratings = await Promise.all(list.map(({ v }) => placeRating(v.googlePlaceId)));
+function PickArea({ focus }: { focus: Focus }) {
+  return (
+    <div className="rounded-3xl border border-dashed border-rose-200 bg-white/70 p-8 text-center">
+      <p className="text-4xl" aria-hidden>
+        📍
+      </p>
+      <p className="mt-3 text-lg font-semibold text-stone-800">Bấm “Gần tôi” để xem {focus.short} quanh bạn</p>
+      <p className="mt-1 text-sm text-stone-500">Hoặc chọn tỉnh/thành ở trên. Vị trí chỉ dùng để tính khoảng cách, không lưu lại.</p>
+    </div>
+  );
+}
 
+const inFocus = (f: Filters) => (f.kind as { categories?: readonly string[] }).categories ?? (f.focus.categories as readonly string[]);
+
+/** Nhà cung cấp đã đăng ký và được duyệt trên web: luôn xếp trước kết quả Google */
+async function Listed({ f }: { f: Filters }) {
+  const { area } = f;
+  if (!area) return null;
+  const cats = inFocus(f);
+  const all = (await getVendors(null)).filter((v) => cats.includes(v.category));
+  const list = all
+    .map((v) => ({ v, km: area.kind === "near" && v.lat != null && v.lng != null ? distanceKm(area.at, { lat: v.lat, lng: v.lng }) : null }))
+    .filter(({ v, km }) =>
+      area.kind === "near" ? (km !== null ? km <= f.radius : v.province === area.province.value) : v.province === area.province.value,
+    )
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity))
+    .slice(0, 24);
+  if (!list.length) return null;
+  const ratings = await Promise.all(list.map(({ v }) => placeRating(v.googlePlaceId)));
   return (
     <section>
-      <SectionHead title={title} note={list.length ? `${list.length} nhà cung cấp đã được ${SITE_NAME} duyệt` : undefined} />
-      {list.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {list.map(({ v, km }, i) => (
-            <VendorCardView key={v.id} v={v} km={km} rating={ratings[i]} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-3xl border border-dashed border-stone-200 bg-white/60 p-8 text-center">
-          <p className="text-3xl" aria-hidden>
-            🔍
-          </p>
-          <p className="mt-2 font-semibold text-stone-800">Chưa có nhà cung cấp nào ở đây trên {SITE_NAME}</p>
-          <p className="mt-1 text-sm text-stone-500">
-            {area ? "Xem gợi ý từ Google Maps bên dưới, hoặc thử khu vực khác." : "Hãy chọn khu vực hoặc loại dịch vụ khác."}
-          </p>
-        </div>
-      )}
+      <SectionHead title={`✓ Đã xác minh trên ${SITE_NAME}`} note="Có trang giới thiệu, bảng giá và ảnh mẫu do chính chủ đăng" />
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {list.map(({ v, km }, i) => (
+          <VendorCardView key={v.id} v={v} km={km} rating={ratings[i]} />
+        ))}
+      </div>
     </section>
   );
 }
 
-/** Studio nhiếp ảnh có trang portfolio trên web, khớp khu vực theo ô "Khu vực" của Studio */
-async function Studios({ area }: { area: Area }) {
-  const all = await getPhotographerStudios();
-  const list = (area ? all.filter((s) => locationMatches(s.location, area.province.value)) : all).slice(0, 16);
+/** Nhiếp ảnh gia có portfolio trên web (khớp khu vực theo ô "Khu vực" của Studio) */
+async function Photographers({ area }: { area: NonNullable<Area> }) {
+  const list = (await getPhotographerStudios()).filter((s) => locationMatches(s.location, area.province.value)).slice(0, 16);
   if (!list.length) return null;
   return (
     <section>
-      <SectionHead title={`Studio nhiếp ảnh ${area ? `ở ${area.province.name}` : `trên ${SITE_NAME}`}`} note="Xem portfolio, album mẫu và nhắn trực tiếp cho thợ">
+      <SectionHead title={`Nhiếp ảnh gia ở ${area.province.name}`} note="Xem portfolio, album mẫu và đặt lịch trực tiếp với thợ">
         <Link href="/kham-pha" className="text-sm font-semibold text-rose-600 hover:underline">
           Khám phá thêm →
         </Link>
@@ -207,33 +311,76 @@ async function Studios({ area }: { area: Area }) {
   );
 }
 
-/** Lớp thứ hai: tìm trực tiếp trên Google Maps quanh khách (bỏ các nơi đã có trong danh bạ) */
-async function GoogleSuggestions({ category, query, area }: { category: VendorCategory; query: string; area: NonNullable<Area> }) {
-  if (!(await mapsKey())) return null;
+/** Quanh khách trên Google Maps: lọc bán kính / sao / đang mở, xếp theo lựa chọn */
+async function Nearby({ f, title }: { f: Filters; title: string }) {
+  const area = f.area!;
   const center = area.kind === "near" ? area.at : area.province;
-  const [places, listed] = await Promise.all([
-    searchPlaces(area.kind === "near" ? query : `${query} ${area.province.name}`, center, area.kind === "near" ? 15 : 30),
-    getVendors(category),
-  ]);
+  const query = area.kind === "near" ? f.kind.google : `${f.kind.google} ${area.province.name}`;
+  const mapLink = `https://www.google.com/maps/search/${encodeURIComponent(f.kind.google)}/@${center.lat},${center.lng},${area.kind === "near" ? 14 : 12}z`;
+
+  if (!(await mapsKey())) {
+    return (
+      <section>
+        <SectionHead title={title} />
+        <div className="rounded-3xl border border-dashed border-stone-200 bg-white/70 p-8 text-center">
+          <p className="font-semibold text-stone-800">Xem {f.focus.short} quanh đây trên Google Maps</p>
+          <p className="mt-1 text-sm text-stone-500">Mở bản đồ với các địa điểm, đánh giá và đường đi.</p>
+          <a href={mapLink} target="_blank" rel="noopener noreferrer" className="btn-primary mt-5 inline-flex px-6 py-3 text-sm">
+            🗺️ Mở Google Maps
+          </a>
+        </div>
+      </section>
+    );
+  }
+
+  const [places, listed] = await Promise.all([searchPlaces(query, center, area.kind === "near" ? f.radius : 30), getVendors(null)]);
   const known = new Set(listed.map((v) => v.googlePlaceId).filter(Boolean));
-  const list = places
+  const now = new Date();
+  const rows = places
     .filter((p) => !known.has(p.id))
-    .map((p) => ({ p, km: area.kind === "near" && p.lat != null && p.lng != null ? distanceKm(area.at, { lat: p.lat, lng: p.lng }) : null }))
-    .sort((a, b) => (b.p.rating ?? 0) * Math.log10(b.p.count + 10) - (a.p.rating ?? 0) * Math.log10(a.p.count + 10));
-  if (!list.length) return null;
+    .map((p) => ({ p, km: p.lat != null && p.lng != null ? distanceKm(center, { lat: p.lat, lng: p.lng }) : null, open: openNow(p.periods, now) }))
+    .filter(({ km }) => area.kind !== "near" || km === null || km <= f.radius);
+  const shown = rows
+    .filter(({ p }) => !f.minStars || (p.rating ?? 0) >= f.minStars)
+    .filter(({ open }) => !f.openOnly || open === true)
+    .sort((a, b) =>
+      f.sort === "gan" ? (a.km ?? Infinity) - (b.km ?? Infinity) : f.sort === "nhieu" ? b.p.count - a.p.count : score(b.p.rating, b.p.count) - score(a.p.rating, a.p.count),
+    );
+
   return (
     <section>
       <SectionHead
-        title="Gợi ý thêm từ Google Maps"
-        note={`Xếp theo điểm và số lượt đánh giá · ${area.kind === "near" ? "trong khoảng 15 km quanh bạn" : area.province.name}`}
-      />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map(({ p, km }) => (
-          <GoogleCard key={p.id} p={p} km={km} />
-        ))}
-      </div>
+        title={title}
+        note={
+          <>
+            {shown.length} kết quả {area.kind === "near" ? `trong ${f.radius} km` : ""} · nguồn Google Maps
+          </>
+        }
+      >
+        <a href={mapLink} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-rose-600 hover:underline">
+          🗺️ Xem trên bản đồ ↗
+        </a>
+      </SectionHead>
+      {shown.length ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map(({ p, km, open }) => (
+            <PlaceCard key={p.id} p={p} km={area.kind === "near" ? km : null} open={open} icon={f.focus.icon} />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-3xl border border-dashed border-stone-200 bg-white/70 p-8 text-center text-sm text-stone-500">
+          {rows.length ? "Không có nơi nào khớp bộ lọc. Thử bỏ bớt điều kiện" : "Chưa tìm thấy địa điểm nào. Thử nới rộng bán kính hoặc đổi kiểu"}, hoặc{" "}
+          <a href={mapLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-rose-600 hover:underline">
+            mở Google Maps
+          </a>
+          .
+        </div>
+      )}
       <p className="mt-4 text-xs text-stone-400">
-        Dữ liệu địa điểm và đánh giá © Google Maps. {SITE_NAME} không xác minh các địa điểm này; hãy xem kỹ đánh giá trước khi đặt.
+        Dữ liệu địa điểm, ảnh và đánh giá © Google Maps. {SITE_NAME} không xác minh các địa điểm này; hãy xem kỹ đánh giá và hỏi giá trước khi đặt.{" "}
+        <a href={mapsSearchUrl(f.kind.google)} target="_blank" rel="noopener noreferrer" className="hover:underline">
+          Tìm thêm trên Google Maps
+        </a>
       </p>
     </section>
   );
@@ -243,13 +390,13 @@ function JoinCta() {
   return (
     <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-rose-500 via-rose-500 to-orange-400 p-8 text-white shadow-xl sm:p-12">
       <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/15 blur-2xl" aria-hidden />
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">Dành cho nhà cung cấp</p>
-      <h2 className={`${display.className} mt-3 max-w-xl text-3xl leading-tight sm:text-4xl`}>Bạn có studio, tiệm váy cưới hay dịch vụ tiệc cưới?</h2>
+      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">Dành cho studio & tiệm áo cưới</p>
+      <h2 className={`${display.className} mt-3 max-w-xl text-3xl leading-tight sm:text-4xl`}>Bạn có studio, tiệm váy cưới hay tiệm vest?</h2>
       <p className="mt-3 max-w-xl text-white/90">
-        Đăng trang giới thiệu miễn phí, gắn với Google Maps để hiện sao đánh giá, và đến đúng các cặp đôi đang tìm dịch vụ gần bạn.
+        Đăng trang giới thiệu miễn phí với ảnh mẫu và bảng giá, gắn sao Google Maps, và luôn được xếp trên cùng khi các cặp đôi quanh bạn tìm kiếm.
       </p>
       <Link href="/quan-ly/dich-vu/moi" className="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-rose-600 shadow-md transition hover:scale-[1.03]">
-        Đăng ký nhà cung cấp →
+        Đăng ký miễn phí →
       </Link>
     </section>
   );

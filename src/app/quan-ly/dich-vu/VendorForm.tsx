@@ -5,7 +5,7 @@ import { startTransition, useActionState, useState, useTransition, type ReactNod
 import { saveVendor, searchGooglePlaces } from "@/app/actions/vendors";
 import type { GooglePlace } from "@/lib/google-places";
 import type { FormState } from "@/lib/validation";
-import { PROVINCES, STUDIO_CATEGORIES, VENDOR_CATEGORIES, VENDOR_LIMITS } from "@/lib/vendors";
+import { ACTIVE_CATEGORIES, PROVINCES, STUDIO_CATEGORIES, VENDOR_CATEGORIES, VENDOR_LIMITS } from "@/lib/vendors";
 
 export type VendorInitial = {
   id?: string;
@@ -177,7 +177,8 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
               <option value="" disabled>
                 Chọn loại dịch vụ…
               </option>
-              {VENDOR_CATEGORIES.map((c) => (
+              {/* Chỉ studio / váy cưới / vest (giữ danh mục cũ của trang đang sửa để không mất giá trị) */}
+              {VENDOR_CATEGORIES.filter((c) => ACTIVE_CATEGORIES.includes(c.value) || c.value === v.category).map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.icon} {c.label}
                 </option>

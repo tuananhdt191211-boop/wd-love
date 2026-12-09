@@ -23,6 +23,70 @@ export const VENDOR_CATEGORIES = [
 export type VendorCategory = (typeof VENDOR_CATEGORIES)[number]["value"];
 export const isVendorCategory = (v: unknown): v is VendorCategory => VENDOR_CATEGORIES.some((c) => c.value === v);
 export const vendorCategory = (v: string) => VENDOR_CATEGORIES.find((c) => c.value === v);
+/**
+ * Trang /dich-vu-cuoi chỉ tập trung vào 3 mảng (chủ web chọn): studio chụp ảnh / quay phim, váy cô dâu, vest chú rể.
+ * Mỗi mảng gom vài danh mục nhà cung cấp và có các "kiểu" con, mỗi kiểu là một câu tìm trên Google Maps
+ * (kiểu có categories thì lọc danh bạ riêng theo đó). Các danh mục khác vẫn còn trong VENDOR_CATEGORIES
+ * để không vỡ dữ liệu cũ, nhưng không hiện công khai và form đăng ký không cho chọn nữa.
+ */
+export const FOCUS = [
+  {
+    value: "studio",
+    label: "Studio chụp ảnh",
+    short: "studio",
+    icon: "📷",
+    categories: ["chup-anh", "quay-phim"],
+    kinds: [
+      { value: "", label: "Tất cả", google: "studio chụp ảnh cưới" },
+      { value: "album", label: "Album trong studio", google: "studio chụp ảnh cưới phim trường", categories: ["chup-anh"] },
+      { value: "ngoai-canh", label: "Pre-wedding ngoại cảnh", google: "chụp ảnh cưới ngoại cảnh pre-wedding", categories: ["chup-anh"] },
+      { value: "phong-su", label: "Phóng sự ngày cưới", google: "chụp ảnh phóng sự cưới", categories: ["chup-anh"] },
+      { value: "quay-phim", label: "Quay phim cưới", google: "quay phim phóng sự cưới", categories: ["quay-phim"] },
+    ],
+  },
+  {
+    value: "vay-cuoi",
+    label: "Váy cô dâu",
+    short: "tiệm váy cưới",
+    icon: "👰",
+    categories: ["vay-cuoi"],
+    kinds: [
+      { value: "", label: "Tất cả", google: "váy cưới cô dâu" },
+      { value: "thue", label: "Cho thuê váy", google: "cho thuê váy cưới cô dâu" },
+      { value: "may", label: "May / thiết kế", google: "may váy cưới thiết kế" },
+      { value: "ao-dai", label: "Áo dài cưới", google: "áo dài cưới cô dâu" },
+    ],
+  },
+  {
+    value: "vest",
+    label: "Vest chú rể",
+    short: "tiệm vest",
+    icon: "🤵",
+    categories: ["vest"],
+    kinds: [
+      { value: "", label: "Tất cả", google: "vest cưới chú rể" },
+      { value: "thue", label: "Cho thuê vest", google: "cho thuê vest cưới chú rể" },
+      { value: "may", label: "May đo vest", google: "may đo vest nam chú rể" },
+    ],
+  },
+] as const satisfies readonly {
+  value: string;
+  label: string;
+  short: string;
+  icon: string;
+  categories: readonly VendorCategory[];
+  kinds: readonly { value: string; label: string; google: string; categories?: readonly VendorCategory[] }[];
+}[];
+
+export type Focus = (typeof FOCUS)[number];
+/** Danh mục còn nhận đăng ký và hiện công khai */
+export const ACTIVE_CATEGORIES: readonly string[] = FOCUS.flatMap((f) => f.categories);
+/** Mảng chứa một danh mục (link cũ ?muc=chup-anh vẫn chạy), mặc định studio */
+export const focusOf = (v: string | null | undefined): Focus => FOCUS.find((f) => f.value === v || (f.categories as readonly string[]).includes(v ?? "")) ?? FOCUS[0];
+
+/** Bán kính lọc khi khách dùng "Gần tôi" (km) */
+export const RADII = [3, 5, 10, 20] as const;
+
 /** Danh mục có thể gắn Studio (portfolio ảnh) */
 export const STUDIO_CATEGORIES: readonly string[] = ["chup-anh", "quay-phim"];
 
