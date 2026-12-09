@@ -9,11 +9,12 @@ const ITEMS = [
   { href: "/admin/thiep", label: "Thiệp cưới", icon: "💌" },
   { href: "/admin/don-hang", label: "Đơn hàng", icon: "💳" },
   { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "🛡️" },
+  { href: "/admin/blog", label: "Duyệt blog", icon: "📝" },
   { href: "/admin/nhac", label: "Kho nhạc", icon: "🎵" },
   { href: "/admin/cai-dat", label: "Cài đặt", icon: "⚙️" },
 ] as const;
 
-export function AdminNav({ moderation, orders }: { moderation: number; orders: number }) {
+export function AdminNav({ moderation, orders, blog }: { moderation: number; orders: number; blog: number }) {
   const path = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:pb-6">
@@ -31,6 +32,9 @@ export function AdminNav({ moderation, orders }: { moderation: number; orders: n
             {item.label}
             {item.href === "/admin/kiem-duyet" && moderation > 0 && (
               <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">{moderation}</span>
+            )}
+            {item.href === "/admin/blog" && blog > 0 && (
+              <span className="ml-auto rounded-full bg-sky-500 px-1.5 text-xs font-bold text-white">{blog}</span>
             )}
             {item.href === "/admin/don-hang" && orders > 0 && (
               <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">{orders}</span>

@@ -2,6 +2,10 @@
 
 @theme inline {
   --font-sans: var(--font-be-vietnam);
+}
+
+/* Không "inline": tiện ích đọc qua biến, để .lx-theme (luxe-theme.css) đổi màu thương hiệu sang vàng */
+@theme {
   --color-brand: #c2566f;
   --color-brand-dark: #9e3f57;
 }

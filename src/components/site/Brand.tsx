@@ -41,7 +41,7 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   );
 }
 
-type Section = "mau-thiep" | "khoanh-khac" | "kham-pha";
+type Section = "mau-thiep" | "khoanh-khac" | "kham-pha" | "blog";
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
@@ -49,22 +49,30 @@ export function SiteHeader({ active }: { active?: Section }) {
     ["/mau-thiep", "Mẫu thiệp", "mau-thiep"],
     ["/khoanh-khac", "Khoảnh khắc", "khoanh-khac"],
     ["/kham-pha", "Khám phá", "kham-pha"],
-    ["/#tinh-nang", "Tính năng", null],
+    ["/blog", "Blog", "blog"],
     ["/#bang-gia", "Bảng giá", null],
   ];
   return (
-    <header className="ui-header sticky top-0 z-40 h-[64px]">
-      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-4 px-5">
-        <Logo />
-        <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold text-stone-600 md:flex">
+    <header className="ui-header sticky top-0 z-40">
+      <div className="mx-auto flex h-[64px] w-full max-w-6xl items-center justify-between gap-4 px-5">
+        <Logo light />
+        <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold md:flex">
           {links.map(([href, label, key]) => (
-            <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} className="hover:text-stone-900">
+            <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
               {label}
             </Link>
           ))}
         </nav>
         <HeaderAccount />
       </div>
+      {/* Điện thoại: menu thành một hàng cuộn ngang dưới logo */}
+      <nav className="ui-nav flex gap-6 overflow-x-auto border-t border-[rgb(201_169_110/0.14)] bg-[rgb(13_11_9/0.85)] px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] md:hidden">
+        {links.map(([href, label, key]) => (
+          <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className="shrink-0">
+            {label}
+          </Link>
+        ))}
+      </nav>
       <span className="ui-progress" aria-hidden />
     </header>
   );
@@ -86,9 +94,9 @@ const PETALS = [
 export function Backdrop({ petals = false, fixed = false }: { petals?: boolean; fixed?: boolean }) {
   return (
     <div className="ui-backdrop" style={fixed ? { position: "fixed" } : undefined} aria-hidden>
-      <span className="ui-blob left-[-8%] top-[-12%] h-[420px] w-[420px] bg-[#f6c1cd]" />
-      <span className="ui-blob right-[-6%] top-[6%] h-[360px] w-[360px] bg-[#f3dcb8]" style={{ animationDelay: "-6s" }} />
-      <span className="ui-blob bottom-[-20%] left-[35%] h-[340px] w-[340px] bg-[#e9c6e3]" style={{ animationDelay: "-12s" }} />
+      <span className="ui-blob left-[-8%] top-[-12%] h-[420px] w-[420px] bg-[#7a2232]" />
+      <span className="ui-blob right-[-6%] top-[6%] h-[360px] w-[360px] bg-[#c9a96e]" style={{ animationDelay: "-6s" }} />
+      <span className="ui-blob bottom-[-20%] left-[35%] h-[340px] w-[340px] bg-[#5a2a3a]" style={{ animationDelay: "-12s" }} />
       <span className="ui-dots" />
       {petals && PETALS.map((style, i) => <span key={i} className="ui-petal" style={style} />)}
     </div>
@@ -154,36 +162,32 @@ export function PageIntro({
   );
 }
 
+const FOOTER_LINKS: [string, string][] = [
+  ["/mau-thiep", "Mẫu thiệp"],
+  ["/khoanh-khac", "Khoảnh khắc"],
+  ["/kham-pha", "Khám phá"],
+  ["/blog", "Blog"],
+  ["/#bang-gia", "Bảng giá"],
+  ["/dang-ky", "Tạo thiệp miễn phí"],
+  ["/chinh-sach-quyen-rieng-tu", "Quyền riêng tư"],
+];
+
+/** Chân trang Dark Luxe: đường kẻ vàng mảnh, logo, liên kết, dòng ký tên */
 export function SiteFooter() {
   return (
-    <footer className="relative mt-auto overflow-hidden bg-[#2a1019] py-12 text-sm text-white/60">
+    <footer className="relative mt-auto border-t border-[rgb(201_169_110/0.18)] bg-[#0a0807] py-12 text-sm text-[#a79c8b]">
+      <span className="absolute inset-x-0 top-0 mx-auto h-px max-w-md bg-gradient-to-r from-transparent via-[#c9a96e] to-transparent" aria-hidden />
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-5 md:flex-row">
         <Logo light />
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <Link href="/mau-thiep" className="transition hover:text-white">
-            Mẫu thiệp
-          </Link>
-          <Link href="/khoanh-khac" className="transition hover:text-white">
-            Khoảnh khắc
-          </Link>
-          <Link href="/kham-pha" className="transition hover:text-white">
-            Khám phá
-          </Link>
-          <Link href="/#bang-gia" className="transition hover:text-white">
-            Bảng giá
-          </Link>
-          <Link href="/#hoi-dap" className="transition hover:text-white">
-            Hỏi đáp
-          </Link>
-          <Link href="/dang-ky" className="transition hover:text-white">
-            Tạo thiệp miễn phí
-          </Link>
-          <Link href="/chinh-sach-quyen-rieng-tu" className="transition hover:text-white">
-            Quyền riêng tư
-          </Link>
+          {FOOTER_LINKS.map(([href, label]) => (
+            <Link key={href} href={href} prefetch={false} className="transition hover:text-[#f1dcaa]">
+              {label}
+            </Link>
+          ))}
         </nav>
         <p className="flex items-center gap-1.5">
-          Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-[#e48ba0]" /> cho những ngày vui
+          Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-[#c9a96e]" /> cho những ngày vui
         </p>
       </div>
     </footer>

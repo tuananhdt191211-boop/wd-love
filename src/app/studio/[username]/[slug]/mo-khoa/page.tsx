@@ -120,7 +120,7 @@ export default async function StudioUnlockPage({ params, searchParams }: PagePro
   if (!code) notFound();
   const back = `/studio/${username}/${slug}`;
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-[#fbf8f4]">
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 pt-10">
         <Link href={back} className="text-sm font-semibold text-[#8f3550] hover:underline">

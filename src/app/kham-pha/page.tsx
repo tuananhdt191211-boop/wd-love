@@ -228,7 +228,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
 
 export default function ExplorePage({ searchParams }: PageProps<"/kham-pha">) {
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-[#fbf8f4]">
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <section className="mx-auto w-full max-w-6xl px-5 pb-8 pt-12">
         <PageIntro eyebrow="Creator Studio" title="Khám phá" accent="tác phẩm">

@@ -10,6 +10,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { BLOG_KEY_RE } from "./blog";
 
 /**
  * Kho lưu file (ảnh cưới, nhạc nền, ảnh Creator Studio). Hai nơi lưu, cùng một API:
@@ -20,6 +21,7 @@ import {
  *
  * Khóa (key) thiệp cưới: "{weddingId}/{tên-file}.(webp|mp3|m4a)"
  * Khóa (key) Studio:     "studio/{profileId}/{albumId?}/{tên-file}.(webp|jpg|jpeg|png|avif)"
+ * Khóa (key) Blog:       "blog/{userId}/{tên}-(lg|sm).webp" (công khai, phát qua /media)
  * File Studio không bao giờ phát qua /media (luôn 403), chỉ qua /api/studio/** có kiểm tra quyền.
  */
 const ROOT = path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "storage");
@@ -27,7 +29,7 @@ const WEDDING_KEY_RE = /^[a-z0-9]+\/[a-z0-9-]+\.(webp|mp3|m4a)$/;
 const STUDIO_KEY_RE = /^studio\/[a-z0-9]+(?:\/[a-z0-9]+)?\/[a-z0-9-]+\.(webp|jpg|jpeg|png|avif)$/;
 
 export function isValidKey(key: string) {
-  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key);
+  return WEDDING_KEY_RE.test(key) || STUDIO_KEY_RE.test(key) || BLOG_KEY_RE.test(key);
 }
 
 function checkKey(key: string) {

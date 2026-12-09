@@ -1,0 +1,114 @@
+import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
+import { BLOG_CATEGORIES, isBlogCategory } from "@/lib/blog";
+import { getBlogFeatured, getBlogList } from "@/lib/blog-public";
+import { SITE_NAME } from "@/lib/site";
+import { FeaturedPost, PostCard } from "./PostCard";
+import "../luxe.css";
+import "./blog.css";
+
+// Đọc ?chu-de= & ?trang= theo từng request; dữ liệu đã cache trong blog-public.ts
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Blog cưới",
+  description: `Kinh nghiệm cưới, phong tục, chuẩn bị và những câu chuyện tình yêu do chính các cặp đôi trên ${SITE_NAME} chia sẻ.`,
+};
+
+function href(cat: string | null, page = 1) {
+  const q = new URLSearchParams({ ...(cat && { "chu-de": cat }), ...(page > 1 && { trang: String(page) }) }).toString();
+  return q ? `/blog?${q}` : "/blog";
+}
+
+export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
+  const sp = await searchParams;
+  const rawCat = Array.isArray(sp["chu-de"]) ? sp["chu-de"][0] : sp["chu-de"];
+  const category = isBlogCategory(rawCat) ? rawCat : null;
+  const n = Number(Array.isArray(sp.trang) ? sp.trang[0] : sp.trang);
+  const page = Number.isInteger(n) && n > 0 && n < 500 ? n : 1;
+  const showFeatured = !category && page === 1;
+  const [{ posts, hasMore }, featured] = await Promise.all([getBlogList(category, page), showFeatured ? getBlogFeatured() : null]);
+  const list = featured ? posts.filter((p) => p.id !== featured.id) : posts;
+
+  return (
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+      <SiteHeader active="blog" />
+
+      <section className="relative mx-auto w-full max-w-6xl px-5 pb-10 pt-14 text-center sm:pt-20">
+        <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-72 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(122_34_50/0.45),transparent)] blur-2xl" aria-hidden />
+        <p className="lx-eyebrow bl-rise justify-center">Blog cộng đồng</p>
+        <h1 className={`${display.className} bl-rise mt-5 text-[2.6rem] leading-[1.08] sm:text-6xl`} style={{ "--d": "0.1s" } as CSSProperties}>
+          Chuyện cưới, <em className="lx-gold-text pr-1">kể bởi các cặp đôi</em>
+        </h1>
+        <p className="bl-rise mx-auto mt-5 max-w-xl leading-relaxed text-[#a79c8b]" style={{ "--d": "0.2s" } as CSSProperties}>
+          Kinh nghiệm chuẩn bị, phong tục hai miền, chọn áo cưới, chụp ảnh… Đọc, hỏi và chia sẻ câu chuyện của riêng bạn.
+        </p>
+        <div className="bl-rise mt-7 flex justify-center gap-3" style={{ "--d": "0.3s" } as CSSProperties}>
+          <Link href="/quan-ly/blog/viet" className="lx-btn lx-btn-gold">
+            ✍️ Viết bài chia sẻ
+          </Link>
+        </div>
+      </section>
+
+      {/* Chủ đề: cuộn ngang trên điện thoại */}
+      <nav className="mx-auto w-full max-w-6xl px-5" aria-label="Chủ đề">
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
+          {[{ value: null, label: "Tất cả" } as const, ...BLOG_CATEGORIES].map((c) => {
+            const active = c.value === category;
+            return (
+              <Link
+                key={c.value ?? "all"}
+                href={href(c.value)}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
+                className="lx-chip shrink-0"
+              >
+                {c.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8">
+        {featured && <FeaturedPost post={featured} />}
+
+        {list.length > 0 ? (
+          <div className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${featured ? "mt-10" : ""}`}>
+            {list.map((p) => (
+              <PostCard key={p.id} post={p} />
+            ))}
+          </div>
+        ) : (
+          !featured && (
+            <div className="mx-auto mt-6 max-w-md rounded-[2rem] border border-dashed border-[#c9a96e]/30 p-10 text-center">
+              <p className={`${display.className} text-2xl`}>Chưa có bài viết nào</p>
+              <p className="mt-2 text-sm text-[#a79c8b]">Hãy là người đầu tiên chia sẻ kinh nghiệm cưới của bạn.</p>
+              <Link href="/quan-ly/blog/viet" className="lx-btn lx-btn-gold mt-6">
+                Viết bài đầu tiên
+              </Link>
+            </div>
+          )
+        )}
+
+        {(page > 1 || hasMore) && (
+          <div className="mt-12 flex justify-center gap-3">
+            {page > 1 && (
+              <Link href={href(category, page - 1)} className="lx-btn lx-btn-ghost">
+                ← Trang trước
+              </Link>
+            )}
+            {hasMore && (
+              <Link href={href(category, page + 1)} className="lx-btn lx-btn-ghost">
+                Xem thêm →
+              </Link>
+            )}
+          </div>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

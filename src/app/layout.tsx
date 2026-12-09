@@ -3,6 +3,7 @@ import { SITE_NAME } from "@/lib/site";
 import { beVietnam } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
+import "./luxe-theme.css";
 
 export const metadata: Metadata = {
   title: { default: `${SITE_NAME} – Tạo thiệp cưới online`, template: `%s | ${SITE_NAME}` },

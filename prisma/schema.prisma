@@ -60,6 +60,9 @@ model User {
   studioComments StudioComment[]
   studioSaves    StudioSave[]
   oauthAccounts  OAuthAccount[]
+  blogPosts      BlogPost[]
+  blogComments   BlogComment[]
+  blogLikes      BlogLike[]
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -494,4 +497,73 @@ model StudioOrder {
 
   @@index([albumId, visitorId, status])
   @@index([status, createdAt])
+}
+
+// ============================ Blog cộng đồng ============================
+
+enum BlogStatus {
+  /// Mới gửi hoặc vừa sửa: chờ admin duyệt, chỉ tác giả và admin thấy
+  PENDING
+  PUBLISHED
+  /// Admin từ chối (kèm lý do); tác giả sửa rồi gửi lại được
+  REJECTED
+}
+
+/// Bài viết blog: mọi người dùng đăng nhập đều viết được, hiện công khai sau khi admin duyệt
+model BlogPost {
+  id           String        @id @default(cuid())
+  /// Đường dẫn /blog/{slug}: tạo từ tiêu đề lúc viết, không đổi khi sửa
+  slug         String        @unique
+  authorId     String
+  author       User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title        String
+  excerpt      String
+  /// Nội dung dạng markdown đơn giản (src/lib/blog-markdown.ts), không chứa HTML
+  body         String
+  category     String
+  /// Ảnh bìa: khóa lưu trữ blog/{userId}/{tên}-lg.webp (bản -sm cùng tên)
+  coverKey     String?
+  status       BlogStatus    @default(PENDING)
+  rejectReason String?
+  likeCount    Int           @default(0)
+  commentCount Int           @default(0)
+  /// Lần đầu được duyệt; giữ nguyên khi bài được sửa và duyệt lại
+  publishedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  comments     BlogComment[]
+  likes        BlogLike[]
+
+  @@index([status, publishedAt])
+  @@index([authorId, createdAt])
+}
+
+/// Bình luận bài blog; trả lời một tầng như Facebook (parentId luôn trỏ bình luận gốc)
+model BlogComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      BlogPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    BlogComment?  @relation("BlogCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   BlogComment[] @relation("BlogCommentReplies")
+  body      String
+  /// Tác giả bài hoặc admin ẩn
+  hiddenAt  DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+}
+
+model BlogLike {
+  postId    String
+  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+  @@index([userId])
 }

@@ -161,7 +161,7 @@ export default async function StudioAlbumPage({ params }: PageProps<"/studio/[us
   }
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-[#fbf8f4]">
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 pb-16 pt-10 sm:px-5">{body}</main>
       <SiteFooter />

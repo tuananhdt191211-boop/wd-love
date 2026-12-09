@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getMomentStats, getMoments, type MomentSort } from "@/lib/moments";
 import { photoUrl } from "@/lib/media";
+import { SiteFooter, SiteHeader } from "@/components/site/Brand";
 import { SITE_NAME } from "@/lib/site";
 import { getTemplate } from "@/templates";
 import { MomentCard } from "./MomentCard";
@@ -24,22 +25,8 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
   const link = (s: MomentSort, p = 1) => `/khoanh-khac?${new URLSearchParams({ ...(s !== "moi" && { sap: s }), ...(p > 1 && { trang: String(p) }) })}`;
 
   return (
-    <div className="flex-1 bg-[#fbf8f4]">
-      <header className="sticky top-0 z-30 border-b border-stone-200/70 bg-[#fbf8f4]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
-          <Link href="/" prefetch={false} className="text-lg font-bold text-brand">
-            {SITE_NAME}
-          </Link>
-          <nav className="flex items-center gap-5 text-sm font-semibold text-stone-600">
-            <Link href="/mau-thiep" className="hidden hover:text-stone-900 sm:inline">
-              Mẫu thiệp
-            </Link>
-            <Link href="/dang-ky" className="btn-primary px-4 py-1.5 text-sm">
-              Tạo thiệp
-            </Link>
-          </nav>
-        </div>
-      </header>
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
+      <SiteHeader active="khoanh-khac" />
 
       <section className="mx-auto max-w-6xl px-5 pb-6 pt-12 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.35em] text-brand">Cộng đồng {SITE_NAME}</p>
@@ -131,6 +118,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
           </Link>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }

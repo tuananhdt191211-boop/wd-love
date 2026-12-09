@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { SiteFooter, SiteHeader } from "@/components/site/Brand";
+import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { FollowButton } from "@/components/studio/FollowButton";
 import { Avatar, type GalleryItem } from "@/components/studio/MasonryGallery";
 import { IfOwner, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components/studio/StudioServer";
@@ -52,7 +52,7 @@ async function Follow({ profile }: { profile: Profile["profile"] }) {
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="text-center sm:text-left">
-      <p className="text-xl font-bold tabular-nums text-stone-900">{value.toLocaleString("vi-VN")}</p>
+      <p className={`${display.className} text-2xl tabular-nums text-[#f1dcaa]`}>{value.toLocaleString("vi-VN")}</p>
       <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
     </div>
   );
@@ -60,8 +60,8 @@ function Stat({ value, label }: { value: number; label: string }) {
 
 function AlbumCard({ href, title, count, coverId, badge }: { href: string; title: string; count: number; coverId?: string; badge?: string }) {
   return (
-    <Link href={href} className="group block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200/70 transition hover:shadow-md">
-      <div className="relative aspect-[4/3] bg-gradient-to-br from-[#f3e6e9] to-[#e9dccf]">
+    <Link href={href} className="ui-lift group block overflow-hidden rounded-2xl bg-white ring-1 ring-[#c9a96e]/15 transition hover:ring-[#c9a96e]/50">
+      <div className="relative aspect-[4/3] bg-gradient-to-br from-[#2a1513] to-[#14100c]">
         {coverId ? (
           <img src={studioMediaUrl(coverId)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         ) : (
@@ -133,22 +133,28 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
 
   return (
     <>
-      <div className="relative h-44 overflow-hidden rounded-b-[2rem] bg-[#3f1a2a] sm:h-64">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#e48ba0_0,transparent_45%),radial-gradient(circle_at_80%_70%,#c9a36a_0,transparent_40%),linear-gradient(135deg,#8f3550,#2a1019)] opacity-90" />
-        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:18px_18px]" />
-        {coverUrl && <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-        {coverUrl && <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />}
+      {/* Ảnh bìa nằm trong khung giữa trang, bo đủ 4 góc, mờ dần xuống nền ở mép dưới */}
+      <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-5">
+        <div className="st-cover relative h-44 overflow-hidden rounded-[1.75rem] bg-[#1a120e] ring-1 ring-[#c9a96e]/20 sm:h-72">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#7a2232_0,transparent_50%),radial-gradient(circle_at_80%_70%,#c9a96e55_0,transparent_45%),linear-gradient(135deg,#2a1513,#0d0b09)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(rgba(241,220,170,0.14)_1px,transparent_1px)] [background-size:18px_18px]" />
+          {coverUrl && <img src={coverUrl} alt="" className="st-cover-img absolute inset-0 h-full w-full object-cover" />}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0d0b09]/85 via-[#0d0b09]/10 to-transparent" />
+        </div>
       </div>
 
-      <section className="mx-auto -mt-14 w-full max-w-6xl px-5">
+      {/* relative z-10: phần thông tin kéo lên đè mép ảnh bìa phải nằm trên ảnh bìa */}
+      <section className="relative z-10 mx-auto -mt-16 w-full max-w-6xl px-5 sm:-mt-20 sm:px-10">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
-          <span className="rounded-full bg-white p-1.5 shadow-lg">
-            <Avatar name={profile.displayName} url={avatarUrl} size={112} />
+          <span className="st-avatar shrink-0 rounded-full bg-gradient-to-br from-[#f1dcaa] via-[#c9a96e] to-[#7a5a2c] p-[3px] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)]">
+            <span className="block rounded-full bg-[#0d0b09] p-1">
+              <Avatar name={profile.displayName} url={avatarUrl} size={112} />
+            </span>
           </span>
           <div className="min-w-0 flex-1 text-center sm:pb-2 sm:text-left">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <h1 className="text-3xl font-bold text-[#3f1a2a]">{profile.displayName}</h1>
-              <span className="rounded-full bg-[#fbeef1] px-3 py-0.5 text-xs font-semibold text-[#8f3550]">
+              <h1 className={`${display.className} text-3xl font-semibold text-[#3f1a2a] sm:text-4xl`}>{profile.displayName}</h1>
+              <span className="rounded-full border border-[#c9a96e]/40 bg-[#fbeef1] px-3 py-0.5 text-xs font-semibold text-[#8f3550]">
                 {profile.role === "ARTIST" ? "🎨" : "📷"} {ROLE_LABEL[profile.role]}
               </span>
               {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
@@ -176,7 +182,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                   <Link
                     key={s}
                     href={`/kham-pha?chuyen-mon=${s}`}
-                    className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-stone-600 ring-1 ring-stone-200 hover:text-stone-900"
+                    className="rounded-full border border-[#c9a96e]/25 bg-white/[0.03] px-3 py-1 text-xs font-semibold text-stone-600 transition hover:border-[#c9a96e]/60 hover:text-[#f1dcaa]"
                   >
                     #{specialtyLabel(s)}
                   </Link>
@@ -184,7 +190,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               </div>
             )}
           </div>
-          <div className="flex justify-center gap-8 rounded-2xl bg-white px-6 py-4 shadow-sm ring-1 ring-stone-200/70">
+          <div className="card flex justify-center gap-8 !rounded-2xl px-6 py-4">
             <Stat value={workCount} label="Tác phẩm" />
             <Stat value={profile._count.followers} label="Theo dõi" />
             <Stat value={totalLikes} label="Lượt thích" />
@@ -198,7 +204,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               href={key === "tac-pham" ? `/studio/${profile.username}` : `/studio/${profile.username}?tab=album`}
               scroll={false}
               aria-current={tab === key ? "page" : undefined}
-              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-[#8f3550] text-[#8f3550]" : "border-transparent text-stone-500 hover:text-stone-900"}`}
+              className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-[#c9a96e] text-[#f1dcaa]" : "border-transparent text-stone-500 hover:text-stone-900"}`}
             >
               {label} <span className="font-normal text-stone-400">{n}</span>
             </Link>
@@ -235,7 +241,7 @@ export default async function StudioProfilePage({ params, searchParams }: PagePr
   const view = <ProfileView data={data} tab={tab} />;
 
   return (
-    <div className="relative isolate flex min-h-screen flex-col bg-[#fbf8f4]">
+    <div className="lx-theme relative isolate flex min-h-screen flex-col">
       <SiteHeader active="kham-pha" />
       <main className="flex-1 pb-16">{data.profile.isPublic ? view : <OwnerOnly userId={data.profile.userId}>{view}</OwnerOnly>}</main>
       <SiteFooter />

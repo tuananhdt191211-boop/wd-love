@@ -455,7 +455,8 @@
   color: var(--lx-ink);
   border-color: rgb(201 169 110 / 0.5);
 }
-.lx-chip[aria-pressed="true"] {
+.lx-chip[aria-pressed="true"],
+.lx-chip[aria-current="page"] {
   color: #1a140c;
   border-color: transparent;
   background: linear-gradient(120deg, #c9a96e, #f1dcaa 55%, #c9a96e);

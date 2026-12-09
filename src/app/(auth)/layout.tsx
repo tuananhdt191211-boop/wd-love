@@ -9,7 +9,7 @@ import { TEMPLATES } from "@/templates";
  */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="relative isolate grid flex-1 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <main className="lx-theme relative isolate grid flex-1 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       {/* ---- Ảnh ---- */}
       <aside className="relative hidden overflow-hidden bg-[#2a1019] lg:block" aria-hidden>
         <img src="/mau/white-lg.webp" alt="" className="ui-ken-burns absolute inset-0 h-full w-full object-cover" />
@@ -56,7 +56,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <section className="relative isolate flex flex-col items-center justify-center overflow-hidden px-5 py-14">
         <Backdrop petals />
         <div className="ui-in" style={{ "--d": "0s" } as CSSProperties}>
-          <Logo size="lg" />
+          <Logo size="lg" light />
         </div>
         <div className="card ui-in ui-glow relative mt-8 w-full max-w-md p-8" style={{ "--d": "0.12s" } as CSSProperties}>
           {children}
