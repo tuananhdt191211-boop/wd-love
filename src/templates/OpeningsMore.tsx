@@ -65,7 +65,7 @@ function Screen({
 }) {
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center transition duration-700 ${
+      className={`op-fit fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center transition duration-700 ${
         stage !== "closed" ? "is-open" : ""
       } ${stage === "leaving" ? leaving : ""} ${className}`}
       style={{ color: LIGHT, ...style }}
@@ -292,7 +292,7 @@ function Iris({ nameFont, headingFont, groomName, brideName, dateText, guestName
   if (stage === "open") return null;
   return (
     <div className={`iris-screen fixed inset-0 z-50 ${stage !== "closed" ? "is-open" : ""}`} style={{ color: LIGHT }}>
-      <div className="iris-content flex h-full flex-col items-center justify-center px-6 text-center">
+      <div className="iris-content op-fit flex h-full flex-col items-center justify-center px-6 text-center">
         <div className="iris-lens relative flex h-56 w-56 items-center justify-center rounded-full">
           <span className="iris-ring absolute inset-0 rounded-full" aria-hidden />
           <span className={`${headingFont} op-on-dark text-6xl text-white`}>
@@ -398,7 +398,7 @@ function Clouds({ nameFont, headingFont, groomName, brideName, dateText, guestNa
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <span key={i} className={`cloud cloud-${i}`} aria-hidden />
       ))}
-      <div className="clouds-content op-on-light relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-[var(--text)]">
+      <div className="clouds-content op-on-light op-fit relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-[var(--text)]">
         <p className={`${headingFont} op-soft text-xs font-semibold uppercase tracking-[0.4em]`}>Trên chín tầng mây</p>
         <Names nameFont={nameFont} groomName={groomName} brideName={brideName} className="mt-5 text-5xl text-[var(--accent)]" />
         <p className={`${headingFont} mt-4 font-semibold tracking-[0.35em]`}>{dateText}</p>

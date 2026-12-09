@@ -18,7 +18,7 @@ export function Gatefold(props: OpeningProps) {
 
   return (
     <div
-      className={`gf-screen op-on-dark fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center text-white transition-opacity duration-700 ${
+      className={`gf-screen op-on-dark op-fit fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center text-white transition-opacity duration-700 ${
         stage !== "closed" ? "is-open" : ""
       } ${stage === "leaving" ? "opacity-0" : ""}`}
     >

@@ -297,7 +297,8 @@
 /* ---------- Màn mở: giấy lụa + ruy băng ---------- */
 
 .eu-vellum-stage {
-  --cw: min(78vw, 21rem);
+  /* bị chặn cả theo chiều cao để lời mời + gợi ý bên dưới không bị đè */
+  --cw: min(78vw, 21rem, calc((100dvh - 15rem) * 0.714));
 }
 .eu-v-card {
   width: var(--cw);

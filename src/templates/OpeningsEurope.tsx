@@ -27,7 +27,7 @@ function Table({ stage, flowers, children }: { stage: Stage; flowers: Flower[]; 
   const [a, b, c] = [flowers[0], flowers[1 % flowers.length], flowers[2 % flowers.length]];
   return (
     <div
-      className={`eu-linen op-on-light fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center text-[var(--text)] transition-opacity duration-700 ${
+      className={`eu-linen op-on-light op-fit fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-center text-[var(--text)] transition-opacity duration-700 ${
         stage !== "closed" ? "is-open" : ""
       } ${stage === "leaving" ? "opacity-0" : ""}`}
     >

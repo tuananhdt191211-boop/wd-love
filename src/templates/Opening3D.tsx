@@ -178,7 +178,7 @@ function Stage3D({
 
       {kind === "emboss" ? (
         // Phong bì cách tân: tên, ngày đã in trên giấy; chỉ còn lời mời chạm ở đáy, mực sẫm trên giấy sáng
-        <div className={`pointer-events-none relative z-20 flex h-full flex-col items-center justify-end px-6 pb-[4.5vh] text-center ${fadeText}`}>
+        <div className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-end px-6 pb-[4.5vh] text-center ${fadeText}`}>
           {guestName && (
             <p className={`${headingFont} op-on-light mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-[var(--text)]`}>
               Gửi {guestName}
@@ -189,10 +189,10 @@ function Stage3D({
           </p>
         </div>
       ) : kind === "curtain" ? (
-        <div className={`pointer-events-none relative z-20 flex h-full flex-col items-center justify-center px-6 text-center ${shadow} ${fadeText}`}>
+        <div className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-center px-6 text-center ${shadow} ${fadeText}`}>
           <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
           <Sparkle />
-          <h1 className={`${nameFont} text-5xl leading-tight text-white sm:text-6xl`}>
+          <h1 className={`${nameFont} text-[clamp(2.4rem,11vw,3rem)] leading-tight text-white sm:text-6xl`}>
             <span className="block">{groomName}</span>
             <span className="my-1 block text-3xl text-white/80">&amp;</span>
             <span className="block">{brideName}</span>
@@ -206,7 +206,7 @@ function Stage3D({
       ) : kind === "doors" || kind === "iris" ? (
         // Cổng/ống kính: tên ở trên, lời mời ở dưới; giữa để trống cho vật thể. Dải tối mềm trên/dưới để chữ nổi
         <div
-          className={`pointer-events-none relative z-20 flex h-full flex-col items-center justify-between bg-[linear-gradient(rgba(0,0,0,0.5),transparent_30%,transparent_68%,rgba(0,0,0,0.55))] px-6 pb-[6vh] pt-[6vh] text-center ${shadow} ${fadeText}`}
+          className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-between bg-[linear-gradient(rgba(0,0,0,0.5),transparent_30%,transparent_68%,rgba(0,0,0,0.55))] px-6 pb-[6vh] pt-[6vh] text-center ${shadow} ${fadeText}`}
         >
           <div>
             <p className={`${headingFont} op-on-dark text-[11px] font-semibold uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
@@ -222,7 +222,7 @@ function Stage3D({
         </div>
       ) : (
         <div
-          className={`pointer-events-none relative z-20 flex h-full flex-col items-center justify-between px-6 pb-[6vh] pt-[7vh] text-center ${ON_LIGHT[kind] ? "" : shadow} ${fadeText}`}
+          className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-between px-6 pb-[6vh] pt-[7vh] text-center ${ON_LIGHT[kind] ? "" : shadow} ${fadeText}`}
         >
           <p
             className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.45em] ${ON_LIGHT[kind]?.top ? "op-on-light text-[var(--text)]" : `op-on-dark ${ON_LIGHT[kind] ? shadow : ""}`}`}

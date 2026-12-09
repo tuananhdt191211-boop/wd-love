@@ -147,7 +147,7 @@ function Envelope({ nameFont, headingFont, groomName, brideName, dateText, guest
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.45))]" aria-hidden />
       <Frame />
 
-      <div className="relative z-10 w-full max-w-md px-6 text-center">
+      <div className="op-fit relative z-10 w-full max-w-md px-6 text-center">
         <p className={`${headingFont} op-on-dark text-xs font-semibold uppercase tracking-[0.4em]`}>Thiệp mời cưới</p>
         <Sparkle />
 
@@ -230,10 +230,10 @@ function Curtain({ nameFont, headingFont, groomName, brideName, dateText, guestN
       <div className="curtain curtain-r" aria-hidden />
       <div className="curtain-valance" aria-hidden />
 
-      <div className="curtain-content op-on-dark relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
+      <div className="curtain-content op-on-dark op-fit relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
         <p className={`${headingFont} text-xs font-semibold uppercase tracking-[0.4em]`}>Thiệp mời cưới</p>
         <Sparkle />
-        <h1 className={`${nameFont} text-5xl leading-tight sm:text-6xl`}>
+        <h1 className={`${nameFont} text-[clamp(2.4rem,11vw,3rem)] leading-tight sm:text-6xl`}>
           <span className="shimmer op-shimmer-light block">{groomName}</span>
           <span className="my-1 block text-3xl text-white">&amp;</span>
           <span className="shimmer op-shimmer-light block">{brideName}</span>
@@ -261,7 +261,7 @@ function Book({ nameFont, headingFont, groomName, brideName, dateText, guestName
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[var(--env)] px-6 transition duration-700 ${
+      className={`op-fit fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[var(--env)] px-6 transition duration-700 ${
         stage === "leaving" ? "scale-125 opacity-0" : ""
       }`}
       style={{ color: LIGHT }}
@@ -328,7 +328,7 @@ function Film({ nameFont, headingFont, groomName, brideName, dateText, guestName
 
   return (
     <div
-      className={`film-screen fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#0b0b0b] text-[#efe7d6] transition-opacity duration-700 ${
+      className={`film-screen op-fit fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#0b0b0b] text-[#efe7d6] transition-opacity duration-700 ${
         stage === "leaving" ? "opacity-0" : ""
       }`}
     >
@@ -342,10 +342,10 @@ function Film({ nameFont, headingFont, groomName, brideName, dateText, guestName
       {stage === "closed" ? (
         <div className="film-flicker op-on-dark relative z-10 px-6 text-center">
           <p className={`${headingFont} text-xs font-semibold uppercase tracking-[0.45em]`}>Một câu chuyện tình yêu</p>
-          <h1 className={`${nameFont} mt-6 text-6xl leading-none sm:text-7xl`}>
-            {groomName}
-            <span className="op-accent mx-3 text-4xl">&amp;</span>
-            {brideName}
+          <h1 className={`${nameFont} mt-6 text-[clamp(2.4rem,11vw,3.75rem)] leading-[1.05] sm:text-7xl`}>
+            <span className="block">{groomName}</span>
+            <span className="op-accent my-1 block text-[0.6em] leading-none">&amp;</span>
+            <span className="block">{brideName}</span>
           </h1>
           <p className={`${headingFont} op-accent mt-6 font-semibold tracking-[0.4em]`}>{dateText}</p>
           <Guest nameFont={nameFont} guestName={guestName} className="mt-10" />
@@ -396,7 +396,7 @@ function Doors({ nameFont, headingFont, groomName, brideName, dateText, guestNam
         </div>
       ))}
 
-      <div className="doors-content relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
+      <div className="doors-content op-fit relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
         <div className="rounded-full border-2 border-[var(--accent)] bg-[var(--env)] p-1.5 shadow-[0_0_40px_rgba(0,0,0,0.5)]">
           <div className="flex h-56 w-56 flex-col items-center justify-center rounded-full border border-[var(--accent)]/60 px-6">
             <p className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.35em]`}>Thiệp mời cưới</p>
