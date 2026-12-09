@@ -119,9 +119,38 @@ html[data-app] .ui-intro > div {
   justify-content: center;
   gap: 1px;
   font-size: 10.5px;
+  position: relative;
   font-weight: 600;
   color: #78716c;
   transition: color 0.2s;
+}
+/* Vạch chạy trên đầu tab vừa chạm khi trang mới còn đang tải (useLinkStatus) */
+.app-tab-pending {
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2.5px;
+  overflow: hidden;
+  border-radius: 0 0 3px 3px;
+  background: rgb(244 63 94 / 0.15);
+}
+.app-tab-pending::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f43f5e, #fb923c);
+  animation: app-pending 0.8s ease-in-out infinite;
+}
+@keyframes app-pending {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(225%);
+  }
 }
 /* Ô bao biểu tượng: tab đang mở có nền hồng nảy ra như lò xo */
 .app-tab-ico {
@@ -195,7 +224,7 @@ html[data-app] .ui-intro > div {
   inset: -4px;
   border-radius: 20px;
   border: 2px solid rgb(251 113 133 / 0.5);
-  animation: app-breathe 2.8s ease-out infinite;
+  animation: app-breathe 2.8s ease-out 3;
 }
 .app-tab:active .app-plus {
   transform: scale(0.9);
@@ -241,9 +270,37 @@ html[data-app] .ui-intro > div {
   .app-plus,
   .app-plus::after,
   .app-sheet-item,
+  .app-tab-pending::after,
   [class*="app-sheet-in"],
   [class*="app-fade-in"] {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Hiệu năng trong app: kính mờ (backdrop-filter) trên thanh dính phải làm mờ lại nội dung bên dưới
+   mỗi khung hình khi cuộn, nặng nhất trên Android tầm trung. Trong app dùng nền gần đặc, không mờ. */
+html[data-app] .app-tabbar,
+html[data-app] .ui-header,
+html[data-app] .lx-header,
+html[data-app] .br-tabs {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-app] .app-tabbar {
+  background: rgb(255 255 255 / 0.97);
+}
+html[data-app] .ui-header,
+html[data-app] .lx-header {
+  background: rgb(253 250 247 / 0.97);
+  /* nền đổi theo vị trí cuộn = vẽ lại header mỗi khung hình khi cuộn */
+  animation: none;
+}
+html[data-app] .br-tabs {
+  background: rgb(255 255 255 / 0.95);
+}
+/* Chạm phản hồi ngay: không chờ phân biệt chạm đúp để phóng to, không vệt xám mặc định */
+html[data-app] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }

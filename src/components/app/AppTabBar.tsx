@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -73,13 +73,30 @@ const CREATE = [
   { href: "/quan-ly/blog/viet", icon: "✍️", label: "Viết bài blog", note: "Chia sẻ kinh nghiệm cưới" },
 ];
 
+/** Phải nằm trong <Link>: sáng lên khi trang của tab đang tải (trang cần dữ liệu riêng, như Tôi). */
+function TabPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="app-tab-pending" aria-hidden /> : null;
+}
+
 export function AppTabBar() {
   const path = usePathname();
   const [sheet, setSheet] = useState(false);
+  // Tab vừa chạm sáng lên ngay, không đợi trang mới tải xong (cảm giác "ấn không ăn").
+  // Gắn với trang đang đứng: khi đường dẫn đổi, giá trị này tự hết hiệu lực.
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
   if (HIDE.test(path)) return null;
 
+  const pending = tapped?.from === path ? tapped.href : null;
   const tab = (t: Tab) => (
-    <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined} className="app-tab">
+    <Link
+      key={t.href}
+      href={t.href}
+      onClick={() => setTapped({ href: t.href, from: path })}
+      aria-current={(pending ? pending === t.href : t.match(path)) ? "page" : undefined}
+      className="app-tab"
+    >
+      <TabPending />
       <span className="app-tab-ico">{t.icon}</span>
       {t.label}
     </Link>
