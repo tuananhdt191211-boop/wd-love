@@ -1,0 +1,77 @@
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/dal";
+import { getFile } from "@/lib/storage";
+import { ACCESS_ALBUM_SELECT, albumAccess } from "@/lib/studio-access";
+import { canDownloadOriginal } from "@/lib/studio-payments";
+
+const ORIGINAL_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  avif: "image/avif",
+};
+
+/**
+ * Phát ảnh Studio (thumb | preview | original) sau khi kiểm tra quyền xem album (albumAccess).
+ * Bản gốc: chủ album, album cho tải miễn phí, hoặc trình duyệt đã trả tiền mở khóa.
+ * Album PRIVATE / PASSCODE và mọi bản gốc trả Cache-Control: private, no-store.
+ */
+export async function GET(request: Request, context: RouteContext<"/api/studio/media/[itemId]">) {
+  const { itemId } = await context.params;
+  const variant = new URL(request.url).searchParams.get("variant") ?? "thumb";
+
+  const item = await db.studioMedia.findUnique({
+    where: { id: itemId },
+    select: {
+      id: true,
+      thumbKey: true,
+      previewKey: true,
+      originalKey: true,
+      fileName: true,
+      album: { select: { ...ACCESS_ALBUM_SELECT, allowDownload: true } },
+    },
+  });
+  if (!item) return new Response("Not Found", { status: 404 });
+
+  const user = await getCurrentUser();
+  const { canView } = await albumAccess(item.album, user?.id ?? null);
+  if (!canView) {
+    return new Response(item.album.visibility === "PASSCODE" ? "Forbidden" : "Not Found", {
+      status: item.album.visibility === "PASSCODE" ? 403 : 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+
+  let storageKey = item.thumbKey;
+  let contentType = "image/webp";
+  let downloadHeader: string | null = null;
+
+  if (variant === "preview") {
+    storageKey = item.previewKey;
+  } else if (variant === "original") {
+    if (!item.originalKey) return new Response("Không có bản gốc", { status: 404 });
+    if (!(await canDownloadOriginal(item.album))) {
+      return new Response("Không được phép tải bản gốc", { status: 403, headers: { "Cache-Control": "private, no-store" } });
+    }
+    storageKey = item.originalKey;
+    const ext = storageKey.split(".").pop()?.toLowerCase() ?? "jpg";
+    contentType = ORIGINAL_TYPES[ext] ?? "application/octet-stream";
+    const base = (item.fileName ?? `studio-${item.id}`).replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 80) || `studio-${item.id}`;
+    downloadHeader = `attachment; filename="${base}.${ext}"`;
+  }
+
+  const fileBuffer = await getFile(storageKey);
+  if (!fileBuffer) return new Response("Not Found", { status: 404 });
+
+  const headers = new Headers({
+    "Content-Type": contentType,
+    "Content-Length": String(fileBuffer.length),
+    "X-Content-Type-Options": "nosniff",
+  });
+  const isPublic = item.album.visibility === "PUBLIC" && item.album.profile.isPublic;
+  headers.set("Cache-Control", isPublic && variant !== "original" ? "public, max-age=3600, stale-while-revalidate=86400" : "private, no-store");
+  if (downloadHeader) headers.set("Content-Disposition", downloadHeader);
+
+  return new Response(new Uint8Array(fileBuffer), { status: 200, headers });
+}

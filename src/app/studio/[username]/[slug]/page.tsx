@@ -1,0 +1,170 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { SiteFooter, SiteHeader } from "@/components/site/Brand";
+import type { GalleryItem } from "@/components/studio/MasonryGallery";
+import { PasscodeGate } from "@/components/studio/PasscodeGate";
+import { GallerySkeleton, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components/studio/StudioServer";
+import { startStudioUnlock } from "@/app/actions/studio";
+import { getCurrentUser } from "@/lib/dal";
+import { paymentAccount } from "@/lib/payments";
+import { formatVnd } from "@/lib/plans";
+import { canDownloadOriginal } from "@/lib/studio-payments";
+import { hasAlbumPasscodeAccess } from "@/lib/studio-access";
+import { getAlbumMetaBySlug, getCachedPublicAlbumItems } from "@/lib/studio-public";
+import { ROLE_LABEL } from "@/lib/studio-tags";
+
+// Mỗi album có đường dẫn riêng nên không prerender được; dữ liệu album và ảnh đã được cache.
+export const instant = false;
+
+type Album = NonNullable<Awaited<ReturnType<typeof getAlbumMetaBySlug>>>;
+
+export async function generateMetadata({ params }: PageProps<"/studio/[username]/[slug]">): Promise<Metadata> {
+  const { username, slug } = await params;
+  const album = await getAlbumMetaBySlug(username, slug);
+  if (!album) return {};
+  // Album không công khai (hoặc của Studio đang ẩn): không lộ tên, không cho máy tìm kiếm lập chỉ mục
+  if (album.visibility !== "PUBLIC" || !album.profile.isPublic) {
+    return { title: "Album riêng tư", robots: { index: false, follow: false } };
+  }
+  const title = `${album.title} · ${album.profile.displayName}`;
+  const description = album.description ?? `Album của ${album.profile.displayName} (${ROLE_LABEL[album.profile.role]}).`;
+  return {
+    title,
+    description,
+    openGraph: { title, description },
+    // Tranh của họa sĩ: xin các bot AI không dùng để huấn luyện
+    robots: album.profile.role === "ARTIST" ? "index, follow, noai, noimageai" : undefined,
+  };
+}
+
+/** Ảnh của album + phần theo người xem (tải bản gốc, chọn ảnh, mua mở khóa). Luôn nằm trong <Suspense>. */
+async function Gallery({ album }: { album: Album }) {
+  const forSale = !!album.unlockPriceVnd && !album.allowDownload && album.visibility !== "PRIVATE";
+  const [rows, download, account] = await Promise.all([
+    getCachedPublicAlbumItems(album.id),
+    canDownloadOriginal(album),
+    forSale ? paymentAccount() : null,
+  ]);
+  const showUnlock = forSale && !download && !!account && rows.some((r) => r.originalKey);
+  const items: GalleryItem[] = rows.map((m) => ({
+    id: m.id,
+    width: m.width,
+    height: m.height,
+    caption: m.caption,
+    likeCount: m.likeCount,
+    metadata: toMeta(m.metadata),
+    hasOriginal: !!m.originalKey,
+  }));
+  return (
+    <>
+      {showUnlock && (
+        <form
+          action={startStudioUnlock.bind(null, album.id)}
+          className="mx-auto mb-8 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70"
+        >
+          <p className="text-sm text-stone-700">
+            <b>Tải ảnh gốc chất lượng cao</b>
+            <span className="block text-xs text-stone-500">Chuyển khoản VietQR, mở khóa tự động trên trình duyệt này sau khi tiền về.</span>
+          </p>
+          <button className="btn-primary px-5 py-2 text-sm">Mở khóa · {formatVnd(album.unlockPriceVnd!)}</button>
+        </form>
+      )}
+      <LikedGallery
+        items={items}
+        allowDownload={download}
+        canLike={album.visibility !== "PRIVATE"}
+        proofingAlbumId={album.allowProofing && album.visibility !== "PRIVATE" ? album.id : undefined}
+        emptyText="Album chưa có ảnh nào."
+      />
+    </>
+  );
+}
+
+/** Album PASSCODE: chủ album hoặc người đã nhập đúng PIN thấy ảnh, người khác thấy màn nhập PIN. */
+async function PasscodeAccess({ album }: { album: Album }) {
+  const [user, unlocked] = await Promise.all([getCurrentUser(), hasAlbumPasscodeAccess(album.id)]);
+  if (user?.id !== album.profile.userId && !unlocked) {
+    return (
+      <div className="py-10">
+        <PasscodeGate albumId={album.id} title={album.title} studioName={album.profile.displayName} />
+      </div>
+    );
+  }
+  return (
+    <>
+      <AlbumHeader album={album} />
+      <Gallery album={album} />
+    </>
+  );
+}
+
+const BADGE = { PUBLIC: null, PASSCODE: "🔑 Album khóa PIN", PRIVATE: "🔒 Riêng tư · chỉ bạn thấy" } as const;
+
+function AlbumHeader({ album }: { album: Album }) {
+  const badge = BADGE[album.visibility];
+  return (
+    <header className="mb-8 text-center">
+      <Link href={`/studio/${album.profile.username}`} className="text-sm font-semibold text-[#8f3550] hover:underline">
+        ← {album.profile.displayName} · {ROLE_LABEL[album.profile.role]}
+      </Link>
+      <h1 className="mt-3 text-3xl font-bold text-[#3f1a2a] sm:text-4xl">{album.title}</h1>
+      {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+        {badge && <span className="rounded-full bg-stone-800 px-3 py-1 text-white">{badge}</span>}
+        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">⬇ Được tải bản gốc</span>}
+        {album.profile.contactZalo && (
+          <a
+            href={zaloLink(album.profile.contactZalo)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
+          >
+            💬 Liên hệ Zalo
+          </a>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export default async function StudioAlbumPage({ params }: PageProps<"/studio/[username]/[slug]">) {
+  const { username, slug } = await params;
+  const album = await getAlbumMetaBySlug(username, slug);
+  if (!album) notFound();
+
+  let body;
+  if (album.visibility === "PASSCODE") {
+    body = (
+      <Suspense fallback={<GallerySkeleton />}>
+        <PasscodeAccess album={album} />
+      </Suspense>
+    );
+  } else if (album.visibility === "PRIVATE" || !album.profile.isPublic) {
+    // Album riêng tư, hoặc album công khai của Studio đang ẩn: chỉ chủ xem được
+    body = (
+      <OwnerOnly userId={album.profile.userId}>
+        <AlbumHeader album={album} />
+        <Gallery album={album} />
+      </OwnerOnly>
+    );
+  } else {
+    body = (
+      <>
+        <AlbumHeader album={album} />
+        <Suspense fallback={<GallerySkeleton />}>
+          <Gallery album={album} />
+        </Suspense>
+      </>
+    );
+  }
+
+  return (
+    <div className="relative isolate flex min-h-screen flex-col bg-[#fbf8f4]">
+      <SiteHeader active="kham-pha" />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 pb-16 pt-10 sm:px-5">{body}</main>
+      <SiteFooter />
+    </div>
+  );
+}

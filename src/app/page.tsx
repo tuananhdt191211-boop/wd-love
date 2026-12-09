@@ -95,6 +95,9 @@ export default function Home() {
             <Link href="/khoanh-khac" className="hover:text-stone-900">
               Khoảnh khắc
             </Link>
+            <Link href="/kham-pha" className="hover:text-stone-900">
+              Khám phá
+            </Link>
             <a href="#bang-gia" className="hover:text-stone-900">
               Bảng giá
             </a>
@@ -409,6 +412,11 @@ export default function Home() {
               <li>
                 <Link href="/khoanh-khac" className="hover:text-white">
                   Khoảnh khắc cưới
+                </Link>
+              </li>
+              <li>
+                <Link href="/kham-pha" className="hover:text-white">
+                  Khám phá Studio
                 </Link>
               </li>
               <li>

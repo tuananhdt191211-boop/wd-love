@@ -7,7 +7,16 @@ import { useRouter } from "next/navigation";
  * Hỏi trạng thái đơn mỗi vài giây trong lúc khách chuyển khoản; tiền về (webhook SePay hoặc admin xác nhận)
  * thì tải lại trang để hiện màn hình "đã nâng cấp". Thôi hỏi khi tab bị ẩn để đỡ tốn tài nguyên.
  */
-export function PaymentWatcher({ code, initialPaid }: { code: string; initialPaid: number }) {
+export function PaymentWatcher({
+  code,
+  initialPaid,
+  statusUrl = `/api/thanh-toan/don/${code}`,
+}: {
+  code: string;
+  initialPaid: number;
+  /** Đơn mở khóa của Creator Studio hỏi /api/studio/don/{code} */
+  statusUrl?: string;
+}) {
   const router = useRouter();
   const [partial, setPartial] = useState<number | null>(initialPaid || null);
 
@@ -19,7 +28,7 @@ export function PaymentWatcher({ code, initialPaid }: { code: string; initialPai
       if (stop) return;
       if (document.visibilityState === "visible") {
         try {
-          const res = await fetch(`/api/thanh-toan/don/${code}`, { cache: "no-store" });
+          const res = await fetch(statusUrl, { cache: "no-store" });
           if (res.ok) {
             const data = (await res.json()) as { status: string; paidAmount: number | null };
             if (data.status !== "PENDING") {
@@ -44,7 +53,7 @@ export function PaymentWatcher({ code, initialPaid }: { code: string; initialPai
       stop = true;
       clearTimeout(timer);
     };
-  }, [code, initialPaid, router]);
+  }, [statusUrl, initialPaid, router]);
 
   return (
     <div className="flex items-center gap-2 text-sm text-stone-600" role="status">

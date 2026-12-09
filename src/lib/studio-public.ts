@@ -1,0 +1,205 @@
+import "server-only";
+import { cacheTag } from "next/cache";
+import { db } from "@/lib/db";
+import type { CreatorRole } from "@/generated/prisma/enums";
+import {
+  STUDIO_FEED_TAG,
+  studioAlbumTag,
+  studioProfileTag,
+} from "@/lib/studio-tags";
+
+export async function getPublicFeed(opts: {
+  role?: CreatorRole;
+  specialty?: string;
+  sort?: "newest" | "popular";
+  cursor?: string;
+  take?: number;
+}) {
+  "use cache";
+  cacheTag(STUDIO_FEED_TAG);
+
+  const take = Math.min(opts.take ?? 24, 48);
+
+  const items = await db.studioMedia.findMany({
+    where: {
+      showOnFeed: true,
+      album: {
+        visibility: "PUBLIC",
+        profile: {
+          isPublic: true,
+          ...(opts.role ? { role: opts.role } : {}),
+          ...(opts.specialty ? { specialties: { has: opts.specialty } } : {}),
+          user: { blockedAt: null },
+        },
+      },
+    },
+    orderBy:
+      opts.sort === "popular"
+        ? [{ likeCount: "desc" }, { createdAt: "desc" }]
+        : [{ createdAt: "desc" }],
+    take: take + 1,
+    ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+    select: {
+      id: true,
+      width: true,
+      height: true,
+      caption: true,
+      tags: true,
+      likeCount: true,
+      metadata: true,
+      createdAt: true,
+      album: {
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          profile: {
+            select: {
+              id: true,
+              username: true,
+              displayName: true,
+              role: true,
+              avatarKey: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const hasMore = items.length > take;
+  const data = hasMore ? items.slice(0, take) : items;
+  return {
+    items: data,
+    nextCursor: hasMore ? data[data.length - 1]?.id ?? null : null,
+  };
+}
+
+export async function getPublicProfile(username: string) {
+  "use cache";
+  cacheTag(studioProfileTag(username));
+
+  const profile = await db.creatorProfile.findFirst({
+    where: {
+      username,
+      user: { blockedAt: null },
+    },
+    select: {
+      id: true,
+      userId: true,
+      username: true,
+      displayName: true,
+      role: true,
+      bio: true,
+      contactZalo: true,
+      avatarKey: true,
+      coverKey: true,
+      specialties: true,
+      isPublic: true,
+      _count: {
+        select: { followers: true },
+      },
+      albums: {
+        where: { visibility: "PUBLIC" },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          description: true,
+          visibility: true,
+          _count: { select: { items: true } },
+          items: {
+            take: 1,
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+            select: { id: true, width: true, height: true },
+          },
+        },
+      },
+    },
+  });
+
+  if (!profile) return null;
+
+  const publicWhere = { album: { profileId: profile.id, visibility: "PUBLIC" as const } };
+  const [publicItems, stats] = await Promise.all([
+    db.studioMedia.findMany({
+      where: publicWhere,
+      orderBy: [{ createdAt: "desc" }],
+      take: 60,
+      select: {
+        id: true,
+        width: true,
+        height: true,
+        caption: true,
+        tags: true,
+        likeCount: true,
+        metadata: true,
+        album: { select: { id: true, slug: true, title: true } },
+      },
+    }),
+    db.studioMedia.aggregate({ where: publicWhere, _count: { _all: true }, _sum: { likeCount: true } }),
+  ]);
+
+  return { profile, publicItems, workCount: stats._count._all, totalLikes: stats._sum.likeCount ?? 0 };
+}
+
+export async function getAlbumMetaBySlug(username: string, slug: string) {
+  "use cache";
+  cacheTag(studioProfileTag(username));
+
+  const album = await db.studioAlbum.findFirst({
+    where: {
+      slug,
+      profile: {
+        username,
+        user: { blockedAt: null },
+      },
+    },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      description: true,
+      visibility: true,
+      allowDownload: true,
+      allowProofing: true,
+      unlockPriceVnd: true,
+      profile: {
+        select: {
+          id: true,
+          userId: true,
+          username: true,
+          displayName: true,
+          role: true,
+          contactZalo: true,
+          avatarKey: true,
+          isPublic: true,
+        },
+      },
+    },
+  });
+
+  if (album) cacheTag(studioAlbumTag(album.id));
+  return album;
+}
+
+export async function getCachedPublicAlbumItems(albumId: string) {
+  "use cache";
+  cacheTag(studioAlbumTag(albumId));
+
+  return db.studioMedia.findMany({
+    where: { albumId },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    select: {
+      id: true,
+      width: true,
+      height: true,
+      caption: true,
+      tags: true,
+      likeCount: true,
+      metadata: true,
+      originalKey: true,
+    },
+  });
+}

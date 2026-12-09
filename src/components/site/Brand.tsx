@@ -35,13 +35,14 @@ export function Logo({ href = "/", light = false, size = "md" }: { href?: string
   );
 }
 
-type Section = "mau-thiep" | "khoanh-khac";
+type Section = "mau-thiep" | "khoanh-khac" | "kham-pha";
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
   const links: [string, string, Section | null][] = [
     ["/mau-thiep", "Mẫu thiệp", "mau-thiep"],
     ["/khoanh-khac", "Khoảnh khắc", "khoanh-khac"],
+    ["/kham-pha", "Khám phá", "kham-pha"],
     ["/#tinh-nang", "Tính năng", null],
     ["/#bang-gia", "Bảng giá", null],
   ];
@@ -158,6 +159,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/khoanh-khac" className="transition hover:text-white">
             Khoảnh khắc
+          </Link>
+          <Link href="/kham-pha" className="transition hover:text-white">
+            Khám phá
           </Link>
           <Link href="/#bang-gia" className="transition hover:text-white">
             Bảng giá

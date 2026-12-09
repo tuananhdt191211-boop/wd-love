@@ -1,0 +1,104 @@
+import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import crypto from "node:crypto";
+import sharp from "sharp";
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/dal";
+import { deleteFile, getFile, putFile } from "@/lib/storage";
+import { PROFILE_IMAGE_KINDS, STUDIO_FEED_TAG, STUDIO_LIMITS, studioProfileTag, type ProfileImageKind } from "@/lib/studio-tags";
+
+const FIELD = { avatar: "avatarKey", cover: "coverKey", watermark: "watermarkKey" } as const;
+const MAX_BYTES = 10 * 1024 * 1024;
+
+/** Xử lý ảnh theo loại: avatar vuông 400px, ảnh bìa 1800×600, watermark PNG giữ nền trong suốt */
+async function process(kind: ProfileImageKind, input: Buffer) {
+  const img = sharp(input).rotate();
+  if (kind === "avatar") {
+    return { ext: "webp", data: await img.resize(400, 400, { fit: "cover", position: sharp.strategy.attention }).webp({ quality: 85 }).toBuffer() };
+  }
+  if (kind === "cover") {
+    return {
+      ext: "webp",
+      data: await img.resize(1800, 600, { fit: "cover", position: sharp.strategy.attention, withoutEnlargement: false }).webp({ quality: 84 }).toBuffer(),
+    };
+  }
+  return { ext: "png", data: await img.resize({ width: 1000, height: 1000, fit: "inside", withoutEnlargement: true }).png().toBuffer() };
+}
+
+async function myProfile() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return db.creatorProfile.findUnique({ where: { userId: user.id } });
+}
+
+function invalidate(username: string, kind: ProfileImageKind) {
+  revalidateTag(studioProfileTag(username), { expire: 0 });
+  // Avatar hiện trên thẻ tác giả của feed Khám phá
+  if (kind === "avatar") revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
+}
+
+const kindOf = (v: unknown) => PROFILE_IMAGE_KINDS.find((k) => k === v);
+
+/** Tải avatar / ảnh bìa / logo watermark của Studio. Lưu dưới studio/{profileId}/, cộng vào storageBytes. */
+export async function POST(request: Request) {
+  const profile = await myProfile();
+  if (!profile) return NextResponse.json({ error: "Chưa có hồ sơ Studio" }, { status: 401 });
+
+  const form = await request.formData();
+  const kind = kindOf(form.get("kind"));
+  const file = form.get("file");
+  if (!kind) return NextResponse.json({ error: "Loại ảnh không hợp lệ" }, { status: 400 });
+  if (!(file instanceof File)) return NextResponse.json({ error: "Thiếu tệp ảnh" }, { status: 400 });
+  if (kind === "watermark" && file.type !== "image/png") {
+    return NextResponse.json({ error: "Logo watermark cần là ảnh PNG nền trong suốt" }, { status: 400 });
+  }
+  if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+    return NextResponse.json({ error: "Chỉ hỗ trợ ảnh JPG, PNG, WebP, AVIF" }, { status: 400 });
+  }
+  if (file.size > MAX_BYTES) return NextResponse.json({ error: "Ảnh vượt quá 10MB" }, { status: 400 });
+
+  let out: { ext: string; data: Buffer };
+  try {
+    out = await process(kind, Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return NextResponse.json({ error: "Không đọc được ảnh" }, { status: 400 });
+  }
+  if (profile.storageBytes + BigInt(out.data.length) > STUDIO_LIMITS.MAX_STORAGE_BYTES) {
+    return NextResponse.json({ error: "Đã hết dung lượng lưu trữ của Studio" }, { status: 400 });
+  }
+
+  const key = `studio/${profile.id}/${kind}-${crypto.randomUUID()}.${out.ext}`;
+  const oldKey = profile[FIELD[kind]];
+  const oldBytes = oldKey ? ((await getFile(oldKey))?.length ?? 0) : 0;
+  await putFile(key, out.data);
+
+  const delta = BigInt(out.data.length - oldBytes);
+  const next = profile.storageBytes + delta;
+  await db.creatorProfile.update({
+    where: { id: profile.id },
+    data: { [FIELD[kind]]: key, storageBytes: next > BigInt(0) ? next : BigInt(0) },
+  });
+  if (oldKey) await deleteFile(oldKey).catch(() => undefined);
+
+  invalidate(profile.username, kind);
+  return NextResponse.json({ ok: true });
+}
+
+/** Gỡ ảnh: DELETE ?kind=avatar|cover|watermark */
+export async function DELETE(request: Request) {
+  const profile = await myProfile();
+  if (!profile) return NextResponse.json({ error: "Chưa có hồ sơ Studio" }, { status: 401 });
+  const kind = kindOf(new URL(request.url).searchParams.get("kind"));
+  if (!kind) return NextResponse.json({ error: "Loại ảnh không hợp lệ" }, { status: 400 });
+  const oldKey = profile[FIELD[kind]];
+  if (!oldKey) return NextResponse.json({ ok: true });
+
+  const oldBytes = BigInt((await getFile(oldKey))?.length ?? 0);
+  await db.creatorProfile.update({
+    where: { id: profile.id },
+    data: { [FIELD[kind]]: null, storageBytes: profile.storageBytes > oldBytes ? profile.storageBytes - oldBytes : BigInt(0) },
+  });
+  await deleteFile(oldKey).catch(() => undefined);
+  invalidate(profile.username, kind);
+  return NextResponse.json({ ok: true });
+}

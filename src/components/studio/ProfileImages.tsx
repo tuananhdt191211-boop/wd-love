@@ -1,0 +1,86 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- ảnh hồ sơ đã được xử lý sẵn ở server */
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { ProfileImageKind } from "@/lib/studio-tags";
+
+type Slot = { kind: ProfileImageKind; label: string; hint: string; accept: string; url: string | null };
+
+/** Tải / gỡ avatar, ảnh bìa và logo watermark PNG của Studio (route /api/studio/profile/images) */
+export function ProfileImages({ avatarUrl, coverUrl, watermarkUrl }: { avatarUrl: string | null; coverUrl: string | null; watermarkUrl: string | null }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<ProfileImageKind | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const slots: Slot[] = [
+    { kind: "avatar", label: "Ảnh đại diện", hint: "Ảnh vuông, cắt tự động 400×400", accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
+    { kind: "cover", label: "Ảnh bìa", hint: "Ảnh ngang, cắt tự động 1800×600", accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
+    { kind: "watermark", label: "Logo watermark", hint: "PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", accept: "image/png", url: watermarkUrl },
+  ];
+
+  async function upload(kind: ProfileImageKind, file: File | undefined) {
+    if (!file) return;
+    setBusy(kind);
+    setError(null);
+    const body = new FormData();
+    body.append("kind", kind);
+    body.append("file", file);
+    try {
+      const res = await fetch("/api/studio/profile/images", { method: "POST", body });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Tải lên thất bại");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Tải lên thất bại");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove(kind: ProfileImageKind) {
+    setBusy(kind);
+    setError(null);
+    const res = await fetch(`/api/studio/profile/images?kind=${kind}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) setError("Chưa gỡ được ảnh, thử lại");
+    else router.refresh();
+    setBusy(null);
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {slots.map((s) => (
+          <div key={s.kind} className="rounded-2xl border border-stone-200 bg-white p-3">
+            <div
+              className={`flex items-center justify-center overflow-hidden bg-[repeating-conic-gradient(#f5f5f4_0_25%,#fff_0_50%)] [background-size:16px_16px] ${
+                s.kind === "avatar" ? "mx-auto h-20 w-20 rounded-full" : "h-20 rounded-xl"
+              }`}
+            >
+              {s.url ? (
+                <img src={s.url} alt="" className={`h-full w-full ${s.kind === "watermark" ? "object-contain p-2" : "object-cover"}`} />
+              ) : (
+                <span className="text-2xl opacity-40" aria-hidden>
+                  {s.kind === "watermark" ? "©" : "🖼️"}
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-sm font-semibold">{s.label}</p>
+            <p className="text-xs text-stone-500">{s.hint}</p>
+            <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+              <label className={`cursor-pointer rounded-full bg-stone-100 px-3 py-1 hover:bg-stone-200 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+                {busy === s.kind ? "Đang tải…" : s.url ? "Đổi ảnh" : "Tải lên"}
+                <input type="file" accept={s.accept} className="sr-only" disabled={!!busy} onChange={(e) => (upload(s.kind, e.target.files?.[0]), (e.target.value = ""))} />
+              </label>
+              {s.url && (
+                <button type="button" disabled={!!busy} onClick={() => remove(s.kind)} className="text-stone-500 hover:text-red-600">
+                  Gỡ
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}

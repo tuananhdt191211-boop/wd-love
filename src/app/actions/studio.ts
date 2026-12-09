@@ -1,0 +1,648 @@
+"use server";
+
+import { refresh, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { getCurrentUser, requireUser } from "@/lib/dal";
+import { deleteFile, deleteStudioFolder } from "@/lib/storage";
+import { orderCutoff, paymentAccount } from "@/lib/payments";
+import { clientIp, hit } from "@/lib/rate-limit";
+import {
+  ACCESS_ALBUM_SELECT,
+  albumAccess,
+  getOrCreateVisitorId,
+  grantAlbumPasscode,
+  readVisitorId,
+} from "@/lib/studio-access";
+import { UNLOCK_PRICE, newStudioOrderCode } from "@/lib/studio-payments";
+import {
+  STUDIO_FEED_TAG,
+  STUDIO_SPECIALTIES,
+  studioAlbumTag,
+  studioProfileTag,
+} from "@/lib/studio-tags";
+
+const VISIBILITIES = ["PUBLIC", "PASSCODE", "PRIVATE"] as const;
+const SPECIALTY_VALUES = new Set<string>(STUDIO_SPECIALTIES.map((s) => s.value));
+
+export type StudioActionState = {
+  ok?: boolean;
+  error?: string;
+  fieldErrors?: Record<string, string[] | undefined>;
+  values?: Record<string, string>;
+};
+
+const profileSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, "Tên đường dẫn tối thiểu 3 ký tự")
+    .max(30, "Tên đường dẫn tối đa 30 ký tự")
+    .regex(/^[a-z0-9-]+$/, "Chỉ dùng chữ thường không dấu, số và dấu gạch ngang"),
+  displayName: z.string().trim().min(2, "Nhập tên hiển thị").max(60),
+  role: z.enum(["PHOTOGRAPHER", "ARTIST"]),
+  bio: z.string().trim().max(300).optional().default(""),
+  contactZalo: z.string().trim().max(20).optional().default(""),
+  isPublic: z.boolean().default(true),
+});
+
+const albumSchema = z.object({
+  title: z.string().trim().min(2, "Nhập tên album").max(80),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2, "Nhập đường dẫn album")
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, "Slug chỉ dùng chữ thường, số và dấu gạch ngang"),
+  description: z.string().trim().max(400).optional().default(""),
+  visibility: z.enum(["PUBLIC", "PASSCODE", "PRIVATE"]),
+  passcode: z.string().trim().optional().default(""),
+  watermarkPreview: z.boolean().default(true),
+  allowDownload: z.boolean().default(false),
+  allowProofing: z.boolean().default(false),
+});
+
+export async function saveCreatorProfile(
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
+  const user = await requireUser();
+  const raw = {
+    username: String(formData.get("username") ?? ""),
+    displayName: String(formData.get("displayName") ?? ""),
+    role: String(formData.get("role") ?? "PHOTOGRAPHER"),
+    bio: String(formData.get("bio") ?? ""),
+    contactZalo: String(formData.get("contactZalo") ?? ""),
+  };
+
+  const parsed = profileSchema.safeParse({
+    ...raw,
+    isPublic: formData.get("isPublic") === "on",
+  });
+  const specialties = [...new Set(formData.getAll("specialties").map(String))].filter((v) => SPECIALTY_VALUES.has(v));
+  // Ô chọn cũng được trả lại để form khôi phục khi lỗi
+  const echo = { ...raw, specialties: specialties.join(","), isPublic: formData.get("isPublic") === "on" ? "on" : "" };
+
+  if (!parsed.success) {
+    return {
+      error: "Vui lòng kiểm tra lại thông tin",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+      values: echo,
+    };
+  }
+  const existing = await db.creatorProfile.findUnique({ where: { userId: user.id } });
+
+  const conflict = await db.creatorProfile.findFirst({
+    where: {
+      username: parsed.data.username,
+      NOT: { userId: user.id },
+    },
+  });
+  if (conflict) {
+    return {
+      error: "Đường dẫn username này đã có người dùng",
+      fieldErrors: { username: ["Đã có người sử dụng"] },
+      values: echo,
+    };
+  }
+
+  const oldUsername = existing?.username;
+
+  await db.creatorProfile.upsert({
+    where: { userId: user.id },
+    create: {
+      userId: user.id,
+      ...parsed.data,
+      bio: parsed.data.bio || null,
+      contactZalo: parsed.data.contactZalo || null,
+      specialties,
+    },
+    update: {
+      ...parsed.data,
+      bio: parsed.data.bio || null,
+      contactZalo: parsed.data.contactZalo || null,
+      specialties,
+    },
+  });
+
+  if (oldUsername && oldUsername !== parsed.data.username) {
+    updateTag(studioProfileTag(oldUsername));
+  }
+  updateTag(studioProfileTag(parsed.data.username));
+  updateTag(STUDIO_FEED_TAG);
+  refresh();
+
+  return { ok: true, values: echo };
+}
+
+export async function createStudioAlbum(
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
+  const user = await requireUser();
+  const profile = await db.creatorProfile.findUnique({ where: { userId: user.id } });
+  if (!profile) {
+    return { error: "Vui lòng tạo hồ sơ Studio trước khi tạo album" };
+  }
+
+  const raw = {
+    title: String(formData.get("title") ?? ""),
+    slug: String(formData.get("slug") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    visibility: String(formData.get("visibility") ?? "PRIVATE"),
+    passcode: String(formData.get("passcode") ?? ""),
+  };
+
+  const parsed = albumSchema.safeParse({
+    ...raw,
+    watermarkPreview: formData.get("watermarkPreview") === "on",
+    allowDownload: formData.get("allowDownload") === "on",
+    allowProofing: formData.get("allowProofing") === "on",
+  });
+
+  if (!parsed.success) {
+    return {
+      error: "Dữ liệu album chưa hợp lệ",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+      values: raw,
+    };
+  }
+
+  if (parsed.data.visibility === "PASSCODE" && parsed.data.passcode.length < 4) {
+    return {
+      error: "Chế độ khóa PIN cần mật khẩu tối thiểu 4 ký tự",
+      fieldErrors: { passcode: ["Tối thiểu 4 ký tự"] },
+      values: raw,
+    };
+  }
+
+  const dupSlug = await db.studioAlbum.findUnique({
+    where: { profileId_slug: { profileId: profile.id, slug: parsed.data.slug } },
+    select: { id: true },
+  });
+  if (dupSlug) {
+    return {
+      error: "Đường dẫn slug album này đã tồn tại trong Studio của bạn",
+      fieldErrors: { slug: ["Slug đã tồn tại"] },
+      values: raw,
+    };
+  }
+
+  const passcodeHash =
+    parsed.data.visibility === "PASSCODE"
+      ? await bcrypt.hash(parsed.data.passcode, 10)
+      : null;
+
+  const album = await db.studioAlbum.create({
+    data: {
+      profileId: profile.id,
+      title: parsed.data.title,
+      slug: parsed.data.slug,
+      description: parsed.data.description || null,
+      visibility: parsed.data.visibility,
+      passcodeHash,
+      watermarkPreview: parsed.data.watermarkPreview,
+      allowDownload: parsed.data.allowDownload,
+      allowProofing: parsed.data.allowProofing,
+    },
+  });
+
+  updateTag(studioProfileTag(profile.username));
+  if (album.visibility === "PUBLIC") updateTag(STUDIO_FEED_TAG);
+
+  redirect(`/quan-ly/studio/${album.id}`);
+}
+
+export async function updateAlbumVisibility(
+  albumId: string,
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
+  const user = await requireUser();
+  const album = await db.studioAlbum.findFirst({
+    where: { id: albumId, profile: { userId: user.id } },
+    include: { profile: true },
+  });
+  if (!album) return { error: "Không tìm thấy album" };
+
+  const rawVisibility = String(formData.get("visibility") ?? album.visibility);
+  const visibility = VISIBILITIES.find((v) => v === rawVisibility);
+  if (!visibility) return { error: "Chế độ hiển thị không hợp lệ" };
+  const passcode = String(formData.get("passcode") ?? "").trim();
+  const watermarkPreview = formData.get("watermarkPreview") === "on";
+  const allowDownload = formData.get("allowDownload") === "on";
+  const allowProofing = formData.get("allowProofing") === "on";
+  const rawPrice = String(formData.get("unlockPriceVnd") ?? "").replace(/[^\d]/g, "");
+  const unlockPriceVnd = rawPrice ? Number(rawPrice) : null;
+  if (unlockPriceVnd !== null && (unlockPriceVnd < UNLOCK_PRICE.MIN || unlockPriceVnd > UNLOCK_PRICE.MAX)) {
+    return {
+      error: `Giá mở khóa từ ${UNLOCK_PRICE.MIN.toLocaleString("vi-VN")}đ đến ${UNLOCK_PRICE.MAX.toLocaleString("vi-VN")}đ (để trống nếu không bán)`,
+    };
+  }
+
+  let passcodeHash = album.passcodeHash;
+  if (visibility === "PASSCODE") {
+    if (passcode.length >= 4) {
+      passcodeHash = await bcrypt.hash(passcode, 10);
+    } else if (!passcodeHash) {
+      return { error: "Cần nhập mã PIN (tối thiểu 4 ký tự)" };
+    }
+  } else {
+    passcodeHash = null;
+  }
+
+  await db.studioAlbum.update({
+    where: { id: album.id },
+    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, unlockPriceVnd },
+  });
+
+  updateTag(studioAlbumTag(album.id));
+  updateTag(studioProfileTag(album.profile.username));
+  updateTag(STUDIO_FEED_TAG);
+  refresh();
+
+  return { ok: true };
+}
+
+export async function unlockAlbumWithPasscode(
+  albumId: string,
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
+  const pin = String(formData.get("passcode") ?? "").trim();
+  if (!pin) return { error: "Vui lòng nhập mã PIN" };
+
+  // Mã PIN ngắn nên phải chặn dò: tối đa 8 lần thử mỗi 15 phút cho mỗi IP + album
+  if (!hit(`studio-pin:${await clientIp()}:${albumId}`, 8, 15 * 60_000)) {
+    return { error: "Bạn đã thử quá nhiều lần, vui lòng đợi 15 phút rồi thử lại" };
+  }
+
+  const album = await db.studioAlbum.findUnique({
+    where: { id: albumId },
+    select: { id: true, visibility: true, passcodeHash: true },
+  });
+
+  if (!album || album.visibility !== "PASSCODE" || !album.passcodeHash) {
+    return { error: "Album không hỗ trợ mở khóa bằng PIN" };
+  }
+
+  const valid = await bcrypt.compare(pin, album.passcodeHash);
+  if (!valid) {
+    return { error: "Mã PIN không đúng, vui lòng thử lại" };
+  }
+
+  await grantAlbumPasscode(album.id);
+  return { ok: true };
+}
+
+/** Thả / bỏ tim. Trả về null khi không được phép (album riêng tư, chưa mở khóa PIN, thao tác quá nhanh). */
+export async function toggleStudioLike(
+  mediaId: string
+): Promise<{ liked: boolean; likeCount: number } | null> {
+  if (!hit(`studio-like:${await clientIp()}`, 120, 10 * 60_000)) return null;
+
+  const media = await db.studioMedia.findUnique({
+    where: { id: mediaId },
+    select: {
+      id: true,
+      albumId: true,
+      album: { select: { ...ACCESS_ALBUM_SELECT, profile: { select: { ...ACCESS_ALBUM_SELECT.profile.select, username: true } } } },
+    },
+  });
+  if (!media) return null;
+
+  const user = await getCurrentUser();
+  const access = await albumAccess(media.album, user?.id ?? null);
+  // Album riêng tư không có tim (chỉ chủ xem)
+  if (!access.canView || media.album.visibility === "PRIVATE") return null;
+
+  const userId = user?.id ?? null;
+  const visitorId = userId ? null : await getOrCreateVisitorId();
+
+  const result = await db.$transaction(async (tx) => {
+    const existing = userId
+      ? await tx.studioLike.findUnique({ where: { mediaId_userId: { mediaId, userId } } })
+      : await tx.studioLike.findUnique({
+          where: { mediaId_visitorId: { mediaId, visitorId: visitorId! } },
+        });
+
+    if (existing) {
+      await tx.studioLike.delete({ where: { id: existing.id } });
+      const updated = await tx.studioMedia.update({
+        where: { id: mediaId },
+        data: { likeCount: { decrement: 1 } },
+        select: { likeCount: true },
+      });
+      return { liked: false, likeCount: Math.max(0, updated.likeCount) };
+    }
+
+    await tx.studioLike.create({
+      data: { mediaId, userId, visitorId },
+    });
+    const updated = await tx.studioMedia.update({
+      where: { id: mediaId },
+      data: { likeCount: { increment: 1 } },
+      select: { likeCount: true },
+    });
+    return { liked: true, likeCount: updated.likeCount };
+  });
+
+  updateTag(studioAlbumTag(media.albumId));
+  updateTag(studioProfileTag(media.album.profile.username));
+  updateTag(STUDIO_FEED_TAG);
+
+  return result;
+}
+
+export async function toggleStudioFollow(profileId: string): Promise<{ following: boolean }> {
+  const user = await requireUser();
+  const profile = await db.creatorProfile.findUnique({
+    where: { id: profileId },
+    select: { id: true, userId: true, username: true },
+  });
+  if (!profile || profile.userId === user.id) {
+    throw new Error("Không thể theo dõi hồ sơ này");
+  }
+
+  const existing = await db.studioFollow.findUnique({
+    where: {
+      followerId_followingProfileId: {
+        followerId: user.id,
+        followingProfileId: profile.id,
+      },
+    },
+  });
+
+  if (existing) {
+    await db.studioFollow.delete({
+      where: {
+        followerId_followingProfileId: {
+          followerId: user.id,
+          followingProfileId: profile.id,
+        },
+      },
+    });
+    updateTag(studioProfileTag(profile.username));
+    return { following: false };
+  }
+
+  await db.studioFollow.create({
+    data: { followerId: user.id, followingProfileId: profile.id },
+  });
+  updateTag(studioProfileTag(profile.username));
+  return { following: true };
+}
+
+export async function deleteStudioMedia(mediaId: string) {
+  const user = await requireUser();
+  const media = await db.studioMedia.findFirst({
+    where: { id: mediaId, album: { profile: { userId: user.id } } },
+    include: { album: { include: { profile: true } } },
+  });
+  if (!media) return;
+
+  const nextBytes =
+    media.album.profile.storageBytes > BigInt(media.sizeBytes)
+      ? media.album.profile.storageBytes - BigInt(media.sizeBytes)
+      : BigInt(0);
+
+  await db.$transaction(async (tx) => {
+    await tx.studioMedia.delete({ where: { id: media.id } });
+    await tx.creatorProfile.update({
+      where: { id: media.album.profileId },
+      data: { storageBytes: nextBytes },
+    });
+  });
+
+  await Promise.allSettled([
+    deleteFile(media.thumbKey),
+    deleteFile(media.previewKey),
+    ...(media.originalKey ? [deleteFile(media.originalKey)] : []),
+  ]);
+
+  updateTag(studioAlbumTag(media.albumId));
+  updateTag(studioProfileTag(media.album.profile.username));
+  updateTag(STUDIO_FEED_TAG);
+  refresh();
+}
+
+/** Xóa cả album cùng mọi ảnh trong đó (chỉ chủ album) */
+export async function deleteStudioAlbum(albumId: string) {
+  const user = await requireUser();
+  const album = await db.studioAlbum.findFirst({
+    where: { id: albumId, profile: { userId: user.id } },
+    select: { id: true, profileId: true, visibility: true, profile: { select: { username: true } } },
+  });
+  if (!album) return;
+
+  const used = await db.studioMedia.aggregate({ where: { albumId: album.id }, _sum: { sizeBytes: true } });
+  await db.$transaction(async (tx) => {
+    await tx.studioAlbum.delete({ where: { id: album.id } });
+    const profile = await tx.creatorProfile.findUniqueOrThrow({ where: { id: album.profileId }, select: { storageBytes: true } });
+    const freed = BigInt(used._sum.sizeBytes ?? 0);
+    await tx.creatorProfile.update({
+      where: { id: album.profileId },
+      data: { storageBytes: profile.storageBytes > freed ? profile.storageBytes - freed : BigInt(0) },
+    });
+  });
+  await deleteStudioFolder(album.profileId, album.id).catch(() => undefined);
+
+  updateTag(studioAlbumTag(album.id));
+  updateTag(studioProfileTag(album.profile.username));
+  if (album.visibility === "PUBLIC") updateTag(STUDIO_FEED_TAG);
+  redirect("/quan-ly/studio");
+}
+
+/* ───────────── Đợt 2: chọn ảnh (proofing), bình luận, lưu, mở khóa tải bản gốc ───────────── */
+
+/** Ảnh + album đủ để kiểm tra quyền xem */
+async function viewableMedia(mediaId: string) {
+  const media = await db.studioMedia.findUnique({
+    where: { id: mediaId },
+    select: {
+      id: true,
+      albumId: true,
+      album: {
+        select: {
+          ...ACCESS_ALBUM_SELECT,
+          allowProofing: true,
+          profile: { select: { ...ACCESS_ALBUM_SELECT.profile.select, username: true } },
+        },
+      },
+    },
+  });
+  if (!media) return null;
+  const user = await getCurrentUser();
+  const access = await albumAccess(media.album, user?.id ?? null);
+  return access.canView ? { media, user, isOwner: access.isOwner } : null;
+}
+
+const cleanName = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 60) || null;
+
+/** Khách bấm chọn / bỏ chọn ảnh trong album bật allowProofing (theo cookie `vid`, không cần đăng nhập). */
+export async function toggleStudioPick(mediaId: string, guestName?: string): Promise<{ picked: boolean } | null> {
+  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return null;
+  const found = await viewableMedia(mediaId);
+  if (!found?.media.album.allowProofing) return null;
+  const visitorId = await getOrCreateVisitorId();
+  const name = cleanName(guestName);
+
+  const existing = await db.studioPick.findUnique({ where: { mediaId_visitorId: { mediaId, visitorId } }, select: { id: true } });
+  if (existing) {
+    await db.studioPick.delete({ where: { id: existing.id } });
+    return { picked: false };
+  }
+  await db.studioPick.create({ data: { mediaId, visitorId, guestName: name } });
+  if (name) await setPickGuestName(found.media.albumId, visitorId, name);
+  return { picked: true };
+}
+
+async function setPickGuestName(albumId: string, visitorId: string, guestName: string) {
+  await db.studioPick.updateMany({ where: { visitorId, media: { albumId } }, data: { guestName } });
+}
+
+/** Khách ghi chú chỉnh sửa cho một ảnh (tự chọn ảnh đó nếu chưa chọn) */
+export async function saveStudioPickNote(mediaId: string, note: string, guestName?: string): Promise<{ ok: boolean }> {
+  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false };
+  const found = await viewableMedia(mediaId);
+  if (!found?.media.album.allowProofing) return { ok: false };
+  const visitorId = await getOrCreateVisitorId();
+  const text = note.trim().slice(0, 500) || null;
+  const name = cleanName(guestName);
+  await db.studioPick.upsert({
+    where: { mediaId_visitorId: { mediaId, visitorId } },
+    create: { mediaId, visitorId, note: text, guestName: name },
+    update: { note: text, ...(name && { guestName: name }) },
+  });
+  if (name) await setPickGuestName(found.media.albumId, visitorId, name);
+  return { ok: true };
+}
+
+/** Khách đổi tên hiển thị cho mọi ảnh đã chọn trong album */
+export async function setStudioGuestName(albumId: string, guestName: string): Promise<{ ok: boolean }> {
+  const visitorId = await readVisitorId();
+  const name = cleanName(guestName);
+  if (!visitorId || !name) return { ok: false };
+  await setPickGuestName(albumId, visitorId, name);
+  return { ok: true };
+}
+
+export type CommentResult =
+  | { ok: true; comment: { id: string; body: string; createdAt: string; hidden: boolean; author: { name: string; username: string | null } } }
+  | { ok: false; error: string; needLogin?: boolean };
+
+/** Bình luận dưới tác phẩm: cần đăng nhập, giới hạn tần suất theo tài khoản và IP. */
+export async function addStudioComment(mediaId: string, body: string): Promise<CommentResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Đăng nhập để bình luận", needLogin: true };
+  const text = body.trim().replace(/\n{3,}/g, "\n\n");
+  if (text.length < 1) return { ok: false, error: "Nhập nội dung bình luận" };
+  if (text.length > 500) return { ok: false, error: "Bình luận tối đa 500 ký tự" };
+  if (!hit(`studio-comment:u:${user.id}`, 8, 10 * 60_000) || !hit(`studio-comment:ip:${await clientIp()}`, 20, 10 * 60_000)) {
+    return { ok: false, error: "Bạn bình luận nhanh quá, thử lại sau vài phút nhé" };
+  }
+  const found = await viewableMedia(mediaId);
+  if (!found) return { ok: false, error: "Không tìm thấy tác phẩm" };
+
+  const c = await db.studioComment.create({
+    data: { mediaId, userId: user.id, body: text },
+    select: { id: true, body: true, createdAt: true, user: { select: { name: true, creatorProfile: { select: { username: true, displayName: true, isPublic: true } } } } },
+  });
+  return {
+    ok: true,
+    comment: {
+      id: c.id,
+      body: c.body,
+      createdAt: c.createdAt.toISOString(),
+      hidden: false,
+      author: {
+        name: c.user.creatorProfile?.displayName ?? c.user.name ?? "Thành viên",
+        username: c.user.creatorProfile?.isPublic ? c.user.creatorProfile.username : null,
+      },
+    },
+  };
+}
+
+/** Chủ ảnh hoặc admin ẩn / hiện lại một bình luận */
+export async function hideStudioComment(commentId: string, hidden: boolean): Promise<{ ok: boolean }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false };
+  const comment = await db.studioComment.findUnique({
+    where: { id: commentId },
+    select: { id: true, media: { select: { album: { select: { profile: { select: { userId: true } } } } } } },
+  });
+  if (!comment) return { ok: false };
+  if (user.role !== "ADMIN" && comment.media.album.profile.userId !== user.id) return { ok: false };
+  await db.studioComment.update({ where: { id: comment.id }, data: { hiddenAt: hidden ? new Date() : null } });
+  return { ok: true };
+}
+
+/** Lưu / bỏ lưu tác phẩm (cần đăng nhập). Danh sách ở /quan-ly/studio/da-luu. */
+export async function toggleStudioSave(mediaId: string): Promise<{ saved: boolean } | { needLogin: true } | null> {
+  const user = await getCurrentUser();
+  if (!user) return { needLogin: true };
+  if (!hit(`studio-save:${user.id}`, 120, 10 * 60_000)) return null;
+  const found = await viewableMedia(mediaId);
+  if (!found) return null;
+  const key = { userId_mediaId: { userId: user.id, mediaId } };
+  const existing = await db.studioSave.findUnique({ where: key, select: { mediaId: true } });
+  if (existing) {
+    await db.studioSave.delete({ where: key });
+    return { saved: false };
+  }
+  await db.studioSave.create({ data: { userId: user.id, mediaId } });
+  return { saved: true };
+}
+
+/**
+ * Khách bấm "Mở khóa tải bản gốc": tạo đơn VietQR chờ thanh toán cho trình duyệt này (hoặc dùng lại đơn còn hạn
+ * cùng giá) rồi chuyển sang trang mã QR. Giá lấy từ album ở server.
+ */
+export async function startStudioUnlock(albumId: string) {
+  const album = await db.studioAlbum.findUnique({
+    where: { id: albumId },
+    select: { ...ACCESS_ALBUM_SELECT, slug: true, allowDownload: true, unlockPriceVnd: true, profile: { select: { ...ACCESS_ALBUM_SELECT.profile.select, username: true } } },
+  });
+  if (!album) redirect("/kham-pha");
+  const back = `/studio/${album.profile.username}/${album.slug}`;
+  const user = await getCurrentUser();
+  const { canView } = await albumAccess(album, user?.id ?? null);
+  if (!canView || album.allowDownload || !album.unlockPriceVnd || !(await paymentAccount())) redirect(back);
+  if (!hit(`studio-unlock:${await clientIp()}`, 20, 60 * 60_000)) redirect(back);
+
+  const visitorId = await getOrCreateVisitorId();
+  const amount = album.unlockPriceVnd;
+  const existing = await db.studioOrder.findFirst({
+    where: { albumId: album.id, visitorId, amount, status: { in: ["PENDING", "PAID"] }, createdAt: { gt: orderCutoff() } },
+    orderBy: { createdAt: "desc" },
+    select: { code: true },
+  });
+  let code = existing?.code;
+  for (let i = 0; !code && i < 5; i++) {
+    try {
+      code = (await db.studioOrder.create({ data: { code: newStudioOrderCode(), albumId: album.id, visitorId, amount }, select: { code: true } })).code;
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+    }
+  }
+  if (!code) throw new Error("Không tạo được mã đơn");
+  redirect(`${back}/mo-khoa?don=${code}`);
+}
+
+/** Khách hủy đơn mở khóa đang chờ */
+export async function cancelStudioUnlock(code: string) {
+  const visitorId = await readVisitorId();
+  const order = await db.studioOrder.findUnique({
+    where: { code },
+    select: { visitorId: true, album: { select: { slug: true, profile: { select: { username: true } } } } },
+  });
+  if (!order || !visitorId || order.visitorId !== visitorId) redirect("/kham-pha");
+  await db.studioOrder.updateMany({ where: { code, visitorId, status: "PENDING" }, data: { status: "CANCELLED" } });
+  redirect(`/studio/${order.album.profile.username}/${order.album.slug}`);
+}
+

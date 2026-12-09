@@ -53,6 +53,11 @@ model User {
   createdAt    DateTime  @default(now())
   weddings     Wedding[]
   orders       Order[]
+  creatorProfile CreatorProfile?
+  studioFollows  StudioFollow[]
+  studioLikes    StudioLike[]
+  studioComments StudioComment[]
+  studioSaves    StudioSave[]
 }
 
 /// Một đám cưới = một thiệp + một album + một slide chiếu. Gói (plan) tính theo từng đám cưới.
@@ -291,4 +296,178 @@ model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+enum CreatorRole {
+  PHOTOGRAPHER
+  ARTIST
+}
+
+enum AlbumVisibility {
+  PUBLIC
+  PASSCODE
+  PRIVATE
+}
+
+model CreatorProfile {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username     String        @unique
+  displayName  String
+  role         CreatorRole   @default(PHOTOGRAPHER)
+  bio          String?
+  contactZalo  String?
+  avatarKey    String?
+  coverKey     String?
+  watermarkKey String?
+  specialties  String[]      @default([])
+  isPublic     Boolean       @default(true)
+  storageBytes BigInt        @default(0)
+  albums       StudioAlbum[]
+  followers    StudioFollow[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([isPublic, role])
+}
+
+model StudioAlbum {
+  id               String          @id @default(cuid())
+  profileId        String
+  profile          CreatorProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  slug             String
+  title            String
+  description      String?
+  visibility       AlbumVisibility @default(PRIVATE)
+  passcodeHash     String?
+  watermarkPreview Boolean         @default(true)
+  allowProofing    Boolean         @default(false)
+  allowDownload    Boolean         @default(false)
+  /// Giá (VND) để khách tự mở quyền tải bản gốc bằng chuyển khoản VietQR; null = không bán
+  unlockPriceVnd   Int?
+  items            StudioMedia[]
+  orders           StudioOrder[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([profileId, slug])
+  @@index([profileId, visibility])
+}
+
+model StudioMedia {
+  id          String       @id @default(cuid())
+  albumId     String
+  album       StudioAlbum  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  thumbKey    String
+  previewKey  String
+  originalKey String?
+  /// Tên file gốc lúc tải lên: chủ studio copy danh sách ảnh khách chọn để lọc retouch
+  fileName    String?
+  width       Int
+  height      Int
+  sizeBytes   Int
+  caption     String?
+  tags        String[]     @default([])
+  showOnFeed  Boolean      @default(true)
+  likeCount   Int          @default(0)
+  sortOrder   Int          @default(0)
+  metadata    Json?        // EXIF { camera, lens, focalLength, fNumber, shutter, iso } hoặc Artwork { medium, dimensions, year, status }
+  likes       StudioLike[]
+  picks       StudioPick[]
+  comments    StudioComment[]
+  saves       StudioSave[]
+  createdAt   DateTime     @default(now())
+
+  @@index([albumId, sortOrder])
+  @@index([showOnFeed, createdAt])
+  @@index([showOnFeed, likeCount])
+}
+
+model StudioFollow {
+  followerId         String
+  followingProfileId String
+  follower           User           @relation(fields: [followerId], references: [id], onDelete: Cascade)
+  followingProfile   CreatorProfile @relation(fields: [followingProfileId], references: [id], onDelete: Cascade)
+  createdAt          DateTime       @default(now())
+
+  @@id([followerId, followingProfileId])
+  @@index([followingProfileId])
+}
+
+model StudioLike {
+  id        String      @id @default(cuid())
+  mediaId   String
+  media     StudioMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visitorId String?
+  createdAt DateTime    @default(now())
+
+  @@unique([mediaId, userId])
+  @@unique([mediaId, visitorId])
+  @@index([mediaId])
+}
+
+/// Khách chọn ảnh (proofing) khi album bật allowProofing: theo cookie `vid`, không cần đăng nhập
+model StudioPick {
+  id        String      @id @default(cuid())
+  mediaId   String
+  media     StudioMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  visitorId String
+  guestName String?
+  /// Ghi chú chỉnh sửa của khách cho ảnh này
+  note      String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([mediaId, visitorId])
+  @@index([mediaId])
+}
+
+/// Bình luận dưới tác phẩm (cần đăng nhập). Chủ ảnh hoặc admin ẩn qua hiddenAt.
+model StudioComment {
+  id        String      @id @default(cuid())
+  mediaId   String
+  media     StudioMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  hiddenAt  DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([mediaId, createdAt])
+}
+
+/// Tác phẩm người dùng bấm "Lưu" (xem lại ở /quan-ly/studio/da-luu)
+model StudioSave {
+  userId    String
+  mediaId   String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media     StudioMedia @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@id([userId, mediaId])
+  @@index([userId, createdAt])
+}
+
+/// Đơn khách mua quyền tải bản gốc của một album (VietQR, đối soát qua webhook SePay như Order)
+model StudioOrder {
+  id         String      @id @default(cuid())
+  /// Mã ghi trong nội dung chuyển khoản, tiền tố WDS (khác WDL của đơn nâng gói thiệp)
+  code       String      @unique
+  albumId    String
+  album      StudioAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  /// Cookie `vid` của trình duyệt khách: đơn đã trả thì trình duyệt này được tải bản gốc
+  visitorId  String
+  amount     Int
+  status     OrderStatus @default(PENDING)
+  paidAmount Int?
+  paidAt     DateTime?
+  bankRef    String?     @unique
+  note       String?
+  createdAt  DateTime    @default(now())
+
+  @@index([albumId, visitorId, status])
+  @@index([status, createdAt])
 }

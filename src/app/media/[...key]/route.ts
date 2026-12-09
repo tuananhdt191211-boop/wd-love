@@ -9,10 +9,12 @@ const TYPES: Record<string, string> = {
 /**
  * Phát file ảnh/nhạc. Khóa file là duy nhất và không bao giờ bị ghi đè nên cache vĩnh viễn.
  * Hỗ trợ Range request (Safari bắt buộc có để phát nhạc).
+ * File Creator Studio (studio/…) luôn 403 ở đây: chúng chỉ phát qua /api/studio/** có kiểm tra quyền.
  */
 export async function GET(req: Request, ctx: RouteContext<"/media/[...key]">) {
   const { key: parts } = await ctx.params;
   const key = parts.join("/");
+  if (key.startsWith("studio/")) return new Response("Forbidden", { status: 403 });
   if (!isValidKey(key)) return new Response("Not found", { status: 404 });
 
   const data = await getFile(key);

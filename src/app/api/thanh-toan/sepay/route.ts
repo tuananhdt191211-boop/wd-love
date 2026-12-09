@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { findOrderCode, paymentAccount, recordPayment, sepayKey } from "@/lib/payments";
 import { weddingTag } from "@/lib/public-data";
+import { findStudioOrderCode, recordStudioPayment } from "@/lib/studio-payments";
 
 /*
  * Webhook của SePay (sepay.vn): mỗi khi tài khoản nhận tiền có biến động, SePay POST giao dịch tới đây.
@@ -53,8 +54,23 @@ export async function POST(req: Request) {
   const bankRef = txn.id != null ? `sepay:${txn.id}` : undefined;
   if (bankRef && (await db.order.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
 
-  const code = findOrderCode(`${txn.code ?? ""} ${txn.content ?? ""} ${txn.description ?? ""}`);
-  if (!code) return ok("bỏ qua: không có mã đơn");
+  const text = `${txn.code ?? ""} ${txn.content ?? ""} ${txn.description ?? ""}`;
+  const code = findOrderCode(text);
+  if (!code) {
+    // Đơn mở khóa tải bản gốc của Creator Studio (mã WDS…)
+    const studioCode = findStudioOrderCode(text);
+    if (!studioCode) return ok("bỏ qua: không có mã đơn");
+    if (bankRef && (await db.studioOrder.findUnique({ where: { bankRef }, select: { id: true } }))) return ok("đã ghi nhận trước đó");
+    const studioOrder = await db.studioOrder.findUnique({ where: { code: studioCode }, select: { id: true, status: true } });
+    if (!studioOrder) return ok("bỏ qua: không tìm thấy đơn");
+    if (studioOrder.status === "PAID") return ok("đơn đã thanh toán");
+    const r = await recordStudioPayment(studioOrder.id, {
+      amount,
+      bankRef,
+      note: `SePay ${amount.toLocaleString("vi-VN")}đ${txn.referenceCode ? ` (${txn.referenceCode})` : ""}`,
+    });
+    return ok(r.paid ? "đã mở khóa tải bản gốc" : "đã ghi nhận, chưa đủ tiền");
+  }
   const order = await db.order.findUnique({ where: { code }, select: { id: true, status: true } });
   if (!order) return ok("bỏ qua: không tìm thấy đơn");
   if (order.status === "PAID") return ok("đơn đã thanh toán");
