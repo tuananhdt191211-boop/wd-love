@@ -54,10 +54,16 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
     return () => clearInterval(t);
   }, [paused, n]);
 
-  // Giữ ảnh nhỏ đang chọn trong tầm nhìn của dải ảnh
+  // Giữ ảnh nhỏ đang chọn ở giữa dải ảnh. Chỉ cuộn ngang chính dải ảnh: không dùng scrollIntoView,
+  // vì nó cuộn cả trang về băng chuyền mỗi lần tự chuyển ảnh khi người xem đang đọc ở dưới.
   useEffect(() => {
-    const el = strip.current?.children[i] as HTMLElement | undefined;
-    el?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    const box = strip.current;
+    const el = box?.children[i] as HTMLElement | undefined;
+    if (!box || !el) return;
+    const a = box.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const left = box.scrollLeft + (b.left - a.left) - (box.clientWidth - b.width) / 2;
+    if (Math.abs(left - box.scrollLeft) > 1) box.scrollTo({ left, behavior: "smooth" });
   }, [i]);
 
   if (!item) return null;
