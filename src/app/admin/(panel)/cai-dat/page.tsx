@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
 import { AiSettingsForm } from "./AiSettingsForm";
 import { LoginSettingsForm } from "./LoginSettingsForm";
+import { JamendoSettingsForm } from "./JamendoSettingsForm";
 import { MapsSettingsForm } from "./MapsSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
 
@@ -45,6 +46,14 @@ export default async function AdminSettingsPage() {
         </p>
       </div>
       <MapsSettingsForm initial={settings.GOOGLE_MAPS_API_KEY} />
+
+      <div className="pt-6" id="jamendo">
+        <h1 className="text-2xl font-bold">Kho nhạc Jamendo</h1>
+        <p className="mt-1 text-sm text-stone-500">
+          Cho admin và cô dâu chú rể tìm, nghe thử và thêm nhạc Creative Commons từ Jamendo chỉ với một chạm. Bài phát thẳng từ Jamendo, không tốn dung lượng lưu trữ.
+        </p>
+      </div>
+      <JamendoSettingsForm initial={settings.JAMENDO_CLIENT_ID} />
 
       <div className="pt-6" id="ai">
         <h1 className="text-2xl font-bold">Trợ lý AI</h1>

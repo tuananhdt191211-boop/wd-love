@@ -10,11 +10,41 @@ import type { PickerTrack, PlayerTrack } from "./tracks";
  * (Track.weddingId = null, admin quản lý) và/hoặc nhạc riêng chủ thiệp tải lên (Track.weddingId = thiệp đó).
  */
 
-const pickerSelect = { id: true, title: true, artist: true, category: true, storageKey: true, weddingId: true } as const;
-
-function toPicker(t: { id: string; title: string; artist: string | null; category: string | null; storageKey: string; weddingId: string | null }): PickerTrack {
-  return { id: t.id, title: t.title, artist: t.artist, category: t.category, src: mediaUrl(t.storageKey), own: t.weddingId !== null };
+/**
+ * Link phát một bài: bài Jamendo phát thẳng từ externalUrl, bài tải lên qua /media như cũ.
+ * Mọi chỗ trả bài nhạc ra trình duyệt dùng hàm này, không ghép mediaUrl(storageKey) trực tiếp.
+ */
+export function trackSrc(t: { storageKey: string | null; externalUrl: string | null }) {
+  return t.externalUrl ?? (t.storageKey ? mediaUrl(t.storageKey) : "");
 }
+
+/** Cột cần cho trackSrc */
+export const TRACK_SRC_SELECT = { storageKey: true, externalUrl: true } as const;
+
+const pickerSelect = { id: true, title: true, artist: true, category: true, weddingId: true, jamendoId: true, ...TRACK_SRC_SELECT } as const;
+
+export function toPicker(t: {
+  id: string;
+  title: string;
+  artist: string | null;
+  category: string | null;
+  storageKey: string | null;
+  externalUrl: string | null;
+  weddingId: string | null;
+  jamendoId: string | null;
+}): PickerTrack {
+  return {
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+    category: t.category,
+    src: trackSrc(t),
+    own: t.weddingId !== null,
+    ...(t.jamendoId ? { jamendoId: t.jamendoId } : {}),
+  };
+}
+
+export const PICKER_SELECT = pickerSelect;
 
 /** Kho nhạc chung, xếp theo nhóm rồi tên bài */
 export async function getLibraryTracks(): Promise<PickerTrack[]> {
@@ -66,14 +96,14 @@ export async function getPlayerTracks(ids: string[], weddingId: string | null, m
   if (ids.length === 0) return [];
   const rows = await db.track.findMany({
     where: { id: { in: ids }, OR: [{ weddingId: null }, ...(weddingId ? [{ weddingId }] : [])] },
-    select: { id: true, title: true, artist: true, storageKey: true },
+    select: { id: true, title: true, artist: true, ...TRACK_SRC_SELECT },
   });
   const byId = new Map(rows.map((t) => [t.id, t]));
   return ids
     .map((id) => byId.get(id))
     .filter((t) => t !== undefined)
     .slice(0, max)
-    .map((t) => ({ id: t.id, title: t.title, artist: t.artist, src: mediaUrl(t.storageKey) }));
+    .map((t) => ({ id: t.id, title: t.title, artist: t.artist, src: trackSrc(t) }));
 }
 
 /** Slug các thiệp đang phát một bài (để làm mới cache thiệp khi bài bị sửa/xóa) */

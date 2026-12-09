@@ -3,8 +3,25 @@
 /** Bài trong danh sách phát của thiệp */
 export type PlayerTrack = { id: string; title: string; artist: string | null; src: string };
 
-/** Bài trong form chọn nhạc: từ kho chung hoặc nhạc riêng (own) của thiệp */
-export type PickerTrack = PlayerTrack & { category: string | null; own: boolean };
+/** Bài trong form chọn nhạc: từ kho chung hoặc nhạc riêng (own) của thiệp; jamendoId = bài phát thẳng từ Jamendo */
+export type PickerTrack = PlayerTrack & { category: string | null; own: boolean; jamendoId?: string };
+
+/** Kết quả tìm nhạc Jamendo gửi về trình duyệt (GET /api/nhac/jamendo) */
+export type JamendoResult = {
+  jamendoId: string;
+  title: string;
+  artist: string;
+  duration: number;
+  audioUrl: string;
+  coverUrl: string | null;
+  licenseUrl: string | null;
+};
+
+/** 185 -> "3:05" */
+export function formatDuration(sec: number) {
+  if (!sec) return "";
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}
 
 export const MUSIC_ACCEPT = "audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a";
 export const MAX_MUSIC_MB = 10;

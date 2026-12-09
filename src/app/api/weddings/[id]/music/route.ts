@@ -1,5 +1,5 @@
 import { revalidateTag } from "next/cache";
-import { mediaUrl } from "@/lib/media";
+import { trackSrc } from "@/lib/music";
 import { weddingTag } from "@/lib/public-data";
 import { titleFromFilename, type PickerTrack } from "@/lib/tracks";
 import { UploadError, saveOwnTrack } from "@/lib/uploads";
@@ -18,7 +18,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/weddings/[id]/m
       title: track.title,
       artist: track.artist,
       category: track.category,
-      src: mediaUrl(track.storageKey),
+      src: trackSrc({ storageKey: track.storageKey, externalUrl: null }),
       own: true,
     };
     return Response.json({ ok: true, track: result, added });

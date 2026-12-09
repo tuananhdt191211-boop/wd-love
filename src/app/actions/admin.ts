@@ -7,6 +7,7 @@ import type { Plan } from "@/generated/prisma/enums";
 import { MAX_AI_FALLBACKS, aiTest, validAiBaseUrl } from "@/lib/ai";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { slugsUsingTrack } from "@/lib/music";
 import { recordPayment } from "@/lib/payments";
@@ -143,7 +144,8 @@ export async function deleteLibraryTrack(trackId: string) {
   if (!track) return;
   const slugs = await slugsUsingTrack(trackId);
   await db.track.delete({ where: { id: trackId } });
-  await deleteFile(track.storageKey);
+  // Bài Jamendo không có file trên kho lưu trữ
+  if (track.storageKey) await deleteFile(track.storageKey);
   for (const slug of slugs) updateTag(weddingTag(slug));
   refresh();
 }
@@ -255,6 +257,25 @@ export async function updateMapsSettings(_prev: FormState, formData: FormData): 
     message: key ? "Đã lưu. Trang Dịch vụ cưới hiện sao đánh giá và gợi ý từ Google Maps." : "Đã lưu. Phần Google Maps đang tắt.",
     values: { GOOGLE_MAPS_API_KEY: key },
   };
+}
+
+/** Admin lưu Client ID Jamendo (kho nhạc trực tuyến); trống = ẩn phần tìm nhạc Jamendo. Lưu xong thử tìm 1 bài để báo khóa sai ngay. */
+export async function updateJamendoSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = String(formData.get("JAMENDO_CLIENT_ID") ?? "").trim();
+  if (id && !/^[A-Za-z0-9]{4,64}$/.test(id)) {
+    return invalid({ JAMENDO_CLIENT_ID: ["Client ID không hợp lệ (chuỗi chữ và số, vd 1a2b3c4d)"] }, { JAMENDO_CLIENT_ID: id });
+  }
+  await saveSettings({ JAMENDO_CLIENT_ID: id });
+  refresh();
+  if (!id) return { ok: true, message: "Đã lưu. Phần tìm nhạc Jamendo đang tắt.", values: { JAMENDO_CLIENT_ID: id } };
+  try {
+    await searchJamendoTracks({ tag: "wedding", limit: 1 });
+    return { ok: true, message: "Đã lưu và kết nối Jamendo thành công. Tab Kho nhạc Jamendo đã hiện ở form thiệp và trang Kho nhạc.", values: { JAMENDO_CLIENT_ID: id } };
+  } catch (err) {
+    const why = err instanceof JamendoError ? err.message : "không gọi được Jamendo";
+    return { ok: false, message: `Đã lưu, nhưng thử kết nối thất bại: ${why}.`, values: { JAMENDO_CLIENT_ID: id } };
+  }
 }
 
 /**

@@ -77,6 +77,7 @@ export async function deleteOwnTrack(weddingId: string, trackId: string) {
   const found = await myTrack(weddingId, trackId);
   if (!found) return;
   await db.track.delete({ where: { id: trackId } });
-  await deleteFile(found.track.storageKey);
+  // Bài Jamendo không có file trên kho lưu trữ
+  if (found.track.storageKey) await deleteFile(found.track.storageKey);
   updateTag(weddingTag(found.wedding.slug));
 }

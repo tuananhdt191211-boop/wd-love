@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
-import { mediaUrl } from "./media";
+import { trackSrc } from "./music";
 import type { PlayerTrack } from "./tracks";
 
 export const weddingTag = (slug: string) => `wedding:${slug}`;
@@ -23,7 +23,7 @@ export async function getPublicWedding(slug: string) {
     include: {
       playlist: {
         orderBy: { sortOrder: "asc" },
-        select: { track: { select: { id: true, title: true, artist: true, storageKey: true } } },
+        select: { track: { select: { id: true, title: true, artist: true, storageKey: true, externalUrl: true } } },
       },
       wishes: {
         where: { hidden: false },
@@ -43,7 +43,7 @@ export async function getPublicWedding(slug: string) {
     id: t.id,
     title: t.title,
     artist: t.artist,
-    src: mediaUrl(t.storageKey),
+    src: trackSrc(t),
   }));
   return { ...rest, tracks };
 }

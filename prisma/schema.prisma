@@ -43,19 +43,19 @@ enum OrderStatus {
 }
 
 model User {
-  id             String          @id @default(cuid())
-  email          String          @unique
+  id             String             @id @default(cuid())
+  email          String             @unique
   /// null = tài khoản chỉ đăng nhập bằng Google/Facebook (OAuthAccount), chưa đặt mật khẩu
   passwordHash   String?
   name           String
-  role           Role            @default(USER)
+  role           Role               @default(USER)
   /// Bị admin khóa: không đăng nhập được, thiệp vẫn giữ nguyên
   blockedAt      DateTime?
   /// Ảnh đại diện tài khoản (avatar/{userId}/….webp, công khai qua /media); Studio công khai có avatar riêng
   avatarKey      String?
   /// Loại thông báo đẩy người dùng đã tắt (PUSH_TYPES trong src/lib/push-types.ts)
-  pushOff        String[]        @default([])
-  createdAt      DateTime        @default(now())
+  pushOff        String[]           @default([])
+  createdAt      DateTime           @default(now())
   pushSubs       PushSubscription[]
   weddings       Wedding[]
   orders         Order[]
@@ -182,19 +182,27 @@ model Wedding {
 /// Bài nhạc. weddingId null = kho nhạc chung do admin quản lý (/admin/nhac);
 /// có weddingId = nhạc riêng chủ thiệp tự tải lên, chỉ thiệp đó dùng được.
 model Track {
-  id         String         @id @default(cuid())
-  title      String
-  artist     String?
+  id          String         @id @default(cuid())
+  title       String
+  artist      String?
   /// Nhóm trong kho nhạc: "Nhạc cưới Việt", "Không lời"...
-  category   String?
-  storageKey String         @unique
-  sizeBytes  Int
-  weddingId  String?
-  wedding    Wedding?       @relation(fields: [weddingId], references: [id], onDelete: Cascade)
-  createdAt  DateTime       @default(now())
-  playlists  WeddingTrack[]
+  category    String?
+  /// File tải lên (R2/ổ đĩa). Trống với bài phát thẳng từ nguồn ngoài (externalUrl), không chiếm dung lượng
+  storageKey  String?        @unique
+  sizeBytes   Int
+  /// Bài từ Jamendo: phát thẳng từ máy chủ Jamendo (src/lib/jamendo.ts)
+  externalUrl String?
+  coverUrl    String?
+  jamendoId   String?
+  /// Giấy phép Creative Commons của bài (ghi công tác giả)
+  licenseUrl  String?
+  weddingId   String?
+  wedding     Wedding?       @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+  playlists   WeddingTrack[]
 
   @@index([weddingId])
+  @@index([jamendoId])
 }
 
 /// Một bài trong danh sách phát của thiệp
@@ -921,15 +929,15 @@ model StudioView {
 
 /// Một thiết bị / trình duyệt đã bật thông báo đẩy (Web Push). Một người có thể có nhiều thiết bị.
 model PushSubscription {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  endpoint   String   @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
   p256dh     String
   auth       String
   /// Tên thiết bị đoán từ user agent, để người dùng nhận ra trong danh sách
   device     String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
   lastSentAt DateTime?
 
   @@index([userId])

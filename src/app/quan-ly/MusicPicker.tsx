@@ -2,8 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { deleteOwnTrack, renameOwnTrack } from "@/app/actions/music";
+import { JamendoSearch } from "@/components/music/JamendoSearch";
+import { stopPreview, togglePreview, usePreview } from "@/components/music/preview";
 import { FieldErrors } from "@/components/ui";
-import { MAX_MUSIC_MB, MUSIC_ACCEPT, type PickerTrack } from "@/lib/tracks";
+import { MAX_MUSIC_MB, MUSIC_ACCEPT, type JamendoResult, type PickerTrack } from "@/lib/tracks";
+
+/** Chip gợi ý nhanh cho tab Jamendo (tag tiếng Anh của Jamendo) */
+const JAMENDO_CHIPS = [
+  { label: "Lãng mạn", tag: "romantic" },
+  { label: "Piano nhẹ", tag: "piano" },
+  { label: "Acoustic", tag: "acoustic" },
+  { label: "Vui tươi", tag: "happy" },
+];
 
 type Props = {
   /** Có khi đang sửa thiệp: cho tải nhạc riêng */
@@ -28,13 +38,17 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
   const [own, setOwn] = useState(ownTracks);
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [listening, setListening] = useState<string | null>(null);
+  const listening = usePreview();
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
-  const sample = useRef<HTMLAudioElement | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Tab "Kho nhạc Jamendo": chỉ hiện khi admin đã nhập JAMENDO_CLIENT_ID
+  const [jamendoOn, setJamendoOn] = useState(false);
+  const [tab, setTab] = useState<"library" | "jamendo">("library");
+  // Bài kho chung vừa thêm qua Jamendo mà danh sách kho (tải lúc mở trang) chưa có
+  const [extra, setExtra] = useState<PickerTrack[]>([]);
 
-  const byId = useMemo(() => new Map([...library, ...own].map((t) => [t.id, t])), [library, own]);
+  const byId = useMemo(() => new Map([...library, ...extra, ...own].map((t) => [t.id, t])), [library, extra, own]);
   const playlist = ids.map((id) => byId.get(id)).filter((t) => t !== undefined);
   const full = playlist.length >= maxTracks;
   const categories = useMemo(
@@ -58,21 +72,39 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
     onChange();
   }, [ids, onChange]);
 
-  useEffect(() => () => sample.current?.pause(), []);
+  useEffect(() => () => stopPreview(), []);
 
-  const listen = (t: PickerTrack) => {
-    sample.current ??= new Audio();
-    const a = sample.current;
-    if (listening === t.id) {
-      a.pause();
-      setListening(null);
-      return;
-    }
-    a.src = t.src;
-    a.onended = () => setListening(null);
-    a.play().catch(() => setListening(null));
-    setListening(t.id);
-  };
+  useEffect(() => {
+    let live = true;
+    fetch("/api/nhac/jamendo")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && d?.enabled && setJamendoOn(true))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const listen = (t: PickerTrack) => togglePreview(t.id, t.src);
+
+  /** Thêm 1 chạm từ Jamendo: tạo bài cho thiệp (hoặc dùng lại bài sẵn có) và đưa vào danh sách phát */
+  async function addJamendo(r: JamendoResult) {
+    if (!weddingId) return { ok: false, message: "Tạo thiệp xong là thêm được bài từ Jamendo." };
+    const res = await fetch("/api/nhac/jamendo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jamendoId: r.jamendoId, scope: "wedding", weddingId }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.track) return { ok: false, message: data?.error ?? "Không thêm được, thử lại nhé" };
+    const track = data.track as PickerTrack;
+    if (track.own) setOwn((o) => (o.some((x) => x.id === track.id) ? o : [...o, track]));
+    else if (!byId.has(track.id)) setExtra((x) => [...x, track]);
+    if (data.inPlaylist) setIds((cur) => (cur.includes(track.id) ? cur : [...cur, track.id]));
+    return data.inPlaylist
+      ? { ok: true, message: `Đã thêm "${track.title}" vào danh sách phát.` }
+      : { ok: false, message: `Đã lưu "${track.title}" vào Nhạc của bạn, nhưng danh sách phát đã đủ ${maxTracks} bài.` };
+  }
 
   const add = (id: string) => !full && !ids.includes(id) && setIds([...ids, id]);
   const remove = (id: string) => setIds(ids.filter((x) => x !== id));
@@ -141,7 +173,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-medium">{t.title}</span>
       <span className="block truncate text-xs text-stone-500">
-        {[t.artist, t.own ? "Nhạc của bạn" : t.category].filter(Boolean).join(" · ") || " "}
+        {[t.artist, t.jamendoId && t.own ? "Jamendo" : t.own ? "Nhạc của bạn" : t.category].filter(Boolean).join(" · ") || " "}
       </span>
     </span>
   );
@@ -195,10 +227,41 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
         )}
       </div>
 
-      {/* Kho nhạc */}
+      {/* Kho nhạc: có sẵn | Jamendo */}
       <div>
-        <p className="field-label">Kho nhạc có sẵn</p>
-        {library.length === 0 ? (
+        {jamendoOn ? (
+          <div className="mb-3 inline-flex rounded-full bg-stone-100 p-1 text-sm" role="tablist" aria-label="Nguồn nhạc">
+            {(
+              [
+                ["library", "Kho nhạc có sẵn"],
+                ["jamendo", "🌐 Kho nhạc Jamendo"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`rounded-full px-3.5 py-1.5 font-medium transition ${tab === k ? "bg-white text-stone-900 shadow-sm" : "text-stone-600 hover:text-stone-900"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="field-label">Kho nhạc có sẵn</p>
+        )}
+        {jamendoOn && tab === "jamendo" ? (
+          <JamendoSearch
+            chips={JAMENDO_CHIPS}
+            addLabel="+ Thêm vào thiệp"
+            placeholder="Tìm bằng tiếng Anh: love, piano, wedding, happy…"
+            isAdded={(id) => playlist.some((t) => t.jamendoId === id)}
+            onAdd={addJamendo}
+            disabledReason={!weddingId ? "Nghe thử thoải mái; bấm Tạo thiệp xong là thêm được bài từ Jamendo vào thiệp." : full ? `Danh sách phát đã đủ ${maxTracks} bài, bỏ bớt một bài để thêm.` : undefined}
+          />
+        ) : library.length === 0 ? (
           <p className="text-sm text-stone-500">Kho nhạc đang được cập nhật.</p>
         ) : (
           <>

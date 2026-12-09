@@ -1,19 +1,34 @@
+import Link from "next/link";
 import { deleteLibraryTrack } from "@/app/actions/admin";
 import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { mediaUrl } from "@/lib/media";
+import { TRACK_SRC_SELECT, trackSrc } from "@/lib/music";
+import { jamendoClientId } from "@/lib/settings";
 import { ActionButton } from "../ActionButton";
-import { LibraryUpload, TrackEditor } from "./LibraryForms";
+import { JamendoLibraryAdd, LibraryUpload, TrackEditor } from "./LibraryForms";
 
 export const metadata = { title: "Kho nhạc" };
 
 export default async function MusicLibraryPage() {
   await requireAdmin();
-  const tracks = await db.track.findMany({
-    where: { weddingId: null },
-    orderBy: [{ category: "asc" }, { title: "asc" }],
-    select: { id: true, title: true, artist: true, category: true, storageKey: true, sizeBytes: true, _count: { select: { playlists: true } } },
-  });
+  const [tracks, jamendo] = await Promise.all([
+    db.track.findMany({
+      where: { weddingId: null },
+      orderBy: [{ category: "asc" }, { title: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        artist: true,
+        category: true,
+        sizeBytes: true,
+        jamendoId: true,
+        licenseUrl: true,
+        ...TRACK_SRC_SELECT,
+        _count: { select: { playlists: true } },
+      },
+    }),
+    jamendoClientId(),
+  ]);
   const categories = [...new Set(tracks.map((t) => t.category).filter((c): c is string => !!c))];
 
   return (
@@ -26,16 +41,30 @@ export default async function MusicLibraryPage() {
 
       <LibraryUpload categories={categories} />
 
+      {jamendo ? (
+        <JamendoLibraryAdd jamendoIds={tracks.flatMap((t) => (t.jamendoId ? [t.jamendoId] : []))} />
+      ) : (
+        <p className="text-xs text-stone-500">
+          Muốn tìm và thêm nhạc miễn phí bản quyền từ Jamendo ngay tại đây? Nhập Jamendo Client ID ở <Link href="/admin/cai-dat#jamendo" className="underline">Cài đặt</Link>.
+        </p>
+      )}
+
       {tracks.length === 0 ? (
         <p className="rounded-2xl bg-white p-10 text-center text-stone-500">Kho nhạc còn trống.</p>
       ) : (
         <ul className="divide-y divide-stone-100 rounded-2xl bg-white shadow-sm">
           {tracks.map((t) => (
             <li key={t.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
-              <audio src={mediaUrl(t.storageKey)} controls preload="none" className="h-9 w-full shrink-0 lg:w-64" />
+              <audio src={trackSrc(t)} controls preload="none" className="h-9 w-full shrink-0 lg:w-64" />
               <TrackEditor id={t.id} title={t.title} artist={t.artist ?? ""} category={t.category ?? ""} categories={categories} />
               <div className="flex shrink-0 items-center gap-3 text-xs text-stone-500">
-                <span>{(t.sizeBytes / 1024 / 1024).toFixed(1)}MB</span>
+                {t.jamendoId ? (
+                  <a href={t.licenseUrl ?? "https://www.jamendo.com"} target="_blank" rel="noopener noreferrer" className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-700" title="Phát trực tiếp từ Jamendo, giấy phép Creative Commons">
+                    Jamendo
+                  </a>
+                ) : (
+                  <span>{(t.sizeBytes / 1024 / 1024).toFixed(1)}MB</span>
+                )}
                 <span title="Số thiệp đang dùng bài này">💌 {t._count.playlists}</span>
                 <ActionButton
                   tone="danger"

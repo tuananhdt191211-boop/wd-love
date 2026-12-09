@@ -29,6 +29,8 @@ export const SETTING_KEYS = [
   "AI_MODEL",
   // AI dự phòng: JSON [{baseUrl, apiKey, model}], tự chuyển sang khi AI chính hết lượt / lỗi
   "AI_FALLBACKS",
+  // Kho nhạc trực tuyến Jamendo (src/lib/jamendo.ts); trống = ẩn phần tìm nhạc Jamendo
+  "JAMENDO_CLIENT_ID",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -65,4 +67,10 @@ export async function privacyContacts() {
   const s = await getSettings();
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.SUPPORT_EMAIL) ? s.SUPPORT_EMAIL : null;
   return { email, zalo: await supportZalo() };
+}
+
+/** Client ID Jamendo API (kho nhạc Creative Commons); chưa nhập thì null và mọi phần tìm nhạc Jamendo ẩn đi */
+export async function jamendoClientId() {
+  const id = (await getSettings()).JAMENDO_CLIENT_ID;
+  return /^[A-Za-z0-9]{4,64}$/.test(id) ? id : null;
 }

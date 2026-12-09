@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 import { updateLibraryTrack } from "@/app/actions/admin";
+import { JamendoSearch } from "@/components/music/JamendoSearch";
 import { MAX_MUSIC_MB, MUSIC_ACCEPT } from "@/lib/tracks";
 
 /** Tải nhiều bài vào kho cùng lúc (gửi lần lượt từng file); tên bài lấy từ tên file, sửa sau */
@@ -88,5 +89,52 @@ export function TrackEditor(props: { id: string; title: string; artist: string; 
       </button>
       {(err || (state.message && !state.ok)) && <p className="text-xs text-red-600 sm:col-span-4">{err ?? state.message}</p>}
     </form>
+  );
+}
+
+const ADMIN_CHIPS = ["wedding", "piano", "romantic", "acoustic", "guitar", "violin"].map((t) => ({ label: t, tag: t }));
+
+/** Tìm bài Jamendo và thêm thẳng vào kho chung 1 lần bấm (phát từ Jamendo, không tải file về) */
+export function JamendoLibraryAdd({ jamendoIds }: { jamendoIds: string[] }) {
+  const router = useRouter();
+  const [added, setAdded] = useState<string[]>([]);
+  const [category, setCategory] = useState("");
+  const have = new Set([...jamendoIds, ...added]);
+  return (
+    <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-semibold">Tìm &amp; thêm nhanh từ Jamendo</p>
+          <p className="text-xs text-stone-500">Nghe thử rồi bấm thêm: bài vào kho ngay, phát trực tiếp từ Jamendo, không tốn dung lượng.</p>
+        </div>
+        <label className="block">
+          <span className="field-label">Nhóm cho bài thêm từ Jamendo</span>
+          <input
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            list="track-categories"
+            placeholder="VD: Không lời"
+            className="field-input w-56"
+          />
+        </label>
+      </div>
+      <JamendoSearch
+        chips={ADMIN_CHIPS}
+        addLabel="+ Thêm vào thư viện"
+        isAdded={(id) => have.has(id)}
+        onAdd={async (r) => {
+          const res = await fetch("/api/nhac/jamendo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jamendoId: r.jamendoId, scope: "library", category }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok) return { ok: false, message: data?.error ?? "Không thêm được" };
+          setAdded((a) => [...a, r.jamendoId]);
+          router.refresh();
+          return { ok: true, message: data.existed ? `"${r.title}" đã có trong kho.` : `Đã thêm "${r.title}" vào kho nhạc.` };
+        }}
+      />
+    </div>
   );
 }
