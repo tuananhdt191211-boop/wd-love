@@ -288,16 +288,16 @@ html[data-app] .br-tabs {
   backdrop-filter: none;
 }
 html[data-app] .app-tabbar {
-  background: rgb(255 255 255 / 0.97);
+  background: #fff;
 }
 html[data-app] .ui-header,
 html[data-app] .lx-header {
-  background: rgb(253 250 247 / 0.97);
+  background: #fdfaf7;
   /* nền đổi theo vị trí cuộn = vẽ lại header mỗi khung hình khi cuộn */
   animation: none;
 }
 html[data-app] .br-tabs {
-  background: rgb(255 255 255 / 0.95);
+  background: #fff;
 }
 /* Chạm phản hồi ngay: không chờ phân biệt chạm đúp để phóng to, không vệt xám mặc định */
 html[data-app] {

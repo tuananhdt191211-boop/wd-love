@@ -43,7 +43,7 @@ export default async function ModerationPage({ searchParams }: PageProps<"/admin
         sau khi được duyệt. Từ chối ảnh nhạy cảm, ảnh không phải ảnh cưới, ảnh có thông tin cá nhân (số điện thoại, số tài khoản…) hoặc
         ảnh quảng cáo.
       </p>
-      <div className="flex gap-1 text-sm">
+      <div className="flex flex-wrap gap-1 whitespace-nowrap text-sm">
         {TABS.map(([v, label]) => (
           <Link
             key={v}

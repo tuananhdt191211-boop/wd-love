@@ -53,7 +53,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox placeholder="Email hoặc tên…" q={q} hidden={status ? { loc: status } : {}} />
-        <div className="flex gap-1 text-sm">
+        <div className="flex flex-wrap gap-1 whitespace-nowrap text-sm">
           {[
             ["", "Tất cả"],
             ["khoa", "Bị khóa"],

@@ -54,7 +54,7 @@ export default function TemplatesPage() {
               </Link>
             ))}
           </nav>
-          <Link href={CREATE_HREF} className="lx-btn lx-btn-ghost !px-5 !py-2 !text-[11px]">
+          <Link href={CREATE_HREF} className="lx-btn lx-btn-ghost shrink-0 !px-5 !py-2 !text-[11px]">
             Tạo thiệp
           </Link>
         </div>

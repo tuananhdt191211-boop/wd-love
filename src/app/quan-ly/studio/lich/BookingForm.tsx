@@ -91,7 +91,7 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
       )}
 
       {!initial.id && (
-        <div className="ui-seg flex text-sm">
+        <div className="ui-seg ui-seg-full text-sm">
           <button type="button" aria-pressed={!isBlock} onClick={() => setIsBlock(false)} className="flex-1">
             📸 Lịch hẹn
           </button>
@@ -131,7 +131,7 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
 
       {/* Ngày + buổi */}
       <div className="space-y-3 rounded-2xl bg-stone-50 p-3.5">
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid grid-cols-1 ${multiDay ? "gap-3 sm:grid-cols-2" : "gap-1.5"}`}>
           <Field label={multiDay ? "Từ ngày" : "Ngày"} error={e.startDate}>
             <input type="date" name="startDate" defaultValue={val("startDate")} required className="field-input" />
           </Field>
@@ -140,7 +140,7 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
               <input type="date" name="endDate" defaultValue={val("endDate")} className="field-input" />
             </Field>
           ) : (
-            <button type="button" onClick={() => setMultiDay(true)} className="self-end pb-3 text-left text-xs font-semibold text-rose-600">
+            <button type="button" onClick={() => setMultiDay(true)} className="justify-self-start py-1 text-left text-xs font-semibold text-rose-600">
               + Kéo dài nhiều ngày
             </button>
           )}

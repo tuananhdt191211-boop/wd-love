@@ -140,7 +140,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20 lg:pb-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/quan-ly/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">

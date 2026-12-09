@@ -200,7 +200,23 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
         {rsvps.length === 0 ? (
           <p className="text-sm text-stone-500">Chưa có khách nào phản hồi.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Điện thoại: mỗi khách một dòng thẻ, bảng 5 cột quá hẹp (chữ rớt từng từ) */}
+          <ul className="divide-y divide-stone-100 text-sm sm:hidden">
+            {rsvps.map((r) => (
+              <li key={r.id} className="py-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 break-words font-medium">{r.name}</p>
+                  <span className="shrink-0 text-xs font-semibold text-stone-600">
+                    {ATTENDANCE_LABEL[r.attendance]} · {r.guestCount} người
+                  </span>
+                </div>
+                {r.phone && <p className="text-xs text-stone-500">{r.phone}</p>}
+                {r.note && <p className="mt-0.5 whitespace-pre-line break-words text-stone-600">{r.note}</p>}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="text-stone-500">
                 <tr>
@@ -224,6 +240,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 

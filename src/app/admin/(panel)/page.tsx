@@ -126,7 +126,7 @@ export default async function AdminDashboard() {
         </table>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="mb-3 font-semibold">Thiệp mới nhất</h2>
           <ul className="divide-y divide-stone-100 text-sm">

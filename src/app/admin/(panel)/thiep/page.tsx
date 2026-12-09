@@ -69,7 +69,7 @@ export default async function AdminWeddingsPage({ searchParams }: PageProps<"/ad
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox placeholder="Tên cô dâu/chú rể, slug, email chủ thiệp…" q={q} hidden={filter ? { loc: filter } : {}} />
-        <div className="flex gap-1 text-sm">
+        <div className="flex flex-wrap gap-1 whitespace-nowrap text-sm">
           {[
             ["", "Tất cả"],
             ["premium", "Premium"],

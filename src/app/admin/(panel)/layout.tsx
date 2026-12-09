@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <p className="truncate text-xs text-stone-500 md:mt-1">{admin.email}</p>
         </div>
         <AdminNav moderation={pending + reports} orders={orders} blog={blog} community={community} vendors={vendors} />
-        <div className="flex gap-5 border-t border-stone-800 px-5 py-3 text-sm md:block md:space-y-2 md:py-4">
+        <div className="flex gap-5 overflow-x-auto whitespace-nowrap border-t border-stone-800 px-5 py-3 text-sm md:block md:space-y-2 md:py-4">
           <Link href="/" className="block hover:text-white">
             ↗ Xem trang chủ
           </Link>

@@ -116,6 +116,32 @@
 .field-input:hover {
   border-color: rgb(194 86 111 / 0.4);
 }
+
+/*
+ * iPhone / iPad (Safari, cả app cài từ Safari): chỉ áp cho iOS.
+ * - Ô ngày / giờ có bề rộng tối thiểu riêng, không co theo cột lưới nên tràn ra và đè lên ô bên cạnh;
+ *   ô giờ còn trống thì thấp hơn ô chữ. appearance: none vẫn giữ bảng chọn ngày giờ của iOS.
+ * - Ô nhập chữ nhỏ hơn 16px làm Safari tự phóng to cả trang khi chạm vào (rồi không thu lại).
+ */
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    text-align: left;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
 .field-input:focus {
   background: white;
   border-color: var(--ui-rose);
@@ -565,6 +591,7 @@ a:hover > .ui-logo-mark {
 /* Thanh phân đoạn có viên trượt (dùng với các link aria-current) */
 .ui-seg {
   display: inline-flex;
+  max-width: 100%;
   gap: 0.25rem;
   padding: 0.3rem;
   border-radius: 9999px;
@@ -575,6 +602,8 @@ a:hover > .ui-logo-mark {
   backdrop-filter: blur(8px);
 }
 .ui-seg > * {
+  white-space: nowrap;
+  text-align: center;
   border-radius: 9999px;
   padding: 0.45rem 1.15rem;
   font-weight: 600;
@@ -593,6 +622,17 @@ a:hover > .ui-logo-mark {
   color: white;
   background: linear-gradient(135deg, var(--ui-rose), var(--ui-rose-deep));
   box-shadow: 0 8px 18px -10px rgb(194 86 111 / 0.9);
+}
+
+/* Thanh phân đoạn chiếm hết bề ngang, các nút chia đều (form: Lịch hẹn | Bận riêng) */
+.ui-seg.ui-seg-full {
+  display: flex;
+  width: 100%;
+}
+.ui-seg-full > * {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.5rem;
 }
 
 /* Chip lọc */
