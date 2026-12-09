@@ -26,6 +26,20 @@ export const getCurrentUser = cache(async () => {
   }
 });
 
+/** Thông tin cho menu tài khoản trên header (ảnh, tên, Studio nếu có); null = chưa đăng nhập */
+export const getMenuUser = cache(async () => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const studio = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { username: true, role: true, isPublic: true } });
+  return {
+    name: user.name || user.email.split("@")[0],
+    email: user.email,
+    avatarKey: user.avatarKey,
+    isAdmin: user.role === "ADMIN",
+    studio,
+  };
+});
+
 export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) redirect("/dang-nhap");

@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { logout } from "@/app/actions/auth";
+import { AccountMenu } from "@/components/AccountMenu";
 import { Backdrop, Logo } from "@/components/site/Brand";
-import { UserAvatar } from "@/components/UserAvatar";
 import { userAvatarUrl } from "@/lib/avatar";
-import { requireUser } from "@/lib/dal";
+import { getMenuUser, requireUser } from "@/lib/dal";
 import { DashNav } from "./DashNav";
 
 // Khu quản lý luôn render theo từng người dùng, không có phần tĩnh đáng để prerender
 export const instant = false;
 
 export default async function DashboardLayout({ children }: LayoutProps<"/quan-ly">) {
-  const user = await requireUser();
+  await requireUser();
+  const me = (await getMenuUser())!;
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
       <Backdrop fixed />
@@ -18,19 +18,20 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <Logo href="/quan-ly" />
           <DashNav />
-          <div className="flex items-center gap-3 text-sm">
-            {user.role === "ADMIN" && (
-              <Link href="/admin" className="rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">
-                Quản trị
+          <div className="flex items-center gap-2 text-sm">
+            {/* btn-primary tự đặt display, nên ẩn/hiện bằng thẻ bọc ngoài */}
+            <span className="hidden xl:block">
+              <Link href="/quan-ly/tao-moi" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+                ＋ Tạo thiệp
               </Link>
-            )}
-            <Link href="/quan-ly/tai-khoan" className="flex items-center gap-2 rounded-full transition hover:opacity-80" title="Tài khoản">
-              <UserAvatar url={userAvatarUrl(user.avatarKey)} name={user.name || user.email} size={32} className="shadow-sm ring-2 ring-stone-200" />
-              <span className="hidden max-w-28 truncate font-semibold text-stone-700 2xl:inline">{user.name}</span>
-            </Link>
-            <form action={logout}>
-              <button className="whitespace-nowrap rounded-full px-3 py-1.5 font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-stone-900">Đăng xuất</button>
-            </form>
+            </span>
+            {/* Màn hẹp hơn: nút tròn cho gọn chỗ */}
+            <span className="xl:hidden">
+              <Link href="/quan-ly/tao-moi" title="Tạo thiệp mới" aria-label="Tạo thiệp mới" className="btn-primary flex h-9 w-9 items-center justify-center !p-0 text-lg">
+                ＋
+              </Link>
+            </span>
+            <AccountMenu user={{ ...me, avatarUrl: userAvatarUrl(me.avatarKey) }} />
           </div>
         </div>
         <DashNav mobile />

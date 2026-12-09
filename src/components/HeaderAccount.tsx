@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { UserAvatar } from "@/components/UserAvatar";
-import { homeFor } from "@/lib/auth-redirect";
+import { AccountMenu } from "@/components/AccountMenu";
 import { userAvatarUrl } from "@/lib/avatar";
-import { getCurrentUser } from "@/lib/dal";
+import { getMenuUser } from "@/lib/dal";
 
 function GuestLinks() {
   return (
@@ -19,16 +18,16 @@ function GuestLinks() {
 }
 
 async function AccountLinks() {
-  const user = await getCurrentUser();
-  if (!user) return <GuestLinks />;
+  const me = await getMenuUser();
+  if (!me) return <GuestLinks />;
   return (
     <>
-      <Link href={homeFor(user.role)} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
-        {user.role === "ADMIN" ? "Trang quản trị" : "Thiệp của tôi"}
-      </Link>
-      <Link href="/quan-ly/tai-khoan" title="Tài khoản" className="rounded-full transition hover:opacity-80">
-        <UserAvatar url={userAvatarUrl(user.avatarKey)} name={user.name || user.email} size={34} className="ring-2 ring-white shadow-sm" />
-      </Link>
+      <span className="hidden lg:block">
+        <Link href="/quan-ly" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+          Thiệp của tôi
+        </Link>
+      </span>
+      <AccountMenu user={{ ...me, avatarUrl: userAvatarUrl(me.avatarKey) }} />
     </>
   );
 }

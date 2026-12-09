@@ -161,3 +161,16 @@
     animation: none !important;
   }
 }
+
+/* Menu tài khoản (AccountMenu) bật ra từ ảnh đại diện */
+@keyframes am-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="am-in"] {
+    animation: none !important;
+  }
+}
