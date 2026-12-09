@@ -25,7 +25,7 @@ export function ProfileImages({
   const [error, setError] = useState<string | null>(null);
 
   const slots: Slot[] = [
-    { kind: "avatar", label: "Ảnh đại diện", hint: "Ảnh vuông, cắt tự động 400×400", accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
+    { kind: "avatar", label: "Ảnh đại diện", hint: "Ảnh vuông 400×400, dùng chung với ảnh tài khoản", accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
     { kind: "cover", label: "Ảnh bìa", hint: "Ảnh ngang, cắt tự động 1800×600", accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
     { kind: "watermark", label: "Logo watermark", hint: "PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", accept: "image/png", url: watermarkUrl },
   ].filter((s) => watermark || s.kind !== "watermark") as Slot[];

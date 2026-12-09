@@ -5,13 +5,15 @@ import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser, requireUser } from "@/lib/dal";
 import { DashNav } from "./DashNav";
 import { InstallBanner } from "@/components/pwa/InstallBanner";
+import { needsAvatarSync } from "@/lib/avatar-sync";
+import { AvatarSync } from "./AvatarSync";
 
 // Khu quản lý luôn render theo từng người dùng, không có phần tĩnh đáng để prerender
 export const instant = false;
 
 export default async function DashboardLayout({ children }: LayoutProps<"/quan-ly">) {
-  await requireUser();
-  const me = (await getMenuUser())!;
+  const user = await requireUser();
+  const [me, unsynced] = await Promise.all([getMenuUser(), needsAvatarSync(user.id)]);
   return (
     <div className="br-theme relative isolate flex min-h-screen flex-1 flex-col">
       <Backdrop fixed />
@@ -33,7 +35,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
                 ＋
               </Link>
             </span>
-            <AccountMenu user={{ ...me, avatarUrl: userAvatarUrl(me.avatarKey) }} />
+            <AccountMenu user={{ ...me!, avatarUrl: userAvatarUrl(me!.avatarKey) }} />
           </div>
         </div>
         <DashNav mobile />
@@ -41,6 +43,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/quan-l
       </header>
       <main className="ui-page mx-auto w-full max-w-6xl flex-1 px-5 py-10">
         <InstallBanner />
+        {unsynced && <AvatarSync />}
         {children}
       </main>
     </div>

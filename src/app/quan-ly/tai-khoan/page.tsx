@@ -32,12 +32,13 @@ export default async function AccountPage() {
       <section className="rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
         <h2 className="mb-4 font-bold text-stone-900">Ảnh đại diện</h2>
         <AvatarUploader url={userAvatarUrl(user.avatarKey)} name={name} />
-        {studio?.isPublic && (
+        {studio && (
           <p className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-stone-600">
-            Bạn có Studio công khai, nên bình luận sẽ dùng ảnh đại diện của Studio.{" "}
-            <Link href="/quan-ly/studio?tab=ho-so" className="font-semibold text-rose-600 hover:underline">
-              Đổi ảnh Studio
+            Ảnh này cũng là ảnh đại diện{" "}
+            <Link href={`/studio/${studio.username}`} className="font-semibold text-rose-600 hover:underline">
+              Studio của bạn
             </Link>
+            : đổi ở đây hay ở Studio thì cả hai nơi cùng đổi.
           </p>
         )}
       </section>

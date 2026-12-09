@@ -2,20 +2,18 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import crypto from "node:crypto";
 import sharp from "sharp";
+import { clearAvatar, processAvatar, setAvatar } from "@/lib/avatar-sync";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { deleteFile, getFile, putFile, StorageError } from "@/lib/storage";
-import { PROFILE_IMAGE_KINDS, STUDIO_FEED_TAG, STUDIO_LIMITS, studioProfileTag, type ProfileImageKind } from "@/lib/studio-tags";
+import { PROFILE_IMAGE_KINDS, STUDIO_LIMITS, studioProfileTag, type ProfileImageKind } from "@/lib/studio-tags";
 
 const FIELD = { avatar: "avatarKey", cover: "coverKey", watermark: "watermarkKey" } as const;
 const MAX_BYTES = 10 * 1024 * 1024;
 
-/** Xử lý ảnh theo loại: avatar vuông 400px, ảnh bìa 1800×600, watermark PNG giữ nền trong suốt */
+/** Xử lý ảnh theo loại (avatar đi qua processAvatar, dùng chung với tài khoản): ảnh bìa 1800×600, watermark PNG giữ nền trong suốt */
 async function process(kind: ProfileImageKind, input: Buffer) {
   const img = sharp(input).rotate();
-  if (kind === "avatar") {
-    return { ext: "webp", data: await img.resize(400, 400, { fit: "cover", position: sharp.strategy.attention }).webp({ quality: 85 }).toBuffer() };
-  }
   if (kind === "cover") {
     return {
       ext: "webp",
@@ -31,10 +29,8 @@ async function myProfile() {
   return db.creatorProfile.findUnique({ where: { userId: user.id } });
 }
 
-function invalidate(username: string, kind: ProfileImageKind) {
+function invalidate(username: string) {
   revalidateTag(studioProfileTag(username), { expire: 0 });
-  // Avatar hiện trên thẻ tác giả của feed Khám phá
-  if (kind === "avatar") revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
 }
 
 const kindOf = (v: unknown) => PROFILE_IMAGE_KINDS.find((k) => k === v);
@@ -67,6 +63,21 @@ async function handlePost(request: Request) {
   }
   if (file.size > MAX_BYTES) return NextResponse.json({ error: "Ảnh vượt quá 10MB" }, { status: 400 });
 
+  // Ảnh đại diện dùng chung với tài khoản: đổi cả hai nơi cùng lúc
+  if (kind === "avatar") {
+    let data: Buffer;
+    try {
+      data = await processAvatar(Buffer.from(await file.arrayBuffer()));
+    } catch {
+      return NextResponse.json({ error: "Không đọc được ảnh" }, { status: 400 });
+    }
+    if (profile.storageBytes + BigInt(data.length) > STUDIO_LIMITS.MAX_STORAGE_BYTES) {
+      return NextResponse.json({ error: "Đã hết dung lượng lưu trữ của Studio" }, { status: 400 });
+    }
+    await setAvatar(profile.userId, data);
+    return NextResponse.json({ ok: true });
+  }
+
   let out: { ext: string; data: Buffer };
   try {
     out = await process(kind, Buffer.from(await file.arrayBuffer()));
@@ -90,7 +101,7 @@ async function handlePost(request: Request) {
   });
   if (oldKey) await deleteFile(oldKey).catch(() => undefined);
 
-  invalidate(profile.username, kind);
+  invalidate(profile.username);
   return NextResponse.json({ ok: true });
 }
 
@@ -100,6 +111,10 @@ export async function DELETE(request: Request) {
   if (!profile) return NextResponse.json({ error: "Chưa có hồ sơ Studio" }, { status: 401 });
   const kind = kindOf(new URL(request.url).searchParams.get("kind"));
   if (!kind) return NextResponse.json({ error: "Loại ảnh không hợp lệ" }, { status: 400 });
+  if (kind === "avatar") {
+    await clearAvatar(profile.userId);
+    return NextResponse.json({ ok: true });
+  }
   const oldKey = profile[FIELD[kind]];
   if (!oldKey) return NextResponse.json({ ok: true });
 
@@ -109,6 +124,6 @@ export async function DELETE(request: Request) {
     data: { [FIELD[kind]]: null, storageBytes: profile.storageBytes > oldBytes ? profile.storageBytes - oldBytes : BigInt(0) },
   });
   await deleteFile(oldKey).catch(() => undefined);
-  invalidate(profile.username, kind);
+  invalidate(profile.username);
   return NextResponse.json({ ok: true });
 }
