@@ -448,6 +448,9 @@ model StudioAlbum {
   passcodeHash     String?
   watermarkPreview Boolean         @default(true)
   allowProofing    Boolean         @default(false)
+  /// Mỗi khách được chọn tối đa bao nhiêu ảnh (null = không giới hạn)
+  pickLimit        Int?
+  pickSubmits      StudioPickSubmit[]
   allowDownload    Boolean         @default(false)
   /// Giá (VND) để khách tự mở quyền tải bản gốc bằng chuyển khoản VietQR; null = không bán
   unlockPriceVnd   Int?
@@ -529,11 +532,26 @@ model StudioPick {
   guestName String?
   /// Ghi chú chỉnh sửa của khách cho ảnh này
   note      String?
+  /// Yêu cầu chỉnh nhanh (PICK_TAGS trong studio-tags.ts), vd "da", "xoa-nguoi"
+  tags      String[]    @default([])
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
   @@unique([mediaId, visitorId])
   @@index([mediaId])
+}
+
+/// Khách bấm "Gửi lựa chọn" (chốt): lựa chọn của trình duyệt đó trong album bị khóa cho tới khi chủ album mở lại.
+model StudioPickSubmit {
+  id          String      @id @default(cuid())
+  albumId     String
+  album       StudioAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  visitorId   String
+  guestName   String
+  count       Int
+  submittedAt DateTime    @default(now())
+
+  @@unique([albumId, visitorId])
 }
 
 /// Bình luận dưới tác phẩm (cần đăng nhập). Chủ ảnh hoặc admin ẩn qua hiddenAt.

@@ -15,7 +15,8 @@ import { hasAlbumPasscodeAccess } from "@/lib/studio-access";
 import { getAlbumMetaBySlug, getCachedPublicAlbumItems } from "@/lib/studio-public";
 import { getAlbumStats } from "@/lib/trending";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
-import { ROLE_LABEL } from "@/lib/studio-tags";
+import { siteUrl } from "@/lib/site";
+import { ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
 
 // Mỗi album có đường dẫn riêng nên không prerender được; dữ liệu album và ảnh đã được cache.
 export const instant = false;
@@ -26,16 +27,20 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   const { username, slug } = await params;
   const album = await getAlbumMetaBySlug(username, slug);
   if (!album) return {};
-  // Album không công khai (hoặc của Studio đang ẩn): không lộ tên, không cho máy tìm kiếm lập chỉ mục
+  // Album không công khai (hoặc của Studio đang ẩn): không lộ tên album và ảnh, không cho máy tìm kiếm lập chỉ mục.
+  // Link gửi qua Zalo/Messenger vẫn hiện tên studio để khách biết ai gửi.
   if (album.visibility !== "PUBLIC" || !album.profile.isPublic) {
-    return { title: "Album riêng tư", robots: { index: false, follow: false } };
+    const title = `Album ảnh từ ${album.profile.displayName}`;
+    const description = album.allowProofing ? "Mở link để xem và chọn ảnh của bạn." : "Mở link để xem ảnh của bạn.";
+    return { title, description, openGraph: { title, description }, robots: { index: false, follow: false } };
   }
   const title = `${album.title} · ${album.profile.displayName}`;
   const description = album.description ?? `Album của ${album.profile.displayName} (${ROLE_LABEL[album.profile.role]}).`;
+  const cover = (await getCachedPublicAlbumItems(album.id))[0];
   return {
     title,
     description,
-    openGraph: { title, description },
+    openGraph: { title, description, ...(cover && { images: [{ url: `${siteUrl()}${studioMediaUrl(cover.id, "preview")}`, width: cover.width, height: cover.height }] }) },
     // Tranh của họa sĩ: xin các bot AI không dùng để huấn luyện
     robots: album.profile.role === "ARTIST" ? "index, follow, noai, noimageai" : undefined,
   };
@@ -80,6 +85,7 @@ async function Gallery({ album }: { album: Album }) {
         allowDownload={download}
         canLike={album.visibility !== "PRIVATE"}
         proofingAlbumId={album.allowProofing && album.visibility !== "PRIVATE" ? album.id : undefined}
+        pickLimit={album.pickLimit}
         emptyText="Album chưa có ảnh nào."
       />
     </>

@@ -3,17 +3,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import {
   addStudioComment,
   hideStudioComment,
   saveStudioPickNote,
-  setStudioGuestName,
+  submitStudioPicks,
   toggleStudioLike,
   toggleStudioPick,
   toggleStudioSave,
 } from "@/app/actions/studio";
+import { PICK_TAGS } from "@/lib/proofing";
 import { META_LABELS, ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
 import { sendView } from "./ViewBeacon";
 
@@ -40,6 +41,8 @@ export type GalleryViewer = {
   likedIds: string[];
   savedIds: string[];
   picks: Record<string, string>;
+  pickTags?: Record<string, string[]>;
+  pickSubmittedAt?: string | null;
   guestName: string | null;
 };
 
@@ -54,6 +57,8 @@ type Props = {
   showAuthor?: boolean;
   /** Album bật cho khách chọn ảnh + ghi chú chỉnh sửa */
   proofingAlbumId?: string;
+  /** Mỗi khách chọn tối đa bao nhiêu ảnh (null = không giới hạn) */
+  pickLimit?: number | null;
   emptyText?: string;
 };
 
@@ -94,16 +99,28 @@ const toggleIn = (set: Set<string>, id: string, on: boolean) => {
  * Bấm ảnh mở Lightbox: bản preview, EXIF hoặc thông số tranh, tim, lưu, bình luận, chọn ảnh + ghi chú (proofing),
  * tải bản gốc khi được phép.
  */
-export function MasonryGallery({ items, viewer, allowDownload = false, canLike = true, showAuthor = false, proofingAlbumId, emptyText }: Props) {
+export function MasonryGallery({ items: allItems, viewer, allowDownload = false, canLike = true, showAuthor = false, proofingAlbumId, pickLimit = null, emptyText }: Props) {
   const [liked, setLiked] = useState(() => new Set(viewer?.likedIds));
   const [saved, setSaved] = useState(() => new Set(viewer?.savedIds));
   const [picks, setPicks] = useState<Record<string, string>>(() => viewer?.picks ?? {});
+  const [pickTags, setPickTags] = useState<Record<string, string[]>>(() => viewer?.pickTags ?? {});
+  const [submittedAt, setSubmittedAt] = useState<string | null>(viewer?.pickSubmittedAt ?? null);
+  const [onlyPicked, setOnlyPicked] = useState(false);
+  const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const [guestName, setGuestName] = useState(viewer?.guestName ?? "");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [pop, setPop] = useState<{ id: string; n: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [, start] = useTransition();
   const proofing = !!proofingAlbumId;
+  const locked = !!submittedAt;
+  const say = (text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 }));
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const items = proofing && onlyPicked ? allItems.filter((i) => i.id in picks) : allItems;
 
   const countOf = (item: GalleryItem) => counts[item.id] ?? item.likeCount;
 
@@ -138,7 +155,9 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
   };
 
   const pick = (id: string) => {
+    if (locked) return say("Bạn đã gửi lựa chọn nên không sửa được nữa. Nhắn studio nếu cần mở lại.");
     const was = id in picks;
+    if (!was && pickLimit && Object.keys(picks).length >= pickLimit) return say(`Album này chọn tối đa ${pickLimit} ảnh. Bỏ chọn ảnh khác trước khi chọn thêm.`);
     const setPicked = (on: boolean) =>
       setPicks((prev) => {
         const next = { ...prev };
@@ -149,17 +168,47 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
     setPicked(!was);
     start(async () => {
       const r = await toggleStudioPick(id, guestName).catch(() => null);
-      if (!r) setPicked(was);
+      if (r?.ok) return;
+      setPicked(was);
+      say(r?.error ?? "Chưa lưu được, kiểm tra mạng rồi thử lại.");
+      if (r?.locked) setSubmittedAt((v) => v ?? new Date().toISOString());
     });
   };
 
-  const saveNote = async (id: string, note: string) => {
-    const r = await saveStudioPickNote(id, note, guestName).catch(() => null);
-    if (r?.ok) setPicks((prev) => ({ ...prev, [id]: note.trim() }));
-    return !!r?.ok;
+  const saveNote = async (id: string, note: string, tags: string[]) => {
+    if (locked) {
+      say("Bạn đã gửi lựa chọn nên không sửa được nữa.");
+      return false;
+    }
+    if (!(id in picks) && pickLimit && Object.keys(picks).length >= pickLimit) {
+      say(`Album này chọn tối đa ${pickLimit} ảnh.`);
+      return false;
+    }
+    const r = await saveStudioPickNote(id, note, guestName, tags).catch(() => null);
+    if (r?.ok) {
+      setPicks((prev) => ({ ...prev, [id]: note.trim() }));
+      setPickTags((prev) => ({ ...prev, [id]: tags }));
+      return true;
+    }
+    say(r?.error ?? "Chưa lưu được, kiểm tra mạng rồi thử lại.");
+    return false;
   };
 
-  if (items.length === 0) {
+  const submit = (name: string) =>
+    new Promise<boolean>((resolve) =>
+      start(async () => {
+        const r = await submitStudioPicks(proofingAlbumId!, name).catch(() => null);
+        if (r?.ok) {
+          setSubmittedAt(new Date().toISOString());
+          say(`Đã gửi ${r.count} ảnh cho studio ✓`);
+          return resolve(true);
+        }
+        say(r?.error ?? "Chưa gửi được, kiểm tra mạng rồi thử lại.");
+        resolve(false);
+      }),
+    );
+
+  if (allItems.length === 0) {
     return <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">{emptyText ?? "Chưa có tác phẩm nào."}</p>;
   }
 
@@ -169,8 +218,29 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
     <>
       {proofing && (
         <div className="mb-5 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-stone-200/70">
-          <p className="font-semibold text-stone-800">✓ Chọn ảnh bạn thích</p>
-          <p className="mt-0.5 text-stone-600">Bấm dấu ✓ trên ảnh để chọn, mở ảnh để ghi chú chỉnh sửa. Studio nhận được danh sách ngay.</p>
+          {locked ? (
+            <>
+              <p className="font-semibold text-emerald-700">✓ Bạn đã gửi {pickCount} ảnh cho studio</p>
+              <p className="mt-0.5 text-stone-600">Lựa chọn đã được khóa. Cần đổi ảnh, bạn nhắn studio mở lại giúp nhé.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-stone-800">✓ Chọn ảnh bạn thích{pickLimit ? ` · tối đa ${pickLimit} ảnh` : ""}</p>
+              <p className="mt-0.5 text-stone-600">
+                Bấm dấu ✓ trên ảnh để chọn, mở ảnh để thêm yêu cầu chỉnh (làm mịn da, xóa người thừa…). Chọn xong bấm <b>Gửi lựa chọn</b>.
+              </p>
+            </>
+          )}
+          {pickCount > 0 && (
+            <div className="ui-seg mt-3" role="group" aria-label="Lọc ảnh">
+              <button type="button" aria-pressed={!onlyPicked} onClick={() => (setOnlyPicked(false), setOpen(null))}>
+                Tất cả ({allItems.length})
+              </button>
+              <button type="button" aria-pressed={onlyPicked} onClick={() => (setOnlyPicked(true), setOpen(null))}>
+                Đã chọn ({pickCount})
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -203,7 +273,7 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
                   style={{ aspectRatio: `${item.width} / ${item.height}` }}
                 />
               </button>
-              {proofing && (
+              {proofing && (!locked || isPicked) && (
                 <button
                   type="button"
                   onClick={() => pick(item.id)}
@@ -219,11 +289,11 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
               {!proofing && item.badge && (
                 <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white shadow backdrop-blur">{item.badge}</span>
               )}
-              {proofing && picks[item.id] && (
-                <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-stone-900 shadow" title={picks[item.id]}>
-                  ✎ Ghi chú
+              {proofing && isPicked && (picks[item.id] || pickTags[item.id]?.length) ? (
+                <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-stone-900 shadow" title={picks[item.id] || undefined}>
+                  ✎ {(pickTags[item.id]?.length ?? 0) + (picks[item.id] ? 1 : 0)} yêu cầu
                 </span>
-              )}
+              ) : null}
               {pop?.id === item.id && (
                 <span key={pop.n} className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl text-white" aria-hidden>
                   <span className="animate-[moment-heart_0.8s_ease-out_forwards]">♥</span>
@@ -258,26 +328,20 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
         })}
       </div>
 
-      {proofing && pickCount > 0 && (
-        <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl flex-wrap items-center gap-2 rounded-full bg-stone-900/95 py-2 pl-5 pr-2 text-sm text-white shadow-xl backdrop-blur">
-          <span className="font-semibold">Đã chọn {pickCount} ảnh</span>
-          <form
-            className="ml-auto flex items-center gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              start(async () => void (await setStudioGuestName(proofingAlbumId, guestName)));
-            }}
-          >
-            <input
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              maxLength={60}
-              placeholder="Tên của bạn"
-              aria-label="Tên của bạn"
-              className="w-32 rounded-full bg-white/15 px-3 py-1.5 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-40"
-            />
-            <button className="rounded-full bg-white px-3 py-1.5 font-semibold text-stone-900">Lưu tên</button>
-          </form>
+      {proofing && (pickCount > 0 || locked) && (
+        <SubmitBar
+          count={pickCount}
+          limit={pickLimit}
+          locked={locked}
+          guestName={guestName}
+          onName={setGuestName}
+          onSubmit={submit}
+        />
+      )}
+
+      {toast && (
+        <div key={toast.n} role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-[120] flex justify-center px-4">
+          <p className="rounded-2xl bg-stone-900 px-4 py-2.5 text-center text-sm font-medium text-white shadow-xl">{toast.text}</p>
         </div>
       )}
 
@@ -294,7 +358,19 @@ export function MasonryGallery({ items, viewer, allowDownload = false, canLike =
           saved={saved.has(items[open].id)}
           onSave={viewer?.loggedIn ? () => save(items[open].id) : undefined}
           allowDownload={allowDownload}
-          proofing={proofing ? { picked: items[open].id in picks, note: picks[items[open].id] ?? "", onPick: () => pick(items[open].id), onNote: saveNote } : undefined}
+          proofing={
+            proofing
+              ? {
+                  picked: items[open].id in picks,
+                  note: picks[items[open].id] ?? "",
+                  tags: pickTags[items[open].id] ?? [],
+                  locked,
+                  counter: pickLimit ? `${pickCount}/${pickLimit}` : String(pickCount),
+                  onPick: () => pick(items[open].id),
+                  onNote: saveNote,
+                }
+              : undefined
+          }
         />
       )}
     </>
@@ -314,7 +390,16 @@ type LightboxProps = {
   /** undefined = chưa đăng nhập: nút Lưu dẫn tới trang đăng nhập */
   onSave?: () => void;
   allowDownload: boolean;
-  proofing?: { picked: boolean; note: string; onPick: () => void; onNote: (id: string, note: string) => Promise<boolean> };
+  proofing?: {
+    picked: boolean;
+    note: string;
+    tags: string[];
+    locked: boolean;
+    /** "12/60" hoặc "12" */
+    counter: string;
+    onPick: () => void;
+    onNote: (id: string, note: string, tags: string[]) => Promise<boolean>;
+  };
 };
 
 function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLike, saved, onSave, allowDownload, proofing }: LightboxProps) {
@@ -470,9 +555,25 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
   );
 }
 
-function ProofingPanel({ mediaId, picked, note, onPick, onNote }: NonNullable<LightboxProps["proofing"]> & { mediaId: string }) {
+function ProofingPanel({ mediaId, picked, note, tags, locked, counter, onPick, onNote }: NonNullable<LightboxProps["proofing"]> & { mediaId: string }) {
   const [text, setText] = useState(note);
+  const [chosen, setChosen] = useState(() => new Set(tags));
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const save = async (t: string, set: Set<string>) => {
+    setStatus("saving");
+    setStatus((await onNote(mediaId, t, [...set])) ? "saved" : "error");
+  };
+  if (locked) {
+    return (
+      <div className="mt-5 rounded-2xl bg-emerald-500/10 p-4 text-sm ring-1 ring-emerald-400/30">
+        <p className="font-semibold">{picked ? "✓ Ảnh bạn đã chọn" : "Ảnh không được chọn"}</p>
+        {picked && (tags.length > 0 || note) && (
+          <p className="mt-1 text-white/80">{[...PICK_TAGS.filter((t) => tags.includes(t.key)).map((t) => t.label), note].filter(Boolean).join(" · ")}</p>
+        )}
+        <p className="mt-2 text-xs text-white/60">Bạn đã gửi lựa chọn cho studio nên không sửa được nữa.</p>
+      </div>
+    );
+  }
   return (
     <div className="mt-5 rounded-2xl bg-emerald-500/10 p-4 ring-1 ring-emerald-400/30">
       <button
@@ -481,18 +582,41 @@ function ProofingPanel({ mediaId, picked, note, onPick, onNote }: NonNullable<Li
         aria-pressed={picked}
         className={`w-full rounded-full px-4 py-2 text-sm font-semibold transition ${picked ? "bg-emerald-500 text-white" : "bg-white/15 hover:bg-white/25"}`}
       >
-        {picked ? "✓ Đã chọn ảnh này" : "Chọn ảnh này"}
+        {picked ? "✓ Đã chọn ảnh này" : "Chọn ảnh này"} <span className="font-normal opacity-80">· đã chọn {counter}</span>
       </button>
+      <p className="mt-3 text-xs font-semibold text-white/70">Yêu cầu chỉnh nhanh</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {PICK_TAGS.map((t) => {
+          const on = chosen.has(t.key);
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                const next = new Set(chosen);
+                if (on) next.delete(t.key);
+                else next.add(t.key);
+                setChosen(next);
+                save(text, next);
+              }}
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition ${on ? "bg-amber-400 text-stone-900" : "bg-white/10 text-white/85 hover:bg-white/20"}`}
+            >
+              {on ? "✓ " : ""}
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
       <form
         className="mt-3"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          setStatus("saving");
-          setStatus((await onNote(mediaId, text)) ? "saved" : "error");
+          save(text, chosen);
         }}
       >
         <label className="text-xs font-semibold text-white/70" htmlFor={`note-${mediaId}`}>
-          Ghi chú chỉnh sửa
+          Ghi chú thêm
         </label>
         <textarea
           id={`note-${mediaId}`}
@@ -500,18 +624,102 @@ function ProofingPanel({ mediaId, picked, note, onPick, onNote }: NonNullable<Li
           onChange={(e) => (setText(e.target.value), setStatus("idle"))}
           maxLength={500}
           rows={2}
-          placeholder="VD: làm sáng da, xóa người phía sau…"
+          placeholder="VD: cắt bớt phần trời, làm ấm màu…"
           className="mt-1 w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
         />
         <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
           <span className={status === "error" ? "text-red-300" : "text-white/60"}>
-            {status === "saved" ? "Đã lưu ghi chú ✓" : status === "error" ? "Chưa lưu được, thử lại" : "Lưu ghi chú sẽ tự chọn ảnh"}
+            {status === "saved" ? "Đã lưu ✓" : status === "error" ? "Chưa lưu được, thử lại" : status === "saving" ? "Đang lưu…" : "Bấm yêu cầu hay lưu ghi chú sẽ tự chọn ảnh"}
           </span>
           <button disabled={status === "saving"} className="rounded-full bg-white px-3 py-1 font-semibold text-stone-900 disabled:opacity-60">
-            {status === "saving" ? "Đang lưu…" : "Lưu ghi chú"}
+            Lưu ghi chú
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/** Thanh dưới cùng khi khách đang chọn ảnh: số đã chọn / giới hạn, nút gửi (hỏi tên rồi chốt) */
+function SubmitBar({
+  count,
+  limit,
+  locked,
+  guestName,
+  onName,
+  onSubmit,
+}: {
+  count: number;
+  limit: number | null;
+  locked: boolean;
+  guestName: string;
+  onName: (v: string) => void;
+  onSubmit: (name: string) => Promise<boolean>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const full = !!limit && count >= limit;
+
+  if (locked) {
+    return (
+      <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xl">
+        <span className="truncate">✓ Đã gửi {count} ảnh · đã khóa</span>
+      </div>
+    );
+  }
+  if (asking) {
+    return (
+      <form
+        className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 max-w-xl rounded-3xl bg-stone-900 p-4 text-sm text-white shadow-xl"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!guestName.trim()) return input.current?.focus();
+          setBusy(true);
+          if (await onSubmit(guestName)) setAsking(false);
+          setBusy(false);
+        }}
+      >
+        <p className="font-semibold">Gửi {count} ảnh cho studio?</p>
+        <p className="mt-0.5 text-xs text-white/70">Sau khi gửi, lựa chọn được khóa lại để studio bắt đầu chỉnh ảnh.</p>
+        <input
+          ref={input}
+          autoFocus
+          value={guestName}
+          onChange={(e) => onName(e.target.value)}
+          maxLength={60}
+          required
+          placeholder="Tên của bạn (VD: Ngọc - cô dâu)"
+          aria-label="Tên của bạn"
+          className="mt-3 w-full rounded-full bg-white/15 px-4 py-2 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/40"
+        />
+        <div className="mt-3 flex gap-2">
+          <button type="button" onClick={() => setAsking(false)} className="rounded-full px-4 py-2 font-semibold text-white/80 hover:text-white">
+            Để sau
+          </button>
+          <button disabled={busy} className="ml-auto rounded-full bg-white px-5 py-2 font-semibold text-stone-900 disabled:opacity-60">
+            {busy ? "Đang gửi…" : "✓ Gửi lựa chọn"}
+          </button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <div className="above-tabbar sticky bottom-4 z-30 mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-full bg-stone-900/95 py-2 pl-5 pr-2 text-sm text-white shadow-xl">
+      <span className="min-w-0 flex-1">
+        <span className={`block whitespace-nowrap font-semibold ${full ? "text-amber-300" : ""}`}>
+          Đã chọn {count}
+          {limit ? `/${limit}` : ""} ảnh
+        </span>
+        {limit ? (
+          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/20">
+            <span className="block h-full rounded-full bg-emerald-400" style={{ width: `${Math.min(100, (count / limit) * 100)}%` }} />
+          </span>
+        ) : null}
+      </span>
+      <button type="button" onClick={() => setAsking(true)} className="shrink-0 whitespace-nowrap rounded-full bg-white px-4 py-2 font-semibold text-stone-900">
+        Gửi lựa chọn ›
+      </button>
     </div>
   );
 }

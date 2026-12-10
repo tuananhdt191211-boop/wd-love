@@ -1,7 +1,8 @@
 "use server";
 
 import { after } from "next/server";
-import { pushNewFollower, pushStudioComment, pushStudioLike } from "@/lib/push-events";
+import { pushNewFollower, pushPicksSubmitted, pushStudioComment, pushStudioLike } from "@/lib/push-events";
+import { cleanPickTags, PICK_LIMIT_MAX } from "@/lib/proofing";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -270,6 +271,8 @@ export async function updateAlbumVisibility(
   const watermarkPreview = formData.get("watermarkPreview") === "on";
   const allowDownload = formData.get("allowDownload") === "on";
   const allowProofing = formData.get("allowProofing") === "on";
+  const rawLimit = String(formData.get("pickLimit") ?? "").replace(/[^\d]/g, "");
+  const pickLimit = rawLimit && Number(rawLimit) > 0 ? Math.min(Number(rawLimit), PICK_LIMIT_MAX) : null;
   const rawPrice = String(formData.get("unlockPriceVnd") ?? "").replace(/[^\d]/g, "");
   const unlockPriceVnd = rawPrice ? Number(rawPrice) : null;
   if (unlockPriceVnd !== null && (unlockPriceVnd < UNLOCK_PRICE.MIN || unlockPriceVnd > UNLOCK_PRICE.MAX)) {
@@ -291,7 +294,7 @@ export async function updateAlbumVisibility(
 
   await db.studioAlbum.update({
     where: { id: album.id },
-    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, unlockPriceVnd },
+    data: { visibility, passcodeHash, watermarkPreview, allowDownload, allowProofing, pickLimit, unlockPriceVnd },
   });
 
   updateTag(studioAlbumTag(album.id));
@@ -507,6 +510,7 @@ async function viewableMedia(mediaId: string) {
         select: {
           ...ACCESS_ALBUM_SELECT,
           allowProofing: true,
+          pickLimit: true,
           profile: { select: { ...ACCESS_ALBUM_SELECT.profile.select, username: true } },
         },
       },
@@ -520,43 +524,66 @@ async function viewableMedia(mediaId: string) {
 
 const cleanName = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 60) || null;
 
+export type PickResult = { ok: true; picked: boolean } | { ok: false; error: string; locked?: boolean };
+
+const isLocked = async (albumId: string, visitorId: string) =>
+  !!(await db.studioPickSubmit.findUnique({ where: { albumId_visitorId: { albumId, visitorId } }, select: { id: true } }));
+
+/** Còn chọn thêm được ảnh mới không (giới hạn số ảnh mỗi khách của album) */
+async function underLimit(albumId: string, visitorId: string, limit: number | null) {
+  if (!limit) return true;
+  return (await db.studioPick.count({ where: { visitorId, media: { albumId } } })) < limit;
+}
+
+const LOCKED: PickResult = { ok: false, locked: true, error: "Bạn đã gửi lựa chọn nên không sửa được nữa. Nhắn studio nếu cần mở lại." };
+const limitError = (n: number): PickResult => ({ ok: false, error: `Album này chọn tối đa ${n} ảnh. Bỏ chọn ảnh khác trước khi chọn thêm.` });
+
 /** Khách bấm chọn / bỏ chọn ảnh trong album bật allowProofing (theo cookie `vid`, không cần đăng nhập). */
-export async function toggleStudioPick(mediaId: string, guestName?: string): Promise<{ picked: boolean } | null> {
-  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return null;
+export async function toggleStudioPick(mediaId: string, guestName?: string): Promise<PickResult> {
+  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false, error: "Bạn thao tác quá nhanh, thử lại sau ít phút." };
   const found = await viewableMedia(mediaId);
-  if (!found?.media.album.allowProofing) return null;
+  if (!found?.media.album.allowProofing) return { ok: false, error: "Album không cho chọn ảnh." };
+  const { albumId } = found.media;
   const visitorId = await getOrCreateVisitorId();
+  if (await isLocked(albumId, visitorId)) return LOCKED;
   const name = cleanName(guestName);
 
   const existing = await db.studioPick.findUnique({ where: { mediaId_visitorId: { mediaId, visitorId } }, select: { id: true } });
   if (existing) {
     await db.studioPick.delete({ where: { id: existing.id } });
-    return { picked: false };
+    return { ok: true, picked: false };
   }
+  const limit = found.media.album.pickLimit;
+  if (!(await underLimit(albumId, visitorId, limit))) return limitError(limit!);
   await db.studioPick.create({ data: { mediaId, visitorId, guestName: name } });
-  if (name) await setPickGuestName(found.media.albumId, visitorId, name);
-  return { picked: true };
+  if (name) await setPickGuestName(albumId, visitorId, name);
+  return { ok: true, picked: true };
 }
 
 async function setPickGuestName(albumId: string, visitorId: string, guestName: string) {
   await db.studioPick.updateMany({ where: { visitorId, media: { albumId } }, data: { guestName } });
 }
 
-/** Khách ghi chú chỉnh sửa cho một ảnh (tự chọn ảnh đó nếu chưa chọn) */
-export async function saveStudioPickNote(mediaId: string, note: string, guestName?: string): Promise<{ ok: boolean }> {
-  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false };
+/** Khách ghi chú + chọn yêu cầu chỉnh nhanh cho một ảnh (tự chọn ảnh đó nếu chưa chọn) */
+export async function saveStudioPickNote(mediaId: string, note: string, guestName?: string, tags?: string[]): Promise<PickResult> {
+  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false, error: "Bạn thao tác quá nhanh, thử lại sau ít phút." };
   const found = await viewableMedia(mediaId);
-  if (!found?.media.album.allowProofing) return { ok: false };
+  if (!found?.media.album.allowProofing) return { ok: false, error: "Album không cho chọn ảnh." };
+  const { albumId } = found.media;
   const visitorId = await getOrCreateVisitorId();
-  const text = note.trim().slice(0, 500) || null;
+  if (await isLocked(albumId, visitorId)) return LOCKED;
+  const text = String(note ?? "").trim().slice(0, 500) || null;
   const name = cleanName(guestName);
+  const cleanTags = cleanPickTags(tags);
+  const exists = await db.studioPick.findUnique({ where: { mediaId_visitorId: { mediaId, visitorId } }, select: { id: true } });
+  if (!exists && !(await underLimit(albumId, visitorId, found.media.album.pickLimit))) return limitError(found.media.album.pickLimit!);
   await db.studioPick.upsert({
     where: { mediaId_visitorId: { mediaId, visitorId } },
-    create: { mediaId, visitorId, note: text, guestName: name },
-    update: { note: text, ...(name && { guestName: name }) },
+    create: { mediaId, visitorId, note: text, tags: cleanTags, guestName: name },
+    update: { note: text, tags: cleanTags, ...(name && { guestName: name }) },
   });
-  if (name) await setPickGuestName(found.media.albumId, visitorId, name);
-  return { ok: true };
+  if (name) await setPickGuestName(albumId, visitorId, name);
+  return { ok: true, picked: true };
 }
 
 /** Khách đổi tên hiển thị cho mọi ảnh đã chọn trong album */
@@ -565,7 +592,54 @@ export async function setStudioGuestName(albumId: string, guestName: string): Pr
   const name = cleanName(guestName);
   if (!visitorId || !name) return { ok: false };
   await setPickGuestName(albumId, visitorId, name);
+  await db.studioPickSubmit.updateMany({ where: { albumId, visitorId }, data: { guestName: name } });
   return { ok: true };
+}
+
+/**
+ * Khách bấm "Gửi lựa chọn cho studio": chốt và khóa lựa chọn của trình duyệt này trong album,
+ * báo cho chủ album. Chủ album mở lại bằng reopenStudioPicks.
+ */
+export async function submitStudioPicks(albumId: string, guestName: string): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false, error: "Bạn thao tác quá nhanh, thử lại sau ít phút." };
+  const name = cleanName(guestName);
+  if (!name) return { ok: false, error: "Nhập tên của bạn để studio biết ai đã chọn." };
+  const album = await db.studioAlbum.findUnique({ where: { id: albumId }, select: { ...ACCESS_ALBUM_SELECT, allowProofing: true } });
+  if (!album?.allowProofing) return { ok: false, error: "Album không cho chọn ảnh." };
+  const user = await getCurrentUser();
+  if (!(await albumAccess(album, user?.id ?? null)).canView) return { ok: false, error: "Không mở được album này." };
+  const visitorId = await readVisitorId();
+  if (!visitorId) return { ok: false, error: "Bạn chưa chọn ảnh nào." };
+  const count = await db.studioPick.count({ where: { visitorId, media: { albumId } } });
+  if (count === 0) return { ok: false, error: "Bạn chưa chọn ảnh nào." };
+  try {
+    const sub = await db.studioPickSubmit.create({ data: { albumId, visitorId, guestName: name, count }, select: { id: true } });
+    await setPickGuestName(albumId, visitorId, name);
+    after(() => pushPicksSubmitted(sub.id));
+  } catch (e) {
+    if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+    // Bấm hai lần: đã chốt rồi
+  }
+  return { ok: true, count };
+}
+
+/** Chủ album mở lại cho một khách sửa lựa chọn đã chốt */
+export async function reopenStudioPicks(albumId: string, visitorId: string) {
+  const user = await requireUser();
+  await db.studioPickSubmit.deleteMany({ where: { albumId, visitorId, album: { profile: { userId: user.id } } } });
+  refresh();
+}
+
+/** Chủ album xóa toàn bộ lựa chọn của một khách (vd khách chọn thử, hoặc chọn nhầm album) */
+export async function clearStudioPicks(albumId: string, visitorId: string) {
+  const user = await requireUser();
+  const owned = await db.studioAlbum.count({ where: { id: albumId, profile: { userId: user.id } } });
+  if (!owned) return;
+  await db.$transaction([
+    db.studioPick.deleteMany({ where: { visitorId, media: { albumId } } }),
+    db.studioPickSubmit.deleteMany({ where: { albumId, visitorId } }),
+  ]);
+  refresh();
 }
 
 export type CommentResult =

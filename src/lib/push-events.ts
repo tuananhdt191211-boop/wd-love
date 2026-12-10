@@ -290,3 +290,24 @@ export const pushContractSigned = (contractId: string) =>
       { once: `contract-signed:${c.id}` },
     );
   });
+
+/** Khách bấm "Gửi lựa chọn" trong album bật chọn ảnh */
+export const pushPicksSubmitted = (submitId: string) =>
+  safe(async () => {
+    const sub = await db.studioPickSubmit.findUnique({
+      where: { id: submitId },
+      select: { id: true, guestName: true, count: true, album: { select: { id: true, title: true, profile: { select: { userId: true } } } } },
+    });
+    if (!sub) return;
+    await notify(
+      [sub.album.profile.userId],
+      "proof",
+      {
+        title: "✅ Khách đã chốt ảnh",
+        body: `${sub.guestName} đã chọn ${sub.count} ảnh trong album “${sub.album.title}”`,
+        url: `/quan-ly/studio/${sub.album.id}#anh-khach-chon`,
+        tag: `proof-${sub.album.id}`,
+      },
+      { once: `proof:${sub.id}` },
+    );
+  });

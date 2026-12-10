@@ -395,6 +395,7 @@ type AlbumSettings = {
   watermarkPreview: boolean;
   allowDownload: boolean;
   allowProofing: boolean;
+  pickLimit: number | null;
   unlockPriceVnd: number | null;
 };
 
@@ -432,6 +433,15 @@ export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSetting
           defaultChecked={album.allowProofing}
         />
       </div>
+      <Field
+        label="Mỗi khách chọn tối đa (ảnh)"
+        name="pickLimit"
+        inputMode="numeric"
+        maxLength={4}
+        placeholder="Để trống nếu không giới hạn"
+        defaultValue={album.pickLimit ? String(album.pickLimit) : ""}
+        hint="Theo số ảnh trong gói của khách, VD 60. Khách thấy “Đã chọn 12/60” và không chọn quá được."
+      />
       <Field
         label="Giá mở khóa tải bản gốc (đồng)"
         name="unlockPriceVnd"

@@ -76,6 +76,10 @@ export type ViewerState = {
   savedIds: string[];
   /** mediaId -> ghi chú (chuỗi rỗng = đã chọn, chưa ghi chú) */
   picks: Record<string, string>;
+  /** mediaId -> yêu cầu chỉnh nhanh (PICK_TAGS) */
+  pickTags: Record<string, string[]>;
+  /** Đã bấm "Gửi lựa chọn" (khóa) lúc nào, ISO */
+  pickSubmittedAt: string | null;
   guestName: string | null;
   isAdmin: boolean;
 };
@@ -87,10 +91,10 @@ export type ViewerState = {
 export async function getViewerState(mediaIds: string[], proofingAlbumId?: string): Promise<ViewerState> {
   const user = await getCurrentUser();
   const visitorId = await readVisitorId();
-  const empty: ViewerState = { loggedIn: !!user, likedIds: [], savedIds: [], picks: {}, guestName: null, isAdmin: user?.role === "ADMIN" };
+  const empty: ViewerState = { loggedIn: !!user, likedIds: [], savedIds: [], picks: {}, pickTags: {}, pickSubmittedAt: null, guestName: null, isAdmin: user?.role === "ADMIN" };
   if (mediaIds.length === 0) return empty;
 
-  const [likes, saves, picks] = await Promise.all([
+  const [likes, saves, picks, submit] = await Promise.all([
     user || visitorId
       ? db.studioLike.findMany({
           where: { mediaId: { in: mediaIds }, ...(user ? { userId: user.id } : { visitorId }) },
@@ -101,16 +105,21 @@ export async function getViewerState(mediaIds: string[], proofingAlbumId?: strin
     proofingAlbumId && visitorId
       ? db.studioPick.findMany({
           where: { visitorId, media: { albumId: proofingAlbumId } },
-          select: { mediaId: true, note: true, guestName: true },
+          select: { mediaId: true, note: true, tags: true, guestName: true },
         })
       : [],
+    proofingAlbumId && visitorId
+      ? db.studioPickSubmit.findUnique({ where: { albumId_visitorId: { albumId: proofingAlbumId, visitorId } }, select: { submittedAt: true, guestName: true } })
+      : null,
   ]);
   return {
     ...empty,
     likedIds: likes.map((l) => l.mediaId),
     savedIds: saves.map((s) => s.mediaId),
     picks: Object.fromEntries(picks.map((p) => [p.mediaId, p.note ?? ""])),
-    guestName: picks.find((p) => p.guestName)?.guestName ?? null,
+    pickTags: Object.fromEntries(picks.filter((p) => p.tags.length).map((p) => [p.mediaId, p.tags])),
+    pickSubmittedAt: submit?.submittedAt.toISOString() ?? null,
+    guestName: submit?.guestName ?? picks.find((p) => p.guestName)?.guestName ?? null,
   };
 }
 
@@ -175,10 +184,13 @@ export async function getMyAlbumPicks(albumId: string) {
       visitorId: true,
       guestName: true,
       note: true,
+      tags: true,
       updatedAt: true,
       media: { select: { id: true, fileName: true, sortOrder: true, createdAt: true } },
     },
   });
+  const submits = await db.studioPickSubmit.findMany({ where: { albumId, album: { profile: { userId: user.id } } }, select: { visitorId: true, guestName: true, submittedAt: true } });
+  const submitOf = new Map(submits.map((s) => [s.visitorId, s]));
   const byGuest = new Map<string, { visitorId: string; guestName: string | null; updatedAt: Date; picks: typeof picks }>();
   for (const p of picks) {
     const g = byGuest.get(p.visitorId) ?? { visitorId: p.visitorId, guestName: null, updatedAt: p.updatedAt, picks: [] };
@@ -189,6 +201,8 @@ export async function getMyAlbumPicks(albumId: string) {
   }
   return [...byGuest.values()].map((g) => ({
     ...g,
+    guestName: submitOf.get(g.visitorId)?.guestName ?? g.guestName,
+    submittedAt: submitOf.get(g.visitorId)?.submittedAt ?? null,
     picks: g.picks.sort((a, b) => a.media.sortOrder - b.media.sortOrder || +a.media.createdAt - +b.media.createdAt),
   }));
 }
