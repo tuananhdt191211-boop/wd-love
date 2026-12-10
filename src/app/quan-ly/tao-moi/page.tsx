@@ -9,13 +9,15 @@ import { WeddingForm } from "../WeddingForm";
 export const metadata = { title: "Tạo thiệp mới" };
 
 export default async function NewWeddingPage({ searchParams }: PageProps<"/quan-ly/tao-moi">) {
-  const [{ mau }, user, library] = await Promise.all([searchParams, requireUser(), getLibraryTracks()]);
+  const [{ mau, lang }, user, library] = await Promise.all([searchParams, requireUser(), getLibraryTracks()]);
   // Người dùng thường bắt đầu ở FREE, admin ở PREMIUM
   const plan = initialPlan(user.role);
   const defaults = emptyWeddingForm();
   // ?mau=<id> từ trang xem trước mẫu: chọn sẵn mẫu đó nếu gói được phép dùng (cả khi khôi phục bản nháp)
   const picked = typeof mau === "string" && isTemplateId(mau) && (!getTemplate(mau).premium || PLANS[plan].premiumTemplates);
   if (picked) defaults.templateId = mau;
+  // ?lang=en|both từ bản tiếng Anh của website: chọn sẵn ngôn ngữ thiệp
+  if (lang === "en" || lang === "both") defaults.lang = lang;
 
   return (
     <>

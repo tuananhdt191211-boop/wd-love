@@ -6,26 +6,41 @@
  * từ trang tiếng Việt sang bản /en tương ứng.
  */
 
+import { CREATE_HREF } from "./auth-redirect";
+
 export type SiteLang = "vi" | "en";
 export const SITE_LANG_COOKIE = "site_lang";
 
 /** Các trang đã có bản tiếng Anh (đường dẫn tiếng Việt). Thêm trang mới: tạo src/app/en/<đường dẫn> rồi thêm vào đây. */
 export const EN_PATHS = ["/", "/mau-thiep", "/dang-nhap", "/dang-ky"] as const;
 const EN_SET = new Set<string>(EN_PATHS);
+/** Trang động đã dịch (mọi id): /mau-thiep/{id} */
+const EN_PATTERNS = [/^\/mau-thiep\/[a-z0-9-]+$/];
+const translated = (path: string) => EN_SET.has(path) || EN_PATTERNS.some((re) => re.test(path));
 
 /** "/gioi-thieu" là trang chủ giới thiệu (cho người đã đăng nhập) */
 const ALIAS: Record<string, string> = { "/gioi-thieu": "/" };
 
 /** Đường dẫn tiếng Việt có bản tiếng Anh không */
-export const hasEnglish = (path: string) => EN_SET.has(ALIAS[path] ?? path);
+export const hasEnglish = (path: string) => translated(ALIAS[path] ?? path);
 
 /** Link nội bộ theo ngôn ngữ: trang đã dịch thì thêm /en (giữ ?query và #hash), trang chưa dịch giữ nguyên */
 export function hrefIn(lang: SiteLang, href: string): string {
   if (lang === "vi" || !href.startsWith("/") || href.startsWith("/en/") || href === "/en") return href;
   const m = /^([^?#]*)(.*)$/.exec(href)!;
   const path = ALIAS[m[1]] ?? m[1];
-  if (!EN_SET.has(path)) return href;
+  if (!translated(path)) return href;
   return (path === "/" ? "/en" : `/en${path}`) + m[2];
+}
+
+/**
+ * Nút "Tạo thiệp" theo ngôn ngữ: bản tiếng Anh đăng ký ở /en/dang-ky rồi vào form tạo thiệp với ngôn ngữ thiệp chọn sẵn là English.
+ * `template`: mẫu chọn sẵn (trang xem thử mẫu).
+ */
+export function createHrefIn(lang: SiteLang, template?: string) {
+  if (lang === "vi") return template ? `/quan-ly/tao-moi?mau=${template}` : CREATE_HREF;
+  const next = `/quan-ly/tao-moi?lang=en${template ? `&mau=${template}` : ""}`;
+  return `/en/dang-ky?next=${encodeURIComponent(next)}`;
 }
 
 /** Đường dẫn tiếng Việt của một trang /en/... */

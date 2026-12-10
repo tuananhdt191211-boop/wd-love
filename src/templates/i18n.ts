@@ -77,6 +77,8 @@ const VI = {
   flyIn: "Bay vào thiệp",
   openTheLetter: "Mở lá thư",
   to2: "Gửi",
+  /** Sau "Gửi" / "To" khi link không có tên khách */
+  toGuest: "Quý khách",
   tapWaxLetter: "Chạm vào dấu sáp để mở thư",
   untieRibbon: "Tháo ruy băng mở thiệp",
   tapRibbon: "Chạm vào thiệp để tháo ruy băng",
@@ -306,6 +308,7 @@ const EN: InvText = {
   flyIn: "Fly in",
   openTheLetter: "Open the letter",
   to2: "To",
+  toGuest: "our dear guest",
   tapWaxLetter: "Tap the wax seal to open the letter",
   untieRibbon: "Untie the ribbon",
   tapRibbon: "Tap the card to untie the ribbon",

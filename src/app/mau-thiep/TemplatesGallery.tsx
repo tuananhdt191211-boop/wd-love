@@ -1,10 +1,9 @@
 import { AppBack } from "@/components/app/AppBack";
-import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { display, Logo } from "@/components/site/Brand";
 import { PLANS } from "@/lib/plans";
-import { SITE_TEXT, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
+import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category, type Opening, type Template } from "@/templates";
 import { LuxeDevice as Device } from "@/components/site/LuxeDevice";
@@ -55,7 +54,7 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
   const c = galleryCopy(lang);
   const ui = SITE_TEXT[lang];
   const here = hrefIn(lang, "/mau-thiep");
-  const create = hrefIn(lang, CREATE_HREF);
+  const create = createHrefIn(lang);
   const NAV: [string, string][] = [
     [here, ui.templates],
     ["/khoanh-khac", ui.moments],
@@ -186,7 +185,7 @@ export function TemplatesGallery({ lang }: { lang: SiteLang }) {
               className="[contain-intrinsic-size:auto_30rem] [content-visibility:auto]"
             >
               {/* Không prefetch: mỗi trang xem trước kéo theo ảnh lớn và font của mẫu đó */}
-              <Link href={`/mau-thiep/${t.id}`} prefetch={false} className="lx-card lx-reveal outline-none">
+              <Link href={hrefIn(lang, `/mau-thiep/${t.id}`)} prefetch={false} className="lx-card lx-reveal outline-none">
                 <div className="relative">
                   <span className={`lx-badge ${t.premium ? "lx-badge-premium" : "lx-badge-free"}`}>{t.premium ? "✦ Premium" : ui.free}</span>
                   <Device t={t}>

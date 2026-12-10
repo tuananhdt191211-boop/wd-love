@@ -1,5 +1,4 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh đã nén sẵn trong public/mau */
-import { CREATE_HREF } from "@/lib/auth-redirect";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
@@ -8,7 +7,7 @@ import { Logo } from "@/components/site/Brand";
 import { PLANS } from "@/lib/plans";
 import { planFeatures, planLabel } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
-import { SITE_TEXT, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
+import { SITE_TEXT, createHrefIn, hrefIn, moneyIn, type SiteLang } from "@/lib/site-lang";
 import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 import { landingCopy } from "./landing-copy";
 import { OPENING_LABEL, TEMPLATES, getTemplate, isTemplateId, openingLabel } from "@/templates";
@@ -45,7 +44,7 @@ const SERVICES: { href: string; img: string }[] = [
 export function Landing({ lang }: { lang: SiteLang }) {
   const c = landingCopy(lang);
   const ui = SITE_TEXT[lang];
-  const create = hrefIn(lang, CREATE_HREF);
+  const create = createHrefIn(lang);
   const to = (href: string) => hrefIn(lang, href);
   const NAV: [string, string][] = [
     [to("/mau-thiep"), c.nav.templates],
@@ -433,7 +432,7 @@ function TemplateRow({ ids, lang }: { ids: string[]; lang: SiteLang }) {
           <ul key={copy} className="flex shrink-0 gap-6 pr-6 sm:gap-8 sm:pr-8" aria-hidden={copy === 1}>
             {list.map((t) => (
               <li key={t.id} className="w-40 shrink-0 sm:w-52">
-                <Link href={`/mau-thiep/${t.id}`} prefetch={false} tabIndex={copy === 1 ? -1 : undefined} className="lx-card">
+                <Link href={hrefIn(lang, `/mau-thiep/${t.id}`)} prefetch={false} tabIndex={copy === 1 ? -1 : undefined} className="lx-card">
                   <LuxeDevice t={t}>
                     <span className="lx-peek">{SITE_TEXT[lang].preview}</span>
                   </LuxeDevice>

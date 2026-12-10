@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
-import { CREATE_HREF } from "@/lib/auth-redirect";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser } from "@/lib/dal";
-import { SITE_TEXT, hrefIn, type SiteLang } from "@/lib/site-lang";
+import { SITE_TEXT, createHrefIn, hrefIn, type SiteLang } from "@/lib/site-lang";
 
 function GuestLinks({ lang }: { lang: SiteLang }) {
   return (
@@ -12,7 +11,7 @@ function GuestLinks({ lang }: { lang: SiteLang }) {
       <Link href={hrefIn(lang, "/dang-nhap")} className="whitespace-nowrap font-semibold text-stone-600 hover:text-stone-900">
         {SITE_TEXT[lang].login}
       </Link>
-      <Link href={hrefIn(lang, CREATE_HREF)} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+      <Link href={createHrefIn(lang)} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
         {SITE_TEXT[lang].create}
       </Link>
     </>

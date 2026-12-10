@@ -450,7 +450,7 @@ function Letter({ nameFont, headingFont, groomName, brideName, dateText, guestNa
         <span className="letter-flap letter-bottom">
           <span className={`${headingFont} op-soft text-[10px] font-semibold uppercase tracking-[0.35em]`}>{tx.invitation}</span>
           <span className="op-soft text-[10px] font-semibold tracking-[0.2em]">
-            {tx.to2} <b className={`${nameFont} text-sm normal-case tracking-normal text-[var(--accent)]`}>{guestName || tx.dearGuest}</b>
+            {tx.to2} <b className={`${nameFont} text-sm normal-case tracking-normal text-[var(--accent)]`}>{guestName || tx.toGuest}</b>
           </span>
         </span>
         <span className={`letter-seal ${headingFont}`}>
