@@ -125,6 +125,7 @@ export async function getViewerState(mediaIds: string[], proofingAlbumId?: strin
 
 /** Ảnh công khai, hiện được cho mọi người: album PUBLIC của Studio công khai, chủ không bị khóa */
 const VISIBLE_MEDIA = {
+  hiddenAt: null,
   album: { visibility: "PUBLIC" as const, profile: { isPublic: true, user: { blockedAt: null } } },
 };
 

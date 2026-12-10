@@ -29,14 +29,16 @@ export async function GET(request: Request, context: RouteContext<"/api/studio/m
       previewKey: true,
       originalKey: true,
       fileName: true,
+      hiddenAt: true,
       album: { select: { ...ACCESS_ALBUM_SELECT, allowDownload: true } },
     },
   });
   if (!item) return new Response("Not Found", { status: 404 });
 
   const user = await getCurrentUser();
-  const { canView } = await albumAccess(item.album, user?.id ?? null);
-  if (!canView) {
+  const { canView, isOwner } = await albumAccess(item.album, user?.id ?? null);
+  // Ảnh chủ album đã ẩn (ảnh lỗi): chỉ chủ còn xem được
+  if (!canView || (item.hiddenAt && !isOwner)) {
     return new Response(item.album.visibility === "PASSCODE" ? "Forbidden" : "Not Found", {
       status: item.album.visibility === "PASSCODE" ? 403 : 404,
       headers: { "Cache-Control": "private, no-store" },

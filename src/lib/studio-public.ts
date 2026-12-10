@@ -23,6 +23,7 @@ export async function getPublicFeed(opts: {
   const items = await db.studioMedia.findMany({
     where: {
       showOnFeed: true,
+      hiddenAt: null,
       album: {
         visibility: "PUBLIC",
         profile: {
@@ -117,8 +118,9 @@ export async function getPublicProfile(username: string) {
           title: true,
           description: true,
           visibility: true,
-          _count: { select: { items: true } },
+          _count: { select: { items: { where: { hiddenAt: null } } } },
           items: {
+            where: { hiddenAt: null },
             take: 1,
             orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
             select: { id: true, width: true, height: true },
@@ -130,7 +132,7 @@ export async function getPublicProfile(username: string) {
 
   if (!profile) return null;
 
-  const publicWhere = { album: { profileId: profile.id, visibility: "PUBLIC" as const } };
+  const publicWhere = { hiddenAt: null, album: { profileId: profile.id, visibility: "PUBLIC" as const } };
   const [publicItems, stats] = await Promise.all([
     db.studioMedia.findMany({
       where: publicWhere,
@@ -199,7 +201,7 @@ export async function getCachedPublicAlbumItems(albumId: string) {
   cacheTag(studioAlbumTag(albumId));
 
   return db.studioMedia.findMany({
-    where: { albumId },
+    where: { albumId, hiddenAt: null },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     select: {
       id: true,

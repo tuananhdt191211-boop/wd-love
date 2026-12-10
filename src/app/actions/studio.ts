@@ -4,6 +4,8 @@ import { after } from "next/server";
 import { pushNewFollower, pushPicksSubmitted, pushStudioComment, pushStudioLike } from "@/lib/push-events";
 import { cleanPickTags, PICK_LIMIT_MAX } from "@/lib/proofing";
 import { MAX_ALBUM_VIDEOS, parseVideoUrl } from "@/lib/studio-video";
+import { checkDns, domainConfig, forgetHost, normalizeHost } from "@/lib/custom-domain";
+import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -823,5 +825,98 @@ export async function moveAlbumVideo(videoId: string, dir: -1 | 1) {
   [list[i], list[j]] = [list[j], list[i]];
   await db.$transaction(list.map((x, k) => db.studioAlbumVideo.update({ where: { id: x.id }, data: { sortOrder: k } })));
   updateTag(studioAlbumTag(v.albumId));
+  refresh();
+}
+
+/* ───────────── Lọc ảnh lỗi (chạy trên trình duyệt của chủ album) ───────────── */
+
+const QC_FLAGS = new Set(["blur", "dark", "bright", "dup", "eyes"]);
+
+/** Lưu kết quả bộ lọc ảnh lỗi cho các ảnh vừa kiểm tra (ảnh không lỗi được xóa cờ) */
+export async function saveQcFlags(albumId: string, results: { id: string; flags: string[] }[]) {
+  const album = await myAlbum(albumId);
+  if (!album || !Array.isArray(results)) return { ok: false };
+  const rows = results.slice(0, 5000).map((r) => ({ id: String(r.id), flags: [...new Set((r.flags ?? []).filter((f) => QC_FLAGS.has(f)))] }));
+  // Gom theo bộ cờ để cập nhật ít câu lệnh
+  const groups = new Map<string, string[]>();
+  for (const r of rows) {
+    const key = r.flags.sort().join(",");
+    groups.set(key, [...(groups.get(key) ?? []), r.id]);
+  }
+  await db.$transaction(
+    [...groups].map(([key, ids]) => db.studioMedia.updateMany({ where: { albumId, id: { in: ids } }, data: { qcFlags: key ? key.split(",") : [] } })),
+  );
+  return { ok: true };
+}
+
+/** Ẩn / hiện ảnh với khách (ảnh ẩn chỉ chủ album thấy, không hiện trên Khám phá) */
+export async function setMediaHidden(albumId: string, ids: string[], hidden: boolean) {
+  const album = await myAlbum(albumId);
+  if (!album || !Array.isArray(ids) || ids.length === 0) return { ok: false };
+  await db.studioMedia.updateMany({ where: { albumId, id: { in: ids.slice(0, 5000).map(String) } }, data: { hiddenAt: hidden ? new Date() : null } });
+  updateTag(studioAlbumTag(albumId));
+  updateTag(studioProfileTag(album.profile.username));
+  updateTag(STUDIO_FEED_TAG);
+  refresh();
+  return { ok: true };
+}
+
+/* ───────────── Tên miền riêng của Studio ───────────── */
+
+export type DomainState = { ok?: boolean; error?: string };
+
+async function myCreatorProfile() {
+  const user = await requireUser();
+  const p = await db.creatorProfile.findUnique({ where: { userId: user.id }, select: { id: true, role: true, username: true } });
+  return p && p.role !== "CLIENT" ? p : null;
+}
+
+/** Nhập / đổi tên miền: tạo mã xác minh mới, chưa hoạt động cho tới khi kiểm tra DNS đạt */
+export async function saveStudioDomain(_prev: DomainState, formData: FormData): Promise<DomainState> {
+  const profile = await myCreatorProfile();
+  if (!profile) return { error: "Chỉ Studio của thợ chụp / họa sĩ mới gắn được tên miền" };
+  if (!(await domainConfig())) return { error: "Tính năng đang chờ quản trị viên bật" };
+  const host = normalizeHost(String(formData.get("host") ?? ""));
+  if (!host) return { error: "Tên miền chưa đúng, vd album.tenstudio.vn" };
+  const taken = await db.studioDomain.findUnique({ where: { host }, select: { profileId: true } });
+  if (taken && taken.profileId !== profile.id) return { error: "Tên miền này đã được một Studio khác dùng" };
+  const old = await db.studioDomain.findUnique({ where: { profileId: profile.id }, select: { host: true } });
+  const token = `amoframe-${randomBytes(12).toString("hex")}`;
+  await db.studioDomain.upsert({
+    where: { profileId: profile.id },
+    create: { profileId: profile.id, host, token },
+    update: old?.host === host ? {} : { host, token, verifiedAt: null, checkedAt: null, lastError: null },
+  });
+  if (old) forgetHost(old.host);
+  forgetHost(host);
+  refresh();
+  return { ok: true };
+}
+
+/** Kiểm tra DNS ngay: đạt thì tên miền hoạt động */
+export async function verifyStudioDomain(): Promise<DomainState> {
+  const profile = await myCreatorProfile();
+  if (!profile) return { error: "Không tìm thấy Studio" };
+  const cfg = await domainConfig();
+  const d = await db.studioDomain.findUnique({ where: { profileId: profile.id } });
+  if (!cfg || !d) return { error: "Chưa có tên miền" };
+  if (!hit(`domain-check:${profile.id}`, 20, 10 * 60_000)) return { error: "Bạn kiểm tra quá nhiều lần, đợi vài phút rồi thử lại" };
+  const r = await checkDns(d.host, d.token, cfg);
+  await db.studioDomain.update({
+    where: { id: d.id },
+    data: { checkedAt: new Date(), lastError: r.error, ...(r.ok ? { verifiedAt: d.verifiedAt ?? new Date() } : { verifiedAt: null }) },
+  });
+  forgetHost(d.host);
+  refresh();
+  return r.ok ? { ok: true } : { error: r.error ?? "Chưa đạt" };
+}
+
+export async function removeStudioDomain() {
+  const profile = await myCreatorProfile();
+  if (!profile) return;
+  const d = await db.studioDomain.findUnique({ where: { profileId: profile.id }, select: { host: true } });
+  if (!d) return;
+  await db.studioDomain.delete({ where: { profileId: profile.id } });
+  forgetHost(d.host);
   refresh();
 }

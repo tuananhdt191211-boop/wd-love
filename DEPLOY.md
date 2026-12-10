@@ -153,6 +153,17 @@ Làm hoàn toàn trên trang web, không cần sửa gì trên máy chủ:
 Khách chuyển thiếu thì hệ thống cộng dồn và chờ phần còn lại. Khách ghi sai nội dung thì đơn vẫn ở trạng thái chờ: đối chiếu sao kê rồi bấm xác nhận tay.
 (Các biến `PAYMENT_*`, `SEPAY_API_KEY`, `SUPPORT_ZALO` trong `deploy/prod.env` vẫn dùng được làm dự phòng, nhưng không cần.)
 
+## 7c. Tên miền riêng cho Studio (album.tenstudio.vn)
+
+Thợ chụp, họa sĩ gắn tên miền của họ để khách mở thẳng trang Studio, album nằm ở `album.tenstudio.vn/ten-album`.
+
+1. Cloudflare → **DNS** → thêm bản ghi A `khach` → IP máy chủ, để **DNS only** (mây xám). Tên miền của studio không đi qua Cloudflare của bạn, nên phải tới thẳng máy chủ.
+2. Mở cổng 80 và 443 cho mọi IP (đã làm ở bước 4 thì bỏ qua). `deploy/Caddyfile` đã có sẵn khối `https://` với `on_demand_tls`: Caddy chỉ xin chứng chỉ cho tên miền mà `/api/ten-mien/caddy` trả lời 200 (tên miền đã xác minh), nên người lạ trỏ tên miền vào máy chủ cũng không xin được chứng chỉ.
+3. Trang quản trị → **⚙️ Cài đặt** → **Tên miền riêng cho Studio**: nhập `khach.tenweb.vn` (và IP máy chủ cho các studio dùng tên miền gốc, bản ghi A), bấm **Lưu**.
+4. Studio vào **Tên miền riêng** trong menu, nhập tên miền, thêm bản ghi CNAME + TXT như trang hướng dẫn rồi bấm **Kiểm tra & kích hoạt**.
+
+Chạy trên Vercel thì không có `on_demand_tls`: phải thêm từng tên miền của studio vào dự án Vercel bằng tay.
+
 ## 8. Cập nhật phiên bản mới
 
 Mỗi khi code mới đã vào nhánh `main` trên GitHub:

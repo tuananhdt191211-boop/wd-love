@@ -30,12 +30,13 @@ export function menuGroups(u: MenuUser): { title: string; items: MenuItem[] }[] 
           icon: "📷",
           label: u.studio ? "Studio của tôi" : "Tạo Studio",
           note: u.studio ? "Album, hồ sơ, thống kê tuần" : "Portfolio miễn phí cho thợ chụp, họa sĩ",
-          match: (p) => p === "/quan-ly/studio" || /^\/quan-ly\/studio\/(?!lich|da-luu|hop-dong)/.test(p),
+          match: (p) => p === "/quan-ly/studio" || /^\/quan-ly\/studio\/(?!lich|da-luu|hop-dong|ten-mien)/.test(p),
         },
         ...(creator
           ? [
               { href: "/quan-ly/studio/lich", icon: "📅", label: "Lịch làm việc" },
               { href: "/quan-ly/studio/hop-dong", icon: "📄", label: "Hợp đồng & thanh toán", note: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt" },
+              { href: "/quan-ly/studio/ten-mien", icon: "🌍", label: "Tên miền riêng", note: "album.tenstudio.vn mở thẳng Studio của bạn" },
             ]
           : []),
         { href: "/quan-ly/studio/da-luu", icon: "🔖", label: "Tác phẩm đã lưu" },

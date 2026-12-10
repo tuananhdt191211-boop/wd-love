@@ -8,12 +8,15 @@ import { StudioUploader } from "@/components/studio/StudioUploader";
 import { paymentAccount } from "@/lib/payments";
 import { getMyAlbumPicks, getMyStudioAlbum } from "@/lib/studio-dal";
 import { CopyButton } from "@/templates/CopyButton";
+import { activeDomainOf, customAlbumUrl } from "@/lib/custom-domain";
 import { siteUrl } from "@/lib/site";
 import { formatBytes, studioMediaUrl } from "@/lib/studio-tags";
 import QRCode from "qrcode";
 import { fileLines, lightroomFilter, pickTagLabel, retouchList } from "@/lib/proofing";
 import { PickGuestActions } from "./PickActions";
 import { VideoManager } from "./VideoManager";
+import { HideButton, QualityCheck } from "./QualityCheck";
+import { QC_LABEL, type QcFlag } from "@/lib/photo-qc";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -21,15 +24,17 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
   const { albumId } = await params;
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
-  const [guests, account, paidOrders, videos] = await Promise.all([
+  const [guests, account, paidOrders, videos, ownHost] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
     db.studioAlbumVideo.findMany({ where: { albumId: album.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, provider: true, title: true, url: true } }),
+    activeDomainOf(album.profileId),
   ]);
 
   const path = `/studio/${album.profile.username}/${album.slug}`;
-  const link = `${siteUrl()}${path}`;
+  // Có tên miền riêng đã xác minh thì gửi khách link trên tên miền đó
+  const link = ownHost ? customAlbumUrl(ownHost, album.profile.username, album.slug) : `${siteUrl()}${path}`;
   const qrPng = await QRCode.toDataURL(link, { margin: 2, width: 720, errorCorrectionLevel: "M" });
   const usedBytes = album.items.reduce((n, m) => n + m.sizeBytes, 0);
 
@@ -155,12 +160,21 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
         </section>
       )}
 
+      {album.items.length > 0 && (
+        <QualityCheck albumId={album.id} items={album.items.map((m) => ({ id: m.id, fileName: m.fileName, hidden: !!m.hiddenAt, qcFlags: m.qcFlags }))} />
+      )}
+
       <section className="mt-10">
-        <h2 className="text-xl font-bold">Ảnh trong album</h2>
+        <h2 className="text-xl font-bold">
+          Ảnh trong album
+          {album.items.some((m) => m.hiddenAt) && (
+            <span className="ml-2 text-sm font-normal text-stone-500">· {album.items.filter((m) => m.hiddenAt).length} ảnh đang ẩn khỏi khách</span>
+          )}
+        </h2>
         {album.items.length > 0 ? (
           <div className="mt-4 columns-2 gap-3 sm:columns-3 lg:columns-4">
             {album.items.map((m) => (
-              <figure key={m.id} className="group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm">
+              <figure key={m.id} className={`group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm ${m.hiddenAt ? "opacity-50" : ""}`}>
                 <img
                   src={studioMediaUrl(m.id)}
                   alt={m.caption ?? ""}
@@ -170,17 +184,30 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
                   className="block h-auto w-full"
                   style={{ aspectRatio: `${m.width} / ${m.height}` }}
                 />
+                {(m.hiddenAt || m.qcFlags.length > 0) && (
+                  <span className="absolute left-2 top-2 flex flex-wrap gap-1 text-[10px] font-semibold">
+                    {m.hiddenAt && <span className="rounded-full bg-stone-900/80 px-2 py-0.5 text-white">Đã ẩn</span>}
+                    {m.qcFlags.map((f) => (
+                      <span key={f} className="rounded-full bg-red-600/90 px-2 py-0.5 text-white">
+                        {QC_LABEL[f as QcFlag] ?? f}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-[11px] font-semibold text-white">
                   <span className="flex gap-1.5">
                     <span>♥ {m.likeCount}</span>
                     {m.originalKey && <span title="Có bản gốc">· Gốc</span>}
                     {!m.showOnFeed && <span title="Không hiện trên Khám phá">· Ẩn feed</span>}
                   </span>
+                  <span className="flex gap-1">
+                  <HideButton albumId={album.id} id={m.id} hidden={!!m.hiddenAt} />
                   <form action={deleteStudioMedia.bind(null, m.id)}>
                     <button className="rounded-full bg-black/40 px-2.5 py-1 backdrop-blur transition hover:bg-red-600" aria-label="Xóa ảnh">
                       Xóa
                     </button>
                   </form>
+                  </span>
                 </figcaption>
               </figure>
             ))}

@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
 import { AiSettingsForm } from "./AiSettingsForm";
 import { LoginSettingsForm } from "./LoginSettingsForm";
+import { DomainSettingsForm } from "./DomainSettingsForm";
 import { JamendoSettingsForm } from "./JamendoSettingsForm";
 import { MapsSettingsForm } from "./MapsSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
@@ -54,6 +55,12 @@ export default async function AdminSettingsPage() {
         </p>
       </div>
       <JamendoSettingsForm initial={settings.JAMENDO_CLIENT_ID} />
+
+      <div className="pt-6" id="ten-mien">
+        <h1 className="text-2xl font-bold">Tên miền riêng cho Studio</h1>
+        <p className="mt-1 text-sm text-stone-500">Thợ chụp, họa sĩ gắn tên miền của họ (vd album.tenstudio.vn) để khách mở thẳng trang Studio và album.</p>
+      </div>
+      <DomainSettingsForm initial={{ CUSTOM_DOMAIN_TARGET: settings.CUSTOM_DOMAIN_TARGET, CUSTOM_DOMAIN_IP: settings.CUSTOM_DOMAIN_IP }} />
 
       <div className="pt-6" id="ai">
         <h1 className="text-2xl font-bold">Trợ lý AI</h1>

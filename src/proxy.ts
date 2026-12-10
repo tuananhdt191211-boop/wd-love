@@ -1,11 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isIP } from "node:net";
+import { SITE_PATHS, mainHost, usernameForHost } from "@/lib/custom-domain";
+import { siteUrl } from "@/lib/site";
 
 /**
- * Kiểm tra lạc quan: không có cookie phiên thì chuyển về trang đăng nhập ngay (HTTP 307).
- * Đây KHÔNG phải lớp bảo mật chính: quyền truy cập thật được kiểm tra trong src/lib/dal.ts.
+ * 1. Tên miền riêng của Studio (vd album.maystudio.vn, src/lib/custom-domain.ts): "/" là trang Studio, "/{album}" là album,
+ *    tài nguyên (/_next, /api, /media, file tĩnh) và trang của chính Studio đó đi qua; mọi đường dẫn khác chuyển về web chính.
+ * 2. Trên web chính: kiểm tra lạc quan, không có cookie phiên thì chuyển về trang đăng nhập ngay (HTTP 307).
+ *    Đây KHÔNG phải lớp bảo mật chính: quyền truy cập thật được kiểm tra trong src/lib/dal.ts.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  const host = (request.headers.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
+  if (isCustomHost(host)) return customDomain(request, host);
+
   const { pathname } = request.nextUrl;
+  if (!/^\/(quan-ly|admin)(\/|$)|^\/xem-truoc$/.test(pathname)) return NextResponse.next();
   if (pathname === "/admin/dang-nhap") return NextResponse.next();
   if (!request.cookies.has("session")) {
     const url = new URL(pathname.startsWith("/admin") ? "/admin/dang-nhap" : "/dang-nhap", request.url);
@@ -16,6 +25,42 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+/** Tên miền lạ có dấu chấm, không phải IP, không phải web chính / bản xem trước Vercel / máy nội bộ */
+function isCustomHost(host: string) {
+  if (!host.includes(".") || isIP(host)) return false;
+  const main = mainHost();
+  return host !== main && !host.endsWith(`.${main}`) && !/(^|\.)(vercel\.app|localhost|local|internal)$/.test(host);
+}
+
+async function customDomain(request: NextRequest, host: string) {
+  const username = await usernameForHost(host).catch(() => null);
+  if (!username) {
+    return new NextResponse("<!doctype html><meta charset=utf-8><title>Chưa kết nối</title><p style='font:16px system-ui;padding:2rem'>Tên miền này chưa được kết nối với Studio nào.", {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  const { pathname } = request.nextUrl;
+  const own = `/studio/${username}`;
+  // Tài nguyên, API, ảnh và trang của chính Studio này: giữ nguyên
+  if (/^\/(_next|api|media)\//.test(pathname) || /\.[a-z0-9]{2,5}$/i.test(pathname) || pathname === own || pathname.startsWith(`${own}/`)) {
+    return NextResponse.next();
+  }
+  const url = request.nextUrl.clone();
+  if (pathname === "/") {
+    url.pathname = own;
+    return NextResponse.rewrite(url);
+  }
+  const album = pathname.match(/^\/([a-z0-9][a-z0-9-]{0,80})(\/mo-khoa)?\/?$/);
+  if (album && !SITE_PATHS.has(album[1])) {
+    url.pathname = `${own}/${album[1]}${album[2] ?? ""}`;
+    return NextResponse.rewrite(url);
+  }
+  // Phần còn lại của web (đăng nhập, Khám phá, Studio khác…) mở ở tên miền chính
+  return NextResponse.redirect(new URL(pathname + request.nextUrl.search, siteUrl()));
+}
+
 export const config = {
-  matcher: ["/quan-ly/:path*", "/admin/:path*", "/xem-truoc"],
+  // Chạy cho mọi trang (để nhận tên miền riêng), trừ file tĩnh build sẵn của Next
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

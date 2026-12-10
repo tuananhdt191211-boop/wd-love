@@ -31,6 +31,9 @@ export const SETTING_KEYS = [
   "AI_FALLBACKS",
   // Kho nhạc trực tuyến Jamendo (src/lib/jamendo.ts); trống = ẩn phần tìm nhạc Jamendo
   "JAMENDO_CLIENT_ID",
+  // Tên miền riêng cho Studio (src/lib/custom-domain.ts): máy chủ để trỏ CNAME + IP cho bản ghi A; trống = tắt
+  "CUSTOM_DOMAIN_TARGET",
+  "CUSTOM_DOMAIN_IP",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

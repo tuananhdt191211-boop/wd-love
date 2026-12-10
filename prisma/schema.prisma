@@ -431,6 +431,7 @@ model CreatorProfile {
   contractTerms   String?
   packages        StudioPackage[]
   contracts       StudioContract[]
+  domain          StudioDomain?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -476,6 +477,10 @@ model StudioMedia {
   originalKey String?
   /// Tên file gốc lúc tải lên: chủ studio copy danh sách ảnh khách chọn để lọc retouch
   fileName    String?
+  /// Chủ album ẩn ảnh khỏi khách (vd ảnh lỗi do bộ lọc phát hiện); null = hiện
+  hiddenAt    DateTime?
+  /// Lỗi bộ lọc trên trình duyệt phát hiện: blur | dark | bright | dup | eyes
+  qcFlags     String[]        @default([])
   width       Int
   height      Int
   sizeBytes   Int
@@ -540,6 +545,22 @@ model StudioPick {
 
   @@unique([mediaId, visitorId])
   @@index([mediaId])
+}
+
+/// Tên miền riêng của Studio (vd album.maystudio.vn): trỏ CNAME về máy chủ + TXT xác minh, Caddy tự cấp HTTPS
+model StudioDomain {
+  id          String         @id @default(cuid())
+  profileId   String         @unique
+  profile     CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Chữ thường, không có cổng, vd "album.maystudio.vn"
+  host        String         @unique
+  /// Giá trị bản ghi TXT _amoframe.{host}
+  token       String
+  verifiedAt  DateTime?
+  checkedAt   DateTime?
+  /// Lần kiểm tra gần nhất lỗi gì (hiện cho chủ studio)
+  lastError   String?
+  createdAt   DateTime       @default(now())
 }
 
 /// Video trong album (link YouTube / Vimeo / Google Drive / file mp4, không lưu file trên máy chủ)

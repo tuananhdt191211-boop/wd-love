@@ -209,6 +209,10 @@ export default function PrivacyPage() {
                 YouTube, Vimeo, Google Drive: video Studio gắn vào album được phát bằng trình phát của các nền tảng này. YouTube dùng chế độ không cookie và chỉ
                 tải trình phát khi bạn bấm ▶; khi phát, nền tảng đó nhận địa chỉ IP và thông tin trình duyệt của bạn theo chính sách của họ.
               </li>
+              <li>
+                Lọc ảnh lỗi của Studio (mờ, trùng, nhắm mắt) chạy ngay trong trình duyệt của chủ Studio: ảnh không được gửi đi đâu. Trình duyệt chỉ tải mô hình
+                nhận diện khuôn mặt MediaPipe từ jsDelivr và Google (storage.googleapis.com), các bên này nhận địa chỉ IP như khi tải một tệp bất kỳ.
+              </li>
               <li>Google Maps Platform: tọa độ gần đúng hoặc tỉnh/thành bạn chọn ở trang Dịch vụ cưới, để tìm địa điểm và lấy đánh giá.</li>
               <li>
                 Nhà cung cấp Trợ lý AI (khi được bật, ví dụ Google Gemini, Groq, OpenRouter): câu bạn gõ ở ô tìm kiếm Studio cưới; nội dung bài blog khi bạn bấm

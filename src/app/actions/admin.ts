@@ -1,5 +1,8 @@
 "use server";
 
+import { resolve4 } from "node:dns/promises";
+import { isIP } from "node:net";
+import { isHostname } from "@/lib/custom-domain";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
@@ -276,6 +279,25 @@ export async function updateJamendoSettings(_prev: FormState, formData: FormData
     const why = err instanceof JamendoError ? err.message : "không gọi được Jamendo";
     return { ok: false, message: `Đã lưu, nhưng thử kết nối thất bại: ${why}.`, values: { JAMENDO_CLIENT_ID: id } };
   }
+}
+
+/** Admin bật tên miền riêng cho Studio: CUSTOM_DOMAIN_TARGET (CNAME) + CUSTOM_DOMAIN_IP (bản ghi A cho tên miền gốc) */
+export async function updateDomainSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const values = {
+    CUSTOM_DOMAIN_TARGET: String(formData.get("CUSTOM_DOMAIN_TARGET") ?? "").trim().toLowerCase().replace(/\.$/, ""),
+    CUSTOM_DOMAIN_IP: String(formData.get("CUSTOM_DOMAIN_IP") ?? "").trim(),
+  };
+  const errors: Record<string, string[]> = {};
+  if (values.CUSTOM_DOMAIN_TARGET && !isHostname(values.CUSTOM_DOMAIN_TARGET)) errors.CUSTOM_DOMAIN_TARGET = ["Tên máy chủ chưa đúng, vd khach.tenweb.vn"];
+  if (values.CUSTOM_DOMAIN_IP && isIP(values.CUSTOM_DOMAIN_IP) !== 4) errors.CUSTOM_DOMAIN_IP = ["Cần một địa chỉ IPv4, vd 140.238.1.2"];
+  if (Object.keys(errors).length) return invalid(errors, values);
+  await saveSettings(values);
+  refresh();
+  if (!values.CUSTOM_DOMAIN_TARGET) return { ok: true, message: "Đã lưu. Tên miền riêng đang tắt.", values };
+  const ips = await resolve4(values.CUSTOM_DOMAIN_TARGET).catch(() => [] as string[]);
+  if (!ips.length) return { ok: false, message: `Đã lưu, nhưng ${values.CUSTOM_DOMAIN_TARGET} chưa phân giải được ra IP. Kiểm tra lại bản ghi DNS.`, values };
+  return { ok: true, message: `Đã lưu. ${values.CUSTOM_DOMAIN_TARGET} → ${ips.join(", ")}. Studio đã thấy mục Tên miền riêng.`, values };
 }
 
 /**

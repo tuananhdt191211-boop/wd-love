@@ -25,6 +25,7 @@ const W = { like: 3, save: 4, comment: 2, view: 0.2, albumView: 0.3, follow: 5 }
 /** Ảnh công khai trên feed (Studio công khai, chủ không bị khóa) */
 const PUBLIC_MEDIA = {
   showOnFeed: true,
+  hiddenAt: null,
   album: { visibility: "PUBLIC", profile: { isPublic: true, user: { blockedAt: null } } },
 } satisfies Prisma.StudioMediaWhereInput;
 
