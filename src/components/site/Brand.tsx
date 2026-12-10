@@ -7,6 +7,9 @@ import { InstallLink } from "@/components/pwa/InstallApp";
 import { display, script } from "@/app/landing-fonts";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { LOGO_PARTS, SITE_NAME } from "@/lib/site";
+import { S, T } from "@/components/T";
+import { SiteLangSwitch } from "./SiteLangSwitch";
+import type { SITE_TEXT } from "@/lib/site-lang";
 
 /**
  * Các mảnh giao diện dùng chung cho mọi trang không phải thiệp: logo, header, nền trang trí, phần mở đầu trang, footer.
@@ -78,14 +81,14 @@ type Section = "mau-thiep" | "dich-vu-cuoi" | "khoanh-khac" | "kham-pha" | "cong
 
 /** Header các trang công khai: trong suốt ở đầu trang, mờ kính khi cuộn, có thanh tiến độ cuộn */
 export function SiteHeader({ active }: { active?: Section }) {
-  const links: [string, string, Section | null][] = [
-    ["/mau-thiep", "Mẫu thiệp", "mau-thiep"],
-    ["/dich-vu-cuoi", "Studio cưới", "dich-vu-cuoi"],
-    ["/khoanh-khac", "Khoảnh khắc", "khoanh-khac"],
-    ["/kham-pha", "Khám phá", "kham-pha"],
-    ["/cong-dong", "Cộng đồng", "cong-dong"],
-    ["/blog", "Blog", "blog"],
-    ["/gioi-thieu#bang-gia", "Bảng giá", null],
+  const links: [string, keyof (typeof SITE_TEXT)["vi"], Section | null][] = [
+    ["/mau-thiep", "templates", "mau-thiep"],
+    ["/dich-vu-cuoi", "vendors", "dich-vu-cuoi"],
+    ["/khoanh-khac", "moments", "khoanh-khac"],
+    ["/kham-pha", "explore", "kham-pha"],
+    ["/cong-dong", "community", "cong-dong"],
+    ["/blog", "blog", "blog"],
+    ["/gioi-thieu#bang-gia", "pricing", null],
   ];
   return (
     <header className="ui-header sticky top-0 z-40">
@@ -97,17 +100,21 @@ export function SiteHeader({ active }: { active?: Section }) {
         <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold md:flex">
           {links.map(([href, label, key]) => (
             <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
-              {label}
+              <S k={label} />
             </Link>
           ))}
         </nav>
-        <HeaderAccount />
+        <div className="flex items-center gap-3">
+          <SiteLangSwitch className="max-md:hidden" />
+          <HeaderAccount />
+        </div>
       </div>
-      {/* Điện thoại: menu thành một hàng cuộn ngang dưới logo */}
-      <nav className="ui-nav flex gap-6 overflow-x-auto border-t border-stone-200/70 bg-white/85 px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] md:hidden">
+      {/* Điện thoại: menu thành một hàng cuộn ngang dưới logo, nút VI / EN đứng đầu */}
+      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-200/70 bg-white/85 px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] md:hidden">
+        <SiteLangSwitch />
         {links.map(([href, label, key]) => (
           <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className="shrink-0">
-            {label}
+            <S k={label} />
           </Link>
         ))}
       </nav>
@@ -164,9 +171,9 @@ export function PageIntro({
   align = "center",
   className = "",
 }: {
-  eyebrow: string;
+  eyebrow: ReactNode;
   title: ReactNode;
-  accent?: string;
+  accent?: ReactNode;
   children?: ReactNode;
   align?: "center" | "left";
   className?: string;
@@ -200,16 +207,16 @@ export function PageIntro({
   );
 }
 
-const FOOTER_LINKS: [string, string][] = [
-  ["/mau-thiep", "Mẫu thiệp"],
-  ["/dich-vu-cuoi", "Studio cưới"],
-  ["/khoanh-khac", "Khoảnh khắc"],
-  ["/kham-pha", "Khám phá"],
-  ["/cong-dong", "Cộng đồng"],
-  ["/blog", "Blog"],
-  ["/gioi-thieu#bang-gia", "Bảng giá"],
-  [CREATE_HREF, "Tạo thiệp miễn phí"],
-  ["/chinh-sach-quyen-rieng-tu", "Quyền riêng tư"],
+const FOOTER_LINKS: [string, keyof (typeof SITE_TEXT)["vi"]][] = [
+  ["/mau-thiep", "templates"],
+  ["/dich-vu-cuoi", "vendors"],
+  ["/khoanh-khac", "moments"],
+  ["/kham-pha", "explore"],
+  ["/cong-dong", "community"],
+  ["/blog", "blog"],
+  ["/gioi-thieu#bang-gia", "pricing"],
+  [CREATE_HREF, "createFree"],
+  ["/chinh-sach-quyen-rieng-tu", "privacyShort"],
 ];
 
 /** Chân trang sáng: đường kẻ hồng mảnh, logo, liên kết, dòng ký tên */
@@ -222,13 +229,14 @@ export function SiteFooter() {
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           {FOOTER_LINKS.map(([href, label]) => (
             <Link key={href} href={href} prefetch={false} className="transition hover:text-rose-600">
-              {label}
+              <S k={label} />
             </Link>
           ))}
           <InstallLink className="font-semibold text-rose-600 transition hover:text-rose-700" />
         </nav>
+        <SiteLangSwitch />
         <p className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-          Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-rose-500" /> cho những ngày vui
+          <T vi="Làm với" en="Made with" /> <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-rose-500" /> <T vi="cho những ngày vui" en="for happy days" />
         </p>
       </div>
     </footer>

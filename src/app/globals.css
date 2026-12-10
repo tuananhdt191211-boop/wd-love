@@ -269,3 +269,9 @@ body {
     display: none;
   }
 }
+
+/* Song ngữ toàn site (src/components/T.tsx): mỗi câu có hai bản, chỉ hiện bản theo <html data-lang> (nút VI / EN) */
+html:not([data-lang="en"]) [data-l="en"],
+html[data-lang="en"] [data-l="vi"] {
+  display: none !important;
+}

@@ -3,6 +3,7 @@ import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { AppTabBar } from "@/components/app/AppTabBar";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
 import { SITE_NAME, siteUrl } from "@/lib/site";
+import { SITE_LANG_SCRIPT } from "@/lib/site-lang";
 import { beVietnam } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
@@ -32,8 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="vi" className={`${beVietnam.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
-        {/* Bản tiếng Anh của website (/en/**): đúng lang cho trình đọc màn hình và Google ngay từ lần tải đầu */}
-        <script dangerouslySetInnerHTML={{ __html: `if(/^\\/en(\\/|$)/.test(location.pathname))document.documentElement.lang="en"` }} />
+        {/* Ngôn ngữ giao diện (trang /en hoặc nút VI / EN): đặt trước khi vẽ để <T> không nháy chữ */}
+        <script dangerouslySetInnerHTML={{ __html: SITE_LANG_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}

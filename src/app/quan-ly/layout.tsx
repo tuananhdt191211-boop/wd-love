@@ -9,6 +9,7 @@ import { DashNav } from "./DashNav";
 import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { needsAvatarSync } from "@/lib/avatar-sync";
 import { AvatarSync } from "./AvatarSync";
+import { SiteLangSwitch } from "@/components/site/SiteLangSwitch";
 
 // Trang trong khu quản lý tự đọc dữ liệu theo người dùng (không validate instant ở dev);
 // riêng layout không chờ dữ liệu nào: phần theo người dùng nằm trong <Suspense>, nên chạm vào là khung trang + loading.tsx hiện ngay.
@@ -42,18 +43,11 @@ export default function DashboardLayout({ children }: LayoutProps<"/quan-ly">) {
           <DashNav />
           {/* Bản app: nút ＋ và tài khoản đã có trên thanh tab dưới đáy */}
           <div className="web-only flex items-center gap-2 text-sm">
-            {/* btn-primary tự đặt display, nên ẩn/hiện bằng thẻ bọc ngoài */}
-            <span className="hidden xl:block">
-              <Link href="/quan-ly/tao-moi" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
-                ＋ Tạo thiệp
-              </Link>
-            </span>
-            {/* Màn hẹp hơn: nút tròn cho gọn chỗ */}
-            <span className="xl:hidden">
-              <Link href="/quan-ly/tao-moi" title="Tạo thiệp mới" aria-label="Tạo thiệp mới" className="btn-primary flex h-9 w-9 items-center justify-center !p-0 text-lg">
-                ＋
-              </Link>
-            </span>
+            <SiteLangSwitch className="max-lg:hidden" />
+            {/* Nút tròn cho gọn chỗ: menu tiếng Anh dài hơn, chữ "Tạo thiệp" đè lên logo */}
+            <Link href="/quan-ly/tao-moi" title="Tạo thiệp mới / New invitation" aria-label="Tạo thiệp mới / New invitation" className="btn-primary flex h-9 w-9 items-center justify-center !p-0 text-lg">
+              ＋
+            </Link>
             <Suspense fallback={<span className="block h-9 w-9 rounded-full bg-stone-200/70" aria-hidden />}>
               <Account />
             </Suspense>

@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "@/components/MenuIcon";
+import { T, TL, type L } from "@/components/T";
+import { useTr } from "@/components/useSiteLang";
 
 /**
  * Thanh tab dưới đáy của bản app (chỉ hiện khi <html data-app>, CSS .app-only trong app-shell.css).
@@ -13,7 +15,7 @@ import { Icon, type IconName } from "@/components/MenuIcon";
  */
 const HIDE = /^\/(thiep|hop-dong|xem-truoc|admin|dang-nhap|dang-ky|offline)(\/|$)|^\/mau-thiep\/[^/]+|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
 
-type Tab = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
+type Tab = { href: string; label: L; icon: ReactNode; match: (p: string) => boolean };
 
 const svg = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -24,14 +26,14 @@ const svg = (d: ReactNode) => (
 const TABS: Tab[] = [
   {
     href: "/",
-    label: "Trang chủ",
+    label: { vi: "Trang chủ", en: "Home" },
     icon: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
     // "/" của người đã đăng nhập là /trang-chu (proxy rewrite), usePathname có thể trả về đường dẫn đã đổi
     match: (p) => p === "/" || p === "/trang-chu",
   },
   {
     href: "/kham-pha",
-    label: "Khám phá",
+    label: { vi: "Khám phá", en: "Explore" },
     icon: svg(
       <>
         <circle cx="12" cy="12" r="9" />
@@ -42,7 +44,7 @@ const TABS: Tab[] = [
   },
   {
     href: "/cong-dong",
-    label: "Cộng đồng",
+    label: { vi: "Cộng đồng", en: "Community" },
     icon: svg(
       <>
         <circle cx="9" cy="8" r="3.2" />
@@ -55,7 +57,7 @@ const TABS: Tab[] = [
   },
   {
     href: "/quan-ly/toi",
-    label: "Tôi",
+    label: { vi: "Tôi", en: "Me" },
     icon: svg(
       <>
         <circle cx="12" cy="8" r="4" />
@@ -67,12 +69,12 @@ const TABS: Tab[] = [
   },
 ];
 
-const CREATE: { href: string; icon: IconName; label: string; note: string }[] = [
-  { href: "/quan-ly/tao-moi", icon: "invite", label: "Tạo thiệp cưới", note: "Chọn mẫu, điền thông tin, gửi khách" },
-  { href: "/cong-dong", icon: "image", label: "Đăng lên Cộng đồng", note: "Khoe tác phẩm hoặc hỏi đáp" },
-  { href: "/quan-ly/studio", icon: "camera", label: "Album Studio mới", note: "Portfolio, giao ảnh cho khách" },
-  { href: "/quan-ly/studio/lich", icon: "calendar", label: "Thêm lịch hẹn", note: "Lịch chụp, lịch vẽ, tiền cọc" },
-  { href: "/quan-ly/blog/viet", icon: "pen", label: "Viết bài blog", note: "Chia sẻ kinh nghiệm cưới" },
+const CREATE: { href: string; icon: IconName; label: L; note: L }[] = [
+  { href: "/quan-ly/tao-moi", icon: "invite", label: { vi: "Tạo thiệp cưới", en: "Create an invitation" }, note: { vi: "Chọn mẫu, điền thông tin, gửi khách", en: "Pick a template, fill in, send to guests" } },
+  { href: "/cong-dong", icon: "image", label: { vi: "Đăng lên Cộng đồng", en: "Post to Community" }, note: { vi: "Khoe tác phẩm hoặc hỏi đáp", en: "Show your work or ask a question" } },
+  { href: "/quan-ly/studio", icon: "camera", label: { vi: "Album Studio mới", en: "New Studio album" }, note: { vi: "Portfolio, giao ảnh cho khách", en: "Portfolio, deliver photos to clients" } },
+  { href: "/quan-ly/studio/lich", icon: "calendar", label: { vi: "Thêm lịch hẹn", en: "Add a booking" }, note: { vi: "Lịch chụp, lịch vẽ, tiền cọc", en: "Shoots, commissions, deposits" } },
+  { href: "/quan-ly/blog/viet", icon: "pen", label: { vi: "Viết bài blog", en: "Write a blog post" }, note: { vi: "Chia sẻ kinh nghiệm cưới", en: "Share wedding tips" } },
 ];
 
 /** Phải nằm trong <Link>: sáng lên khi trang của tab đang tải (trang cần dữ liệu riêng, như Tôi). */
@@ -84,6 +86,7 @@ function TabPending() {
 export function AppTabBar() {
   const path = usePathname();
   const [sheet, setSheet] = useState(false);
+  const tr = useTr();
   // Tab vừa chạm sáng lên ngay, không đợi trang mới tải xong (cảm giác "ấn không ăn").
   // Gắn với trang đang đứng: khi đường dẫn đổi, giá trị này tự hết hiệu lực.
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
@@ -100,7 +103,7 @@ export function AppTabBar() {
     >
       <TabPending />
       <span className="app-tab-ico">{t.icon}</span>
-      {t.label}
+      <TL t={t.label} />
     </Link>
   );
 
@@ -108,11 +111,11 @@ export function AppTabBar() {
     <div className="app-only" data-tabbar>
       {/* Chừa chỗ cuối trang để nội dung không bị thanh tab che */}
       <div style={{ height: "var(--tabbar)" }} aria-hidden />
-      <nav className="app-tabbar" aria-label="Thanh tab ứng dụng">
+      <nav className="app-tabbar" aria-label={tr("Thanh tab ứng dụng", "App tabs")}>
         <div className="mx-auto flex h-[62px] max-w-lg items-stretch">
           {tab(TABS[0])}
           {tab(TABS[1])}
-          <button type="button" onClick={() => setSheet(true)} className="app-tab" aria-label="Tạo mới" aria-expanded={sheet}>
+          <button type="button" onClick={() => setSheet(true)} className="app-tab" aria-label={tr("Tạo mới", "Create")} aria-expanded={sheet}>
             <span className="app-plus">
               <svg viewBox="0 0 24 24" className="!h-6 !w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                 <path d="M12 5v14M5 12h14" />
@@ -125,17 +128,17 @@ export function AppTabBar() {
       </nav>
       {sheet &&
         createPortal(
-          <div className="fixed inset-0 z-[70] flex items-end bg-stone-900/45 backdrop-blur-[2px] [animation:app-fade-in_.2s_ease-out]" onClick={() => setSheet(false)} role="dialog" aria-modal="true" aria-label="Tạo mới">
+          <div className="fixed inset-0 z-[70] flex items-end bg-stone-900/45 backdrop-blur-[2px] [animation:app-fade-in_.2s_ease-out]" onClick={() => setSheet(false)} role="dialog" aria-modal="true" aria-label={tr("Tạo mới", "Create")}>
             <div
               className="w-full rounded-t-3xl bg-white px-4 pt-3 shadow-2xl [animation:app-sheet-in_.28s_cubic-bezier(.2,.9,.3,1)]"
               style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}
               onClick={(e) => e.stopPropagation()}
             >
               <span className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-stone-300" aria-hidden />
-              <p className="px-2 pb-2 text-base font-bold text-stone-900">Tạo mới</p>
+              <p className="px-2 pb-2 text-base font-bold text-stone-900"><T vi="Tạo mới" en="Create" /></p>
               {CREATE.map((c, i) => (
                 <Link
-                  key={c.href + c.label}
+                  key={c.href + c.label.vi}
                   href={c.href}
                   onClick={() => setSheet(false)}
                   className="app-sheet-item flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-stone-100"
@@ -145,13 +148,13 @@ export function AppTabBar() {
                     <Icon name={c.icon} />
                   </span>
                   <span className="min-w-0 leading-tight">
-                    <span className="block font-semibold text-stone-900">{c.label}</span>
-                    <span className="block truncate text-xs text-stone-500">{c.note}</span>
+                    <span className="block font-semibold text-stone-900"><TL t={c.label} /></span>
+                    <span className="block truncate text-xs text-stone-500"><TL t={c.note} /></span>
                   </span>
                 </Link>
               ))}
               <button type="button" onClick={() => setSheet(false)} className="mt-2 w-full rounded-2xl bg-stone-100 py-3 font-semibold text-stone-700 active:bg-stone-200">
-                Đóng
+                <T vi="Đóng" en="Close" />
               </button>
             </div>
           </div>,

@@ -11,6 +11,14 @@ import { CREATE_HREF } from "./auth-redirect";
 export type SiteLang = "vi" | "en";
 export const SITE_LANG_COOKIE = "site_lang";
 
+/**
+ * Chạy trong <head> trước khi vẽ: đặt <html data-lang lang> theo trang /en hoặc cookie, để <T> chỉ hiện đúng một bản ngay từ đầu.
+ * Thiệp cưới (/thiep, /xem-truoc) có ngôn ngữ riêng của thiệp nên không theo cookie.
+ */
+export const SITE_LANG_SCRIPT = `(function(){try{var p=location.pathname,d=document.documentElement;
+var en=/^\\/en(\\/|$)/.test(p)||(!/^\\/(thiep|xem-truoc)(\\/|$)/.test(p)&&/(^|; )${"site_lang"}=en(;|$)/.test(document.cookie));
+d.setAttribute("data-lang",en?"en":"vi");if(en)d.lang="en";}catch(e){}})();`;
+
 /** Các trang đã có bản tiếng Anh (đường dẫn tiếng Việt). Thêm trang mới: tạo src/app/en/<đường dẫn> rồi thêm vào đây. */
 export const EN_PATHS = ["/", "/mau-thiep", "/dang-nhap", "/dang-ky"] as const;
 const EN_SET = new Set<string>(EN_PATHS);

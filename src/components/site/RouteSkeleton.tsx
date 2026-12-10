@@ -1,4 +1,5 @@
 import { SiteHeader } from "./Brand";
+import { T } from "@/components/T";
 
 type Section = Parameters<typeof SiteHeader>[0]["active"];
 
@@ -60,7 +61,7 @@ export function RouteSkeleton({ active, kind }: { active?: Section; kind: "feed"
     <div className="br-theme relative isolate flex min-h-screen flex-col" aria-busy="true">
       <SiteHeader active={active} />
       <span className="sr-only" role="status">
-        Đang tải…
+        <T vi="Đang tải…" en="Loading…" />
       </span>
       <section className="app-hero mx-auto w-full max-w-6xl px-5 pb-6 pt-10">
         <span className={`block h-3 w-28 ${bar}`} />

@@ -3,6 +3,8 @@
 import { useSyncExternalStore, useState } from "react";
 import { SITE_NAME } from "@/lib/site";
 import { InstallApp } from "./InstallApp";
+import { T } from "@/components/T";
+import { useTr } from "@/components/useSiteLang";
 
 const KEY = "pwa-banner-closed";
 
@@ -14,6 +16,7 @@ export function InstallBanner() {
     () => true,
   );
   const [closed, setClosed] = useState(false);
+  const tr = useTr();
   if (closedStored || closed) return null;
   return (
     <InstallApp
@@ -22,15 +25,15 @@ export function InstallBanner() {
           {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng app tĩnh */}
           <img src="/app/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl shadow" />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="text-sm font-semibold text-stone-900">Cài app {SITE_NAME}</p>
-            <p className="text-xs text-stone-500">Mở nhanh từ màn hình chính, miễn phí</p>
+            <p className="text-sm font-semibold text-stone-900"><T vi={`Cài app ${SITE_NAME}`} en={`Get the ${SITE_NAME} app`} /></p>
+            <p className="text-xs text-stone-500"><T vi="Mở nhanh từ màn hình chính, miễn phí" en="Opens fast from your home screen, free" /></p>
           </div>
           <button type="button" onClick={open} className="btn-primary shrink-0 px-4 py-2 text-sm">
-            Cài
+            <T vi="Cài" en="Install" />
           </button>
           <button
             type="button"
-            aria-label="Đóng"
+            aria-label={tr("Đóng", "Close")}
             onClick={() => {
               localStorage.setItem(KEY, "1");
               setClosed(true);

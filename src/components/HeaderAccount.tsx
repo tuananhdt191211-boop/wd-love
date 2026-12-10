@@ -3,29 +3,30 @@ import { Suspense } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser } from "@/lib/dal";
-import { SITE_TEXT, createHrefIn, hrefIn, type SiteLang } from "@/lib/site-lang";
+import { createHrefIn, hrefIn, type SiteLang } from "@/lib/site-lang";
+import { S } from "@/components/T";
 
-function GuestLinks({ lang }: { lang: SiteLang }) {
+function GuestLinks({ lang }: { lang?: SiteLang }) {
   return (
     <>
-      <Link href={hrefIn(lang, "/dang-nhap")} className="whitespace-nowrap font-semibold text-stone-600 hover:text-stone-900">
-        {SITE_TEXT[lang].login}
+      <Link href={hrefIn(lang ?? "vi", "/dang-nhap")} className="whitespace-nowrap font-semibold text-stone-600 hover:text-stone-900">
+        <S k="login" lang={lang} />
       </Link>
-      <Link href={createHrefIn(lang)} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
-        {SITE_TEXT[lang].create}
+      <Link href={createHrefIn(lang ?? "vi")} className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
+        <S k="create" lang={lang} />
       </Link>
     </>
   );
 }
 
-async function AccountLinks({ lang }: { lang: SiteLang }) {
+async function AccountLinks({ lang }: { lang?: SiteLang }) {
   const me = await getMenuUser();
   if (!me) return <GuestLinks lang={lang} />;
   return (
     <>
       <span className="hidden lg:block">
         <Link href="/quan-ly" className="btn-primary whitespace-nowrap px-4 py-2 text-sm">
-          {SITE_TEXT[lang].myInvitations}
+          <S k="myInvitations" lang={lang} />
         </Link>
       </span>
       <AccountMenu user={{ ...me, avatarUrl: userAvatarUrl(me.avatarKey) }} />
@@ -37,7 +38,8 @@ async function AccountLinks({ lang }: { lang: SiteLang }) {
  * Nút tài khoản trên header các trang công khai. Phần đọc cookie nằm trong Suspense
  * nên trang vẫn prerender tĩnh; khách chưa đăng nhập thấy ngay nút Đăng nhập / Tạo thiệp.
  */
-export function HeaderAccount({ lang = "vi" }: { lang?: SiteLang }) {
+/** `lang`: trang /en cố định ngôn ngữ; bỏ trống = theo nút VI / EN */
+export function HeaderAccount({ lang }: { lang?: SiteLang }) {
   return (
     <div className="web-only flex items-center gap-3 text-sm">
       <Suspense fallback={<GuestLinks lang={lang} />}>

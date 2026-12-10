@@ -2,23 +2,33 @@
 
 import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
-import { SITE_LANG_COOKIE, switchHref, type SiteLang } from "@/lib/site-lang";
+import { SITE_LANG_COOKIE, hasEnglish, switchHref, type SiteLang } from "@/lib/site-lang";
+import { useSiteLang } from "@/components/useSiteLang";
+
+/** Đổi ngôn ngữ ngay trên trang hiện tại: <T> đổi theo <html data-lang>, cookie nhớ cho các trang sau */
+export function applySiteLang(to: SiteLang) {
+  document.cookie = `${SITE_LANG_COOKIE}=${to}; path=/; max-age=31536000; samesite=lax`;
+  document.documentElement.setAttribute("data-lang", to);
+  document.documentElement.lang = to;
+}
 
 /**
- * Nút VI / EN của website: nhớ lựa chọn trong cookie (proxy đưa khách đã chọn English sang bản /en của trang tiếng Việt)
- * rồi mở bản ngôn ngữ kia của trang hiện tại, giữ ?query (VD ?next= khi đăng nhập) và #hash.
+ * Nút VI / EN của website. Trang có bản /en riêng (trang chủ, mẫu thiệp, đăng nhập…) thì mở bản kia, giữ ?query và #hash;
+ * mọi trang khác đổi chữ ngay tại chỗ (không tải lại). `lang`: ngôn ngữ cố định của trang /en; bỏ trống = theo nút.
  */
-export function SiteLangSwitch({ lang, className = "" }: { lang: SiteLang; className?: string }) {
+export function SiteLangSwitch({ lang: fixed, className = "" }: { lang?: SiteLang; className?: string }) {
   const path = usePathname();
+  const live = useSiteLang();
+  const lang = fixed ?? live;
+  const twin = path === "/en" || path.startsWith("/en/") || hasEnglish(path);
   const go = (to: SiteLang) => (e: MouseEvent<HTMLAnchorElement>) => {
-    document.cookie = `${SITE_LANG_COOKIE}=${to}; path=/; max-age=31536000; samesite=lax`;
-    if (to === lang) return e.preventDefault();
     e.preventDefault();
-    window.location.assign(switchHref(path, to) + window.location.search + window.location.hash);
+    applySiteLang(to);
+    if (twin && to !== lang) window.location.assign(switchHref(path, to) + window.location.search + window.location.hash);
   };
   const item = (to: SiteLang, label: string, title: string) => (
     <a
-      href={switchHref(path, to)}
+      href={twin ? switchHref(path, to) : "#"}
       hrefLang={to}
       lang={to}
       title={title}

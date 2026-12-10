@@ -8,6 +8,8 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { InstallApp } from "@/components/pwa/InstallApp";
 import { MenuIcon, type MenuIconName } from "@/components/MenuIcon";
 
+import { T, TL, type L } from "@/components/T";
+import { useTr } from "@/components/useSiteLang";
 import { menuGroups as groups, type MenuItem as Item, type MenuUser } from "./menu-items";
 
 export type { MenuUser };
@@ -22,6 +24,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
   const [seenPath, setSeenPath] = useState(path);
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
+  const tr = useTr();
 
   // Chuyển trang thì đóng menu
   if (seenPath !== path) {
@@ -56,7 +59,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={id}
-        aria-label="Menu tài khoản"
+        aria-label={tr("Menu tài khoản", "Account menu")}
         className={`group flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 outline-none transition hover:bg-stone-900/5 focus-visible:ring-2 focus-visible:ring-rose-300 ${open ? "bg-stone-900/5" : ""}`}
       >
         <UserAvatar url={user.avatarUrl} name={user.name} size={36} className={`shadow-sm ring-2 ${inMenu || open ? "ring-rose-400" : "ring-white"}`} />
@@ -84,12 +87,12 @@ export function AccountMenu({ user }: { user: MenuUser }) {
             </Link>
 
             {user.isAdmin && (
-              <Row href="/admin" icon="shield" label="Trang quản trị" badge="Admin" />
+              <Row href="/admin" icon="shield" label={{ vi: "Trang quản trị", en: "Admin panel" }} badge="Admin" />
             )}
 
             {all.map((g) => (
-              <div key={g.title} className="mt-1.5 border-t border-stone-100 pt-1.5">
-                <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-stone-400">{g.title}</p>
+              <div key={g.title.vi} className="mt-1.5 border-t border-stone-100 pt-1.5">
+                <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-stone-400"><TL t={g.title} /></p>
                 {g.items.map((it) => (
                   <Row key={it.href} href={it.href} icon={it.icon} label={it.label} note={it.note} active={isActive(it)} />
                 ))}
@@ -103,7 +106,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
                     <MenuIcon name="install" className={ICON} />
                     <span className="min-w-0 leading-tight">
                       <span className="block text-[14px] font-medium text-stone-800">{label}</span>
-                      <span className="mt-0.5 block truncate text-xs text-stone-500">Miễn phí, mở nhanh từ màn hình chính</span>
+                      <span className="mt-0.5 block truncate text-xs text-stone-500"><T vi="Miễn phí, mở nhanh từ màn hình chính" en="Free, opens fast from your home screen" /></span>
                     </span>
                   </button>
                 )}
@@ -111,7 +114,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
               <form action={logout}>
                 <button className={`${ROW} group/out hover:!bg-rose-50`}>
                   <MenuIcon name="logout" className={`${ICON} group-hover/out:text-rose-600`} />
-                  <span className="text-[14px] font-medium text-stone-800 group-hover/out:text-rose-700">Đăng xuất</span>
+                  <span className="text-[14px] font-medium text-stone-800 group-hover/out:text-rose-700"><T vi="Đăng xuất" en="Log out" /></span>
                 </button>
               </form>
             </div>
@@ -125,13 +128,13 @@ export function AccountMenu({ user }: { user: MenuUser }) {
 const ROW = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-stone-100/80";
 const ICON = "h-[19px] w-[19px] shrink-0 text-stone-500 transition";
 
-function Row({ href, icon, label, note, active = false, badge }: { href: string; icon: MenuIconName; label: string; note?: string; active?: boolean; badge?: string }) {
+function Row({ href, icon, label, note, active = false, badge }: { href: string; icon: MenuIconName; label: L; note?: L; active?: boolean; badge?: string }) {
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={`${ROW} ${active ? "!bg-rose-50" : ""}`}>
       <MenuIcon name={icon} className={`${ICON} ${active ? "!text-rose-600" : ""}`} />
       <span className="min-w-0 flex-1 leading-tight">
-        <span className={`block text-[14px] font-medium ${active ? "text-rose-700" : "text-stone-800"}`}>{label}</span>
-        {note && <span className="mt-0.5 block truncate text-xs text-stone-500">{note}</span>}
+        <span className={`block text-[14px] font-medium ${active ? "text-rose-700" : "text-stone-800"}`}><TL t={label} /></span>
+        {note && <span className="mt-0.5 block truncate text-xs text-stone-500"><TL t={note} /></span>}
       </span>
       {badge && <span className="rounded-full bg-stone-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{badge}</span>}
     </Link>
