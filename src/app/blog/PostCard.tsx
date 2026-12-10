@@ -4,6 +4,9 @@ import { display } from "@/components/site/Brand";
 import { blogCategoryLabel, blogImageUrl, formatBlogDate } from "@/lib/blog";
 import type { BlogCard } from "@/lib/blog-public";
 import { Icon } from "@/components/MenuIcon";
+import { T } from "@/components/T";
+
+const Cat = ({ c }: { c: string }) => <T vi={blogCategoryLabel(c)} en={blogCategoryLabel(c, "en")} />;
 
 const minutes = (words: number) => Math.max(1, Math.round(words / 220));
 
@@ -21,9 +24,15 @@ export function PostMeta({ post }: { post: BlogCard }) {
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
       <span className="font-semibold text-stone-700">{post.author.name}</span>
       <span aria-hidden>·</span>
-      {post.publishedAt && <time dateTime={post.publishedAt.toISOString()}>{formatBlogDate(post.publishedAt)}</time>}
+      {post.publishedAt && (
+        <time dateTime={post.publishedAt.toISOString()}>
+          <T vi={formatBlogDate(post.publishedAt)} en={formatBlogDate(post.publishedAt, "en")} />
+        </time>
+      )}
       <span aria-hidden>·</span>
-      <span>{minutes(post.words)} phút đọc</span>
+      <span>
+        <T vi={`${minutes(post.words)} phút đọc`} en={`${minutes(post.words)} min read`} />
+      </span>
     </p>
   );
 }
@@ -37,7 +46,7 @@ export function PostCard({ post }: { post: BlogCard }) {
       <div className="relative aspect-[16/10] overflow-hidden">
         {post.coverKey ? <img src={blogImageUrl(post.coverKey, "sm")} alt="" loading="lazy" className="h-full w-full object-cover" /> : <NoCover title={post.title} />}
         <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-rose-600 shadow-sm backdrop-blur">
-          {blogCategoryLabel(post.category)}
+          <Cat c={post.category} />
         </span>
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -46,8 +55,8 @@ export function PostCard({ post }: { post: BlogCard }) {
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <PostMeta post={post} />
           <span className="flex shrink-0 items-center gap-3 text-xs text-stone-500">
-            <span title="Lượt thích">♥ {post.likeCount}</span>
-            <span title="Bình luận"><Icon name="comment" /> {post.commentCount}</span>
+            <span>♥ {post.likeCount}</span>
+            <span><Icon name="comment" /> {post.commentCount}</span>
           </span>
         </div>
       </div>
@@ -68,14 +77,14 @@ export function FeaturedPost({ post }: { post: BlogCard }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-transparent" />
       </div>
       <div className="flex flex-col justify-center p-6 sm:p-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-rose-500">Nổi bật · {blogCategoryLabel(post.category)}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-rose-500"><T vi="Nổi bật" en="Featured" /> · <Cat c={post.category} /></p>
         <h2 className={`${display.className} mt-4 text-3xl leading-tight text-stone-900 transition group-hover:text-rose-600 sm:text-4xl`}>{post.title}</h2>
         <p className="mt-4 line-clamp-4 leading-relaxed text-stone-500">{post.excerpt}</p>
         <div className="mt-6">
           <PostMeta post={post} />
         </div>
         <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-rose-600">
-          Đọc bài <span className="transition group-hover:translate-x-1">→</span>
+          <T vi="Đọc bài" en="Read" /> <span className="transition group-hover:translate-x-1">→</span>
         </span>
       </div>
     </Link>

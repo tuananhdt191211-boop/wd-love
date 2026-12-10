@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { addBlogComment, moderateBlogComment, toggleBlogLike, type BlogCommentView } from "@/app/actions/blog";
 import { BLOG_LIMITS } from "@/lib/blog";
+import { T } from "@/components/T";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
+import { timeAgo } from "@/lib/time-ago";
 
 const loginHref = (slug: string) => `/dang-nhap?next=${encodeURIComponent(`/blog/${slug}`)}`;
 
@@ -21,6 +24,7 @@ export function LikeBar({ postId, slug, title, initialLiked, initialCount, logge
   const [count, setCount] = useState(initialCount);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
+  const tr = useTr();
 
   const like = () => {
     if (!loggedIn) {
@@ -64,23 +68,14 @@ export function LikeBar({ postId, slug, title, initialLiked, initialCount, logge
         }`}
       >
         <Heart filled={liked} />
-        {count.toLocaleString("vi-VN")}
-        <span className="sr-only">lượt thích</span>
+        {count}
+        <span className="sr-only">{tr("lượt thích", "likes")}</span>
       </button>
       <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-stone-200 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-rose-300">
-        {copied ? "✓ Đã chép link" : "↗ Chia sẻ"}
+        {copied ? `✓ ${tr("Đã chép link", "Link copied")}` : `↗ ${tr("Chia sẻ", "Share")}`}
       </button>
     </div>
   );
-}
-
-function timeAgo(iso: string) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "vừa xong";
-  if (s < 3600) return `${Math.floor(s / 60)} phút trước`;
-  if (s < 86400) return `${Math.floor(s / 3600)} giờ trước`;
-  if (s < 30 * 86400) return `${Math.floor(s / 86400)} ngày trước`;
-  return new Date(iso).toLocaleDateString("vi-VN");
 }
 
 /** Ảnh đại diện người bình luận (avatar Studio công khai), không có thì chữ cái đầu */
@@ -97,6 +92,7 @@ function Avatar({ name, url }: { name: string; url?: string | null }) {
 function CommentForm({ onSubmit, autoFocus, initial = "", placeholder, onCancel }: { onSubmit: (text: string) => Promise<boolean>; autoFocus?: boolean; initial?: string; placeholder: string; onCancel?: () => void }) {
   const [text, setText] = useState(initial);
   const [pending, start] = useTransition();
+  const tr = useTr();
   return (
     <form
       onSubmit={(e) => {
@@ -119,11 +115,11 @@ function CommentForm({ onSubmit, autoFocus, initial = "", placeholder, onCancel 
       <div className="flex items-center justify-end gap-2">
         {onCancel && (
           <button type="button" onClick={onCancel} className="px-3 py-1.5 text-sm text-stone-500 hover:text-stone-900">
-            Hủy
+            {tr("Hủy", "Cancel")}
           </button>
         )}
         <button type="submit" disabled={pending || !text.trim()} className="btn-primary px-5 py-1.5 text-sm">
-          {pending ? "Đang gửi…" : "Gửi"}
+          {pending ? tr("Đang gửi…", "Sending…") : tr("Gửi", "Send")}
         </button>
       </div>
     </form>
@@ -148,6 +144,8 @@ export function BlogComments({
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
+  const tr = useTr();
+  const lang = useSiteLang();
 
   const roots = useMemo(() => comments.filter((c) => !c.parentId), [comments]);
   const repliesOf = (id: string) => comments.filter((c) => c.parentId === id);
@@ -168,7 +166,7 @@ export function BlogComments({
 
   const act = (c: BlogCommentView, action: "hide" | "show" | "delete") =>
     start(async () => {
-      if (action === "delete" && !confirm("Xóa bình luận này?")) return;
+      if (action === "delete" && !confirm(tr("Xóa bình luận này?", "Delete this comment?"))) return;
       const r = await moderateBlogComment(c.id, action);
       if (!r.ok) return;
       setComments((cs) =>
@@ -183,27 +181,27 @@ export function BlogComments({
         <div className="rounded-2xl rounded-tl-sm bg-stone-100 px-4 py-2.5 ring-1 ring-stone-200">
           <p className="text-sm font-semibold text-stone-900">
             {c.author}
-            {c.hidden && <span className="ml-2 text-xs font-normal text-stone-500">(đã ẩn)</span>}
+            {c.hidden && <span className="ml-2 text-xs font-normal text-stone-500">({tr("đã ẩn", "hidden")})</span>}
           </p>
           <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-relaxed text-stone-700">{c.body}</p>
         </div>
         <div className="mt-1 flex flex-wrap gap-4 px-2 text-xs text-stone-500">
           <time dateTime={c.createdAt} suppressHydrationWarning>
-            {timeAgo(c.createdAt)}
+            {timeAgo(c.createdAt, lang)}
           </time>
           {!c.hidden && (
             <button type="button" className="font-semibold hover:text-rose-600" onClick={() => (loggedIn ? setReplyTo({ id: rootId, name: c.author }) : (window.location.href = loginHref(slug)))}>
-              Trả lời
+              {tr("Trả lời", "Reply")}
             </button>
           )}
           {moderator && (
             <button type="button" className="hover:text-rose-600" onClick={() => act(c, c.hidden ? "show" : "hide")}>
-              {c.hidden ? "Hiện lại" : "Ẩn"}
+              {c.hidden ? tr("Hiện lại", "Show") : tr("Ẩn", "Hide")}
             </button>
           )}
           {(c.mine || moderator) && (
             <button type="button" className="hover:text-red-600" onClick={() => act(c, "delete")}>
-              Xóa
+              {tr("Xóa", "Delete")}
             </button>
           )}
         </div>
@@ -214,25 +212,25 @@ export function BlogComments({
   return (
     <section id="binh-luan" className="scroll-mt-24">
       <h2 className="text-lg font-semibold text-stone-900">
-        Bình luận <span className="text-stone-500">({visibleCount})</span>
+        <T vi="Bình luận" en="Comments" /> <span className="text-stone-500">({visibleCount})</span>
       </h2>
 
       <div className="mt-5">
         {loggedIn ? (
-          <CommentForm placeholder="Chia sẻ suy nghĩ hoặc đặt câu hỏi cho tác giả…" onSubmit={(t) => send(t)} />
+          <CommentForm placeholder={tr("Chia sẻ suy nghĩ hoặc đặt câu hỏi cho tác giả…", "Share your thoughts or ask the author…")} onSubmit={(t) => send(t)} />
         ) : (
           <div className="rounded-2xl border border-dashed border-stone-200 p-5 text-center text-sm text-stone-500">
             <Link href={loginHref(slug)} className="font-semibold text-rose-600 hover:underline">
-              Đăng nhập
+              <T vi="Đăng nhập" en="Log in" />
             </Link>{" "}
-            để bình luận và trao đổi với tác giả.
+            <T vi="để bình luận và trao đổi với tác giả." en="to comment and talk with the author." />
           </div>
         )}
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       </div>
 
       {roots.length === 0 ? (
-        <p className="mt-8 text-center text-sm text-stone-500">Chưa có bình luận. Hãy là người mở lời đầu tiên!</p>
+        <p className="mt-8 text-center text-sm text-stone-500"><T vi="Chưa có bình luận. Hãy là người mở lời đầu tiên!" en="No comments yet. Be the first to say something!" /></p>
       ) : (
         <ul className="mt-8 space-y-6">
           {roots.map((root) => (
@@ -251,7 +249,7 @@ export function BlogComments({
                     key={replyTo.name}
                     autoFocus
                     initial={`@${replyTo.name} `}
-                    placeholder="Viết câu trả lời…"
+                    placeholder={tr("Viết câu trả lời…", "Write a reply…")}
                     onSubmit={(t) => send(t, root.id)}
                     onCancel={() => setReplyTo(null)}
                   />

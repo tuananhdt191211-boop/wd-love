@@ -13,6 +13,8 @@ import { deleteFile } from "@/lib/storage";
 import { normalizeLink } from "@/lib/studio-links";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { ACTIVE_CATEGORIES, inVietnam, PROVINCES, province, STUDIO_CATEGORIES, VENDOR_CATEGORIES, VENDOR_LIMITS, VENDOR_TAG, vendorTag } from "@/lib/vendors";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { both, stateIn } from "@/lib/site-messages";
 
 /**
  * Dịch vụ cưới. Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
@@ -45,7 +47,11 @@ const vendorSchema = z.object({
   imageIds: z.string().max(400),
 });
 
-export async function saveVendor(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function saveVendor(prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await saveVendorIn(prev, formData));
+}
+
+async function saveVendorIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const isAdmin = user.role === "ADMIN";
   const raw = formToObject(formData);
@@ -64,7 +70,7 @@ export async function saveVendor(_prev: FormState, formData: FormData): Promise<
   const hasCoords = d.lat !== "" && d.lng !== "";
   if (hasCoords && !inVietnam(d.lat as number, d.lng as number)) errors.address = ["Vị trí trên bản đồ phải ở Việt Nam"];
   const imageIds = [...new Set(d.imageIds.split(",").map((s) => s.trim()).filter(Boolean))];
-  if (imageIds.length > VENDOR_LIMITS.images) errors.imageIds = [`Tối đa ${VENDOR_LIMITS.images} ảnh`];
+  if (imageIds.length > VENDOR_LIMITS.images) errors.imageIds = [both(`Tối đa ${VENDOR_LIMITS.images} ảnh`, `At most ${VENDOR_LIMITS.images} photos`)];
   if (Object.keys(errors).length) return invalid(errors, raw);
 
   const id = raw.id?.trim() || null;
@@ -75,7 +81,7 @@ export async function saveVendor(_prev: FormState, formData: FormData): Promise<
 
   if (!existing && !isAdmin) {
     const mine = await db.vendor.count({ where: { ownerId: user.id } });
-    if (mine >= VENDOR_LIMITS.perOwner) return { ...invalid({}, raw), message: `Mỗi tài khoản đăng tối đa ${VENDOR_LIMITS.perOwner} trang dịch vụ.` };
+    if (mine >= VENDOR_LIMITS.perOwner) return { ...invalid({}, raw), message: both(`Mỗi tài khoản đăng tối đa ${VENDOR_LIMITS.perOwner} trang dịch vụ.`, `Each account can post at most ${VENDOR_LIMITS.perOwner} listings.`) };
   }
 
   // Ảnh giữ lại phải thuộc trang này; ảnh mới phải do chính người này tải lên và chưa gắn trang nào
@@ -154,6 +160,10 @@ export async function deleteVendor(id: string) {
 
 /** Form đăng ký: tìm địa điểm trên Google Maps để gắn sao đánh giá (giới hạn 20 lần / 10 phút mỗi người) */
 export async function searchGooglePlaces(query: string, provinceCode: string): Promise<{ places: GooglePlace[] } | { error: string }> {
+  return stateIn(await getSiteLang(), await searchGooglePlacesIn(query, provinceCode));
+}
+
+async function searchGooglePlacesIn(query: string, provinceCode: string): Promise<{ places: GooglePlace[] } | { error: string }> {
   const user = await requireUser();
   const q = String(query ?? "").trim().slice(0, 120);
   if (q.length < 3) return { error: "Nhập tên cửa hàng (ít nhất 3 ký tự)" };

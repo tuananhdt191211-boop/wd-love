@@ -1,3 +1,5 @@
+import { msgIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { BLOG_LIMITS } from "@/lib/blog";
@@ -11,18 +13,19 @@ import { putFile } from "@/lib/storage";
  * dưới blog/{userId}/…, phát công khai qua /media. Trả về key của bản -lg.
  */
 export async function POST(req: Request) {
+  const lang = await getSiteLang();
   const user = await getCurrentUser();
-  if (!user) return Response.json({ error: "Đăng nhập để tải ảnh" }, { status: 401 });
+  if (!user) return Response.json({ error: msgIn(lang, "Đăng nhập để tải ảnh") }, { status: 401 });
   if (!hit(`blog-image:${user.id}`, 40, 60 * 60_000)) {
-    return Response.json({ error: "Bạn tải ảnh nhanh quá, thử lại sau ít phút" }, { status: 429 });
+    return Response.json({ error: msgIn(lang, "Bạn tải ảnh nhanh quá, thử lại sau ít phút") }, { status: 429 });
   }
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
-  if (!(file instanceof File)) return Response.json({ error: "Thiếu file ảnh" }, { status: 400 });
-  if (!file.type.startsWith("image/")) return Response.json({ error: "Chỉ nhận file ảnh" }, { status: 400 });
+  if (!(file instanceof File)) return Response.json({ error: msgIn(lang, "Thiếu file ảnh") }, { status: 400 });
+  if (!file.type.startsWith("image/")) return Response.json({ error: msgIn(lang, "Chỉ nhận file ảnh") }, { status: 400 });
   if (file.size > BLOG_LIMITS.imageBytes) {
-    return Response.json({ error: `Ảnh tối đa ${BLOG_LIMITS.imageBytes / 1024 / 1024}MB` }, { status: 413 });
+    return Response.json({ error: msgIn(lang, `Ảnh tối đa ${BLOG_LIMITS.imageBytes / 1024 / 1024}MB`) }, { status: 413 });
   }
 
   let lg: Buffer, sm: Buffer;
@@ -33,7 +36,7 @@ export async function POST(req: Request) {
       base.clone().resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
     ]);
   } catch {
-    return Response.json({ error: "Không đọc được ảnh. Hãy thử ảnh JPG hoặc PNG khác." }, { status: 400 });
+    return Response.json({ error: msgIn(lang, "Không đọc được ảnh. Hãy thử ảnh JPG hoặc PNG khác.") }, { status: 400 });
   }
 
   const name = randomBytes(8).toString("hex");
@@ -42,7 +45,7 @@ export async function POST(req: Request) {
     await Promise.all([putFile(key, lg), putFile(key.replace(/-lg\.webp$/, "-sm.webp"), sm)]);
   } catch (err) {
     console.error(err);
-    return Response.json({ error: "Không lưu được ảnh, vui lòng thử lại" }, { status: 500 });
+    return Response.json({ error: msgIn(lang, "Không lưu được ảnh, vui lòng thử lại") }, { status: 500 });
   }
   return Response.json({ key });
 }

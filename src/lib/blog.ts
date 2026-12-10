@@ -4,14 +4,14 @@
  */
 
 export const BLOG_CATEGORIES = [
-  { value: "kinh-nghiem", label: "Kinh nghiệm cưới" },
-  { value: "chuan-bi", label: "Chuẩn bị & checklist" },
-  { value: "phong-tuc", label: "Phong tục" },
-  { value: "trang-phuc", label: "Áo cưới & trang phục" },
-  { value: "dia-diem", label: "Địa điểm & tiệc" },
-  { value: "chup-anh", label: "Chụp ảnh cưới" },
-  { value: "cau-chuyen", label: "Câu chuyện tình yêu" },
-  { value: "hoi-dap", label: "Hỏi đáp" },
+  { value: "kinh-nghiem", label: "Kinh nghiệm cưới", en: "Wedding tips" },
+  { value: "chuan-bi", label: "Chuẩn bị & checklist", en: "Planning & checklists" },
+  { value: "phong-tuc", label: "Phong tục", en: "Traditions" },
+  { value: "trang-phuc", label: "Áo cưới & trang phục", en: "Dresses & attire" },
+  { value: "dia-diem", label: "Địa điểm & tiệc", en: "Venues & receptions" },
+  { value: "chup-anh", label: "Chụp ảnh cưới", en: "Wedding photography" },
+  { value: "cau-chuyen", label: "Câu chuyện tình yêu", en: "Love stories" },
+  { value: "hoi-dap", label: "Hỏi đáp", en: "Q&A" },
 ] as const;
 
 export type BlogCategory = (typeof BLOG_CATEGORIES)[number]["value"];
@@ -20,8 +20,9 @@ export function isBlogCategory(v: unknown): v is BlogCategory {
   return BLOG_CATEGORIES.some((c) => c.value === v);
 }
 
-export function blogCategoryLabel(v: string) {
-  return BLOG_CATEGORIES.find((c) => c.value === v)?.label ?? "Khác";
+export function blogCategoryLabel(v: string, lang: "vi" | "en" = "vi") {
+  const c = BLOG_CATEGORIES.find((c) => c.value === v);
+  return lang === "en" ? (c?.en ?? "Other") : (c?.label ?? "Khác");
 }
 
 export const BLOG_LIMITS = {
@@ -53,6 +54,6 @@ export function readingMinutes(body: string) {
   return Math.max(1, Math.round(words / 220));
 }
 
-export function formatBlogDate(d: Date | string) {
-  return new Intl.DateTimeFormat("vi-VN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(d));
+export function formatBlogDate(d: Date | string, lang: "vi" | "en" = "vi") {
+  return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "vi-VN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(d));
 }

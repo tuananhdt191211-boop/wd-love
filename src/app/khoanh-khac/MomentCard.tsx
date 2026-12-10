@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { reportPhoto, toggleLike } from "@/app/actions/moments";
-import { REPORT_REASONS } from "@/lib/report-reasons";
+import { REPORT_REASONS, REPORT_REASON_EN } from "@/lib/report-reasons";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 
 const LIKED_KEY = "liked-moments";
 
@@ -31,6 +32,8 @@ type Props = {
 
 export function MomentCard({ id, sm, lg, width, height, likes, couple, templateId, templateName }: Props) {
   const [liked, setLiked] = useState(false);
+  const tr = useTr();
+  const en = useSiteLang() === "en";
   const [count, setCount] = useState(likes);
   const [pop, setPop] = useState(0);
   const [open, setOpen] = useState(false);
@@ -63,7 +66,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
   return (
     <figure className="group relative mb-3 break-inside-avoid overflow-hidden rounded-2xl bg-stone-200 shadow-sm">
       <button type="button" onClick={() => setOpen(true)} onDoubleClick={() => !liked && like()} className="block w-full">
-        <img src={sm} alt={`Ảnh cưới của ${couple}`} width={width} height={height} loading="lazy" decoding="async" className="w-full transition duration-500 group-hover:scale-[1.03]" />
+        <img src={sm} alt={tr(`Ảnh cưới của ${couple}`, `Wedding photo of ${couple}`)} width={width} height={height} loading="lazy" decoding="async" className="w-full transition duration-500 group-hover:scale-[1.03]" />
       </button>
       {pop > 0 && (
         <span key={pop} className="pointer-events-none absolute inset-0 flex items-center justify-center text-6xl text-white" aria-hidden>
@@ -74,14 +77,14 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{couple}</p>
           <Link href={`/mau-thiep/${templateId}`} className="text-[11px] text-white/80 hover:underline">
-            Mẫu {templateName} →
+            {tr("Mẫu", "Template")} {templateName} →
           </Link>
         </div>
         <button
           type="button"
           onClick={like}
           aria-pressed={liked}
-          aria-label={liked ? "Bỏ thích" : "Thả tim"}
+          aria-label={liked ? tr("Bỏ thích", "Unlike") : tr("Thả tim", "Like")}
           className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 px-2.5 py-1 text-sm backdrop-blur transition active:scale-90"
         >
           <span className={liked ? "text-rose-400" : ""}>{liked ? "♥" : "♡"}</span>
@@ -90,16 +93,16 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
       </figcaption>
 
       <div className="absolute right-2 top-2 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-        <button type="button" onClick={() => setMenu((m) => !m)} aria-label="Báo cáo ảnh" className="rounded-full bg-black/40 px-2 text-white backdrop-blur">
+        <button type="button" onClick={() => setMenu((m) => !m)} aria-label={tr("Báo cáo ảnh", "Report photo")} className="rounded-full bg-black/40 px-2 text-white backdrop-blur">
           ⋯
         </button>
         {menu && (
           <div className="absolute right-0 z-10 mt-1 w-56 rounded-xl bg-white p-2 text-sm text-stone-700 shadow-lg">
             {reported ? (
-              <p className="p-2 text-emerald-700">Cảm ơn bạn, chúng tôi sẽ xem xét.</p>
+              <p className="p-2 text-emerald-700">{tr("Cảm ơn bạn, chúng tôi sẽ xem xét.", "Thank you, we will review it.")}</p>
             ) : (
               <>
-                <p className="px-2 py-1 text-xs font-semibold text-stone-500">Báo cáo ảnh này</p>
+                <p className="px-2 py-1 text-xs font-semibold text-stone-500">{tr("Báo cáo ảnh này", "Report this photo")}</p>
                 {REPORT_REASONS.map((r) => (
                   <button
                     key={r}
@@ -112,7 +115,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
                       })
                     }
                   >
-                    {r}
+                    {en ? REPORT_REASON_EN[r] : r}
                   </button>
                 ))}
               </>
@@ -127,7 +130,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
           <div
             role="dialog"
             aria-modal
-            aria-label={`Ảnh cưới của ${couple}`}
+            aria-label={tr(`Ảnh cưới của ${couple}`, `Wedding photo of ${couple}`)}
             className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0c0a09] p-4"
             onClick={() => setOpen(false)}
           >
@@ -138,7 +141,7 @@ export function MomentCard({ id, sm, lg, width, height, likes, couple, templateI
                 {liked ? "♥" : "♡"} {count}
               </button>
             </div>
-            <button type="button" aria-label="Đóng" className="absolute right-4 top-3 text-3xl text-white">
+            <button type="button" aria-label={tr("Đóng", "Close")} className="absolute right-4 top-3 text-3xl text-white">
               ×
             </button>
           </div>,

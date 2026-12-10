@@ -2,16 +2,17 @@
 
 import { useState, type RefObject } from "react";
 import { Icon } from "@/components/MenuIcon";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 
 type Task = "outline" | "draft" | "continue" | "polish" | "meta";
 type Result = { task: Task; text?: string; titles?: string[]; excerpt?: string; sel?: [number, number]; orig?: string };
 
-const TASKS: { task: Task; label: string; hint: string }[] = [
-  { task: "outline", label: "Lập dàn ý", hint: "Từ tiêu đề và ý chính của bạn" },
-  { task: "draft", label: "Viết thành bài", hint: "Viết bài đầy đủ từ dàn ý / nội dung đang có" },
-  { task: "continue", label: "Viết tiếp", hint: "Thêm 2–3 đoạn nối tiếp phần cuối bài" },
-  { task: "polish", label: "Sửa chính tả, câu văn", hint: "Đoạn đang bôi đen, hoặc cả bài nếu không chọn gì" },
-  { task: "meta", label: "Gợi ý tiêu đề & tóm tắt", hint: "3 tiêu đề + 1 đoạn tóm tắt" },
+const TASKS: { task: Task; label: string; hint: string; labelEn: string; hintEn: string }[] = [
+  { task: "outline", label: "Lập dàn ý", hint: "Từ tiêu đề và ý chính của bạn", labelEn: "Outline", hintEn: "From your title and key points" },
+  { task: "draft", label: "Viết thành bài", hint: "Viết bài đầy đủ từ dàn ý / nội dung đang có", labelEn: "Write a draft", hintEn: "A full post from the outline / current text" },
+  { task: "continue", label: "Viết tiếp", hint: "Thêm 2–3 đoạn nối tiếp phần cuối bài", labelEn: "Continue", hintEn: "Add 2–3 paragraphs after the end" },
+  { task: "polish", label: "Sửa chính tả, câu văn", hint: "Đoạn đang bôi đen, hoặc cả bài nếu không chọn gì", labelEn: "Polish", hintEn: "The selected text, or the whole post if nothing is selected" },
+  { task: "meta", label: "Gợi ý tiêu đề & tóm tắt", hint: "3 tiêu đề + 1 đoạn tóm tắt", labelEn: "Title & summary ideas", hintEn: "3 titles + 1 summary" },
 ];
 
 /**
@@ -46,6 +47,8 @@ export function BlogAiPanel({
   const [busy, setBusy] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const tr = useTr();
+  const en = useSiteLang() === "en";
 
   async function run(task: Task) {
     const el = area.current;
@@ -60,10 +63,10 @@ export function BlogAiPanel({
         body: JSON.stringify({ task, title, excerpt, body, notes, siteData, selection: task === "polish" && sel ? body.slice(...sel) : "" }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; text?: string; titles?: string[]; excerpt?: string };
-      if (!res.ok) throw new Error(data.error ?? "Trợ lý AI đang lỗi, thử lại sau");
+      if (!res.ok) throw new Error(data.error ?? tr("Trợ lý AI đang lỗi, thử lại sau", "The AI assistant is having problems, try again later"));
       setResult({ task, text: data.text, titles: data.titles, excerpt: data.excerpt, ...(task === "polish" && sel && { sel, orig: body.slice(...sel) }) });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Trợ lý AI đang lỗi");
+      setError(e instanceof Error ? e.message : tr("Trợ lý AI đang lỗi", "The AI assistant is having problems"));
     } finally {
       setBusy(null);
     }
@@ -81,8 +84,10 @@ export function BlogAiPanel({
   return (
     <details className="group rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-orange-50 p-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-stone-800">
-        <span><Icon name="sparkle" /> Trợ lý AI viết bài</span>
-        <span className="text-xs font-normal text-stone-500 group-open:hidden">Lập dàn ý, viết nháp, sửa chính tả…</span>
+        <span>
+          <Icon name="sparkle" /> {tr("Trợ lý AI viết bài", "AI writing assistant")}
+        </span>
+        <span className="text-xs font-normal text-stone-500 group-open:hidden">{tr("Lập dàn ý, viết nháp, sửa chính tả…", "Outline, draft, polish…")}</span>
       </summary>
 
       <div className="mt-3 space-y-3">
@@ -92,18 +97,21 @@ export function BlogAiPanel({
           rows={3}
           maxLength={1500}
           className="field-input resize-y bg-white text-sm"
-          placeholder="Ý chính bạn muốn nói (không bắt buộc). VD: kinh nghiệm chọn studio ở Hà Nội, nên xem portfolio thật, hỏi kỹ chi phí phát sinh…"
+          placeholder={tr(
+            "Ý chính bạn muốn nói (không bắt buộc). VD: kinh nghiệm chọn studio ở Hà Nội, nên xem portfolio thật, hỏi kỹ chi phí phát sinh…",
+            "Your key points (optional). E.g. choosing a studio in Hanoi, look at real portfolios, ask about extra costs…",
+          )}
         />
         {isAdmin && (
           <label className="flex items-center gap-2 text-xs text-stone-600">
             <input type="checkbox" checked={siteData} onChange={(e) => setSiteData(e.target.checked)} />
-            Dùng số liệu thật của site (giá khởi điểm, số studio theo tỉnh, giá gói thiệp)
+            {tr("Dùng số liệu thật của site (giá khởi điểm, số studio theo tỉnh, giá gói thiệp)", "Use real site numbers (starting prices, studios per province, plan prices)")}
           </label>
         )}
         <div className="flex flex-wrap gap-2">
           {TASKS.map((t) => (
-            <button key={t.task} type="button" title={t.hint} disabled={busy !== null} onClick={() => run(t.task)} className={btn}>
-              {busy === t.task ? "Đang viết…" : t.label}
+            <button key={t.task} type="button" title={en ? t.hintEn : t.hint} disabled={busy !== null} onClick={() => run(t.task)} className={btn}>
+              {busy === t.task ? tr("Đang viết…", "Writing…") : en ? t.labelEn : t.label}
             </button>
           ))}
         </div>
@@ -114,7 +122,7 @@ export function BlogAiPanel({
             {result.text && <div className="max-h-80 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-stone-700">{result.text}</div>}
             {result.titles && result.titles.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-stone-500">Bấm để dùng tiêu đề:</p>
+                <p className="text-xs font-semibold text-stone-500">{tr("Bấm để dùng tiêu đề:", "Tap a title to use it:")}</p>
                 {result.titles.map((t) => (
                   <button key={t} type="button" onClick={() => apply(() => setTitle(t))} className="block w-full rounded-lg bg-stone-50 px-3 py-2 text-left text-sm font-semibold text-stone-800 hover:bg-rose-50">
                     {t}
@@ -124,10 +132,10 @@ export function BlogAiPanel({
             )}
             {result.excerpt && (
               <div className="mt-3">
-                <p className="text-xs font-semibold text-stone-500">Tóm tắt gợi ý:</p>
+                <p className="text-xs font-semibold text-stone-500">{tr("Tóm tắt gợi ý:", "Suggested summary:")}</p>
                 <p className="mt-1 text-sm text-stone-700">{result.excerpt}</p>
                 <button type="button" onClick={() => apply(() => setExcerpt(result.excerpt!))} className={`${primary} mt-2`}>
-                  Dùng tóm tắt này
+                  {tr("Dùng tóm tắt này", "Use this summary")}
                 </button>
               </div>
             )}
@@ -136,18 +144,18 @@ export function BlogAiPanel({
               {result.text && (result.task === "outline" || result.task === "draft") && (
                 <>
                   <button type="button" onClick={() => apply(() => setBody(result.text!))} className={primary}>
-                    {body.trim() ? "Thay cả nội dung" : "Dùng làm nội dung"}
+                    {body.trim() ? tr("Thay cả nội dung", "Replace everything") : tr("Dùng làm nội dung", "Use as content")}
                   </button>
                   {body.trim() && (
                     <button type="button" onClick={() => apply(() => insertAtCursor(`\n\n${result.text}\n\n`))} className={btn}>
-                      Chèn vào chỗ con trỏ
+                      {tr("Chèn vào chỗ con trỏ", "Insert at cursor")}
                     </button>
                   )}
                 </>
               )}
               {result.text && result.task === "continue" && (
                 <button type="button" onClick={() => apply(() => setBody(`${body.trimEnd()}\n\n${result.text}`))} className={primary}>
-                  Chèn vào cuối bài
+                  {tr("Chèn vào cuối bài", "Add at the end")}
                 </button>
               )}
               {result.text && result.task === "polish" && (
@@ -165,17 +173,21 @@ export function BlogAiPanel({
                   }
                   className={primary}
                 >
-                  {result.sel ? "Thay đoạn đã chọn" : "Thay cả nội dung"}
+                  {result.sel ? tr("Thay đoạn đã chọn", "Replace selection") : tr("Thay cả nội dung", "Replace everything")}
                 </button>
               )}
               <button type="button" onClick={() => setResult(null)} className={btn}>
-                Bỏ
+                {tr("Bỏ", "Discard")}
               </button>
             </div>
           </div>
         )}
 
-        <p className="text-xs text-stone-500">AI có thể viết sai hoặc chung chung: đọc lại và thêm trải nghiệm thật của bạn. Bài vẫn được duyệt như bình thường.</p>
+        <p className="text-xs text-stone-500">{tr(
+            "AI có thể viết sai hoặc chung chung: đọc lại và thêm trải nghiệm thật của bạn. Bài vẫn được duyệt như bình thường.",
+            "AI can be wrong or generic: read it over and add your real experience. Posts are still reviewed as usual.",
+          )}
+        </p>
       </div>
     </details>
   );

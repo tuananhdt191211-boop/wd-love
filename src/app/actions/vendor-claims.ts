@@ -9,6 +9,8 @@ import { hit } from "@/lib/rate-limit";
 import { normalizeLink } from "@/lib/studio-links";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { CLAIM_KEY_RE, CLAIM_LIMITS, CLAIM_ROLES, VENDOR_LIMITS, VENDOR_TAG, vendorTag } from "@/lib/vendors";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { both, stateIn } from "@/lib/site-messages";
 
 /**
  * Nhận quản lý ("xác nhận chính chủ") một trang Studio cưới nhập sẵn (Vendor.isClaimed = false, chưa có chủ).
@@ -34,7 +36,11 @@ async function claimable(slug: string) {
   });
 }
 
-export async function submitVendorClaim(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function submitVendorClaim(slug: string, prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await submitVendorClaimIn(slug, prev, formData));
+}
+
+async function submitVendorClaimIn(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const vendor = await claimable(String(slug ?? ""));
   if (!vendor) redirect(`/dich-vu-cuoi/${encodeURIComponent(String(slug ?? ""))}`);
@@ -49,7 +55,7 @@ export async function submitVendorClaim(slug: string, _prev: FormState, formData
   if (url && typeof url === "object") errors.officialUrl = [url.error];
   const prefix = `claim/${user.id.toLowerCase()}/`;
   const keys = [...new Set(d.proofKeys.split(",").map((k) => k.trim()).filter(Boolean))];
-  if (keys.length > CLAIM_LIMITS.images) errors.proofKeys = [`Tối đa ${CLAIM_LIMITS.images} ảnh`];
+  if (keys.length > CLAIM_LIMITS.images) errors.proofKeys = [both(`Tối đa ${CLAIM_LIMITS.images} ảnh`, `At most ${CLAIM_LIMITS.images} photos`)];
   // Chỉ nhận ảnh do chính người gửi vừa tải lên
   else if (keys.some((k) => !CLAIM_KEY_RE.test(k) || !k.startsWith(prefix))) errors.proofKeys = ["Có ảnh không hợp lệ, hãy tải lại ảnh"];
   if (!url && !keys.length) errors.officialUrl = ["Cần link Fanpage / website chính thức hoặc ít nhất một ảnh chứng minh"];
@@ -62,7 +68,11 @@ export async function submitVendorClaim(slug: string, _prev: FormState, formData
   ]);
   if (pendingHere) return { message: "Bạn đã gửi yêu cầu cho trang này, đang chờ duyệt." };
   if (owned + pendingMine >= VENDOR_LIMITS.perOwner) {
-    return { ...invalid({}, raw), message: `Mỗi tài khoản quản lý tối đa ${VENDOR_LIMITS.perOwner} trang (tính cả yêu cầu đang chờ duyệt).` };
+    return { ...invalid({}, raw), message: both(
+        `Mỗi tài khoản quản lý tối đa ${VENDOR_LIMITS.perOwner} trang (tính cả yêu cầu đang chờ duyệt).`,
+        `Each account can manage at most ${VENDOR_LIMITS.perOwner} listings (pending claims included).`,
+      ),
+    };
   }
   if (!hit(`claim:${user.id}`, 5, 24 * 60 * 60_000)) return { ...invalid({}, raw), message: "Bạn gửi nhiều yêu cầu quá, thử lại vào ngày mai." };
 

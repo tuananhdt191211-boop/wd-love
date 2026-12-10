@@ -15,6 +15,8 @@ import { slugify } from "@/lib/slug";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { COMMENTER_SELECT, commenterAvatar } from "@/lib/studio-tags";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { both, stateIn } from "@/lib/site-messages";
 
 /**
  * Blog cộng đồng. Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
@@ -41,7 +43,11 @@ function newSlug(title: string) {
 /** Ảnh bìa chỉ được là ảnh chính người viết đã tải lên */
 const ownsKey = (key: string, userId: string) => key.startsWith(`blog/${userId.toLowerCase()}/`);
 
-export async function saveBlogPost(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function saveBlogPost(prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await saveBlogPostIn(prev, formData));
+}
+
+async function saveBlogPostIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const raw = formToObject(formData);
   const parsed = postSchema.safeParse(raw);
@@ -71,7 +77,11 @@ export async function saveBlogPost(_prev: FormState, formData: FormData): Promis
     // Chống spam: tối đa N bài mỗi 24 giờ
     const recent = await db.blogPost.count({ where: { authorId: user.id, createdAt: { gte: new Date(Date.now() - 86_400_000) } } });
     if (!isAdmin && recent >= BLOG_LIMITS.postsPerDay) {
-      return { ...invalid({}, raw), message: `Mỗi ngày bạn gửi được tối đa ${BLOG_LIMITS.postsPerDay} bài. Hẹn bạn ngày mai nhé!` };
+      return { ...invalid({}, raw), message: both(
+          `Mỗi ngày bạn gửi được tối đa ${BLOG_LIMITS.postsPerDay} bài. Hẹn bạn ngày mai nhé!`,
+          `You can send at most ${BLOG_LIMITS.postsPerDay} posts a day. See you tomorrow!`,
+        ),
+      };
     }
     await db.blogPost.create({
       data: { ...data, slug: newSlug(d.title), authorId: user.id, status, aiAssisted: ai, ...(status === "PUBLISHED" && { publishedAt: new Date() }) },
@@ -137,6 +147,10 @@ export type BlogCommentView = {
 export type BlogCommentResult = { ok: true; comment: BlogCommentView } | { ok: false; error: string; needLogin?: boolean };
 
 export async function addBlogComment(postId: string, body: string, replyToId?: string): Promise<BlogCommentResult> {
+  return stateIn(await getSiteLang(), await addBlogCommentIn(postId, body, replyToId));
+}
+
+async function addBlogCommentIn(postId: string, body: string, replyToId?: string): Promise<BlogCommentResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Đăng nhập để bình luận", needLogin: true };
   const text = body.trim().replace(/\n{3,}/g, "\n\n");
@@ -169,7 +183,7 @@ export async function addBlogComment(postId: string, body: string, replyToId?: s
   after(() => pushBlogComment(c.id));
   return {
     ok: true,
-    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },
+    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || ((await getSiteLang()) === "en" ? "Member" : "Thành viên"), avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },
   };
 }
 

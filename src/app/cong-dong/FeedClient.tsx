@@ -13,8 +13,9 @@ import {
   toggleFeedLike,
   type FeedCommentView,
 } from "@/app/actions/community";
-import { COMMUNITY_LIMITS, REPORT_REASONS, feedImageUrl, timeAgo } from "@/lib/community";
+import { COMMUNITY_LIMITS, REPORT_REASONS, REPORT_REASON_EN, feedImageUrl, timeAgo } from "@/lib/community";
 import { Icon } from "@/components/MenuIcon";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 
 const loginHref = (postId: string) => `/dang-nhap?next=${encodeURIComponent(`/cong-dong/${postId}`)}`;
 
@@ -25,6 +26,7 @@ export type ViewerFlags = { loggedIn: boolean; name: string | null; avatar?: str
 /** Đoạn văn dài thu gọn, bấm "Xem thêm" để mở */
 export function ClampText({ text, lines = 4, className = "" }: { text: string; lines?: number; className?: string }) {
   const [open, setOpen] = useState(false);
+  const tr = useTr();
   const long = text.length > 280 || text.split("\n").length > lines;
   return (
     <div className={className}>
@@ -33,7 +35,7 @@ export function ClampText({ text, lines = 4, className = "" }: { text: string; l
       </p>
       {long && !open && (
         <button type="button" onClick={() => setOpen(true)} className="mt-1 text-sm font-semibold text-stone-500 hover:text-rose-600">
-          Xem thêm
+          {tr("Xem thêm", "See more")}
         </button>
       )}
     </div>
@@ -68,6 +70,7 @@ function gridPlan(images: PostImg[]): [string, string[]] {
 }
 
 export function PhotoGrid({ images, alt, onOpen }: { images: PostImg[]; alt: string; onOpen: (i: number) => void }) {
+  const tr = useTr();
   if (!images.length) return null;
 
   // Một ảnh: hiện trọn vẹn theo đúng tỉ lệ (ảnh quá dọc thì giữ khung 3:4, hai bên nền nhạt)
@@ -79,7 +82,7 @@ export function PhotoGrid({ images, alt, onOpen }: { images: PostImg[]; alt: str
         onClick={() => onOpen(0)}
         className="cd-tile block max-h-[80vh] w-full bg-stone-100"
         style={{ aspectRatio: String(Math.max(0.75, img.width / img.height)) }}
-        aria-label="Xem ảnh lớn"
+        aria-label={tr("Xem ảnh lớn", "View large photo")}
       >
         <img src={feedImageUrl(img.key)} alt={alt} width={img.width} height={img.height} decoding="async" className="h-full w-full object-contain" />
       </button>
@@ -99,7 +102,7 @@ export function PhotoGrid({ images, alt, onOpen }: { images: PostImg[]; alt: str
             type="button"
             onClick={() => onOpen(i)}
             className={`cd-tile relative min-h-0 overflow-hidden bg-stone-100 ${cls}`}
-            aria-label={last ? `Xem thêm ${more} ảnh` : `Xem ảnh ${i + 1}`}
+            aria-label={last ? tr(`Xem thêm ${more} ảnh`, `${more} more photos`) : tr(`Xem ảnh ${i + 1}`, `View photo ${i + 1}`)}
           >
             <img
               src={feedImageUrl(img.key, i < 2 ? "lg" : "sm")}
@@ -120,6 +123,7 @@ export function PhotoGrid({ images, alt, onOpen }: { images: PostImg[]; alt: str
 
 function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: PostImg[]; index: number; setIndex: (i: number) => void; onClose: () => void; alt: string; side: ReactNode }) {
   const startX = useRef<number | null>(null);
+  const tr = useTr();
   const n = images.length;
   const go = (d: number) => setIndex((index + d + n) % n);
   const img = images[index];
@@ -145,7 +149,7 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
   }, []);
 
   return createPortal(
-    <div className="cd-lightbox fixed inset-0 z-[80] overflow-y-auto bg-[#0c0b0a] lg:overflow-hidden" role="dialog" aria-modal="true" aria-label="Xem ảnh">
+    <div className="cd-lightbox fixed inset-0 z-[80] overflow-y-auto bg-[#0c0b0a] lg:overflow-hidden" role="dialog" aria-modal="true" aria-label={tr("Xem ảnh", "Photo viewer")}>
       <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
         <div
           className="relative flex h-[72svh] shrink-0 select-none items-center justify-center lg:h-full lg:flex-1"
@@ -159,7 +163,7 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
         >
           <img key={img.id} src={feedImageUrl(img.key)} alt={index === 0 ? alt : ""} draggable={false} className="cd-zoom-in max-h-full max-w-full object-contain p-2 sm:p-6" />
 
-          <button type="button" onClick={onClose} aria-label="Đóng" className="cd-lb-btn left-3 top-3 text-xl">
+          <button type="button" onClick={onClose} aria-label={tr("Đóng", "Close")} className="cd-lb-btn left-3 top-3 text-xl">
             ✕
           </button>
           {n > 1 && (
@@ -167,7 +171,7 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
               <span className="absolute right-3 top-4 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
                 {index + 1} / {n}
               </span>
-              <button type="button" onClick={() => go(-1)} aria-label="Ảnh trước" className="cd-lb-btn left-3 top-1/2 -translate-y-1/2 text-2xl">
+              <button type="button" onClick={() => go(-1)} aria-label={tr("Ảnh trước", "Previous photo")} className="cd-lb-btn left-3 top-1/2 -translate-y-1/2 text-2xl">
                 ‹
               </button>
               <button type="button" onClick={() => go(1)} aria-label="Ảnh sau" className="cd-lb-btn right-3 top-1/2 -translate-y-1/2 text-2xl">
@@ -236,6 +240,7 @@ function useComments(postId: string, initial: FeedCommentView[]) {
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
+  const tr = useTr();
   const roots = useMemo(() => comments.filter((c) => !c.parentId), [comments]);
 
   const send = async (text: string, reply?: string) => {
@@ -253,7 +258,7 @@ function useComments(postId: string, initial: FeedCommentView[]) {
 
   const act = (c: FeedCommentView, action: "hide" | "show" | "delete") =>
     start(async () => {
-      if (action === "delete" && !confirm("Xóa bình luận này?")) return;
+      if (action === "delete" && !confirm(tr("Xóa bình luận này?", "Delete this comment?"))) return;
       const r = await moderateFeedComment(c.id, action);
       if (!r.ok) return;
       setComments((cs) =>
@@ -308,6 +313,7 @@ function CommentInput({
 }) {
   const [text, setText] = useState(initial);
   const [pending, start] = useTransition();
+  const tr = useTr();
   const submit = () => {
     if (!text.trim() || pending) return;
     start(async () => {
@@ -341,7 +347,7 @@ function CommentInput({
           placeholder={placeholder}
           className="max-h-40 min-h-[2.4rem] flex-1 resize-none bg-transparent px-3.5 py-2 text-sm text-stone-800 outline-none [field-sizing:content] placeholder:text-stone-400"
         />
-        <button type="submit" disabled={pending || !text.trim()} aria-label="Gửi bình luận" className="mb-1 grid h-8 w-8 shrink-0 place-content-center rounded-full text-rose-500 transition hover:bg-rose-50 disabled:text-stone-300">
+        <button type="submit" disabled={pending || !text.trim()} aria-label={tr("Gửi bình luận", "Send comment")} className="mb-1 grid h-8 w-8 shrink-0 place-content-center rounded-full text-rose-500 transition hover:bg-rose-50 disabled:text-stone-300">
           {pending ? "…" : (
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
               <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" />
@@ -351,7 +357,7 @@ function CommentInput({
       </div>
       {onCancel && (
         <button type="button" onClick={onCancel} className="mt-2 text-xs font-semibold text-stone-500 hover:text-stone-800">
-          Hủy
+          {tr("Hủy", "Cancel")}
         </button>
       )}
     </form>
@@ -361,7 +367,9 @@ function CommentInput({
 /** Toàn bộ bình luận của bài, hiện ngay dưới bài; trả lời một tầng */
 function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: CommentsState; flags: ViewerFlags; inputRef?: RefObject<HTMLTextAreaElement | null> }) {
   const router = useRouter();
-  const me = flags.name || "Bạn";
+  const tr = useTr();
+  const lang = useSiteLang();
+  const me = flags.name || tr("Bạn", "You");
 
   const item = (cm: FeedCommentView, rootId: string) => (
     <div className={`cd-comment flex gap-2 ${cm.hidden ? "opacity-45" : ""}`}>
@@ -370,27 +378,27 @@ function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: Comm
         <div className="inline-block max-w-full rounded-2xl bg-stone-100 px-3.5 py-2">
           <p className="text-[13px] font-semibold text-stone-900">
             {cm.author}
-            {cm.hidden && <span className="ml-2 text-xs font-normal text-stone-500">(đã ẩn)</span>}
+            {cm.hidden && <span className="ml-2 text-xs font-normal text-stone-500">{tr("(đã ẩn)", "(hidden)")}</span>}
           </p>
           <p className="whitespace-pre-line break-words text-sm leading-snug text-stone-800">{cm.body}</p>
         </div>
         <div className="mt-0.5 flex flex-wrap gap-3 px-3 text-xs font-semibold text-stone-500">
           <time dateTime={cm.createdAt} suppressHydrationWarning className="font-normal">
-            {timeAgo(cm.createdAt)}
+            {timeAgo(cm.createdAt, lang)}
           </time>
           {!cm.hidden && (
             <button type="button" className="hover:text-rose-600" onClick={() => (flags.loggedIn ? c.setReplyTo({ id: rootId, name: cm.author }) : router.push(loginHref(postId)))}>
-              Trả lời
+              {tr("Trả lời", "Reply")}
             </button>
           )}
           {flags.moderator && (
             <button type="button" className="hover:text-rose-600" onClick={() => c.act(cm, cm.hidden ? "show" : "hide")}>
-              {cm.hidden ? "Hiện lại" : "Ẩn"}
+              {cm.hidden ? tr("Hiện lại", "Show") : tr("Ẩn", "Hide")}
             </button>
           )}
           {(cm.mine || flags.moderator) && (
             <button type="button" className="hover:text-red-600" onClick={() => c.act(cm, "delete")}>
-              Xóa
+              {tr("Xóa", "Delete")}
             </button>
           )}
         </div>
@@ -420,7 +428,7 @@ function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: Comm
                           avatar={flags.avatar}
                           autoFocus
                           initial={`@${c.replyTo.name} `}
-                          placeholder="Viết câu trả lời…"
+                          placeholder={tr("Viết câu trả lời…", "Write a reply…")}
                           onSubmit={(t) => c.send(t, root.id)}
                           onCancel={() => c.setReplyTo(null)}
                         />
@@ -434,13 +442,13 @@ function CommentThread({ postId, c, flags, inputRef }: { postId: string; c: Comm
         </ul>
       )}
       {flags.loggedIn ? (
-        <CommentInput name={me} avatar={flags.avatar} inputRef={inputRef} placeholder="Viết bình luận…" onSubmit={(t) => c.send(t)} />
+        <CommentInput name={me} avatar={flags.avatar} inputRef={inputRef} placeholder={tr("Viết bình luận…", "Write a comment…")} onSubmit={(t) => c.send(t)} />
       ) : (
         <p className="text-sm text-stone-500">
           <Link href={loginHref(postId)} className="font-semibold text-rose-600 hover:underline">
-            Đăng nhập
+            {tr("Đăng nhập", "Log in")}
           </Link>{" "}
-          để bình luận và trao đổi với tác giả.
+          {tr("để bình luận và trao đổi với tác giả.", "to comment and talk with the author.")}
         </p>
       )}
       {c.error && <p className="text-sm text-red-600">{c.error}</p>}
@@ -469,6 +477,8 @@ function ActionBar({
   const [copied, setCopied] = useState(false);
   const [menu, setMenu] = useState<null | "menu" | "report" | "reported">(null);
   const [pending, start] = useTransition();
+  const tr = useTr();
+  const en = useSiteLang() === "en";
 
   const share = async () => {
     const url = `${window.location.origin}/cong-dong/${post.id}`;
@@ -484,7 +494,7 @@ function ActionBar({
 
   const remove = () =>
     start(async () => {
-      if (!confirm("Xóa bài đăng này cùng ảnh và bình luận?")) return;
+      if (!confirm(tr("Xóa bài đăng này cùng ảnh và bình luận?", "Delete this post with its photos and comments?"))) return;
       const r = await deleteFeedPost(post.id);
       if (r.ok) {
         if (detail) router.push("/cong-dong");
@@ -515,29 +525,29 @@ function ActionBar({
           </span>
           {commentCount > 0 && (
             <button type="button" onClick={onComment} className="hover:underline">
-              {commentCount.toLocaleString("vi-VN")} bình luận
+              {commentCount.toLocaleString("vi-VN")} {tr("bình luận", commentCount === 1 ? "comment" : "comments")}
             </button>
           )}
         </div>
       )}
       <div className="flex items-center gap-0.5 border-y border-stone-100 py-1 text-[13px] font-semibold text-stone-600 sm:text-sm">
         <button type="button" onClick={like.toggle} aria-pressed={like.liked} className={`cd-action ${like.liked ? "text-rose-600" : ""}`} data-on={like.liked}>
-          <Heart filled={like.liked} /> Thích
+          <Heart filled={like.liked} /> {tr("Thích", "Like")}
         </button>
         <button type="button" onClick={onComment} className="cd-action">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
             <path d="M4 5h16v11H8l-4 4z" strokeLinejoin="round" />
           </svg>
-          Bình luận
+          {tr("Bình luận", "Comment")}
         </button>
         <button type="button" onClick={share} className="cd-action">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
             <path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          {copied ? "Đã chép" : "Chia sẻ"}
+          {copied ? tr("Đã chép", "Copied") : tr("Chia sẻ", "Share")}
         </button>
         {(flags.canDelete || flags.canReport || flags.canEdit || !flags.loggedIn) && (
-          <button type="button" aria-label="Thêm" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "menu")} className="cd-action !flex-none px-3">
+          <button type="button" aria-label={tr("Thêm", "More")} aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "menu")} className="cd-action !flex-none px-3">
             ⋯
           </button>
         )}
@@ -549,32 +559,32 @@ function ActionBar({
             <>
               {(flags.canReport || !flags.loggedIn) && (
                 <button type="button" className="cd-menu-item" onClick={() => (flags.loggedIn ? setMenu("report") : router.push(loginHref(post.id)))}>
-                  <Icon name="flag" /> Báo cáo bài đăng
+                  <Icon name="flag" /> {tr("Báo cáo bài đăng", "Report post")}
                 </button>
               )}
               {flags.canEdit && (
                 <Link href={`/cong-dong/${post.id}/sua`} className="cd-menu-item">
-                  <Icon name="edit" /> Sửa bài
+                  <Icon name="edit" /> {tr("Sửa bài", "Edit post")}
                 </Link>
               )}
               {flags.canDelete && (
                 <button type="button" disabled={pending} className="cd-menu-item text-red-600" onClick={remove}>
-                  <Icon name="trash" /> Xóa bài
+                  <Icon name="trash" /> {tr("Xóa bài", "Delete post")}
                 </button>
               )}
             </>
           )}
           {menu === "report" && (
             <>
-              <p className="px-3 py-2 text-xs font-semibold text-stone-500">Lý do báo cáo</p>
+              <p className="px-3 py-2 text-xs font-semibold text-stone-500">{tr("Lý do báo cáo", "Reason for reporting")}</p>
               {REPORT_REASONS.map((r) => (
                 <button key={r} type="button" disabled={pending} className="cd-menu-item" onClick={() => report(r)}>
-                  {r}
+                  {en ? REPORT_REASON_EN[r] : r}
                 </button>
               ))}
             </>
           )}
-          {menu === "reported" && <p className="px-3 py-2 text-stone-700">Cảm ơn bạn. Quản trị viên sẽ xem xét bài này.</p>}
+          {menu === "reported" && <p className="px-3 py-2 text-stone-700">{tr("Cảm ơn bạn. Quản trị viên sẽ xem xét bài này.", "Thank you. An admin will review this post.")}</p>}
         </div>
       )}
     </div>

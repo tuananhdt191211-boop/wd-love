@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { FeedCommentView } from "@/app/actions/community";
 import { exifLine, timeAgo, topicLabel } from "@/lib/community";
 import type { FeedPostData } from "@/lib/community-public";
-import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, ROLE_LABEL_EN, studioProfileImageUrl } from "@/lib/studio-tags";
+import { T } from "@/components/T";
 import { Avatar } from "./Composer";
 import { ClampText, PostInteractive } from "./FeedClient";
 import { Icon } from "@/components/MenuIcon";
@@ -48,24 +49,24 @@ export function PostHeader({ post }: { post: FeedPostData }) {
           )}
           {a.role && (
             <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${ROLE_CHIP[a.role]}`}>
-              <Icon name={ROLE_ICON[a.role]} /> {ROLE_LABEL[a.role]}
+              <Icon name={ROLE_ICON[a.role]} /> <T vi={ROLE_LABEL[a.role]} en={ROLE_LABEL_EN[a.role]} />
             </span>
           )}
         </p>
         <p className="mt-0.5 text-xs text-stone-500">
           <Link href={`/cong-dong/${post.id}`} className="hover:underline">
             <time dateTime={post.createdAt.toISOString()} suppressHydrationWarning>
-              {timeAgo(post.createdAt)}
+              <T vi={timeAgo(post.createdAt)} en={timeAgo(post.createdAt, "en")} />
             </time>
           </Link>
           {post.editedAt && (
-            <span title={`Sửa lúc ${post.editedAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`}> · đã sửa</span>
+            <span title={`Sửa lúc ${post.editedAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`}> · <T vi="đã sửa" en="edited" /></span>
           )}
           {post.kind === "DISCUSSION" && post.topic && (
             <>
               {" · "}
               <Link href={`/cong-dong?tab=ban-luan&chu-de=${post.topic}`} className="font-semibold text-rose-600 hover:underline">
-                {topicLabel(post.topic)}
+                <T vi={topicLabel(post.topic)} en={topicLabel(post.topic, "en")} />
               </Link>
             </>
           )}
@@ -110,10 +111,10 @@ export function PostCard({
           <p className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
             {trend.rank && (
               <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-2.5 py-1 text-white shadow-sm">
-                <Icon name="trend" /> #{trend.rank} nổi bật tuần
+                <Icon name="trend" /> #{trend.rank} <T vi="nổi bật tuần" en="this week" />
               </span>
             )}
-            {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600">♥ +{trend.weekLikes} tuần này</span>}
+            {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600">♥ +{trend.weekLikes} <T vi="tuần này" en="this week" /></span>}
           </p>
         )}
         {post.title || post.body ? (

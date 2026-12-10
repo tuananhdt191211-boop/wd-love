@@ -7,11 +7,12 @@ import { db } from "@/lib/db";
 import { mapsKey } from "@/lib/google-places";
 import { vendorImageUrl } from "@/lib/vendors";
 import { VendorForm } from "../VendorForm";
+import { getTr } from "@/lib/site-lang-server";
 
-export const metadata: Metadata = { title: "Sửa trang dịch vụ" };
+export const metadata: Metadata = { title: "Sửa trang dịch vụ · Edit listing" };
 
 export default async function EditVendorPage({ params }: PageProps<"/quan-ly/dich-vu/[id]">) {
-  const [{ id }, user] = await Promise.all([params, requireUser()]);
+  const [{ id }, user, t] = await Promise.all([params, requireUser(), getTr()]);
   const v = await db.vendor.findUnique({
     where: { id },
     include: { images: { select: { id: true, key: true }, orderBy: { sortOrder: "asc" } } },
@@ -25,11 +26,13 @@ export default async function EditVendorPage({ params }: PageProps<"/quan-ly/dic
   return (
     <div className="mx-auto max-w-3xl">
       <Link href="/quan-ly/dich-vu" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← Dịch vụ của tôi
+        ← {t("Dịch vụ của tôi", "My listings")}
       </Link>
-      <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>Sửa trang dịch vụ</h1>
+      <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Sửa trang dịch vụ", "Edit listing")}</h1>
       {v.status === "APPROVED" && user.role !== "ADMIN" && (
-        <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Trang đang hiện công khai. Khi lưu, trang sẽ tạm ẩn và chờ duyệt lại.</p>
+        <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {t("Trang đang hiện công khai. Khi lưu, trang sẽ tạm ẩn và chờ duyệt lại.", "This listing is live. When you save, it is hidden until it is reviewed again.")}
+        </p>
       )}
       <div className="card mt-8">
         <VendorForm
@@ -50,7 +53,7 @@ export default async function EditVendorPage({ params }: PageProps<"/quan-ly/dic
             websiteUrl: v.websiteUrl ?? "",
             facebookUrl: v.facebookUrl ?? "",
             googlePlaceId: v.googlePlaceId ?? "",
-            googlePlaceLabel: v.googlePlaceId ? "Đã gắn địa điểm Google Maps" : "",
+            googlePlaceLabel: v.googlePlaceId ? t("Đã gắn địa điểm Google Maps", "Linked to a Google Maps place") : "",
             lat: v.lat != null ? String(v.lat) : "",
             lng: v.lng != null ? String(v.lng) : "",
             linkStudio: !!v.profileId,

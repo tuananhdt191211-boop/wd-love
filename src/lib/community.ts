@@ -6,14 +6,14 @@
  */
 
 export const COMMUNITY_TOPICS = [
-  { value: "gop-y", label: "Nhờ góp ý tác phẩm" },
-  { value: "hoi-dap", label: "Hỏi đáp" },
-  { value: "thiet-bi", label: "Máy ảnh & thiết bị" },
-  { value: "anh-sang", label: "Kỹ thuật & ánh sáng" },
-  { value: "hau-ky", label: "Hậu kỳ & chỉnh màu" },
-  { value: "chat-lieu", label: "Chất liệu & dụng cụ vẽ" },
-  { value: "nghe", label: "Nghề, khách hàng & báo giá" },
-  { value: "tro-chuyen", label: "Trò chuyện" },
+  { value: "gop-y", label: "Nhờ góp ý tác phẩm", en: "Feedback on my work" },
+  { value: "hoi-dap", label: "Hỏi đáp", en: "Q&A" },
+  { value: "thiet-bi", label: "Máy ảnh & thiết bị", en: "Cameras & gear" },
+  { value: "anh-sang", label: "Kỹ thuật & ánh sáng", en: "Technique & lighting" },
+  { value: "hau-ky", label: "Hậu kỳ & chỉnh màu", en: "Editing & color grading" },
+  { value: "chat-lieu", label: "Chất liệu & dụng cụ vẽ", en: "Art materials & tools" },
+  { value: "nghe", label: "Nghề, khách hàng & báo giá", en: "Business, clients & pricing" },
+  { value: "tro-chuyen", label: "Trò chuyện", en: "Chat" },
 ] as const;
 
 export type CommunityTopic = (typeof COMMUNITY_TOPICS)[number]["value"];
@@ -22,8 +22,9 @@ export function isCommunityTopic(v: unknown): v is CommunityTopic {
   return COMMUNITY_TOPICS.some((t) => t.value === v);
 }
 
-export function topicLabel(v: string | null | undefined) {
-  return COMMUNITY_TOPICS.find((t) => t.value === v)?.label ?? "Khác";
+export function topicLabel(v: string | null | undefined, lang: "vi" | "en" = "vi") {
+  const t = COMMUNITY_TOPICS.find((t) => t.value === v);
+  return lang === "en" ? (t?.en ?? "Other") : (t?.label ?? "Khác");
 }
 
 export const COMMUNITY_LIMITS = {
@@ -42,6 +43,14 @@ export const COMMUNITY_LIMITS = {
 };
 
 export const REPORT_REASONS = ["Spam / quảng cáo", "Đạo nhái, lấy tác phẩm của người khác", "Nội dung không phù hợp", "Khác"] as const;
+
+/** Lý do báo cáo lưu bằng tiếng Việt (admin đọc); đây chỉ là nhãn hiện cho người dùng giao diện EN */
+export const REPORT_REASON_EN: Record<(typeof REPORT_REASONS)[number], string> = {
+  "Spam / quảng cáo": "Spam / advertising",
+  "Đạo nhái, lấy tác phẩm của người khác": "Plagiarism, someone else's work",
+  "Nội dung không phù hợp": "Inappropriate content",
+  "Khác": "Other",
+};
 
 /** Tag cache: danh sách bài và từng bài */
 export const FEED_TAG = "feed";
@@ -64,11 +73,4 @@ export function exifLine(exif: unknown) {
   return parts.length ? parts.join(" · ") : null;
 }
 
-export function timeAgo(iso: string | Date) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "vừa xong";
-  if (s < 3600) return `${Math.floor(s / 60)} phút trước`;
-  if (s < 86400) return `${Math.floor(s / 3600)} giờ trước`;
-  if (s < 30 * 86400) return `${Math.floor(s / 86400)} ngày trước`;
-  return new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-}
+export { timeAgo } from "./time-ago";

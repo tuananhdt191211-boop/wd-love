@@ -12,7 +12,8 @@ import { userAvatarUrl } from "@/lib/avatar";
 import { titleOf } from "./PostCard";
 import { getCommentsFor, getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
 import { SITE_NAME } from "@/lib/site";
-import { ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_LABEL, ROLE_LABEL_EN, studioProfileImageUrl } from "@/lib/studio-tags";
+import { T } from "@/components/T";
 import { Avatar, Composer } from "./Composer";
 import { PostCard } from "./PostCard";
 import "../luxe.css";
@@ -23,15 +24,15 @@ import { Icon } from "@/components/MenuIcon";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Cộng đồng nhiếp ảnh & hội họa",
+  title: "Cộng đồng nhiếp ảnh & hội họa · Photography & art community",
   description: `Bảng tin tác phẩm của các nhiếp ảnh gia và họa sĩ trên ${SITE_NAME}, cùng góc bàn luận về máy ảnh, ánh sáng, hậu kỳ, chất liệu và nghề.`,
 };
 
 type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; tuan?: boolean; sau?: string };
 
-const ROLES: [param: NonNullable<Filters["nghe"]>, role: CreatorRole, label: string][] = [
-  ["nhiep-anh", "PHOTOGRAPHER", "Nhiếp ảnh"],
-  ["hoa-si", "ARTIST", "Hội họa"],
+const ROLES: [param: NonNullable<Filters["nghe"]>, role: CreatorRole, label: string, en: string][] = [
+  ["nhiep-anh", "PHOTOGRAPHER", "Nhiếp ảnh", "Photography"],
+  ["hoa-si", "ARTIST", "Hội họa", "Art"],
 ];
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -79,9 +80,11 @@ async function ComposerSlot({ f }: { f: Filters }) {
   if (!viewer) {
     return (
       <div className="cd-card flex flex-wrap items-center justify-between gap-3 p-5">
-        <p className="text-sm text-stone-700">Đăng nhập để đăng tác phẩm, đặt câu hỏi và bình luận.</p>
+        <p className="text-sm text-stone-700">
+          <T vi="Đăng nhập để đăng tác phẩm, đặt câu hỏi và bình luận." en="Log in to post your work, ask questions and comment." />
+        </p>
         <Link href={`/dang-nhap?next=${encodeURIComponent(href(f, {}))}`} className="btn-primary px-5 py-2 text-sm">
-          Đăng nhập
+          <T vi="Đăng nhập" en="Log in" />
         </Link>
       </div>
     );
@@ -107,9 +110,11 @@ async function Feed({ f }: { f: Filters }) {
   if (f.theoDoi && !viewer) {
     return (
       <Empty>
-        <p className="font-semibold text-stone-900">Đăng nhập để xem tác phẩm mới từ các Studio bạn theo dõi</p>
+        <p className="font-semibold text-stone-900">
+          <T vi="Đăng nhập để xem tác phẩm mới từ các Studio bạn theo dõi" en="Log in to see new work from the Studios you follow" />
+        </p>
         <Link href={`/dang-nhap?next=${encodeURIComponent(href(f, {}))}`} className="btn-primary mt-5 px-5 py-2">
-          Đăng nhập
+          <T vi="Đăng nhập" en="Log in" />
         </Link>
       </Empty>
     );
@@ -128,18 +133,18 @@ async function Feed({ f }: { f: Filters }) {
     return (
       <Empty>
         {f.sau ? (
-          "Đã xem hết bài."
+          <T vi="Đã xem hết bài." en="You have seen every post." />
         ) : f.theoDoi ? (
           <>
-            Các Studio bạn theo dõi chưa đăng tác phẩm nào.{" "}
+            <T vi="Các Studio bạn theo dõi chưa đăng tác phẩm nào." en="The Studios you follow have not posted any work yet." />{" "}
             <Link href="/kham-pha" className="font-semibold text-rose-600 underline">
-              Tìm thêm người để theo dõi
+              <T vi="Tìm thêm người để theo dõi" en="Find more people to follow" />
             </Link>
           </>
         ) : f.tab === "ban-luan" ? (
-          "Chưa có bài bàn luận nào ở đây. Hãy mở lời đầu tiên!"
+          <T vi="Chưa có bài bàn luận nào ở đây. Hãy mở lời đầu tiên!" en="No discussions here yet. Start the first one!" />
         ) : (
-          "Chưa có tác phẩm nào. Hãy là người đầu tiên chia sẻ!"
+          <T vi="Chưa có tác phẩm nào. Hãy là người đầu tiên chia sẻ!" en="No work yet. Be the first to share!" />
         )}
       </Empty>
     );
@@ -164,12 +169,12 @@ async function Feed({ f }: { f: Filters }) {
         <div className="mt-8 flex justify-center gap-3">
           {f.sau && (
             <Link href={href(f, {})} className="btn-secondary">
-              ↑ Về đầu
+              ↑ <T vi="Về đầu" en="Back to top" />
             </Link>
           )}
           {nextCursor && (
             <Link href={href(f, { sau: nextCursor })} className="btn-secondary">
-              Xem thêm →
+              <T vi="Xem thêm" en="See more" /> →
             </Link>
           )}
         </div>
@@ -199,7 +204,9 @@ async function ActiveCreators() {
   if (!creators.length) return null;
   return (
     <div className="cd-card p-5">
-      <p className="text-sm font-semibold text-stone-900">Sáng tác nhiều tháng này</p>
+      <p className="text-sm font-semibold text-stone-900">
+        <T vi="Sáng tác nhiều tháng này" en="Most active this month" />
+      </p>
       <ul className="mt-4 space-y-3">
         {creators.map((c) => (
           <li key={c.id}>
@@ -207,7 +214,9 @@ async function ActiveCreators() {
               <Avatar name={c.displayName} url={studioProfileImageUrl(c.id, "avatar", c.avatarKey)} size="sm" />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-sm font-semibold text-stone-900">{c.displayName}</span>
-                <span className="text-xs text-stone-500">{ROLE_LABEL[c.role]}</span>
+                <span className="text-xs text-stone-500">
+                  <T vi={ROLE_LABEL[c.role]} en={ROLE_LABEL_EN[c.role]} />
+                </span>
               </span>
             </Link>
           </li>
@@ -241,7 +250,7 @@ function AuthorRanking({ authors, compact = false }: { authors: Weekly["authors"
             <Avatar name={a.name} url={authorAvatar(a)} size="sm" />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-sm font-semibold text-stone-900">{a.name}</span>
-              <span className="text-xs text-stone-500">{a.profile ? ROLE_LABEL[a.profile.role] : "Thành viên"}</span>
+              <span className="text-xs text-stone-500">{a.profile ? <T vi={ROLE_LABEL[a.profile.role]} en={ROLE_LABEL_EN[a.profile.role]} /> : <T vi="Thành viên" en="Member" />}</span>
             </span>
             <span className="shrink-0 text-xs font-semibold text-rose-600">♥ {a.likes}</span>
           </>
@@ -268,8 +277,11 @@ async function WeeklyAuthors() {
   if (!authors.length) return null;
   return (
     <div className="cd-card p-5">
-      <p className="text-sm font-semibold text-stone-900"><Icon name="trend" /> Được yêu thích tuần này</p>
-      <p className="mt-0.5 text-xs text-stone-500">theo lượt thích, bình luận 7 ngày qua</p>
+      <p className="text-sm font-semibold text-stone-900"><Icon name="trend" /> <T vi="Được yêu thích tuần này" en="Most loved this week" />
+      </p>
+      <p className="mt-0.5 text-xs text-stone-500">
+        <T vi="theo lượt thích, bình luận 7 ngày qua" en="by likes and comments in the last 7 days" />
+      </p>
       <AuthorRanking authors={authors} />
     </div>
   );
@@ -280,7 +292,9 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
   const weekly = await getCommunityWeekly();
   const mobileRanking = weekly.authors.length > 0 && (
     <div className="mt-4 lg:hidden">
-      <p className="mb-2 text-sm font-semibold text-stone-900"><Icon name="trend" /> Được yêu thích tuần này</p>
+      <p className="mb-2 text-sm font-semibold text-stone-900">
+        <Icon name="trend" /> <T vi="Được yêu thích tuần này" en="Most loved this week" />
+      </p>
       <AuthorRanking authors={weekly.authors} compact />
     </div>
   );
@@ -327,8 +341,11 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
     <section className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5" aria-label="Bàn luận sôi nổi tuần">
       <div className="cd-card overflow-hidden">
         <div className="flex items-baseline justify-between gap-3 border-b border-stone-100 bg-gradient-to-r from-rose-50 to-orange-50 px-5 py-3">
-          <p className="font-semibold text-stone-900"><Icon name="trend" /> Bàn luận sôi nổi tuần này</p>
-          <p className="text-xs text-stone-500">theo lượt thích, bình luận 7 ngày</p>
+          <p className="font-semibold text-stone-900"><Icon name="trend" /> <T vi="Bàn luận sôi nổi tuần này" en="Hot discussions this week" />
+          </p>
+          <p className="text-xs text-stone-500">
+            <T vi="theo lượt thích, bình luận 7 ngày" en="by likes and comments in 7 days" />
+          </p>
         </div>
         <ol className="divide-y divide-stone-100">
           {weekly.discussions.map(({ post, week }, k) => (
@@ -338,8 +355,14 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-1 font-semibold text-stone-900">{titleOf(post)}</span>
                   <span className="mt-0.5 block truncate text-xs text-stone-500">
-                    {post.profile?.displayName || post.author.name || "Thành viên"}
-                    {post.topic && ` · ${topicLabel(post.topic)}`} · {timeAgo(post.createdAt)}
+                    {post.profile?.displayName || post.author.name || <T vi="Thành viên" en="Member" />}
+                    {post.topic && (
+                      <>
+                        {" · "}
+                        <T vi={topicLabel(post.topic)} en={topicLabel(post.topic, "en")} />
+                      </>
+                    )}{" "}
+                    · <T vi={timeAgo(post.createdAt)} en={timeAgo(post.createdAt, "en")} />
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-xs font-semibold leading-5">
@@ -366,12 +389,28 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
 
       <section className="app-hero relative mx-auto w-full max-w-6xl px-5 pb-6 pt-12 text-center sm:pt-16">
         <div className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-full bg-[radial-gradient(closest-side,rgb(251_113_133/0.28),transparent)] blur-2xl" aria-hidden />
-        <p className="br-eyebrow cd-rise justify-center">Cộng đồng sáng tạo</p>
+        <p className="br-eyebrow cd-rise justify-center">
+          <T vi="Cộng đồng sáng tạo" en="Creative community" />
+        </p>
         <h1 className={`${display.className} cd-rise mt-4 text-[2.3rem] leading-[1.1] sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
-          Nơi nhiếp ảnh gia & họa sĩ <em className="br-grad-text pr-1">khoe tác phẩm</em>
+          <T
+            vi={
+              <>
+                Nơi nhiếp ảnh gia & họa sĩ <em className="br-grad-text pr-1">khoe tác phẩm</em>
+              </>
+            }
+            en={
+              <>
+                Where photographers & artists <em className="br-grad-text pr-1">show their work</em>
+              </>
+            }
+          />
         </h1>
         <p className="cd-rise mx-auto mt-4 max-w-xl leading-relaxed text-stone-500" style={{ "--d": "0.2s" } as CSSProperties}>
-          Đăng ảnh, tranh mới nhất lên bảng tin, nhận góp ý, và trao đổi kinh nghiệm về máy ảnh, ánh sáng, hậu kỳ, chất liệu.
+          <T
+            vi="Đăng ảnh, tranh mới nhất lên bảng tin, nhận góp ý, và trao đổi kinh nghiệm về máy ảnh, ánh sáng, hậu kỳ, chất liệu."
+            en="Post your latest photos and paintings, get feedback, and share tips on cameras, lighting, editing and materials."
+          />
         </p>
       </section>
 
@@ -380,8 +419,8 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
         <div className="mx-auto flex max-w-6xl justify-center gap-8 px-5 text-sm font-semibold">
           {(
             [
-              ["tac-pham", "Tác phẩm"],
-              ["ban-luan", "Bàn luận"],
+              ["tac-pham", <T key="w" vi="Tác phẩm" en="Work" />],
+              ["ban-luan", <T key="d" vi="Bàn luận" en="Discussions" />],
             ] as const
           ).map(([tab, label]) => (
             <Link key={tab} href={href({ tab }, {})} scroll={false} aria-current={f.tab === tab ? "page" : undefined} className="cd-tab">
@@ -405,31 +444,31 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
 
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
             <Chip to={href(f, { theoDoi: false, tuan: true })} active={!!f.tuan}>
-              <Icon name="trend" /> Nổi bật tuần
+              <Icon name="trend" /> <T vi="Nổi bật tuần" en="Trending" />
             </Chip>
             <Chip to={href(f, { theoDoi: false, tuan: false })} active={!f.tuan && !f.theoDoi}>
-              Mới nhất
+              <T vi="Mới nhất" en="Newest" />
             </Chip>
             <span className="mx-1 w-px shrink-0 self-stretch bg-stone-200" aria-hidden />
             {works ? (
               <>
-                {ROLES.map(([p, , label]) => (
+                {ROLES.map(([p, , label, en]) => (
                   <Chip key={p} to={href(f, { nghe: f.nghe === p ? undefined : p, theoDoi: false, tuan: f.theoDoi ? true : f.tuan })} active={f.nghe === p}>
-                    {label}
+                    <T vi={label} en={en} />
                   </Chip>
                 ))}
                 <Chip to={href(f, { nghe: undefined, theoDoi: true, tuan: false })} active={!!f.theoDoi}>
-                  ★ Đang theo dõi
+                  ★ <T vi="Đang theo dõi" en="Following" />
                 </Chip>
               </>
             ) : (
               <>
                 <Chip to={href(f, { chuDe: undefined })} active={!f.chuDe}>
-                  Mọi chủ đề
+                  <T vi="Mọi chủ đề" en="All topics" />
                 </Chip>
                 {COMMUNITY_TOPICS.map((t) => (
                   <Chip key={t.value} to={href(f, { chuDe: t.value })} active={f.chuDe === t.value}>
-                    {t.label}
+                    <T vi={t.label} en={t.en} />
                   </Chip>
                 ))}
               </>
@@ -444,22 +483,33 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
         <aside className="hidden space-y-5 lg:block">
           <div className="sticky top-[132px] space-y-5">
             <div className="cd-card p-5 text-sm leading-relaxed text-stone-600">
-              <p className="font-semibold text-stone-900">Hai góc của cộng đồng</p>
+              <p className="font-semibold text-stone-900">
+                <T vi="Hai góc của cộng đồng" en="Two sides of the community" />
+              </p>
               <p className="mt-3">
-                <span className="font-semibold text-rose-600"><Icon name="image" /> Tác phẩm</span>: bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng.
+                <span className="font-semibold text-rose-600">
+                  <Icon name="image" /> <T vi="Tác phẩm" en="Work" />
+                </span>
+                <T
+                  vi=": bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng."
+                  en=": a feed of photos and paintings posted by photographers and artists with a Studio."
+                />
               </p>
               <p className="mt-2">
-                <span className="font-semibold text-rose-600"><Icon name="comment" /> Bàn luận</span>: hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được.
+                <span className="font-semibold text-rose-600">
+                  <Icon name="comment" /> <T vi="Bàn luận" en="Discussions" />
+                </span>
+                <T vi=": hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được." en=": Q&A, feedback and tips. Every member can post." />
               </p>
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
                 <Link href="/quan-ly/studio" className="text-rose-600 hover:underline">
-                  Tạo Studio →
+                  <T vi="Tạo Studio" en="Create a Studio" /> →
                 </Link>
                 <Link href="/kham-pha" className="text-rose-600 hover:underline">
-                  Portfolio Studio →
+                  <T vi="Portfolio Studio" en="Studio portfolios" /> →
                 </Link>
                 <Link href="/blog" className="text-rose-600 hover:underline">
-                  Blog cưới →
+                  <T vi="Blog cưới" en="Wedding blog" /> →
                 </Link>
               </div>
             </div>

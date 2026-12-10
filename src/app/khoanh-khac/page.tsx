@@ -9,12 +9,13 @@ import { SITE_NAME } from "@/lib/site";
 import { getTemplate } from "@/templates";
 import { MomentCard } from "./MomentCard";
 import { Icon } from "@/components/MenuIcon";
+import { T } from "@/components/T";
 
 // Đọc ?sap= & ?trang= theo từng request; dữ liệu đã được cache trong getMoments
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Khoảnh khắc cưới",
+  title: "Khoảnh khắc cưới · Wedding moments",
   description: "Những khoảnh khắc cưới đẹp được các cặp đôi chia sẻ. Tìm cảm hứng cho đám cưới của bạn.",
 };
 
@@ -31,22 +32,29 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
       <SiteHeader active="khoanh-khac" />
 
       <section className="app-hero mx-auto max-w-6xl px-5 pb-6 pt-12 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-brand">Cộng đồng {SITE_NAME}</p>
-        <h1 className={`${playfair.className} mt-3 text-4xl font-bold sm:text-5xl`}>Khoảnh khắc cưới</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-brand">
+          <T vi={`Cộng đồng ${SITE_NAME}`} en={`${SITE_NAME} community`} />
+        </p>
+        <h1 className={`${playfair.className} mt-3 text-4xl font-bold sm:text-5xl`}>
+          <T vi="Khoảnh khắc cưới" en="Wedding moments" />
+        </h1>
         <p className="mx-auto mt-3 max-w-xl text-stone-600">
-          Những bức ảnh cưới đẹp được chính các cặp đôi chia sẻ. Thả tim khoảnh khắc bạn thích và tìm cảm hứng cho ngày trọng
-          đại của mình.
+          <T
+            vi="Những bức ảnh cưới đẹp được chính các cặp đôi chia sẻ. Thả tim khoảnh khắc bạn thích và tìm cảm hứng cho ngày trọng đại của mình."
+            en="Beautiful wedding photos shared by the couples themselves. Like the moments you love and find ideas for your big day."
+          />
         </p>
         {stats.photos > 0 && (
           <p className="mt-4 text-sm text-stone-500">
-            {stats.photos.toLocaleString("vi-VN")} khoảnh khắc · {stats.couples.toLocaleString("vi-VN")} cặp đôi
+            {stats.photos.toLocaleString("vi-VN")} <T vi="khoảnh khắc" en="moments" /> · {stats.couples.toLocaleString("vi-VN")}{" "}
+            <T vi="cặp đôi" en="couples" />
           </p>
         )}
         <div className="mt-6 inline-flex rounded-full bg-white p-1 text-sm shadow-sm ring-1 ring-stone-200">
           {(
             [
-              ["moi", "Mới nhất"],
-              ["noi-bat", "Nổi bật tuần"],
+              ["moi", <T key="m" vi="Mới nhất" en="Newest" />],
+              ["noi-bat", <T key="n" vi="Nổi bật tuần" en="Trending" />],
             ] as const
           ).map(([s, label]) => (
             <Link
@@ -84,12 +92,23 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
         ) : (
           <div className="mx-auto max-w-md rounded-3xl bg-white p-10 text-center shadow-sm">
             <p className="text-4xl"><Icon name="camera" /></p>
-            <p className="mt-3 font-semibold">{page > 1 ? "Hết ảnh rồi" : "Chưa có khoảnh khắc nào"}</p>
+            <p className="mt-3 font-semibold">{page > 1 ? <T vi="Hết ảnh rồi" en="No more photos" /> : <T vi="Chưa có khoảnh khắc nào" en="No moments yet" />}</p>
             <p className="mt-1 text-sm text-stone-600">
-              Tạo thiệp, tải ảnh cưới lên và bấm “<Icon name="domain" /> Chia sẻ” để khoảnh khắc của hai bạn xuất hiện ở đây.
+              <T
+                vi={
+                  <>
+                    Tạo thiệp, tải ảnh cưới lên và bấm “<Icon name="domain" /> Chia sẻ” để khoảnh khắc của hai bạn xuất hiện ở đây.
+                  </>
+                }
+                en={
+                  <>
+                    Create an invitation, upload your wedding photos and tap “<Icon name="domain" /> Share” to show your moments here.
+                  </>
+                }
+              />
             </p>
             <Link href={CREATE_HREF} className="btn-primary mt-5">
-              Tạo thiệp miễn phí
+              <T vi="Tạo thiệp miễn phí" en="Create a free invitation" />
             </Link>
           </div>
         )}
@@ -98,25 +117,29 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
           <div className="mt-10 flex justify-center gap-3">
             {page > 1 && (
               <Link href={link(sort, page - 1)} className="btn-secondary">
-                ← Trang trước
+                ← <T vi="Trang trước" en="Previous page" />
               </Link>
             )}
             {hasMore && (
               <Link href={link(sort, page + 1)} className="btn-secondary">
-                Xem thêm →
+                <T vi="Xem thêm" en="See more" /> →
               </Link>
             )}
           </div>
         )}
 
         <section className="mt-16 rounded-3xl bg-white p-8 text-center shadow-sm">
-          <h2 className="text-xl font-bold">Chia sẻ khoảnh khắc của hai bạn</h2>
+          <h2 className="text-xl font-bold">
+            <T vi="Chia sẻ khoảnh khắc của hai bạn" en="Share your moments" />
+          </h2>
           <p className="mx-auto mt-2 max-w-lg text-sm text-stone-600">
-            Ảnh chỉ xuất hiện khi chính cặp đôi chọn chia sẻ và được kiểm duyệt. Bạn có thể gỡ ảnh bất cứ lúc nào trong trang quản lý
-            thiệp.
+            <T
+              vi="Ảnh chỉ xuất hiện khi chính cặp đôi chọn chia sẻ và được kiểm duyệt. Bạn có thể gỡ ảnh bất cứ lúc nào trong trang quản lý thiệp."
+              en="Photos appear only when the couple chooses to share them and they pass review. You can remove them any time from your invitation dashboard."
+            />
           </p>
           <Link href={CREATE_HREF} className="btn-primary mt-5">
-            Bắt đầu ngay
+            <T vi="Bắt đầu ngay" en="Get started" />
           </Link>
         </section>
       </main>

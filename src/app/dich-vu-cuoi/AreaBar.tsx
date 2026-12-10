@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PROVINCES } from "@/lib/vendors";
 import { Icon } from "@/components/MenuIcon";
+import { useTr } from "@/components/useSiteLang";
 
 /**
  * Chọn khu vực: "Gần tôi" (định vị trình duyệt, chỉ gửi tọa độ làm tròn ~1km lên URL) hoặc một tỉnh/thành.
@@ -13,13 +14,14 @@ export function AreaBar({
   base,
   provinceValue,
   near,
-  nearLabel,
+  nearProvince,
   autoLocate = false,
 }: {
   base: Record<string, string>;
   provinceValue: string;
   near: boolean;
-  nearLabel: string | null;
+  /** Tỉnh đoán từ tọa độ khi đang xem "Gần tôi" */
+  nearProvince: string | null;
   /** Khách vừa hỏi "… gần đây": tự hỏi quyền vị trí một lần */
   autoLocate?: boolean;
 }) {
@@ -27,6 +29,7 @@ export function AreaBar({
   const [pending, start] = useTransition();
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tr = useTr();
 
   const go = (extra: Record<string, string>) => {
     const q = new URLSearchParams({ ...base, ...extra }).toString();
@@ -35,7 +38,7 @@ export function AreaBar({
 
   const locate = () => {
     setError(null);
-    if (!("geolocation" in navigator)) return setError("Trình duyệt không hỗ trợ định vị, hãy chọn tỉnh/thành.");
+    if (!("geolocation" in navigator)) return setError(tr("Trình duyệt không hỗ trợ định vị, hãy chọn tỉnh/thành.", "Your browser does not support location, choose a province instead."));
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -46,8 +49,11 @@ export function AreaBar({
         setLocating(false);
         setError(
           err.code === err.PERMISSION_DENIED
-            ? "Bạn chưa cho phép định vị. Bật quyền vị trí cho trang này hoặc chọn tỉnh/thành bên cạnh."
-            : "Không lấy được vị trí lúc này, hãy chọn tỉnh/thành.",
+            ? tr(
+                "Bạn chưa cho phép định vị. Bật quyền vị trí cho trang này hoặc chọn tỉnh/thành bên cạnh.",
+                "Location is not allowed. Turn on location for this site or choose a province next to it.",
+              )
+            : tr("Không lấy được vị trí lúc này, hãy chọn tỉnh/thành.", "Could not get your location right now, choose a province."),
         );
       },
       { enableHighAccuracy: false, timeout: 12_000, maximumAge: 10 * 60_000 },
@@ -75,25 +81,44 @@ export function AreaBar({
           }`}
         >
           <span aria-hidden><Icon name="pin" /></span>
-          {locating ? "Đang xác định vị trí…" : near ? (nearLabel ?? "Gần tôi") : "Gần tôi"}
+          {locating
+            ? tr("Đang xác định vị trí…", "Finding your location…")
+            : near && nearProvince
+              ? `${tr("Gần tôi", "Near me")} · ${nearProvince}`
+              : tr("Gần tôi", "Near me")}
         </button>
-        <span className="text-xs text-stone-400">hoặc</span>
+        <span className="text-xs text-stone-400">{tr("hoặc", "or")}</span>
         <select
-          aria-label="Chọn tỉnh / thành phố"
+          aria-label={tr("Chọn tỉnh / thành phố", "Choose a province / city")}
           value={near ? "" : provinceValue}
           onChange={(e) => go(e.target.value ? { tinh: e.target.value } : {})}
           className="rounded-full border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 shadow-sm outline-none transition focus:border-rose-300"
         >
-          <option value="">{near ? "Chọn tỉnh / thành…" : "Toàn quốc"}</option>
+          <option value="">{near ? tr("Chọn tỉnh / thành…", "Choose a province…") : tr("Toàn quốc", "All of Vietnam")}</option>
           {PROVINCES.map((p) => (
             <option key={p.value} value={p.value}>
               {p.name}
             </option>
           ))}
         </select>
-        {pending && <span className="h-4 w-4 animate-spin rounded-full border-2 border-rose-300 border-t-transparent" aria-label="Đang tải" />}
+        {pending && <span className="h-4 w-4 animate-spin rounded-full border-2 border-rose-300 border-t-transparent" aria-label={tr("Đang tải", "Loading")} />}
       </div>
       {error && <p className="mt-3 text-center text-sm text-rose-600">{error}</p>}
     </div>
+  );
+}
+
+/** Ô nhập của "Tìm bằng câu hỏi" (gợi ý theo ngôn ngữ giao diện) */
+export function AskInput({ defaultValue }: { defaultValue: string }) {
+  const tr = useTr();
+  return (
+    <input
+      name="q"
+      defaultValue={defaultValue}
+      maxLength={200}
+      aria-label={tr("Tìm bằng câu hỏi", "Search with a question")}
+      placeholder={tr("VD: studio chụp ngoại cảnh Đà Lạt, đánh giá cao", "E.g. outdoor shoot studio in Da Lat, top rated")}
+      className="min-w-0 flex-1 bg-transparent py-2 text-sm text-stone-800 outline-none placeholder:text-stone-400 sm:text-base"
+    />
   );
 }

@@ -6,11 +6,12 @@ import { formatKm, formatPrice, mapsSearchUrl, provinceName, vendorCategory, ven
 import { PlacePhoto } from "./PlacePhoto";
 import type { VendorCard } from "@/lib/vendors-public";
 import { Icon, type IconName } from "@/components/MenuIcon";
+import { T } from "@/components/T";
 
 /** Sao đánh giá: 5 sao tô theo phần trăm */
 export function Stars({ value, className = "" }: { value: number; className?: string }) {
   return (
-    <span className={`relative inline-block leading-none tracking-[0.08em] ${className}`} aria-label={`${value.toFixed(1)} trên 5 sao`}>
+    <span className={`relative inline-block leading-none tracking-[0.08em] ${className}`} aria-label={`${value.toFixed(1)} / 5 ★`}>
       <span className="text-stone-300">★★★★★</span>
       <span className="absolute inset-0 overflow-hidden whitespace-nowrap text-amber-400" style={{ width: `${(value / 5) * 100}%` }}>
         ★★★★★
@@ -48,7 +49,7 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
           </span>
         )}
         <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-rose-600 shadow-sm backdrop-blur">
-          {cat && <Icon name={cat.icon} />} {cat?.label}
+          {cat && <Icon name={cat.icon} />} {cat && <T vi={cat.label} en={cat.en} />}
         </span>
         {km !== null && (
           <span className="absolute right-3 top-3 rounded-full bg-stone-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
@@ -58,13 +59,17 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="font-semibold leading-snug text-stone-900 transition group-hover:text-rose-600">{v.name}</h3>
-        {v.isClaimed && <p className="mt-1 text-[11px] font-semibold text-emerald-700">✓ Đã xác thực</p>}
+        {v.isClaimed && <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+            ✓ <T vi="Đã xác thực" en="Verified" />
+          </p>}
         {v.tagline && <p className="mt-1 line-clamp-2 text-sm text-stone-500">{v.tagline}</p>}
         <div className="mt-auto space-y-1.5 pt-3">
           {rating?.rating != null && <GoogleScore rating={rating.rating} count={rating.count} />}
           <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
             <span className="truncate">{v.address ? v.address : provinceName(v.province)}</span>
-            {v.priceFrom != null && <span className="shrink-0 font-semibold text-stone-700">Từ {formatPrice(v.priceFrom)}</span>}
+            {v.priceFrom != null && <span className="shrink-0 font-semibold text-stone-700">
+                <T vi={`Từ ${formatPrice(v.priceFrom)}`} en={`From ${formatPrice(v.priceFrom, "en")}`} />
+              </span>}
           </p>
         </div>
       </div>
@@ -89,13 +94,13 @@ export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | 
           <span
             className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur ${open ? "bg-emerald-500/90 text-white" : "bg-white/90 text-stone-600"}`}
           >
-            {open ? "Đang mở cửa" : "Đã đóng cửa"}
+            {open ? <T vi="Đang mở cửa" en="Open now" /> : <T vi="Đã đóng cửa" en="Closed" />}
           </span>
         )}
       </a>
       {p.photo?.author && (
         <p className="truncate px-4 pt-1.5 text-[10px] text-stone-400">
-          Ảnh:{" "}
+          <T vi="Ảnh:" en="Photo:" />{" "}
           {p.photo.authorUri ? (
             <a href={p.photo.authorUri} target="_blank" rel="noopener noreferrer nofollow" className="hover:underline">
               {p.photo.author}
@@ -111,17 +116,19 @@ export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | 
           {p.name}
         </a>
         <div className="mt-1.5">
-          {p.rating != null ? <GoogleScore rating={p.rating} count={p.count} /> : <span className="text-xs text-stone-400">Chưa có đánh giá trên Google Maps</span>}
+          {p.rating != null ? <GoogleScore rating={p.rating} count={p.count} /> : <span className="text-xs text-stone-400">
+              <T vi="Chưa có đánh giá trên Google Maps" en="No Google Maps reviews yet" />
+            </span>}
         </div>
         <p className="mt-1.5 line-clamp-2 text-xs text-stone-500">{p.address}</p>
         <div className="mt-auto flex gap-1.5 pt-4">
           {tel && (
             <a href={`tel:${tel}`} className={`${btn} bg-rose-500 text-white hover:bg-rose-600`}>
-              <Icon name="call" /> Gọi
+              <Icon name="call" /> <T vi="Gọi" en="Call" />
             </a>
           )}
           <a href={dir} target="_blank" rel="noopener noreferrer nofollow" className={`${btn} bg-stone-100 text-stone-800 hover:bg-stone-200`}>
-            <Icon name="compass" /> Chỉ đường
+            <Icon name="compass" /> <T vi="Chỉ đường" en="Directions" />
           </a>
           {p.website && (
             <a href={p.website} target="_blank" rel="noopener noreferrer nofollow" className={`${btn} bg-stone-100 text-stone-800 hover:bg-stone-200`}>
@@ -153,8 +160,8 @@ export function StudioMini({ s }: { s: StudioLite }) {
       )}
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold text-stone-900">{s.displayName}</span>
-        <span className="block truncate text-xs text-stone-500">{s.location || "Nhiếp ảnh gia"}</span>
-        <span className="block text-[11px] text-stone-400">{s._count.followers} người theo dõi</span>
+        <span className="block truncate text-xs text-stone-500">{s.location || <T vi="Nhiếp ảnh gia" en="Photographer" />}</span>
+        <span className="block text-[11px] text-stone-400">{s._count.followers} <T vi="người theo dõi" en="followers" /></span>
       </span>
     </Link>
   );

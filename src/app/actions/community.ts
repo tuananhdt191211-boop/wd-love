@@ -11,6 +11,8 @@ import { clientIp, hit } from "@/lib/rate-limit";
 import { deleteFile } from "@/lib/storage";
 import { COMMENTER_SELECT, commenterAvatar } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { both, stateIn } from "@/lib/site-messages";
 
 /**
  * Cộng đồng (/cong-dong). Server action là endpoint công khai nên mỗi hàm tự kiểm tra đăng nhập / quyền.
@@ -40,7 +42,11 @@ const discussionSchema = z.object({
 
 const postSchema = z.discriminatedUnion("kind", [workSchema, discussionSchema], "Chọn kiểu bài đăng");
 
-export async function createFeedPost(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function createFeedPost(prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await createFeedPostIn(prev, formData));
+}
+
+async function createFeedPostIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const raw = formToObject(formData);
   const parsed = postSchema.safeParse(raw);
@@ -54,7 +60,7 @@ export async function createFeedPost(_prev: FormState, formData: FormData): Prom
 
   if (user.role !== "ADMIN") {
     const recent = await db.feedPost.count({ where: { authorId: user.id, createdAt: { gte: new Date(Date.now() - 86_400_000) } } });
-    if (recent >= L.postsPerDay) return { ...invalid({}, raw), message: `Mỗi ngày bạn đăng được tối đa ${L.postsPerDay} bài. Hẹn bạn ngày mai nhé!` };
+    if (recent >= L.postsPerDay) return { ...invalid({}, raw), message: both(`Mỗi ngày bạn đăng được tối đa ${L.postsPerDay} bài. Hẹn bạn ngày mai nhé!`, `You can post at most ${L.postsPerDay} times a day. See you tomorrow!`) };
   }
 
   // Chỉ ảnh chính người đăng vừa tải lên và chưa thuộc bài nào
@@ -91,7 +97,11 @@ export async function createFeedPost(_prev: FormState, formData: FormData): Prom
  * Tác giả sửa bài đã đăng: tiêu đề, nội dung, chủ đề, ảnh (thêm / bỏ / đổi thứ tự). Kiểu bài không đổi.
  * Ảnh giữ lại phải là ảnh của chính bài; ảnh mới là ảnh tác giả vừa tải lên chưa thuộc bài nào; ảnh bị bỏ bị xóa hẳn.
  */
-export async function updateFeedPost(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function updateFeedPost(prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await updateFeedPostIn(prev, formData));
+}
+
+async function updateFeedPostIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const raw = formToObject(formData);
   const post = await db.feedPost.findUnique({
@@ -185,6 +195,10 @@ export type FeedCommentView = {
 export type FeedCommentResult = { ok: true; comment: FeedCommentView } | { ok: false; error: string; needLogin?: boolean };
 
 export async function addFeedComment(postId: string, body: string, replyToId?: string): Promise<FeedCommentResult> {
+  return stateIn(await getSiteLang(), await addFeedCommentIn(postId, body, replyToId));
+}
+
+async function addFeedCommentIn(postId: string, body: string, replyToId?: string): Promise<FeedCommentResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Đăng nhập để bình luận", needLogin: true };
   const text = body.trim().replace(/\n{3,}/g, "\n\n");
@@ -217,7 +231,7 @@ export async function addFeedComment(postId: string, body: string, replyToId?: s
   after(() => pushFeedComment(c.id));
   return {
     ok: true,
-    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || "Thành viên", avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },
+    comment: { id: c.id, parentId: c.parentId, body: c.body, createdAt: c.createdAt.toISOString(), hidden: false, author: user.name || ((await getSiteLang()) === "en" ? "Member" : "Thành viên"), avatar: commenterAvatar({ avatarKey: user.avatarKey, creatorProfile: profile }), mine: true },
   };
 }
 

@@ -9,6 +9,7 @@ import { formatPrice, mapsSearchUrl, provinceName, vendorCategory, vendorImageUr
 import { getVendor } from "@/lib/vendors-public";
 import { GoogleScore } from "../Cards";
 import { Icon } from "@/components/MenuIcon";
+import { T } from "@/components/T";
 
 // Mỗi trang một slug, không prerender; nội dung đã cache trong getVendor
 export const instant = false;
@@ -39,11 +40,15 @@ async function Rating({ placeId, mapsHref }: { placeId: string; mapsHref: string
       rel="noopener noreferrer nofollow"
       className="block rounded-2xl border border-amber-200 bg-amber-50/70 p-4 transition hover:border-amber-300"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">Đánh giá trên Google Maps</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700">
+        <T vi="Đánh giá trên Google Maps" en="Google Maps reviews" />
+      </p>
       <div className="mt-2">
         <GoogleScore rating={r.rating} count={r.count} size="lg" />
       </div>
-      <p className="mt-2 text-xs font-semibold text-rose-600">Đọc các đánh giá ↗</p>
+      <p className="mt-2 text-xs font-semibold text-rose-600">
+        <T vi="Đọc các đánh giá" en="Read the reviews" /> ↗
+      </p>
     </a>
   );
 }
@@ -71,23 +76,27 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-6">
         <nav className="flex flex-wrap items-center gap-1.5 text-sm text-stone-500">
           <Link href="/dich-vu-cuoi" className="hover:text-rose-600">
-            Studio cưới
+            <T vi="Studio cưới" en="Wedding studios" />
           </Link>
           <span aria-hidden>›</span>
           <Link href={`/dich-vu-cuoi?muc=${v.category}&tinh=${v.province}`} className="hover:text-rose-600">
-            {cat?.label} {provinceName(v.province)}
+            {cat && <T vi={cat.label} en={cat.en} />} {provinceName(v.province)}
           </Link>
         </nav>
 
         <header className="mt-5">
           <p className="text-sm font-semibold text-rose-600">
-            {cat && <Icon name={cat.icon} />} {cat?.label} · {provinceName(v.province)}
+            {cat && <Icon name={cat.icon} />} {cat && <T vi={cat.label} en={cat.en} />} · {provinceName(v.province)}
           </p>
           <h1 className={`${display.className} mt-2 text-4xl leading-tight text-stone-900 sm:text-5xl`}>{v.name}</h1>
           {v.isClaimed ? (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">✓ Đã xác thực chính chủ</p>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+              ✓ <T vi="Đã xác thực chính chủ" en="Verified by the owner" />
+            </p>
           ) : (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">Thông tin tổng hợp, chưa có chủ quản lý</p>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
+              <T vi="Thông tin tổng hợp, chưa có chủ quản lý" en="Compiled information, not yet managed by the owner" />
+            </p>
           )}
           {v.tagline && <p className="mt-3 max-w-2xl text-lg text-stone-600">{v.tagline}</p>}
         </header>
@@ -112,14 +121,18 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
           <div className="min-w-0 space-y-10">
             {v.description && (
               <section>
-                <h2 className={`${display.className} text-2xl text-stone-900`}>Giới thiệu</h2>
+                <h2 className={`${display.className} text-2xl text-stone-900`}>
+                  <T vi="Giới thiệu" en="About" />
+                </h2>
                 <p className="mt-4 whitespace-pre-line leading-relaxed text-stone-700">{v.description}</p>
               </section>
             )}
 
             {rest.length > 0 && (
               <section className="sm:hidden">
-                <h2 className={`${display.className} text-2xl text-stone-900`}>Hình ảnh</h2>
+                <h2 className={`${display.className} text-2xl text-stone-900`}>
+                  <T vi="Hình ảnh" en="Photos" />
+                </h2>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   {rest.map((img) => (
                     <a key={img.id} href={vendorImageUrl(img.key)} target="_blank" className="overflow-hidden rounded-xl bg-stone-100">
@@ -131,11 +144,13 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
             )}
 
             <section>
-              <h2 className={`${display.className} text-2xl text-stone-900`}>Bản đồ</h2>
+              <h2 className={`${display.className} text-2xl text-stone-900`}>
+                <T vi="Bản đồ" en="Map" />
+              </h2>
               <p className="mt-2 text-sm text-stone-500">{place}</p>
               <div className="mt-4 overflow-hidden rounded-3xl border border-stone-200 bg-stone-100">
                 <iframe
-                  title={`Bản đồ ${v.name}`}
+                  title={`Google Maps: ${v.name}`}
                   src={embedSrc}
                   className="h-80 w-full"
                   loading="lazy"
@@ -143,7 +158,7 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
                 />
               </div>
               <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-3 inline-flex justify-center">
-                <Icon name="compass" /> Chỉ đường tới đây
+                <Icon name="compass" /> <T vi="Chỉ đường tới đây" en="Get directions" />
               </a>
             </section>
           </div>
@@ -152,22 +167,25 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
             <div className="space-y-4 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
               {v.priceFrom != null && (
                 <p className="text-sm text-stone-500">
-                  Giá từ <b className="text-xl text-stone-900">{formatPrice(v.priceFrom)}</b>
+                  <T vi="Giá từ" en="From" />{" "}
+                  <b className="text-xl text-stone-900">
+                    <T vi={formatPrice(v.priceFrom)} en={formatPrice(v.priceFrom, "en")} />
+                  </b>
                 </p>
               )}
               <div className="grid gap-2">
                 {phone && (
                   <a href={`tel:${phone}`} className="btn-primary justify-center">
-                    <Icon name="call" /> Gọi {v.phone}
+                    <Icon name="call" /> <T vi="Gọi" en="Call" /> {v.phone}
                   </a>
                 )}
                 {zalo && (
                   <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
-                    <Icon name="comment" /> Nhắn Zalo
+                    <Icon name="comment" /> <T vi="Nhắn Zalo" en="Message on Zalo" />
                   </a>
                 )}
                 <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
-                  <Icon name="compass" /> Chỉ đường
+                  <Icon name="compass" /> <T vi="Chỉ đường" en="Directions" />
                 </a>
               </div>
               {(v.websiteUrl || v.facebookUrl || (v.profile?.isPublic && v.profile.username)) && (
@@ -175,7 +193,7 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
                   {v.profile?.isPublic && (
                     <li>
                       <Link href={`/studio/${v.profile.username}`} className="font-semibold text-rose-600 hover:underline">
-                        <Icon name="camera" /> Xem portfolio trên Studio →
+                        <Icon name="camera" /> <T vi="Xem portfolio trên Studio" en="View the Studio portfolio" /> →
                       </Link>
                     </li>
                   )}
@@ -205,21 +223,28 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
 
             {!v.isClaimed && (
               <div className="rounded-3xl bg-gradient-to-br from-rose-50 to-orange-50 p-5 ring-1 ring-rose-100">
-                <p className="font-semibold text-stone-900">Bạn là chủ đơn vị này?</p>
+                <p className="font-semibold text-stone-900">
+                  <T vi="Bạn là chủ đơn vị này?" en="Is this your business?" />
+                </p>
                 <p className="mt-1 text-sm leading-relaxed text-stone-600">
-                  Nhận quản lý trang miễn phí để cập nhật bảng giá, nhận lịch hẹn và gắn chữ ký lên thiệp cưới của khách.
+                  <T
+                    vi="Nhận quản lý trang miễn phí để cập nhật bảng giá, nhận lịch hẹn và gắn chữ ký lên thiệp cưới của khách."
+                    en="Claim this page for free to update your prices, take bookings and sign your clients' wedding invitations."
+                  />
                 </p>
                 <Link href={`/quan-ly/dich-vu/nhan-trang/${v.slug}`} className="btn-primary mt-4 w-full justify-center">
-                  Nhận quản lý trang
+                  <T vi="Nhận quản lý trang" en="Claim this page" />
                 </Link>
               </div>
             )}
 
             <p className="px-1 text-xs leading-relaxed text-stone-400">
-              {v.isClaimed
-                ? "Thông tin do nhà cung cấp tự đăng và đã được duyệt."
-                : "Thông tin được tổng hợp từ nguồn công khai, có thể chưa cập nhật."}{" "}
-              Hãy trao đổi kỹ về giá, hợp đồng và lịch trước khi đặt cọc.
+              {v.isClaimed ? (
+                <T vi="Thông tin do nhà cung cấp tự đăng và đã được duyệt." en="Posted by the vendor and approved." />
+              ) : (
+                <T vi="Thông tin được tổng hợp từ nguồn công khai, có thể chưa cập nhật." en="Compiled from public sources, may be out of date." />
+              )}{" "}
+              <T vi="Hãy trao đổi kỹ về giá, hợp đồng và lịch trước khi đặt cọc." en="Agree on the price, contract and schedule before paying a deposit." />
             </p>
           </aside>
         </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { T } from "@/components/T";
 import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/Brand";
 import { feedImageUrl } from "@/lib/community";
@@ -54,7 +55,7 @@ export default async function FeedPostPage({ params }: PageProps<"/cong-dong/[id
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-3 pb-20 pt-6 sm:px-5">
         <Link href={back} className="text-sm font-semibold text-stone-500 hover:text-rose-600">
-          ← {post.kind === "WORK" ? "Bảng tin tác phẩm" : "Bàn luận"}
+          ← {post.kind === "WORK" ? <T vi="Bảng tin tác phẩm" en="Work feed" /> : <T vi="Bàn luận" en="Discussions" />}
         </Link>
         <div className="mt-4">
           <Suspense fallback={<div className="cd-card h-96 animate-pulse" />}>

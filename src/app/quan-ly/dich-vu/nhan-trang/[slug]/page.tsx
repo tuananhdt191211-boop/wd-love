@@ -8,12 +8,14 @@ import { db } from "@/lib/db";
 import { provinceName, VENDOR_LIMITS, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { ClaimForm } from "./ClaimForm";
 import { Icon } from "@/components/MenuIcon";
+import { getTr } from "@/lib/site-lang-server";
+import { msgIn } from "@/lib/site-messages";
 
-export const metadata: Metadata = { title: "Nhận quản lý trang", robots: { index: false } };
+export const metadata: Metadata = { title: "Nhận quản lý trang · Claim a page", robots: { index: false } };
 
 /** Gửi yêu cầu nhận quản lý một trang Studio cưới nhập sẵn (chưa có chủ) */
 export default async function ClaimVendorPage({ params }: PageProps<"/quan-ly/dich-vu/nhan-trang/[slug]">) {
-  const [user, { slug }] = await Promise.all([requireUser(), params]);
+  const [user, { slug }, t] = await Promise.all([requireUser(), params, getTr()]);
   const vendor = await db.vendor.findFirst({
     where: { slug, status: "APPROVED", hiddenAt: null },
     select: { id: true, slug: true, name: true, category: true, province: true, address: true, isClaimed: true, ownerId: true, images: { select: { key: true }, orderBy: { sortOrder: "asc" }, take: 1 } },
@@ -35,12 +37,16 @@ export default async function ClaimVendorPage({ params }: PageProps<"/quan-ly/di
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={`/dich-vu-cuoi/${vendor.slug}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← Về trang {vendor.name}
+        ← {t("Về trang", "Back to")} {vendor.name}
       </Link>
-      <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>Nhận quản lý trang</h1>
+      <h1 className={`${display.className} mt-3 text-3xl sm:text-4xl`}>{t("Nhận quản lý trang", "Claim this page")}</h1>
       <p className="mt-2 text-sm leading-relaxed text-stone-500">
-        Sau khi đối chiếu, trang sẽ chuyển sang tài khoản của bạn với huy hiệu <b className="text-emerald-700">✓ Đã xác thực</b>: bạn tự cập nhật ảnh, bảng giá,
-        liên hệ và nhận khách đặt lịch.
+        {t("Sau khi đối chiếu, trang sẽ chuyển sang tài khoản của bạn với huy hiệu", "Once verified, the page moves to your account with the")}{" "}
+        <b className="text-emerald-700">✓ {t("Đã xác thực", "Verified")}</b>
+        {t(
+          ": bạn tự cập nhật ảnh, bảng giá, liên hệ và nhận khách đặt lịch.",
+          " badge: you update the photos, prices and contact details yourself and take bookings.",
+        )}
       </p>
 
       <div className="card mt-6 flex items-center gap-4 !p-4">
@@ -54,32 +60,41 @@ export default async function ClaimVendorPage({ params }: PageProps<"/quan-ly/di
         <div className="min-w-0">
           <p className="truncate font-semibold text-stone-900">{vendor.name}</p>
           <p className="truncate text-sm text-stone-500">
-            {cat?.label} · {[vendor.address, provinceName(vendor.province)].filter(Boolean).join(", ")}
+            {cat && t(cat.label, cat.en)} · {[vendor.address, provinceName(vendor.province)].filter(Boolean).join(", ")}
           </p>
         </div>
       </div>
 
       {mine?.status === "PENDING" ? (
         <div className="mt-6 rounded-3xl bg-amber-50 p-6 text-amber-900 ring-1 ring-amber-200">
-          <p className="font-semibold"><Icon name="calendar" /> Yêu cầu của bạn đang chờ duyệt</p>
+          <p className="font-semibold"><Icon name="calendar" /> {t("Yêu cầu của bạn đang chờ duyệt", "Your request is waiting for review")}
+          </p>
           <p className="mt-1 text-sm">
-            Gửi lúc {mine.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}. Chúng tôi thường phản hồi trong 1–2 ngày làm việc, có thể gọi
-            vào số bạn để lại để đối chiếu. Theo dõi ở{" "}
+            {t("Gửi lúc", "Sent at")} {mine.createdAt.toLocaleString(t.lang === "en" ? "en-GB" : "vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.{" "}
+            {t(
+              "Chúng tôi thường phản hồi trong 1–2 ngày làm việc, có thể gọi vào số bạn để lại để đối chiếu. Theo dõi ở",
+              "We usually reply within 1–2 working days and may call the number you left to verify. Follow it under",
+            )}{" "}
             <Link href="/quan-ly/dich-vu" className="font-semibold underline">
-              Dịch vụ của tôi
+              {t("Dịch vụ của tôi", "My listings")}
             </Link>
             .
           </p>
         </div>
       ) : full ? (
         <p className="mt-6 rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-700">
-          Mỗi tài khoản quản lý tối đa {VENDOR_LIMITS.perOwner} trang (tính cả yêu cầu đang chờ duyệt).
+          {t(
+            `Mỗi tài khoản quản lý tối đa ${VENDOR_LIMITS.perOwner} trang (tính cả yêu cầu đang chờ duyệt).`,
+            `Each account can manage at most ${VENDOR_LIMITS.perOwner} listings (pending claims included).`,
+          )}
         </p>
       ) : (
         <>
           {mine?.status === "REJECTED" && (
             <p className="mt-6 rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-700">
-              Yêu cầu trước chưa được duyệt{mine.rejectReason ? `: ${mine.rejectReason}` : "."} Bạn có thể bổ sung thông tin và gửi lại.
+              {t("Yêu cầu trước chưa được duyệt", "Your previous request was not approved")}
+              {mine.rejectReason ? `: ${msgIn(t.lang, mine.rejectReason)}` : "."}{" "}
+              {t("Bạn có thể bổ sung thông tin và gửi lại.", "You can add more information and send it again.")}
             </p>
           )}
           <div className="card mt-6">

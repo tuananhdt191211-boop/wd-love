@@ -74,6 +74,59 @@ const EN: Record<string, string> = {
   "Không tìm thấy khách": "Guest not found",
   // Thanh toán
   "Không tạo được mã đơn": "Could not create an order code",
+  // Blog, Cộng đồng, bình luận
+  "Không tìm thấy bài viết.": "Post not found.",
+  "Không tìm thấy bài viết": "Post not found",
+  "Ảnh bìa không hợp lệ": "Invalid cover image",
+  "Chọn một chủ đề": "Choose a topic",
+  "Đăng nhập để bình luận": "Log in to comment",
+  "Nhập nội dung bình luận": "Write a comment",
+  "Bạn bình luận nhanh quá, thử lại sau vài phút nhé": "You are commenting too fast, try again in a few minutes",
+  "Bình luận này không còn để trả lời": "This comment can no longer be replied to",
+  "Đăng nhập để tải ảnh": "Log in to upload photos",
+  "Bạn tải ảnh nhanh quá, thử lại sau ít phút": "You are uploading too fast, try again in a few minutes",
+  "Chỉ nhận file ảnh": "Only image files are accepted",
+  "Không lưu được ảnh, vui lòng thử lại": "Could not save the photo, please try again",
+  "Nhập tiêu đề hoặc vài ý chính trước đã": "Enter a title or a few key points first",
+  "Chưa có nội dung để sửa": "There is no text to polish yet",
+  "Viết vài dòng hoặc lập dàn ý trước đã": "Write a few lines or an outline first",
+  "AI trả lời sai định dạng, thử lại nhé": "The AI answered in the wrong format, try again",
+  "Thêm ít nhất 1 ảnh tác phẩm": "Add at least 1 photo of your work",
+  "Chọn kiểu bài đăng": "Choose a post type",
+  "Tạo hồ sơ Studio nhiếp ảnh gia / họa sĩ để đăng tác phẩm.": "Create a photographer / artist Studio profile to post work.",
+  "Có ảnh không còn hợp lệ, hãy xóa và tải lại ảnh đó": "A photo is no longer valid, remove it and upload it again",
+  "Không tìm thấy bài đăng của bạn.": "Your post was not found.",
+  "Không tìm thấy bài đăng": "Post not found",
+  "Bạn đã tải 10 ảnh trong một giờ, thử lại sau nhé": "You have uploaded 10 photos in an hour, try again later",
+  // Studio cưới (nhà cung cấp, nhận trang)
+  "Chọn loại dịch vụ": "Choose a service type",
+  "Hiện chỉ nhận studio chụp ảnh, quay phim, váy cưới và vest chú rể": "Only photo/video studios, bridal dresses and groom suits are accepted for now",
+  "Chọn tỉnh / thành phố": "Choose a province / city",
+  "Địa chỉ tối đa 200 ký tự": "The address can have at most 200 characters",
+  "Nhập số tiền, không có dấu chấm": "Enter the amount without dots",
+  "Giá không hợp lệ": "Invalid price",
+  "Số điện thoại không hợp lệ": "Invalid phone number",
+  "Số Zalo không hợp lệ": "Invalid Zalo number",
+  "Địa điểm Google không hợp lệ": "Invalid Google place",
+  "Vị trí trên bản đồ phải ở Việt Nam": "The map location must be in Vietnam",
+  "Không tìm thấy trang dịch vụ.": "Listing not found.",
+  "Có ảnh không hợp lệ, hãy tải lại ảnh": "A photo is invalid, upload it again",
+  "Nhập tên cửa hàng (ít nhất 3 ký tự)": "Enter the shop name (at least 3 characters)",
+  "Tìm trên Google Maps chưa được bật": "Google Maps search is not enabled",
+  "Bạn tìm nhanh quá, thử lại sau ít phút": "You are searching too fast, try again in a few minutes",
+  "Không tìm được trên Google Maps lúc này, thử lại sau": "Could not search Google Maps right now, try again later",
+  "Thông tin chưa phù hợp": "The information is not suitable",
+  "Nhập họ tên": "Enter your full name",
+  "Họ tên tối đa 80 ký tự": "Your name can have at most 80 characters",
+  "Chọn vai trò của bạn": "Choose your role",
+  "Số điện thoại / Zalo không hợp lệ": "Invalid phone / Zalo number",
+  "Link tối đa 300 ký tự": "The link can have at most 300 characters",
+  "Cần link Fanpage / website chính thức hoặc ít nhất một ảnh chứng minh": "Add the official Fanpage / website link or at least one proof image",
+  "Bạn đã gửi yêu cầu cho trang này, đang chờ duyệt.": "You have already sent a request for this page; it is waiting for review.",
+  "Bạn gửi nhiều yêu cầu quá, thử lại vào ngày mai.": "Too many requests, try again tomorrow.",
+  "Đã gửi yêu cầu. Chúng tôi sẽ đối chiếu và phản hồi trong 1–2 ngày làm việc.": "Request sent. We will check it and reply within 1–2 working days.",
+  "Trang đã được giao cho người khác sau khi đối chiếu": "After checking, the page was given to someone else",
+  "Chưa đủ thông tin để xác nhận": "Not enough information to confirm",
 };
 
 /** Tên ô trong câu "Vui lòng nhập …" / "… quá dài" */
@@ -91,6 +144,16 @@ const LABEL_EN: Record<string, string> = {
   "tên bài hát": "the song title",
   "tên bài": "the track title",
   "Nội dung": "The text",
+  "Tiêu đề": "The title",
+  "Tóm tắt": "The summary",
+  "Bình luận": "A comment",
+  "Chú thích": "The caption",
+  "Tên tác phẩm": "The title",
+  "Lời giới thiệu": "The caption",
+  "Tên": "The name",
+  "Câu giới thiệu": "The tagline",
+  "Giới thiệu": "The description",
+  "Ghi chú": "The note",
   "Lời nhắn": "The message",
   "Tên ca sĩ": "The artist name",
   "Nhóm nhạc": "The music group",
@@ -103,6 +166,12 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Vui lòng nhập (.+)$/, (x) => `Please enter ${label(x)}`],
   [/^(.+) quá dài \(tối đa (\d+) ký tự\)$/, (x, n) => `${cap(label(x))} is too long (max ${n} characters)`],
   [/^(.+) quá dài$/, (x) => `${cap(label(x))} is too long`],
+  [/^(.+) cần ít nhất (\d+) ký tự$/, (x, n) => `${cap(label(x))} needs at least ${n} characters`],
+  [/^(.+) tối đa ([\d.,]+) ký tự$/, (x, n) => `${cap(label(x))} can have at most ${n.replace(/\./g, ",")} characters`],
+  [/^Ảnh tối đa (\d+)MB$/, (n) => `Images can be at most ${n}MB`],
+  [/^Bạn đã dùng hết (\d+) lượt Trợ lý AI hôm nay, mai dùng tiếp nhé$/, (n) => `You have used all ${n} AI assistant requests today, come back tomorrow`],
+  [/^Tối đa (\d+) ảnh mỗi bài$/, (n) => `At most ${n} photos per post`],
+  [/^Tối đa (\d+) ảnh mỗi bài bàn luận$/, (n) => `At most ${n} photos per discussion`],
   [/^Tối đa (\d+) lễ thêm$/, (n) => `At most ${n} extra ceremonies`],
   [/^Lễ thêm thứ (\d+): (.+)$/, (n, rest) => `Extra ceremony ${n}: ${en(rest)}`],
 ];
@@ -132,7 +201,7 @@ function en(msg: string): string {
 export const msgIn = (lang: SiteLang, msg: string) => (lang === "en" ? en(msg) : msg);
 
 /** Đổi message + mọi lỗi theo ô của một FormState (hoặc { error }) */
-export function stateIn<T extends { message?: string; error?: string; errors?: Record<string, string[] | undefined> } | null | undefined | void>(lang: SiteLang, state: T): T {
+export function stateIn<T extends object | null | undefined | void>(lang: SiteLang, state: T): T {
   if (lang === "vi" || !state) return state;
   const s = state as { message?: string; error?: string; errors?: Record<string, string[] | undefined> };
   return {

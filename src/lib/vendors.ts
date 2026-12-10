@@ -7,20 +7,20 @@
 import type { IconName } from "@/components/MenuIcon";
 
 export const VENDOR_CATEGORIES = [
-  { value: "chup-anh", label: "Chụp ảnh cưới", icon: "camera", google: "studio chụp ảnh cưới" },
-  { value: "quay-phim", label: "Quay phim cưới", icon: "video", google: "quay phim phóng sự cưới" },
-  { value: "vay-cuoi", label: "Váy cưới & áo dài", icon: "dress", google: "cho thuê váy cưới áo dài cưới" },
-  { value: "vest", label: "Vest chú rể", icon: "suit", google: "may cho thuê vest cưới chú rể" },
-  { value: "trang-diem", label: "Trang điểm cô dâu", icon: "brush", google: "trang điểm cô dâu makeup cưới" },
-  { value: "hoa-cuoi", label: "Hoa cưới", icon: "flower", google: "hoa cưới cầm tay cô dâu" },
-  { value: "trap-an-hoi", label: "Tráp ăn hỏi", icon: "basket", google: "tráp ăn hỏi trọn gói" },
-  { value: "trang-tri", label: "Trang trí, rạp cưới", icon: "tent", google: "trang trí tiệc cưới rạp cưới" },
-  { value: "nha-hang", label: "Nhà hàng tiệc cưới", icon: "dining", google: "nhà hàng tiệc cưới" },
-  { value: "nhan-cuoi", label: "Nhẫn cưới", icon: "ring", google: "nhẫn cưới" },
-  { value: "thiep-qua", label: "Thiệp & quà cưới", icon: "gift", google: "in thiệp cưới quà cưới" },
-  { value: "xe-hoa", label: "Xe hoa", icon: "car", google: "cho thuê xe hoa cưới" },
-  { value: "mc-am-nhac", label: "MC & âm nhạc", icon: "mic", google: "MC đám cưới ban nhạc đám cưới" },
-] as const satisfies readonly { value: string; label: string; icon: IconName; google: string }[];
+  { value: "chup-anh", label: "Chụp ảnh cưới", en: "Wedding photography", icon: "camera", google: "studio chụp ảnh cưới" },
+  { value: "quay-phim", label: "Quay phim cưới", en: "Wedding videography", icon: "video", google: "quay phim phóng sự cưới" },
+  { value: "vay-cuoi", label: "Váy cưới & áo dài", en: "Wedding dresses & áo dài", icon: "dress", google: "cho thuê váy cưới áo dài cưới" },
+  { value: "vest", label: "Vest chú rể", en: "Groom suits", icon: "suit", google: "may cho thuê vest cưới chú rể" },
+  { value: "trang-diem", label: "Trang điểm cô dâu", en: "Bridal make-up", icon: "brush", google: "trang điểm cô dâu makeup cưới" },
+  { value: "hoa-cuoi", label: "Hoa cưới", en: "Wedding flowers", icon: "flower", google: "hoa cưới cầm tay cô dâu" },
+  { value: "trap-an-hoi", label: "Tráp ăn hỏi", en: "Engagement trays", icon: "basket", google: "tráp ăn hỏi trọn gói" },
+  { value: "trang-tri", label: "Trang trí, rạp cưới", en: "Decoration & tents", icon: "tent", google: "trang trí tiệc cưới rạp cưới" },
+  { value: "nha-hang", label: "Nhà hàng tiệc cưới", en: "Wedding venues", icon: "dining", google: "nhà hàng tiệc cưới" },
+  { value: "nhan-cuoi", label: "Nhẫn cưới", en: "Wedding rings", icon: "ring", google: "nhẫn cưới" },
+  { value: "thiep-qua", label: "Thiệp & quà cưới", en: "Cards & favors", icon: "gift", google: "in thiệp cưới quà cưới" },
+  { value: "xe-hoa", label: "Xe hoa", en: "Wedding cars", icon: "car", google: "cho thuê xe hoa cưới" },
+  { value: "mc-am-nhac", label: "MC & âm nhạc", en: "MC & music", icon: "mic", google: "MC đám cưới ban nhạc đám cưới" },
+] as const satisfies readonly { value: string; label: string; en: string; icon: IconName; google: string }[];
 
 export type VendorCategory = (typeof VENDOR_CATEGORIES)[number]["value"];
 export const isVendorCategory = (v: unknown): v is VendorCategory => VENDOR_CATEGORIES.some((c) => c.value === v);
@@ -35,49 +35,57 @@ export const FOCUS = [
   {
     value: "studio",
     label: "Studio chụp ảnh",
+    en: "Photo studios",
     short: "studio",
+    shortEn: "studios",
     icon: "camera",
     categories: ["chup-anh", "quay-phim"],
     kinds: [
-      { value: "", label: "Tất cả", google: "studio chụp ảnh cưới" },
-      { value: "album", label: "Album trong studio", google: "studio chụp ảnh cưới phim trường", categories: ["chup-anh"] },
-      { value: "ngoai-canh", label: "Pre-wedding ngoại cảnh", google: "chụp ảnh cưới ngoại cảnh pre-wedding", categories: ["chup-anh"] },
-      { value: "phong-su", label: "Phóng sự ngày cưới", google: "chụp ảnh phóng sự cưới", categories: ["chup-anh"] },
-      { value: "quay-phim", label: "Quay phim cưới", google: "quay phim phóng sự cưới", categories: ["quay-phim"] },
+      { value: "", label: "Tất cả", en: "All", google: "studio chụp ảnh cưới" },
+      { value: "album", label: "Album trong studio", en: "In-studio album", google: "studio chụp ảnh cưới phim trường", categories: ["chup-anh"] },
+      { value: "ngoai-canh", label: "Pre-wedding ngoại cảnh", en: "Outdoor pre-wedding", google: "chụp ảnh cưới ngoại cảnh pre-wedding", categories: ["chup-anh"] },
+      { value: "phong-su", label: "Phóng sự ngày cưới", en: "Wedding day reportage", google: "chụp ảnh phóng sự cưới", categories: ["chup-anh"] },
+      { value: "quay-phim", label: "Quay phim cưới", en: "Wedding videography", google: "quay phim phóng sự cưới", categories: ["quay-phim"] },
     ],
   },
   {
     value: "vay-cuoi",
     label: "Váy cô dâu",
+    en: "Bridal dresses",
     short: "tiệm váy cưới",
+    shortEn: "bridal shops",
     icon: "dress",
     categories: ["vay-cuoi"],
     kinds: [
-      { value: "", label: "Tất cả", google: "váy cưới cô dâu" },
-      { value: "thue", label: "Cho thuê váy", google: "cho thuê váy cưới cô dâu" },
-      { value: "may", label: "May / thiết kế", google: "may váy cưới thiết kế" },
-      { value: "ao-dai", label: "Áo dài cưới", google: "áo dài cưới cô dâu" },
+      { value: "", label: "Tất cả", en: "All", google: "váy cưới cô dâu" },
+      { value: "thue", label: "Cho thuê váy", en: "Dress rental", google: "cho thuê váy cưới cô dâu" },
+      { value: "may", label: "May / thiết kế", en: "Tailored / designer", google: "may váy cưới thiết kế" },
+      { value: "ao-dai", label: "Áo dài cưới", en: "Wedding áo dài", google: "áo dài cưới cô dâu" },
     ],
   },
   {
     value: "vest",
     label: "Vest chú rể",
+    en: "Groom suits",
     short: "tiệm vest",
+    shortEn: "suit shops",
     icon: "suit",
     categories: ["vest"],
     kinds: [
-      { value: "", label: "Tất cả", google: "vest cưới chú rể" },
-      { value: "thue", label: "Cho thuê vest", google: "cho thuê vest cưới chú rể" },
-      { value: "may", label: "May đo vest", google: "may đo vest nam chú rể" },
+      { value: "", label: "Tất cả", en: "All", google: "vest cưới chú rể" },
+      { value: "thue", label: "Cho thuê vest", en: "Suit rental", google: "cho thuê vest cưới chú rể" },
+      { value: "may", label: "May đo vest", en: "Tailored suits", google: "may đo vest nam chú rể" },
     ],
   },
 ] as const satisfies readonly {
   value: string;
   label: string;
+  en: string;
   short: string;
+  shortEn: string;
   icon: IconName;
   categories: readonly VendorCategory[];
-  kinds: readonly { value: string; label: string; google: string; categories?: readonly VendorCategory[] }[];
+  kinds: readonly { value: string; label: string; en: string; google: string; categories?: readonly VendorCategory[] }[];
 }[];
 
 export type Focus = (typeof FOCUS)[number];
@@ -159,10 +167,10 @@ export const VENDOR_KEY_RE = /^vendor\/(?:[a-z0-9]+\/[a-z0-9]+|seed\/[a-z0-9-]+)
 /** Nhận quản lý trang nhập sẵn (VendorClaim) */
 export const CLAIM_LIMITS = { images: 5, note: 1000 } as const;
 export const CLAIM_ROLES = [
-  { value: "chu", label: "Chủ cơ sở" },
-  { value: "quan-ly", label: "Quản lý" },
-  { value: "nhan-vien", label: "Nhân viên được ủy quyền" },
-  { value: "khac", label: "Khác" },
+  { value: "chu", label: "Chủ cơ sở", en: "Owner" },
+  { value: "quan-ly", label: "Quản lý", en: "Manager" },
+  { value: "nhan-vien", label: "Nhân viên được ủy quyền", en: "Authorized staff" },
+  { value: "khac", label: "Khác", en: "Other" },
 ] as const;
 export const claimRoleLabel = (v: string) => CLAIM_ROLES.find((r) => r.value === v)?.label ?? v;
 
@@ -189,8 +197,8 @@ export const inVietnam = (lat: number, lng: number) => lat >= 8 && lat <= 23.5 &
 
 export const formatKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toLocaleString("vi-VN", { maximumFractionDigits: km < 10 ? 1 : 0 })} km`);
 
-export function formatPrice(vnd: number) {
-  if (vnd >= 1_000_000) return `${(vnd / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} triệu`;
+export function formatPrice(vnd: number, lang: "vi" | "en" = "vi") {
+  if (vnd >= 1_000_000) return `${(vnd / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}${lang === "en" ? "M" : " triệu"}`;
   if (vnd >= 1_000) return `${Math.round(vnd / 1_000)}k`;
   return `${vnd.toLocaleString("vi-VN")}đ`;
 }

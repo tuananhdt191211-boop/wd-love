@@ -13,6 +13,7 @@ import { getPublishedPost, getRelatedPosts } from "@/lib/blog-public";
 import { getBlogViewer } from "@/lib/blog-viewer";
 import { PostCard } from "../PostCard";
 import { BlogComments, LikeBar } from "./BlogInteractions";
+import { T } from "@/components/T";
 import "../../luxe.css";
 import "../blog.css";
 
@@ -51,7 +52,9 @@ async function Related({ post }: { post: Post }) {
   if (!related.length) return null;
   return (
     <section className="mx-auto mt-20 w-full max-w-6xl px-5">
-      <p className="br-eyebrow">Đọc tiếp</p>
+      <p className="br-eyebrow">
+        <T vi="Đọc tiếp" en="Read next" />
+      </p>
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {related.map((p) => (
           <PostCard key={p.id} post={p} />
@@ -75,7 +78,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       <article className="flex-1 pb-10">
         <header className="mx-auto max-w-3xl px-5 pb-8 pt-12 text-center sm:pt-16">
           <Link href={`/blog?chu-de=${post.category}`} className="bl-rise inline-block rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">
-            {blogCategoryLabel(post.category)}
+            <T vi={blogCategoryLabel(post.category)} en={blogCategoryLabel(post.category, "en")} />
           </Link>
           <h1 className={`${display.className} bl-rise mt-5 text-[2.2rem] leading-[1.12] text-stone-900 sm:text-5xl`} style={{ "--d": "0.1s" } as CSSProperties}>
             {post.title}
@@ -95,9 +98,15 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               <span className="font-semibold text-stone-900">{post.author.name}</span>
             )}
             <span aria-hidden>·</span>
-            {post.publishedAt && <time dateTime={post.publishedAt.toISOString()}>{formatBlogDate(post.publishedAt)}</time>}
+            {post.publishedAt && (
+              <time dateTime={post.publishedAt.toISOString()}>
+                <T vi={formatBlogDate(post.publishedAt)} en={formatBlogDate(post.publishedAt, "en")} />
+              </time>
+            )}
             <span aria-hidden>·</span>
-            <span>{readingMinutes(post.body)} phút đọc</span>
+            <span>
+              <T vi={`${readingMinutes(post.body)} phút đọc`} en={`${readingMinutes(post.body)} min read`} />
+            </span>
           </div>
         </header>
 
@@ -115,14 +124,18 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           </Translatable>
 
           <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-stone-200 py-5">
-            <p className="text-sm text-stone-500">Bài viết hữu ích? Thả tim cho tác giả nhé.</p>
+            <p className="text-sm text-stone-500">
+              <T vi="Bài viết hữu ích? Thả tim cho tác giả nhé." en="Found it useful? Give the author a heart." />
+            </p>
             <Suspense fallback={<span className="h-10 w-40 animate-pulse rounded-full bg-stone-100" />}>
               <Interactions post={post} part="like" />
             </Suspense>
           </div>
 
           <div className="mt-12">
-            <Suspense fallback={<p className="text-sm text-stone-500">Đang tải bình luận…</p>}>
+            <Suspense fallback={<p className="text-sm text-stone-500">
+                  <T vi="Đang tải bình luận…" en="Loading comments…" />
+                </p>}>
               <Interactions post={post} part="comments" />
             </Suspense>
           </div>
@@ -134,11 +147,16 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       <div className="mx-auto mt-16 w-full max-w-3xl px-5 pb-20">
         <div className="relative overflow-hidden rounded-[2rem] border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-8 shadow-sm text-center sm:p-10">
           <p className={`${display.className} text-2xl sm:text-3xl`}>
-            Bạn cũng có <em className="br-grad-text pr-1">câu chuyện</em> muốn kể?
+            <T
+              vi={<>Bạn cũng có <em className="br-grad-text pr-1">câu chuyện</em> muốn kể?</>}
+              en={<>Do you have a <em className="br-grad-text pr-1">story</em> to tell too?</>}
+            />
           </p>
-          <p className="mt-3 text-sm text-stone-500">Chia sẻ kinh nghiệm cưới để giúp những cặp đôi đang chuẩn bị.</p>
+          <p className="mt-3 text-sm text-stone-500">
+            <T vi="Chia sẻ kinh nghiệm cưới để giúp những cặp đôi đang chuẩn bị." en="Share your wedding experience to help couples who are planning theirs." />
+          </p>
           <Link href="/quan-ly/blog/viet" className="btn-primary mt-6">
-            Viết bài
+            <T vi="Viết bài" en="Write a post" />
           </Link>
         </div>
       </div>
