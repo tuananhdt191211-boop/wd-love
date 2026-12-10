@@ -26,6 +26,8 @@ const SHOWCASE = ["hong-phan", "xanh-reu", "sen-hong", "den-vang", "hai-quy-tran
 
 /** Mẫu trong khung điện thoại ở phần đầu trang */
 const HERO_TEMPLATE = "hong-phan";
+/** Mẫu trong điện thoại ở phần Tính năng */
+const FEATURE_TEMPLATE = "xanh-reu";
 
 const NAV: [string, string][] = [
   ["/mau-thiep", "Mẫu thiệp"],
@@ -55,7 +57,7 @@ const SERVICES: { href: string; img: string; title: string; desc: string }[] = [
   { href: "/dich-vu-cuoi", img: "/mau/bride-lg.webp", title: "Studio cưới", desc: "Tìm studio chụp ảnh, váy cưới và vest gần bạn, kèm đánh giá từ Google Maps." },
   { href: "/khoanh-khac", img: "/mau/roses-lg.webp", title: "Khoảnh khắc cưới", desc: "Ảnh cưới do các cặp đôi chia sẻ, nguồn cảm hứng cho bộ ảnh của bạn." },
   { href: "/cong-dong", img: "/mau/tea-lg.webp", title: "Cộng đồng", desc: "Hỏi kinh nghiệm, xem tác phẩm và kết nối với nhiếp ảnh gia, họa sĩ." },
-  { href: "/blog", img: "/mau/letter-lg.webp", title: "Blog cưới", desc: "Kinh nghiệm chuẩn bị đám cưới từ những người đã trải qua." },
+  { href: "/blog", img: "/mau/rings-lg.webp", title: "Blog cưới", desc: "Kinh nghiệm chuẩn bị đám cưới từ những người đã trải qua." },
 ];
 
 const STUDIO_POINTS = [
@@ -93,6 +95,7 @@ const FAQ: [string, string][] = [
 export default function Home() {
   const openings = Object.values(OPENING_LABEL).length;
   const heroTemplate = getTemplate(HERO_TEMPLATE);
+  const featureTemplate = getTemplate(FEATURE_TEMPLATE);
 
   return (
     <div className="lx-page lp hm flex flex-1 flex-col">
@@ -123,36 +126,51 @@ export default function Home() {
 
       <main className="flex-1">
         {/* ================= Phần đầu: tạo thiệp ================= */}
-        <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-28 lg:pt-20">
-          <div className="lx-rise" style={{ "--d": "0.05s" } as CSSProperties}>
-            <p className="hm-label">Thiệp cưới online</p>
-            <h1 className={`${display.className} mt-5 text-[2.75rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.4rem]`}>
-              Thiệp cưới online,
-              <br />
-              <em className="text-[var(--hm-accent)]">trang nhã</em> như thiệp in
-            </h1>
-            <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-[var(--lx-dim)] sm:text-[17px]">
-              Chọn một trong {TEMPLATES.length} mẫu thiệp được thiết kế sẵn, điền thông tin lễ cưới và gửi cho khách qua Zalo, Facebook. Khách mở thiệp,
-              xác nhận tham dự và gửi lời chúc ngay trên điện thoại.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href={CREATE_HREF} className="hm-btn hm-btn-primary">
-                Tạo thiệp miễn phí
-              </Link>
-              <Link href="/mau-thiep" prefetch={false} className="hm-btn hm-btn-outline">
-                Xem mẫu thiệp
-              </Link>
+        <section className="hm-hero relative overflow-hidden">
+          <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-10 sm:pt-14 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-28 lg:pt-16">
+            <div className="lx-rise relative z-10" style={{ "--d": "0.05s" } as CSSProperties}>
+              <p className="hm-label">Thiệp cưới online</p>
+              <h1 className={`${display.className} mt-5 text-[2.45rem] font-normal leading-[1.06] tracking-tight sm:text-[4rem] lg:text-[4.75rem]`}>
+                Thiệp cưới online,
+                <br />
+                <em className="hm-grad">trang nhã</em> như thiệp in
+              </h1>
+              <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-[var(--lx-dim)] sm:text-[17px]">
+                Chọn một trong {TEMPLATES.length} mẫu thiệp được thiết kế sẵn, điền thông tin lễ cưới và gửi cho khách qua Zalo, Facebook. Khách mở
+                thiệp, xác nhận tham dự và gửi lời chúc ngay trên điện thoại.
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Link href={CREATE_HREF} className="hm-btn hm-btn-primary">
+                  Tạo thiệp miễn phí <span aria-hidden>→</span>
+                </Link>
+                <Link href="/mau-thiep" prefetch={false} className="hm-btn hm-btn-outline">
+                  Xem {TEMPLATES.length} mẫu thiệp
+                </Link>
+              </div>
+              <p className="hm-trust mt-7">
+                <span>Miễn phí để bắt đầu</span>
+                <span>Sửa không giới hạn</span>
+                <span className="max-sm:hidden">Không cần thẻ</span>
+              </p>
             </div>
-            <p className="mt-5 text-sm text-[var(--lx-dim)]">Miễn phí để bắt đầu. Không cần thẻ thanh toán.</p>
-          </div>
 
-          {/* Ảnh cưới lớn + thiệp trong điện thoại đặt chồng lên */}
-          <div className="lx-rise relative mx-auto w-full max-w-[520px] pb-10 pl-10 sm:pl-16" style={{ "--d": "0.2s" } as CSSProperties} aria-hidden>
-            <div className="hm-photo aspect-[4/5] w-full shadow-[0_40px_80px_-50px_rgb(28_25_23/0.6)]">
-              <img src="/mau/white-lg.webp" alt="" fetchPriority="high" />
-            </div>
-            <div className="absolute bottom-0 left-0 w-[38%] min-w-[130px] max-w-[190px] drop-shadow-[0_30px_40px_rgb(28_25_23/0.35)]">
-              <LuxeDevice t={heroTemplate} />
+            {/* Ảnh cưới lớn, ảnh nhẫn chồng góc, thiệp trong điện thoại và con dấu chữ xoay */}
+            <div className="relative mx-auto w-full max-w-[560px] pb-12 pl-10 pr-6 pt-6 sm:pl-20 sm:pr-10" aria-hidden>
+              <div className="lx-rise hm-photo hm-shadow aspect-[4/5] w-full" style={{ "--d": "0.15s" } as CSSProperties}>
+                <img src="/mau/red-lg.webp" alt="" fetchPriority="high" className="hm-kenburns" />
+              </div>
+              <div
+                className="lx-rise hm-photo hm-shadow absolute right-0 top-0 aspect-square w-[30%] max-w-[170px] border-[5px] border-white"
+                style={{ "--d": "0.35s" } as CSSProperties}
+              >
+                <img src="/mau/rings-sm.webp" alt="" />
+              </div>
+              <div className="lx-rise absolute bottom-0 left-0 w-[36%] min-w-[124px] max-w-[190px]" style={{ "--d": "0.5s" } as CSSProperties}>
+                <div className="hm-float drop-shadow-[0_30px_40px_rgb(28_25_23/0.35)]">
+                  <LuxeDevice t={heroTemplate} />
+                </div>
+              </div>
+              <Seal className="lx-rise absolute -right-1 bottom-[18%] w-[26%] min-w-[100px] max-w-[128px] sm:-right-3" />
             </div>
           </div>
         </section>
@@ -168,14 +186,14 @@ export default function Home() {
             ].map(([n, l], i) => (
               <div key={l} className={`flex flex-col-reverse py-7 sm:py-9 ${i % 2 ? "pl-5 sm:pl-8" : ""} ${i > 0 ? "lg:border-l lg:border-[var(--lx-line)] lg:pl-8" : ""} ${i < 2 ? "border-b border-[var(--lx-line)] lg:border-b-0" : ""}`}>
                 <dt className="mt-1 text-sm text-[var(--lx-dim)]">{l}</dt>
-                <dd className={`${display.className} text-3xl sm:text-4xl`}>{n}</dd>
+                <dd className={`${display.className} hm-grad text-[2rem] leading-tight sm:text-5xl`}>{n}</dd>
               </div>
             ))}
           </dl>
         </section>
 
         {/* ================= Bộ sưu tập mẫu ================= */}
-        <section id="mau-thiep" className="scroll-mt-20 py-24 sm:py-28">
+        <section id="mau-thiep" className="hm-blush scroll-mt-20 py-24 sm:py-28">
           <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 md:flex-row md:items-end md:justify-between">
             <Heading label="Bộ sưu tập" title="Mẫu thiệp cho mọi phong cách">
               Hiện đại, cổ điển, châu Âu, thiệp Việt truyền thống. Mỗi mẫu có màn mở thiệp, màu sắc và hiệu ứng riêng.
@@ -194,7 +212,7 @@ export default function Home() {
             <ol className="mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
               {STEPS.map(([title, desc], i) => (
                 <li key={title} className="hm-rule lp-reveal pt-6" style={{ "--i": i } as CSSProperties}>
-                  <span className={`${display.className} text-[3.5rem] leading-none text-[var(--hm-accent)]`}>{String(i + 1).padStart(2, "0")}</span>
+                  <span className={`${display.className} hm-grad text-[4rem] leading-none`}>{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="mt-5 text-lg font-semibold">{title}</h3>
                   <p className="mt-2 leading-relaxed text-[var(--lx-dim)]">{desc}</p>
                 </li>
@@ -212,8 +230,13 @@ export default function Home() {
         <section id="tinh-nang" className="scroll-mt-20 border-t border-[var(--lx-line)] py-24 sm:py-28">
           <div className="mx-auto grid max-w-7xl gap-14 px-5 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
             <div className="lp-reveal lg:sticky lg:top-24 lg:self-start">
-              <div className="hm-photo aspect-[4/5]">
-                <img src="/mau/rings-lg.webp" alt="Nhẫn cưới" loading="lazy" />
+              <div className="relative pb-10 pr-10 sm:pr-16" aria-hidden>
+                <div className="hm-photo hm-shadow aspect-[4/5]">
+                  <img src="/mau/letter-lg.webp" alt="" loading="lazy" />
+                </div>
+                <div className="absolute bottom-0 right-0 w-[36%] min-w-[124px] max-w-[180px] drop-shadow-[0_30px_40px_rgb(28_25_23/0.35)]">
+                  <LuxeDevice t={featureTemplate} />
+                </div>
               </div>
             </div>
             <div>
@@ -239,17 +262,19 @@ export default function Home() {
             <Heading label="Hơn một tấm thiệp" title="Đồng hành cùng bạn đến ngày cưới">
               Từ lúc tìm studio chụp ảnh đến khi gửi thiệp, mọi thứ bạn cần đều ở một nơi.
             </Heading>
-            <div className="mt-14 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {SERVICES.map((s, i) => (
                 <Link key={s.href} href={s.href} prefetch={false} className="lp-reveal group block" style={{ "--i": i % 4 } as CSSProperties}>
-                  <div className="hm-photo aspect-[4/5]">
+                  <div className="hm-photo hm-tile relative aspect-[3/4]">
                     <img src={s.img} alt="" loading="lazy" />
+                    <div className="absolute inset-x-0 bottom-0 p-6 text-white">
+                      <h3 className={`${display.className} text-[1.7rem] leading-tight`}>{s.title}</h3>
+                      <p className="mt-2 text-[14.5px] leading-relaxed text-white/85">{s.desc}</p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">
+                        Tìm hiểu thêm <span aria-hidden className="transition group-hover:translate-x-1">→</span>
+                      </span>
+                    </div>
                   </div>
-                  <h3 className={`${display.className} mt-5 text-2xl`}>{s.title}</h3>
-                  <p className="mt-2 leading-relaxed text-[var(--lx-dim)]">{s.desc}</p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--hm-accent)]">
-                    Tìm hiểu thêm <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>
-                  </span>
                 </Link>
               ))}
             </div>
@@ -257,7 +282,7 @@ export default function Home() {
         </section>
 
         {/* ================= Creator Studio ================= */}
-        <section id="creator-studio" className="hm-dark scroll-mt-20 py-24 sm:py-28">
+        <section id="creator-studio" className="hm-dark relative scroll-mt-20 overflow-hidden py-24 sm:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 lg:grid-cols-2 lg:gap-20">
             <div className="lp-reveal">
               <p className="hm-label">Dành cho nhiếp ảnh gia và họa sĩ</p>
@@ -283,10 +308,10 @@ export default function Home() {
               </div>
             </div>
             <div className="lp-reveal grid grid-cols-2 gap-4" style={{ "--i": 1 } as CSSProperties} aria-hidden>
-              <div className="hm-photo aspect-[3/4]">
+              <div className="hm-photo aspect-[3/4] -rotate-2">
                 <img src="/mau/groom-lg.webp" alt="" loading="lazy" />
               </div>
-              <div className="hm-photo mt-12 aspect-[3/4]">
+              <div className="hm-photo mt-12 aspect-[3/4] rotate-2">
                 <img src="/mau/bouquet-lg.webp" alt="" loading="lazy" />
               </div>
             </div>
@@ -342,7 +367,7 @@ export default function Home() {
         {/* ================= Lời mời cuối ================= */}
         <section className="px-5 pb-24">
           <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[1.75rem]">
-            <img src="/mau/red-lg.webp" alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <img src="/mau/white-lg.webp" alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/60 to-stone-950/20" />
             <div className="relative max-w-2xl px-7 py-20 text-white sm:px-14 sm:py-28">
               <h2 className={`${display.className} text-[2.4rem] font-normal leading-[1.1] sm:text-[3.4rem]`}>Gửi lời mời thật đẹp cho ngày trọng đại</h2>
@@ -480,16 +505,16 @@ function PriceCard({
 }) {
   return (
     <div
-      className={`lp-reveal relative flex flex-col rounded-[1.5rem] border p-7 sm:p-8 ${highlight ? "border-stone-900 bg-white shadow-[0_30px_60px_-40px_rgb(28_25_23/0.5)]" : "border-[var(--lx-line)] bg-white/60"}`}
+      className={`lp-reveal relative flex flex-col rounded-[1.5rem] border p-7 sm:p-8 ${highlight ? "hm-dark hm-price-hi border-transparent max-md:order-first md:-my-4 md:py-12" : "border-[var(--lx-line)] bg-white/70"}`}
       style={{ "--i": i } as CSSProperties}
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">{name}</h3>
-        {highlight && <span className="rounded-full bg-stone-900 px-3 py-1 text-xs font-semibold text-white">Được chọn nhiều</span>}
+        {highlight && <span className="hm-badge">Được chọn nhiều</span>}
       </div>
       <div className="mt-5 flex items-baseline gap-2">
         <span className={`${display.className} text-5xl lining-nums`}>{price}</span>
-        <span className="text-sm text-[var(--lx-dim)]">/ đám cưới</span>
+        <span className={`text-sm ${highlight ? "text-white/60" : "text-[var(--lx-dim)]"}`}>/ đám cưới</span>
       </div>
       <ul className="hm-rule mt-7 flex-1 space-y-3 pt-7 text-[15px]">
         {features.map((f) => (
@@ -498,9 +523,30 @@ function PriceCard({
           </li>
         ))}
       </ul>
-      <Link href={CREATE_HREF} className={`hm-btn mt-9 w-full ${highlight ? "hm-btn-primary" : "hm-btn-outline"}`}>
+      <Link href={CREATE_HREF} className={`hm-btn mt-9 w-full ${highlight ? "hm-btn-primary hm-btn-glow" : "hm-btn-outline"}`}>
         {cta}
       </Link>
+    </div>
+  );
+}
+
+/** Con dấu tròn: chữ chạy vòng quanh (xoay chậm trên máy có chuột), giữa là số mẫu thiệp */
+function Seal({ className }: { className?: string }) {
+  const text = "THIỆP CƯỚI ONLINE · TRANG NHÃ · TINH TẾ · ";
+  return (
+    <div className={`${className} hm-seal`}>
+      <svg viewBox="0 0 120 120" className="hm-seal-ring">
+        <defs>
+          <path id="hm-seal-path" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" />
+        </defs>
+        <text fontSize="8.6" fontWeight="600" letterSpacing="1.6" fill="currentColor">
+          <textPath href="#hm-seal-path">{text}</textPath>
+        </text>
+      </svg>
+      <span className="absolute inset-0 grid place-content-center text-center leading-none">
+        <span className={`${display.className} text-[1.55rem] sm:text-[1.9rem]`}>{TEMPLATES.length}</span>
+        <span className="mt-1 text-[7.5px] font-semibold uppercase tracking-[0.14em] sm:text-[9px] sm:tracking-[0.18em]">mẫu thiệp</span>
+      </span>
     </div>
   );
 }

@@ -14,10 +14,143 @@
   --lx-line: rgb(28 25 23 / 0.1);
   --hm-accent: #be123c;
 }
-/* Nền ngà phẳng, chỉ một quầng ấm rất nhẹ phía trên */
+/* Nền ngà, quầng hồng đào phía trên phần đầu trang */
 .hm.lx-page::before {
-  height: 900px;
-  background: radial-gradient(70% 55% at 85% 0%, rgb(254 226 226 / 0.55), transparent 70%);
+  height: 1100px;
+  background:
+    radial-gradient(55% 50% at 88% 8%, rgb(254 205 211 / 0.7), transparent 70%),
+    radial-gradient(40% 40% at 60% 40%, rgb(254 215 170 / 0.45), transparent 70%),
+    radial-gradient(35% 35% at 5% 10%, rgb(255 228 230 / 0.6), transparent 70%);
+}
+
+/* Chữ chuyển màu hồng → cam (tiêu đề, số liệu) */
+.hm-grad {
+  background: linear-gradient(100deg, #be123c 0%, #e11d48 35%, #f97316 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em; /* chữ nghiêng không bị cắt */
+}
+
+/* Ba ý ngắn dưới nút, cách nhau bằng chấm tròn */
+.hm-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0;
+  font-size: 0.875rem;
+  color: var(--lx-dim);
+}
+.hm-trust span + span::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 0.75rem 0.2em;
+  border-radius: 50%;
+  background: #f43f5e;
+  vertical-align: middle;
+}
+
+.hm-shadow {
+  box-shadow: 0 40px 80px -40px rgb(76 5 25 / 0.45);
+}
+
+/* Con dấu chữ xoay ở phần đầu */
+.hm-seal {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  color: #be123c;
+  box-shadow: 0 20px 40px -20px rgb(76 5 25 / 0.45);
+}
+.hm-seal-ring {
+  position: absolute;
+  inset: 4%;
+}
+
+/* Dải hồng phấn cho bộ sưu tập mẫu */
+.hm-blush {
+  background:
+    radial-gradient(50% 80% at 0% 0%, rgb(255 228 230 / 0.9), transparent 70%),
+    radial-gradient(50% 80% at 100% 100%, rgb(255 237 213 / 0.9), transparent 70%),
+    #fdf4f1;
+}
+
+/* Thẻ ảnh có chữ đè: lớp tối dần phía dưới */
+.hm-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(12 10 9 / 0.82) 0%, rgb(12 10 9 / 0.25) 45%, transparent 70%);
+  pointer-events: none;
+}
+.hm-tile > div {
+  z-index: 1;
+}
+
+/* Gói giá nổi bật: nền tối, viền chuyển màu */
+.hm-price-hi {
+  background:
+    linear-gradient(#1c1917, #1c1917) padding-box,
+    linear-gradient(140deg, #fb7185, #f97316 60%, #1c1917) border-box;
+  border: 1.5px solid transparent;
+  box-shadow: 0 40px 80px -40px rgb(76 5 25 / 0.7);
+}
+.hm-badge {
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(100deg, #e11d48, #f97316);
+}
+.hm-btn-glow {
+  background: linear-gradient(100deg, #e11d48, #f97316);
+}
+.hm-btn-glow:hover {
+  background: linear-gradient(100deg, #be123c, #ea580c);
+}
+
+/* Dải tối: quầng hồng ấm phía sau */
+section.hm-dark::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10% auto auto;
+  width: 60%;
+  height: 90%;
+  background: radial-gradient(closest-side, rgb(225 29 72 / 0.28), transparent);
+  pointer-events: none;
+}
+section.hm-dark > * {
+  position: relative;
+}
+
+/* Chuyển động chậm, chỉ trên máy có chuột (điện thoại giữ nguyên để mượt) */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hm-kenburns {
+    animation: hm-kenburns 18s ease-in-out infinite alternate;
+  }
+  .hm-float {
+    animation: hm-float 6s ease-in-out infinite;
+  }
+  .hm-seal-ring {
+    animation: hm-spin 24s linear infinite;
+  }
+}
+@keyframes hm-kenburns {
+  to {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
+}
+@keyframes hm-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes hm-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .hm-label {
@@ -49,12 +182,12 @@
   transform: scale(0.98);
 }
 .hm-btn-primary {
-  background: #e11d48;
+  background: linear-gradient(100deg, #e11d48, #f43f5e 60%, #fb7185);
   color: white;
   box-shadow: 0 10px 24px -14px rgb(190 18 60 / 0.9);
 }
 .hm-btn-primary:hover {
-  background: #be123c;
+  background: linear-gradient(100deg, #be123c, #e11d48 60%, #f43f5e);
 }
 .hm-btn-outline {
   border: 1px solid rgb(28 25 23 / 0.18);
@@ -142,6 +275,10 @@
 .hm-dark .hm-link {
   color: #fff;
 }
+.hm-dark .hm-rule.pt-7,
+.hm-price-hi .hm-rule {
+  border-color: rgb(255 255 255 / 0.14);
+}
 
 /* Header trang chủ: nút "Tạo thiệp" phẳng, chữ thường như các nút khác của trang */
 .hm .lx-account a.btn-primary {
@@ -171,5 +308,10 @@
   .hm-faq .hm-plus,
   .hm-btn {
     transition: none !important;
+  }
+  .hm-kenburns,
+  .hm-float,
+  .hm-seal-ring {
+    animation: none !important;
   }
 }
