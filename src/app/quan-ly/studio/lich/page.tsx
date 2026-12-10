@@ -3,12 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { addDays, dayKey, dayStart, daysOf, dayState, formatDay, formatVnd, isDayKey, isMonthKey, loadByDay, monthGrid, monthLabel, shiftMonth, STATUS_META, timeOf, WEEKDAYS } from "@/lib/booking";
+import { addDays, dayKey, googleCalendarUrl, dayStart, daysOf, dayState, formatDay, formatVnd, isDayKey, isMonthKey, loadByDay, monthGrid, monthLabel, shiftMonth, STATUS_META, timeOf, WEEKDAYS } from "@/lib/booking";
 import { isCreatorRole, SPECIALTIES_BY_ROLE } from "@/lib/studio-tags";
 import { BookingCard, type BookingRow } from "./BookingCard";
 import { BookingForm } from "./BookingForm";
 import { AddButton } from "./AddButton";
 import { BookingSettings } from "./BookingSettings";
+import { CalendarSync, PhoneCalendarButton } from "./PhoneCalendar";
+import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Lịch làm việc" };
 
@@ -56,6 +58,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
       bookingEnabled: true,
       dailyCapacity: true,
       bookingNote: true,
+      calendarToken: true,
     },
   });
   if (!profile || !isCreatorRole(profile.role)) redirect("/quan-ly/studio");
@@ -65,6 +68,15 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
   const month = isMonthKey(one(sp.thang)) ? one(sp.thang)! : today.slice(0, 7);
   const rawDay = one(sp.ngay);
   const selected = isDayKey(rawDay) && rawDay.startsWith(month) ? rawDay : today.startsWith(month) ? today : `${month}-01`;
+  // Vừa lưu (?da-luu=<id>): mời lưu ngay lịch đó vào app Lịch của điện thoại
+  const savedId = one(sp["da-luu"]);
+  const saved =
+    savedId && savedId !== "1"
+      ? await db.studioBooking.findFirst({
+          where: { id: savedId, profileId: profile.id, isBlock: false, status: { not: "CANCELLED" } },
+          select: { id: true, title: true, startAt: true, endAt: true, allDay: true, location: true, service: true, clientName: true, clientPhone: true },
+        })
+      : null;
   const cells = monthGrid(month);
   const from = dayStart(`${month}-01`);
   const to = dayStart(`${shiftMonth(month, 1)}-01`);
@@ -284,7 +296,24 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
               {formatDay(selected)}
               {selected === today && <span className="ml-2 text-xs font-semibold text-rose-600">Hôm nay</span>}
             </h2>
-            {sp["da-luu"] && <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">✓ Đã lưu lịch.</p>}
+            {sp["da-luu"] && (
+              <div className="mt-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200">
+                <p>✓ Đã lưu lịch{saved ? `: ${saved.title}` : "."}</p>
+                {saved && !profile.calendarToken && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <PhoneCalendarButton
+                      variant="button"
+                      icsHref={`/api/studio/lich/${saved.id}/ics`}
+                      googleHref={googleCalendarUrl({
+                        ...saved,
+                        details: [saved.service, saved.clientName && `Khách: ${saved.clientName}`, saved.clientPhone && `ĐT: ${saved.clientPhone}`].filter(Boolean).join("\n"),
+                      })}
+                    />
+                  </div>
+                )}
+                {saved && profile.calendarToken && <p className="mt-1 text-xs text-emerald-700">📱 Đã đồng bộ: lịch này tự hiện trên điện thoại ở lần tải lại tới.</p>}
+              </div>
+            )}
             {dayList.length ? (
               <ul className="mt-3 space-y-3">
                 {dayList.map((b) => (
@@ -326,6 +355,11 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
       >
         ＋
       </AddButton>
+
+      <section id="dong-bo" className="card max-w-2xl scroll-mt-24">
+        <h2 className="mb-3 font-bold">📱 Tự động đưa lịch vào điện thoại</h2>
+        <CalendarSync initialToken={profile.calendarToken} siteUrl={siteUrl()} />
+      </section>
 
       <section className="card max-w-2xl">
         <h2 className="mb-4 font-bold">⚙️ Nhận đặt lịch qua trang Studio</h2>

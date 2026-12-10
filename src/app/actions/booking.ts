@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { pushBookingRequest } from "@/lib/push-events";
 import { refresh, updateTag } from "next/cache";
@@ -84,7 +85,8 @@ function invalidate(profile: { id: string; username: string }) {
 /** Thêm / sửa một lịch hoặc khoảng bận riêng */
 export async function saveBooking(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myCreatorProfile();
-  const raw = formToObject(formData);
+  // Ô không hiện trên form (lịch một ngày không có "Đến ngày", Bận riêng không có ô khách / tiền) = rỗng
+  const raw = { ...Object.fromEntries(Object.keys(bookingSchema.shape).map((k) => [k, ""])), ...formToObject(formData) };
   // Tiền gõ tắt: "8tr", "800k", "8.000.000"
   const price = parseMoney(raw.priceVnd);
   const deposit = parseMoney(raw.depositVnd);
@@ -135,9 +137,10 @@ export async function saveBooking(_prev: FormState, formData: FormData): Promise
     note: d.note || null,
   };
   if (existing) await db.studioBooking.update({ where: { id: existing.id }, data });
-  else await db.studioBooking.create({ data: { ...data, profileId: profile.id, status } });
+  const savedId = existing?.id ?? (await db.studioBooking.create({ data: { ...data, profileId: profile.id, status }, select: { id: true } })).id;
   invalidate(profile);
-  redirect(`/quan-ly/studio/lich?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=1#chi-tiet`);
+  // `da-luu` = id lịch vừa lưu: trang Lịch hiện nút "Thêm vào lịch điện thoại" cho đúng lịch đó
+  redirect(`/quan-ly/studio/lich?thang=${dayKey(startAt).slice(0, 7)}&ngay=${dayKey(startAt)}&da-luu=${savedId}#chi-tiet`);
 }
 
 /** Đổi trạng thái: xác nhận (kiểm tra trùng), xong, hủy (kèm lý do), mở lại */
@@ -263,4 +266,17 @@ export async function requestBooking(username: string, _prev: FormState, formDat
   });
   after(() => pushBookingRequest(created.id));
   return { ok: true, message: `Đã gửi yêu cầu cho ${formatDay(d.date)}. Studio sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận.` };
+}
+
+/**
+ * Link đăng ký lịch (Lịch iPhone / Google Lịch tự cập nhật): `on` tạo khóa nếu chưa có, `reset` đổi khóa
+ * (link cũ ngừng chạy, phải đăng ký lại), `off` tắt hẳn. Trả về khóa hiện tại.
+ */
+export async function setCalendarFeed(mode: "on" | "reset" | "off"): Promise<{ token: string | null }> {
+  const profile = await myCreatorProfile();
+  const current = await db.creatorProfile.findUnique({ where: { id: profile.id }, select: { calendarToken: true } });
+  if (mode === "on" && current?.calendarToken) return { token: current.calendarToken };
+  const token = mode === "off" ? null : randomBytes(24).toString("base64url");
+  await db.creatorProfile.update({ where: { id: profile.id }, data: { calendarToken: token } });
+  return { token };
 }

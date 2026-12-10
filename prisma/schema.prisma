@@ -418,6 +418,8 @@ model CreatorProfile {
   dailyCapacity  Int             @default(1)
   /// Lưu ý hiện trên form đặt lịch, vd "Cọc 30% để giữ lịch"
   bookingNote    String?
+  /// Khóa bí mật của link đăng ký lịch (/api/lich/{token}.ics) cho Lịch iPhone / Google Lịch; null = chưa bật, đổi = link cũ ngừng chạy
+  calendarToken  String?         @unique
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
