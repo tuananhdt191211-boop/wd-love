@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { pushNewFollower, pushPicksSubmitted, pushStudioComment, pushStudioLike } from "@/lib/push-events";
 import { cleanPickTags, PICK_LIMIT_MAX } from "@/lib/proofing";
+import { MAX_ALBUM_VIDEOS, parseVideoUrl } from "@/lib/studio-video";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -776,3 +777,51 @@ export async function cancelStudioUnlock(code: string) {
   redirect(`/studio/${order.album.profile.username}/${order.album.slug}`);
 }
 
+
+/* ───────────── Video trong album (link YouTube / Vimeo / Google Drive / mp4) ───────────── */
+
+/** Album của chính chủ đang đăng nhập */
+async function myAlbum(albumId: string) {
+  const user = await requireUser();
+  return db.studioAlbum.findFirst({ where: { id: albumId, profile: { userId: user.id } }, select: { id: true, profile: { select: { username: true } } } });
+}
+
+/** Thêm video vào album bằng link (không tải file lên) */
+export async function addAlbumVideo(albumId: string, _prev: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const album = await myAlbum(albumId);
+  if (!album) return { error: "Không tìm thấy album" };
+  const url = String(formData.get("url") ?? "").trim().slice(0, 1000);
+  const title = String(formData.get("title") ?? "").trim().replace(/\s+/g, " ").slice(0, 120) || null;
+  const parsed = parseVideoUrl(url);
+  if (!parsed) return { error: "Chưa nhận ra link. Dán link YouTube, Vimeo, Google Drive (đã bật “Bất kỳ ai có đường liên kết”) hoặc file .mp4 bắt đầu bằng https://" };
+  const count = await db.studioAlbumVideo.count({ where: { albumId } });
+  if (count >= MAX_ALBUM_VIDEOS) return { error: `Mỗi album tối đa ${MAX_ALBUM_VIDEOS} video` };
+  await db.studioAlbumVideo.create({ data: { albumId, url, title, ...parsed, sortOrder: count } });
+  updateTag(studioAlbumTag(albumId));
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteAlbumVideo(videoId: string) {
+  const user = await requireUser();
+  const v = await db.studioAlbumVideo.findFirst({ where: { id: videoId, album: { profile: { userId: user.id } } }, select: { id: true, albumId: true } });
+  if (!v) return;
+  await db.studioAlbumVideo.delete({ where: { id: v.id } });
+  updateTag(studioAlbumTag(v.albumId));
+  refresh();
+}
+
+/** Đưa video lên đầu / xuống cuối danh sách (dir = -1 lên, 1 xuống) */
+export async function moveAlbumVideo(videoId: string, dir: -1 | 1) {
+  const user = await requireUser();
+  const v = await db.studioAlbumVideo.findFirst({ where: { id: videoId, album: { profile: { userId: user.id } } }, select: { id: true, albumId: true } });
+  if (!v) return;
+  const list = await db.studioAlbumVideo.findMany({ where: { albumId: v.albumId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } });
+  const i = list.findIndex((x) => x.id === v.id);
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await db.$transaction(list.map((x, k) => db.studioAlbumVideo.update({ where: { id: x.id }, data: { sortOrder: k } })));
+  updateTag(studioAlbumTag(v.albumId));
+  refresh();
+}

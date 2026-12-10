@@ -10,7 +10,10 @@ import { promptInstall, useInstallState } from "./install";
  * iPhone/iPad: mở khung hướng dẫn 3 bước (Apple không cho web tự hiện hộp cài).
  * Đang mở trong app rồi thì không hiện gì.
  */
-export function InstallApp({ render }: { render: (open: () => void, label: string) => ReactNode }) {
+/** Cài một "app" khác app chính (vd album của studio): tên và biểu tượng hiện trong hướng dẫn */
+export type InstallBrand = { name: string; icon: string; note: string };
+
+export function InstallApp({ render, brand }: { render: (open: () => void, label: string) => ReactNode; brand?: InstallBrand }) {
   const state = useInstallState();
   const [guide, setGuide] = useState(false);
   if (state === "installed" || state === "server") return null;
@@ -22,7 +25,7 @@ export function InstallApp({ render }: { render: (open: () => void, label: strin
   return (
     <>
       {render(open, state === "prompt" ? "Cài app trên điện thoại" : "Cài app lên màn hình chính")}
-      {guide && createPortal(<Guide ios={state === "ios"} onClose={() => setGuide(false)} />, document.body)}
+      {guide && createPortal(<Guide ios={state === "ios"} brand={brand} onClose={() => setGuide(false)} />, document.body)}
     </>
   );
 }
@@ -46,15 +49,15 @@ function ShareIcon() {
   );
 }
 
-function Guide({ ios, onClose }: { ios: boolean; onClose: () => void }) {
+function Guide({ ios, brand, onClose }: { ios: boolean; brand?: InstallBrand; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-stone-900/50 p-3 backdrop-blur-sm sm:items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label="Cách cài app">
       <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl [animation:am-in_.2s_ease-out]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- biểu tượng app tĩnh */}
-          <img src="/app/icon-192.png" alt="" className="h-12 w-12 rounded-2xl shadow-md" />
+          <img src={brand?.icon ?? "/app/icon-192.png"} alt="" className="h-12 w-12 rounded-2xl object-cover shadow-md" />
           <div>
-            <p className="font-semibold text-stone-900">Cài {SITE_NAME} lên điện thoại</p>
+            <p className="font-semibold text-stone-900">Cài {brand?.name ?? SITE_NAME} lên điện thoại</p>
             <p className="text-xs text-stone-500">Miễn phí, không cần tải từ cửa hàng ứng dụng</p>
           </div>
         </div>
@@ -84,7 +87,7 @@ function Guide({ ios, onClose }: { ios: boolean; onClose: () => void }) {
           </ol>
         )}
         <p className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800">
-          Biểu tượng {SITE_NAME} sẽ nằm trên màn hình chính, mở ra toàn màn hình như app thật. Web cập nhật là app cập nhật theo.
+          {brand?.note ?? `Biểu tượng ${SITE_NAME} sẽ nằm trên màn hình chính, mở ra toàn màn hình như app thật. Web cập nhật là app cập nhật theo.`}
         </p>
         <button type="button" onClick={onClose} className="btn-primary mt-5 w-full py-3">
           Đã hiểu

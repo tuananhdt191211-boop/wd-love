@@ -250,3 +250,14 @@ export async function getClientRequests(opts: { need?: string; cursor?: string; 
   const items = hasMore ? rows.slice(0, take) : rows;
   return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
 }
+
+/** Video của album (link nhúng), theo thứ tự chủ album sắp */
+export async function getCachedAlbumVideos(albumId: string) {
+  "use cache";
+  cacheTag(studioAlbumTag(albumId));
+  return db.studioAlbumVideo.findMany({
+    where: { albumId },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, provider: true, ref: true, startSec: true, title: true },
+  });
+}

@@ -12,9 +12,12 @@ import { paymentAccount } from "@/lib/payments";
 import { formatVnd } from "@/lib/plans";
 import { canDownloadOriginal } from "@/lib/studio-payments";
 import { hasAlbumPasscodeAccess } from "@/lib/studio-access";
-import { getAlbumMetaBySlug, getCachedPublicAlbumItems } from "@/lib/studio-public";
+import { getAlbumMetaBySlug, getCachedAlbumVideos, getCachedPublicAlbumItems } from "@/lib/studio-public";
+import { AlbumVideos } from "@/components/studio/AlbumVideos";
 import { getAlbumStats } from "@/lib/trending";
 import { SaveAlbum } from "@/components/studio/SaveAlbum";
+import { AlbumAppButton } from "@/components/studio/AlbumAppButton";
+import { albumAppIconUrl, albumAppManifestUrl } from "@/lib/album-app";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { siteUrl } from "@/lib/site";
 import { ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
@@ -28,17 +31,25 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
   const { username, slug } = await params;
   const album = await getAlbumMetaBySlug(username, slug);
   if (!album) return {};
+  // Album thành app: manifest + biểu tượng (logo studio) riêng của album, tên trên màn hình chính iPhone
+  const open = album.visibility === "PUBLIC" && album.profile.isPublic;
+  const app: Metadata = {
+    manifest: albumAppManifestUrl(album.id),
+    icons: { apple: [{ url: albumAppIconUrl(album.id, 180), sizes: "180x180" }] },
+    appleWebApp: { capable: true, title: (open ? album.title : album.profile.displayName).slice(0, 30), statusBarStyle: "default" },
+  };
   // Album không công khai (hoặc của Studio đang ẩn): không lộ tên album và ảnh, không cho máy tìm kiếm lập chỉ mục.
   // Link gửi qua Zalo/Messenger vẫn hiện tên studio để khách biết ai gửi.
   if (album.visibility !== "PUBLIC" || !album.profile.isPublic) {
     const title = `Album ảnh từ ${album.profile.displayName}`;
     const description = album.allowProofing ? "Mở link để xem và chọn ảnh của bạn." : "Mở link để xem ảnh của bạn.";
-    return { title, description, openGraph: { title, description }, robots: { index: false, follow: false } };
+    return { ...app, title, description, openGraph: { title, description }, robots: { index: false, follow: false } };
   }
   const title = `${album.title} · ${album.profile.displayName}`;
   const description = album.description ?? `Album của ${album.profile.displayName} (${ROLE_LABEL[album.profile.role]}).`;
   const cover = (await getCachedPublicAlbumItems(album.id))[0];
   return {
+    ...app,
     title,
     description,
     openGraph: { title, description, ...(cover && { images: [{ url: `${siteUrl()}${studioMediaUrl(cover.id, "preview")}`, width: cover.width, height: cover.height }] }) },
@@ -50,8 +61,9 @@ export async function generateMetadata({ params }: PageProps<"/studio/[username]
 /** Ảnh của album + phần theo người xem (tải bản gốc, chọn ảnh, mua mở khóa). Luôn nằm trong <Suspense>. */
 async function Gallery({ album }: { album: Album }) {
   const forSale = !!album.unlockPriceVnd && !album.allowDownload && album.visibility !== "PRIVATE";
-  const [rows, download, account] = await Promise.all([
+  const [rows, videos, download, account] = await Promise.all([
     getCachedPublicAlbumItems(album.id),
+    getCachedAlbumVideos(album.id),
     canDownloadOriginal(album),
     forSale ? paymentAccount() : null,
   ]);
@@ -80,6 +92,7 @@ async function Gallery({ album }: { album: Album }) {
           <button className="btn-primary px-5 py-2 text-sm">Mở khóa · {formatVnd(album.unlockPriceVnd!)}</button>
         </form>
       )}
+      <AlbumVideos videos={videos} />
       {download && <SaveAlbum items={items.map((i) => ({ id: i.id, hasOriginal: i.hasOriginal }))} title={album.title} slug={album.slug} />}
       <ViewBeacon albumId={album.id} />
       <LikedGallery
@@ -88,7 +101,7 @@ async function Gallery({ album }: { album: Album }) {
         canLike={album.visibility !== "PRIVATE"}
         proofingAlbumId={album.allowProofing && album.visibility !== "PRIVATE" ? album.id : undefined}
         pickLimit={album.pickLimit}
-        emptyText="Album chưa có ảnh nào."
+        emptyText={videos.length ? "Album chưa có ảnh." : "Album chưa có ảnh nào."}
       />
     </>
   );
@@ -134,9 +147,12 @@ function AlbumHeader({ album }: { album: Album }) {
   const badge = BADGE[album.visibility];
   return (
     <header className="mb-8 text-center">
-      <Link href={`/studio/${album.profile.username}`} className="text-sm font-semibold text-rose-600 hover:underline">
+      <Link href={`/studio/${album.profile.username}`} className="album-app-hide text-sm font-semibold text-rose-600 hover:underline">
         ← {album.profile.displayName} · {ROLE_LABEL[album.profile.role]}
       </Link>
+      <p className="album-app-only text-sm font-semibold text-rose-600">
+        {album.profile.displayName} · {ROLE_LABEL[album.profile.role]}
+      </p>
       <h1 className="mt-3 text-3xl font-bold text-stone-900 sm:text-4xl">{album.title}</h1>
       {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
@@ -146,6 +162,7 @@ function AlbumHeader({ album }: { album: Album }) {
             <AlbumStats albumId={album.id} />
           </Suspense>
         )}
+        <AlbumAppButton icon={albumAppIconUrl(album.id, 192)} studio={album.profile.displayName} />
         {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">⬇ Được tải bản gốc</span>}
         {album.profile.contactZalo && (
           <a

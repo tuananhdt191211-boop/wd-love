@@ -205,6 +205,10 @@ export default function PrivacyPage() {
               <li>Nhà cung cấp cơ sở dữ liệu và lưu trữ tệp đám mây (ảnh, nhạc), đặt tại khu vực Singapore hoặc gần nhất có thể.</li>
               <li>SePay: thông báo giao dịch chuyển khoản để tự động xác nhận thanh toán.</li>
               <li>Google / Facebook: chỉ khi bạn chọn đăng nhập bằng các nền tảng này.</li>
+              <li>
+                YouTube, Vimeo, Google Drive: video Studio gắn vào album được phát bằng trình phát của các nền tảng này. YouTube dùng chế độ không cookie và chỉ
+                tải trình phát khi bạn bấm ▶; khi phát, nền tảng đó nhận địa chỉ IP và thông tin trình duyệt của bạn theo chính sách của họ.
+              </li>
               <li>Google Maps Platform: tọa độ gần đúng hoặc tỉnh/thành bạn chọn ở trang Dịch vụ cưới, để tìm địa điểm và lấy đánh giá.</li>
               <li>
                 Nhà cung cấp Trợ lý AI (khi được bật, ví dụ Google Gemini, Groq, OpenRouter): câu bạn gõ ở ô tìm kiếm Studio cưới; nội dung bài blog khi bạn bấm

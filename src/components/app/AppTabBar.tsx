@@ -103,7 +103,7 @@ export function AppTabBar() {
   );
 
   return (
-    <div className="app-only">
+    <div className="app-only" data-tabbar>
       {/* Chừa chỗ cuối trang để nội dung không bị thanh tab che */}
       <div style={{ height: "var(--tabbar)" }} aria-hidden />
       <nav className="app-tabbar" aria-label="Thanh tab ứng dụng">

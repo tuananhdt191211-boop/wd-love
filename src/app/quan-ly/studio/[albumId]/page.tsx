@@ -13,6 +13,7 @@ import { formatBytes, studioMediaUrl } from "@/lib/studio-tags";
 import QRCode from "qrcode";
 import { fileLines, lightroomFilter, pickTagLabel, retouchList } from "@/lib/proofing";
 import { PickGuestActions } from "./PickActions";
+import { VideoManager } from "./VideoManager";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -20,10 +21,11 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
   const { albumId } = await params;
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
-  const [guests, account, paidOrders] = await Promise.all([
+  const [guests, account, paidOrders, videos] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
+    db.studioAlbumVideo.findMany({ where: { albumId: album.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, provider: true, title: true, url: true } }),
   ]);
 
   const path = `/studio/${album.profile.username}/${album.slug}`;
@@ -88,6 +90,8 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
         </section>
         <StudioUploader albumId={album.id} role={album.profile.role} />
       </div>
+
+      <VideoManager albumId={album.id} videos={videos} />
 
       {(album.allowProofing || guests.length > 0) && (
         <section id="anh-khach-chon" className="mt-10 scroll-mt-24">

@@ -304,3 +304,23 @@ html[data-app] {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Album thành app (html[data-album-app], xem app-mode.ts): khách chỉ thấy album của studio,
+   không có header, thanh tab hay lối sang phần còn lại của trang */
+html[data-album-app] {
+  --tabbar: env(safe-area-inset-bottom);
+}
+html[data-album-app] [data-tabbar],
+html[data-album-app] .ui-header,
+html[data-album-app] .album-app-hide {
+  display: none !important;
+}
+.album-app-only {
+  display: none;
+}
+html[data-album-app] .album-app-only {
+  display: block;
+}
+html[data-album-app] main {
+  padding-top: calc(env(safe-area-inset-top) + 16px) !important;
+}
