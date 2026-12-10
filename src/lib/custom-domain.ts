@@ -17,7 +17,7 @@ export const TXT_PREFIX = "_amoframe";
 
 /** Đường dẫn cấp 1 của web chính: trên tên miền riêng chúng chuyển về web chính, không coi là tên album */
 export const SITE_PATHS = new Set([
-  "admin", "api", "blog", "chinh-sach-quyen-rieng-tu", "cong-dong", "dang-ky", "dang-nhap", "dich-vu-cuoi", "hop-dong",
+  "admin", "api", "blog", "gioi-thieu", "trang-chu", "chinh-sach-quyen-rieng-tu", "cong-dong", "dang-ky", "dang-nhap", "dich-vu-cuoi", "hop-dong",
   "kham-pha", "khoanh-khac", "mau-thiep", "media", "offline", "quan-ly", "studio", "thiep", "xem-truoc",
 ]);
 

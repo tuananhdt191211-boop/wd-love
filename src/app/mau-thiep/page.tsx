@@ -30,7 +30,7 @@ const NAV: [string, string][] = [
   ["/mau-thiep", "Mẫu thiệp"],
   ["/khoanh-khac", "Khoảnh khắc"],
   ["/kham-pha", "Khám phá"],
-  ["/#bang-gia", "Bảng giá"],
+  ["/gioi-thieu#bang-gia", "Bảng giá"],
 ];
 
 export default function TemplatesPage() {

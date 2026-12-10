@@ -70,7 +70,7 @@ export default async function MePage() {
           {[
             ["/blog", "📖", "Blog cưới"],
             ["/khoanh-khac", "📸", "Khoảnh khắc cưới"],
-            ["/#bang-gia", "💎", "Bảng giá gói thiệp"],
+            ["/gioi-thieu#bang-gia", "💎", "Bảng giá gói thiệp"],
             ["/chinh-sach-quyen-rieng-tu", "🔒", "Chính sách quyền riêng tư"],
           ].map(([href, icon, label]) => (
             <li key={href}>

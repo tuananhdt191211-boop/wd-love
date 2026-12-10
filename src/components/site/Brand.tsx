@@ -85,7 +85,7 @@ export function SiteHeader({ active }: { active?: Section }) {
     ["/kham-pha", "Khám phá", "kham-pha"],
     ["/cong-dong", "Cộng đồng", "cong-dong"],
     ["/blog", "Blog", "blog"],
-    ["/#bang-gia", "Bảng giá", null],
+    ["/gioi-thieu#bang-gia", "Bảng giá", null],
   ];
   return (
     <header className="ui-header sticky top-0 z-40">
@@ -207,7 +207,7 @@ const FOOTER_LINKS: [string, string][] = [
   ["/kham-pha", "Khám phá"],
   ["/cong-dong", "Cộng đồng"],
   ["/blog", "Blog"],
-  ["/#bang-gia", "Bảng giá"],
+  ["/gioi-thieu#bang-gia", "Bảng giá"],
   [CREATE_HREF, "Tạo thiệp miễn phí"],
   ["/chinh-sach-quyen-rieng-tu", "Quyền riêng tư"],
 ];

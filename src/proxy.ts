@@ -6,7 +6,8 @@ import { siteUrl } from "@/lib/site";
 /**
  * 1. Tên miền riêng của Studio (vd album.maystudio.vn, src/lib/custom-domain.ts): "/" là trang Studio, "/{album}" là album,
  *    tài nguyên (/_next, /api, /media, file tĩnh) và trang của chính Studio đó đi qua; mọi đường dẫn khác chuyển về web chính.
- * 2. Trên web chính: kiểm tra lạc quan, không có cookie phiên thì chuyển về trang đăng nhập ngay (HTTP 307).
+ * 2. Trang chủ "/": có cookie phiên thì đổi sang trang chủ cá nhân /trang-chu (src/app/trang-chu), "/gioi-thieu" = trang giới thiệu.
+ * 3. Trên web chính: kiểm tra lạc quan, không có cookie phiên thì chuyển về trang đăng nhập ngay (HTTP 307).
  *    Đây KHÔNG phải lớp bảo mật chính: quyền truy cập thật được kiểm tra trong src/lib/dal.ts.
  */
 export async function proxy(request: NextRequest) {
@@ -14,6 +15,11 @@ export async function proxy(request: NextRequest) {
   if (isCustomHost(host)) return customDomain(request, host);
 
   const { pathname } = request.nextUrl;
+  // Trang chủ: người đã đăng nhập thấy trang chủ cá nhân (/trang-chu), khách thấy trang giới thiệu tĩnh.
+  // /gioi-thieu luôn là trang giới thiệu (link "Bảng giá" cho cả người đã đăng nhập).
+  if (pathname === "/" && request.cookies.has("session")) return NextResponse.rewrite(new URL(`/trang-chu${request.nextUrl.search}`, request.url));
+  if (pathname === "/trang-chu") return NextResponse.redirect(new URL(`/${request.nextUrl.search}`, request.url));
+  if (pathname === "/gioi-thieu") return NextResponse.rewrite(new URL(`/${request.nextUrl.search}`, request.url));
   if (!/^\/(quan-ly|admin)(\/|$)|^\/xem-truoc$/.test(pathname)) return NextResponse.next();
   if (pathname === "/admin/dang-nhap") return NextResponse.next();
   if (!request.cookies.has("session")) {

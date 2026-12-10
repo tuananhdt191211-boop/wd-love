@@ -25,7 +25,8 @@ const TABS: Tab[] = [
     href: "/",
     label: "Trang chủ",
     icon: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
-    match: (p) => p === "/",
+    // "/" của người đã đăng nhập là /trang-chu (proxy rewrite), usePathname có thể trả về đường dẫn đã đổi
+    match: (p) => p === "/" || p === "/trang-chu",
   },
   {
     href: "/kham-pha",
