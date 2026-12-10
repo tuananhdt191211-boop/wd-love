@@ -1,0 +1,175 @@
+/*
+ * Trang giới thiệu (src/app/page.tsx), lớp hm-*: phong cách tạp chí cưới cho mục đích thương mại.
+ * Ảnh cưới thật làm chủ đạo, chữ có chân lớn, nhiều khoảng trắng, đường kẻ mảnh thay cho biểu tượng,
+ * một màu nhấn hồng đậm. Không emoji, không chip nổi, không hạt lấp lánh.
+ * Dùng chung lx-header / lx-card / LuxeDevice của luxe.css, lp-reveal / lp-marquee của landing.css.
+ */
+
+.hm {
+  --lx-bg: #fbf8f5;
+  --lx-ink: #1c1917;
+  --lx-dim: #6b625c;
+  --lx-gold: #be123c;
+  --lx-gold-hi: #e11d48;
+  --lx-line: rgb(28 25 23 / 0.1);
+  --hm-accent: #be123c;
+}
+/* Nền ngà phẳng, chỉ một quầng ấm rất nhẹ phía trên */
+.hm.lx-page::before {
+  height: 900px;
+  background: radial-gradient(70% 55% at 85% 0%, rgb(254 226 226 / 0.55), transparent 70%);
+}
+
+.hm-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--hm-accent);
+}
+
+/* Nút: chữ thường, nền phẳng (không chuyển màu, không viết hoa giãn chữ) */
+.hm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.9rem 1.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s,
+    transform 0.25s;
+}
+.hm-btn:active {
+  transform: scale(0.98);
+}
+.hm-btn-primary {
+  background: #e11d48;
+  color: white;
+  box-shadow: 0 10px 24px -14px rgb(190 18 60 / 0.9);
+}
+.hm-btn-primary:hover {
+  background: #be123c;
+}
+.hm-btn-outline {
+  border: 1px solid rgb(28 25 23 / 0.18);
+  color: var(--lx-ink);
+  background: transparent;
+}
+.hm-btn-outline:hover {
+  border-color: var(--lx-ink);
+}
+.hm-btn-light {
+  background: white;
+  color: var(--lx-ink);
+}
+.hm-btn-light:hover {
+  background: #fdf2f4;
+}
+
+/* Liên kết chữ có mũi tên trượt nhẹ */
+.hm-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--lx-ink);
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+.hm-link span {
+  transition: transform 0.25s;
+}
+.hm-link:hover span {
+  transform: translateX(3px);
+}
+
+/* Ảnh: bo góc vừa phải, phóng rất nhẹ khi rê chuột (chỉ máy có chuột) */
+.hm-photo {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #efe9e4;
+}
+.hm-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover .hm-photo img {
+    transform: scale(1.04);
+  }
+}
+
+/* Danh sách tính năng: mỗi mục có đường kẻ mảnh phía trên */
+.hm-rule {
+  border-top: 1px solid var(--lx-line);
+}
+
+/* Dấu đầu dòng: gạch ngắn màu nhấn thay cho biểu tượng */
+.hm-dash {
+  position: relative;
+  padding-left: 1.4rem;
+}
+.hm-dash::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 0.7rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+/* Dải tối cho nhiếp ảnh gia */
+.hm-dark {
+  background: #1c1917;
+  color: #f5f1ee;
+}
+.hm-dark .hm-label {
+  color: #fda4af;
+}
+.hm-dark .hm-rule {
+  border-color: rgb(255 255 255 / 0.12);
+}
+.hm-dark .hm-link {
+  color: #fff;
+}
+
+/* Header trang chủ: nút "Tạo thiệp" phẳng, chữ thường như các nút khác của trang */
+.hm .lx-account a.btn-primary {
+  background: #e11d48;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.85rem;
+}
+.hm .lx-account a.btn-primary:hover {
+  background: #be123c;
+}
+
+/* Câu hỏi thường gặp: kẻ mảnh, không khung */
+.hm-faq summary::-webkit-details-marker {
+  display: none;
+}
+.hm-faq .hm-plus {
+  transition: transform 0.3s;
+}
+.hm-faq[open] .hm-plus {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-photo img,
+  .hm-link span,
+  .hm-faq .hm-plus,
+  .hm-btn {
+    transition: none !important;
+  }
+}
