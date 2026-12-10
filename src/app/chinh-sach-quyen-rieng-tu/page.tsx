@@ -134,6 +134,11 @@ export default function PrivacyPage() {
               Studio đó để họ liên hệ xác nhận. Khách khác chỉ thấy ngày trống hoặc đã kín, không thấy thông tin của bạn.
             </p>
             <p>
+              <b>Hợp đồng ký online:</b> hợp đồng do Studio lập chứa tên, số điện thoại, email, địa chỉ của khách mà Studio nhập. Khi bạn ký, chúng
+              tôi lưu tên ký, hình chữ ký, thời điểm ký và địa chỉ IP để hai bên đối chiếu. Hợp đồng chỉ mở được bằng link riêng Studio gửi bạn, không
+              hiển thị công khai. Tiền thanh toán chuyển thẳng vào tài khoản ngân hàng của Studio, chúng tôi không giữ tiền.
+            </p>
+            <p>
               <b>Studio cưới:</b> một số trang được tổng hợp sẵn từ thông tin kinh doanh công khai (tên, địa chỉ, số điện thoại, liên kết) và ghi
               rõ là chưa có chủ quản lý; chủ cơ sở có thể nhận quản lý hoặc yêu cầu gỡ qua liên hệ bên dưới. Khi bạn gửi yêu cầu nhận quản lý trang,
               họ tên, số điện thoại, liên kết và ảnh chứng minh bạn gửi chỉ đội duyệt xem được, dùng để xác minh và không hiển thị công khai. Nếu bạn đăng ký nhà cung cấp, thông tin trang (tên, địa chỉ, vị trí trên bản đồ, số điện thoại, Zalo, liên kết,

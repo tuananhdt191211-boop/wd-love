@@ -30,9 +30,14 @@ export function menuGroups(u: MenuUser): { title: string; items: MenuItem[] }[] 
           icon: "📷",
           label: u.studio ? "Studio của tôi" : "Tạo Studio",
           note: u.studio ? "Album, hồ sơ, thống kê tuần" : "Portfolio miễn phí cho thợ chụp, họa sĩ",
-          match: (p) => p === "/quan-ly/studio" || /^\/quan-ly\/studio\/(?!lich|da-luu)/.test(p),
+          match: (p) => p === "/quan-ly/studio" || /^\/quan-ly\/studio\/(?!lich|da-luu|hop-dong)/.test(p),
         },
-        ...(creator ? [{ href: "/quan-ly/studio/lich", icon: "📅", label: "Lịch làm việc" }] : []),
+        ...(creator
+          ? [
+              { href: "/quan-ly/studio/lich", icon: "📅", label: "Lịch làm việc" },
+              { href: "/quan-ly/studio/hop-dong", icon: "📄", label: "Hợp đồng & thanh toán", note: "Báo giá, khách ký online, PDF, thu tiền nhiều đợt" },
+            ]
+          : []),
         { href: "/quan-ly/studio/da-luu", icon: "🔖", label: "Tác phẩm đã lưu" },
         ...(u.studio?.isPublic ? [{ href: `/studio/${u.studio.username}`, icon: "🌐", label: "Trang Studio công khai" }] : []),
       ],

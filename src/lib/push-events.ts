@@ -267,3 +267,26 @@ export const pushNewStudioMedia = (mediaId: string) =>
       { once: `work:a:${m.albumId}:${bucket(6)}` },
     );
   });
+
+// ============ Hợp đồng ============
+
+/** Khách vừa ký hợp đồng online (/hop-dong/{token}) */
+export const pushContractSigned = (contractId: string) =>
+  safe(async () => {
+    const c = await db.studioContract.findUnique({
+      where: { id: contractId },
+      select: { id: true, number: true, clientName: true, signedName: true, totalVnd: true, profile: { select: { userId: true } } },
+    });
+    if (!c) return;
+    await notify(
+      [c.profile.userId],
+      "contract",
+      {
+        title: "✍️ Khách đã ký hợp đồng",
+        body: `${c.signedName ?? c.clientName} đã ký hợp đồng số ${c.number} · ${c.totalVnd.toLocaleString("vi-VN")}đ`,
+        url: `/quan-ly/studio/hop-dong/${c.id}`,
+        tag: `contract-signed-${c.id}`,
+      },
+      { once: `contract-signed:${c.id}` },
+    );
+  });

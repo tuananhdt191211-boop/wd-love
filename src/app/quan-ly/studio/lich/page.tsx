@@ -30,6 +30,7 @@ const SELECT = {
   priceVnd: true,
   depositVnd: true,
   depositPaid: true,
+  contract: { select: { id: true } },
   note: true,
   fromGuest: true,
   cancelReason: true,

@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Font tiếng Việt nhúng vào PDF hợp đồng (đọc bằng fs lúc chạy, trình gom file không tự thấy)
+  outputFileTracingIncludes: {
+    "/api/hop-dong/*/pdf": ["./src/assets/fonts/*.ttf"],
+  },
   turbopack: {
     rules: {
       "*.css": {

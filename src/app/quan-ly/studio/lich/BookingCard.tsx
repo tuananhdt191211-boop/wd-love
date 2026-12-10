@@ -22,6 +22,8 @@ export type BookingRow = {
   note: string | null;
   fromGuest: boolean;
   cancelReason: string | null;
+  /** Hợp đồng đã lập cho lịch này (nếu có) */
+  contract?: { id: string } | null;
 };
 
 /** Một lịch trong danh sách: trạng thái, giờ, khách, tiền, liên hệ nhanh và các nút */
@@ -90,6 +92,11 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
           <Link href={`/quan-ly/studio/lich/${b.id}`} className="text-stone-600 hover:text-stone-900">
             Sửa
           </Link>
+          {!b.isBlock && (b.contract || b.status !== "CANCELLED") && (
+            <Link href={b.contract ? `/quan-ly/studio/hop-dong/${b.contract.id}` : `/quan-ly/studio/hop-dong/moi?lich=${b.id}`} className="text-violet-700 hover:text-violet-900">
+              📄 {b.contract ? "Hợp đồng" : "Lập hợp đồng"}
+            </Link>
+          )}
           {!b.isBlock && b.status !== "CANCELLED" && (
             <PhoneCalendarButton
               icsHref={`/api/studio/lich/${b.id}/ics`}

@@ -386,42 +386,53 @@ enum AlbumVisibility {
 }
 
 model CreatorProfile {
-  id             String          @id @default(cuid())
-  userId         String          @unique
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username       String          @unique
-  displayName    String
-  role           CreatorRole     @default(PHOTOGRAPHER)
-  bio            String?
-  contactZalo    String?
+  id              String           @id @default(cuid())
+  userId          String           @unique
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username        String           @unique
+  displayName     String
+  role            CreatorRole      @default(PHOTOGRAPHER)
+  bio             String?
+  contactZalo     String?
   /// Khu vực hoạt động, vd "Hà Nội · nhận chụp toàn quốc"
-  location       String?
+  location        String?
   /// Liên kết cá nhân đã chuẩn hóa (src/lib/studio-links.ts)
-  websiteUrl     String?
-  instagramUrl   String?
-  facebookUrl    String?
-  tiktokUrl      String?
-  avatarKey      String?
-  coverKey       String?
-  watermarkKey   String?
-  specialties    String[]        @default([])
-  isPublic       Boolean         @default(true)
-  storageBytes   BigInt          @default(0)
-  albums         StudioAlbum[]
-  followers      StudioFollow[]
-  feedPosts      FeedPost[]
-  vendors        Vendor[]
-  bookings       StudioBooking[]
+  websiteUrl      String?
+  instagramUrl    String?
+  facebookUrl     String?
+  tiktokUrl       String?
+  avatarKey       String?
+  coverKey        String?
+  watermarkKey    String?
+  specialties     String[]         @default([])
+  isPublic        Boolean          @default(true)
+  storageBytes    BigInt           @default(0)
+  albums          StudioAlbum[]
+  followers       StudioFollow[]
+  feedPosts       FeedPost[]
+  vendors         Vendor[]
+  bookings        StudioBooking[]
   /// Nhận đặt lịch qua trang Studio công khai
-  bookingEnabled Boolean         @default(false)
+  bookingEnabled  Boolean          @default(false)
   /// Số lịch nhận tối đa mỗi ngày (ngày đủ số này hiện "Kín" với khách)
-  dailyCapacity  Int             @default(1)
+  dailyCapacity   Int              @default(1)
   /// Lưu ý hiện trên form đặt lịch, vd "Cọc 30% để giữ lịch"
-  bookingNote    String?
+  bookingNote     String?
   /// Khóa bí mật của link đăng ký lịch (/api/lich/{token}.ics) cho Lịch iPhone / Google Lịch; null = chưa bật, đổi = link cũ ngừng chạy
-  calendarToken  String?         @unique
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  calendarToken   String?          @unique
+  /// Tài khoản nhận tiền của thợ (mã VietQR trên hợp đồng; tiền chuyển thẳng cho thợ, không qua web)
+  bankBin         String?
+  bankAccountNo   String?
+  bankAccountName String?
+  /// Số điện thoại / địa chỉ in trên hợp đồng
+  contractPhone   String?
+  contractAddress String?
+  /// Điều khoản mặc định của thợ cho hợp đồng mới (trống = mẫu theo vai trò)
+  contractTerms   String?
+  packages        StudioPackage[]
+  contracts       StudioContract[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([isPublic, role])
 }
@@ -843,12 +854,12 @@ enum BookingStatus {
 }
 
 model StudioBooking {
-  id           String         @id @default(cuid())
+  id           String          @id @default(cuid())
   profileId    String
-  profile      CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  status       BookingStatus  @default(CONFIRMED)
+  profile      CreatorProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  status       BookingStatus   @default(CONFIRMED)
   /// Khoảng bận riêng (nghỉ, việc cá nhân): không có khách, luôn tính là kín
-  isBlock      Boolean        @default(false)
+  isBlock      Boolean         @default(false)
   title        String
   /// Loại việc (thẻ chuyên môn của Studio hoặc chữ tự do)
   service      String?
@@ -859,17 +870,18 @@ model StudioBooking {
   location     String?
   startAt      DateTime
   endAt        DateTime
-  allDay       Boolean        @default(false)
+  allDay       Boolean         @default(false)
   priceVnd     Int?
   depositVnd   Int?
-  depositPaid  Boolean        @default(false)
+  depositPaid  Boolean         @default(false)
   /// Ghi chú riêng của thợ, khách không thấy
   note         String?
   /// Do khách gửi qua trang công khai
-  fromGuest    Boolean        @default(false)
+  fromGuest    Boolean         @default(false)
   cancelReason String?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  contract     StudioContract?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([profileId, startAt])
   @@index([profileId, status])
@@ -954,4 +966,83 @@ model PushLog {
 
   @@unique([userId, key])
   @@index([createdAt])
+}
+
+/// Gói dịch vụ soạn sẵn của thợ: chọn một chạm khi lập hợp đồng
+model StudioPackage {
+  id        String         @id @default(cuid())
+  profileId String
+  profile   CreatorProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name      String
+  priceVnd  Int
+  /// Mỗi dòng một quyền lợi, vd "50 ảnh chỉnh màu"
+  details   String?
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([profileId, sortOrder])
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT
+  SIGNED
+  CANCELLED
+}
+
+/// Hợp đồng dịch vụ giữa thợ và khách (src/lib/contracts.ts): khách xem và ký online qua /hop-dong/{token}
+model StudioContract {
+  id            String          @id @default(cuid())
+  profileId     String
+  profile       CreatorProfile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  bookingId     String?         @unique
+  booking       StudioBooking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  /// Khóa trong link gửi khách (không đoán được)
+  token         String          @unique
+  /// Số hợp đồng theo năm của thợ, vd "2026-007"
+  number        String
+  status        ContractStatus  @default(DRAFT)
+  title         String
+  clientName    String
+  clientPhone   String?
+  clientEmail   String?
+  clientAddress String?
+  /// Ngày làm việc (chụp / giao tranh) và địa điểm, in trên hợp đồng
+  workDate      DateTime?
+  workDateText  String?
+  location      String?
+  /// [{ name, details?, qty, priceVnd }]
+  items         Json
+  discountVnd   Int             @default(0)
+  totalVnd      Int
+  terms         String
+  sentAt        DateTime?
+  viewedAt      DateTime?
+  signedName    String?
+  signedAt      DateTime?
+  /// Chữ ký tay của khách: PNG data URL (nhỏ, nét đen trên nền trong)
+  signature     String?
+  signedIp      String?
+  cancelledAt   DateTime?
+  payments      StudioPayment[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([profileId, number])
+  @@index([profileId, createdAt])
+}
+
+/// Một đợt thanh toán của hợp đồng (cọc, đợt 2, tất toán); thợ bấm "Đã nhận" khi tiền về
+model StudioPayment {
+  id         String         @id @default(cuid())
+  contractId String
+  contract   StudioContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  label      String
+  amountVnd  Int
+  dueDate    DateTime?
+  paidAt     DateTime?
+  sortOrder  Int            @default(0)
+
+  @@index([contractId, sortOrder])
 }
