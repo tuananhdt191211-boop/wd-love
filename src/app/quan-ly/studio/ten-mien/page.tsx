@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { CopyButton } from "@/templates/CopyButton";
 import { DomainActions, DomainForm } from "./DomainForms";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Tên miền riêng" };
 
@@ -35,7 +36,7 @@ export default async function StudioDomainPage() {
         <Link href="/quan-ly/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← Studio của tôi
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">🌐 Tên miền riêng</h1>
+        <h1 className="mt-2 text-3xl font-bold"><Icon name="domain" /> Tên miền riêng</h1>
         <p className="mt-1 text-sm text-stone-600">
           Khách mở <b>album.tenstudio.vn</b> là thấy trang Studio của bạn, album nằm ở <b>album.tenstudio.vn/ten-album</b>. Có HTTPS
           tự động, miễn phí.

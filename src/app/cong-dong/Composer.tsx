@@ -7,6 +7,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { createFeedPost, updateFeedPost } from "@/app/actions/community";
 import { COMMUNITY_LIMITS, COMMUNITY_TOPICS, type FeedExif } from "@/lib/community";
 import type { FormState } from "@/lib/validation";
+import { Icon } from "@/components/MenuIcon";
 
 type Kind = "WORK" | "DISCUSSION";
 type Item = { local: string; preview: string; id?: string; error?: string };
@@ -111,10 +112,10 @@ export function Composer({ viewer, defaultKind }: { viewer: ComposerViewer; defa
       {!open && (
         <div className="mt-3 flex gap-2 border-t border-stone-200 pt-3 text-sm font-semibold">
           <button type="button" onClick={() => (setPosted(null), setOpen("WORK"))} className="cd-tool">
-            🖼️ Đăng tác phẩm
+            <Icon name="image" /> Đăng tác phẩm
           </button>
           <button type="button" onClick={() => (setPosted(null), setOpen("DISCUSSION"))} className="cd-tool">
-            💬 Mở bàn luận
+            <Icon name="comment" /> Mở bàn luận
           </button>
         </div>
       )}
@@ -229,13 +230,13 @@ function ComposerForm({
 
       <div className="flex items-center justify-between gap-3">
         {edit ? (
-          <p className="text-sm font-semibold text-stone-900">✏️ Sửa {kind === "WORK" ? "tác phẩm" : "bài bàn luận"}</p>
+          <p className="text-sm font-semibold text-stone-900"><Icon name="edit" /> Sửa {kind === "WORK" ? "tác phẩm" : "bài bàn luận"}</p>
         ) : (
           <div className="inline-flex rounded-full border border-stone-200 p-1 text-sm font-semibold" role="radiogroup" aria-label="Kiểu bài đăng">
             {(
               [
-                ["WORK", "🖼️ Tác phẩm"],
-                ["DISCUSSION", "💬 Bàn luận"],
+                ["WORK", "Tác phẩm"],
+                ["DISCUSSION", "Bàn luận"],
               ] as const
             ).map(([k, label]) => (
               <button

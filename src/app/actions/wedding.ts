@@ -115,7 +115,7 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
       guestCount: data.attendance === "DECLINED" ? 0 : data.guestCount,
     },
   });
-  return { ok: true, message: "Cảm ơn bạn đã phản hồi! 💐" };
+  return { ok: true, message: "Cảm ơn bạn đã phản hồi!" };
 }
 
 export async function submitWish(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -128,7 +128,7 @@ export async function submitWish(slug: string, _prev: FormState, formData: FormD
 
   await db.wish.create({ data: { ...parsed.data, weddingId: wedding.id } });
   updateTag(weddingTag(slug));
-  return { ok: true, message: "Cảm ơn lời chúc của bạn! 💕" };
+  return { ok: true, message: "Cảm ơn lời chúc của bạn!" };
 }
 
 /** Chủ thiệp ẩn/hiện một lời chúc trong sổ lưu bút */

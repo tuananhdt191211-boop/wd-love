@@ -227,7 +227,7 @@ export function SiteFooter() {
           ))}
           <InstallLink className="font-semibold text-rose-600 transition hover:text-rose-700" />
         </nav>
-        <p className="flex items-center gap-1.5">
+        <p className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           Làm với <HeartIcon className="ui-heartbeat h-3.5 w-3.5 text-rose-500" /> cho những ngày vui
         </p>
       </div>

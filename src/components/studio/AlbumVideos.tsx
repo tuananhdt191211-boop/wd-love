@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { embedUrl, videoThumb } from "@/lib/studio-video";
+import { Icon } from "@/components/MenuIcon";
 
 export type AlbumVideo = { id: string; provider: string; ref: string; startSec: number; title: string | null };
 
@@ -45,7 +46,7 @@ export function AlbumVideos({ videos }: { videos: AlbumVideo[] }) {
   if (!videos.length) return null;
   return (
     <section className="mx-auto mb-8 max-w-5xl" aria-label="Video">
-      <h2 className="mb-3 text-lg font-bold text-stone-900">🎬 Video {videos.length > 1 ? `(${videos.length})` : ""}</h2>
+      <h2 className="mb-3 text-lg font-bold text-stone-900"><Icon name="video" /> Video {videos.length > 1 ? `(${videos.length})` : ""}</h2>
       <div className={videos.length > 1 ? "grid gap-4 sm:grid-cols-2" : ""}>
         {videos.map((v) => (
           <Player key={v.id} v={v} />

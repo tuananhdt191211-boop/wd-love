@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { studioMediaUrl } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 /**
  * "Lưu cả album vào điện thoại" một chạm. Web không ghi thẳng vào thư viện ảnh được, nên mỗi máy một cách:
@@ -253,7 +254,7 @@ export function SaveAlbum({ items, title, slug }: { items: SaveItem[]; title: st
   };
 
   const start = platform === "ios" ? startIos : platform === "android" ? downloadEach : downloadZip;
-  const label = platform === "desktop" ? `⬇ Tải cả album .zip (${items.length} ảnh)` : `📲 Lưu cả album (${items.length} ảnh)`;
+  const label = platform === "desktop" ? `Tải cả album .zip (${items.length} ảnh)` : `Lưu cả album (${items.length} ảnh)`;
   const open = phase.kind !== "idle";
 
   return (
@@ -296,7 +297,7 @@ export function SaveAlbum({ items, title, slug }: { items: SaveItem[]; title: st
                   </p>
                   {phase.failed > 0 && <p className="mt-1 text-xs text-amber-700">{phase.failed} ảnh chưa tải được, sẽ bỏ qua.</p>}
                   <button type="button" onClick={shareReady} className="btn-primary mt-4 w-full !py-3">
-                    💾 Lưu {phase.files.length} ảnh vào app Ảnh
+                    <Icon name="save" /> Lưu {phase.files.length} ảnh vào app Ảnh
                   </button>
                 </>
               )}

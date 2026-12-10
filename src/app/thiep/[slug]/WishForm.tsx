@@ -6,10 +6,10 @@ import { FieldErrors } from "@/components/ui";
 
 /** Lời chúc gợi ý: bấm để điền nhanh rồi sửa tùy ý */
 const SUGGESTIONS = [
-  "Chúc hai bạn trăm năm hạnh phúc! 💕",
+  "Chúc hai bạn trăm năm hạnh phúc!",
   "Chúc mừng hạnh phúc, sớm có tin vui nhé!",
   "Bách niên giai lão, sắt son trọn đời!",
-  "Hẹn gặp hai bạn ở tiệc cưới! 🥂",
+  "Hẹn gặp hai bạn ở tiệc cưới!",
 ];
 
 export function WishForm({ slug, guestName }: { slug: string; guestName?: string }) {

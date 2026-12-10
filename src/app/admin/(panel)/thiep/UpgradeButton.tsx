@@ -24,7 +24,7 @@ export function UpgradeButton({ weddingId, label, from, to }: { weddingId: strin
       }}
       className="rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
     >
-      {pending ? "…" : `${to === "VIP" ? "👑" : "★"} Nâng ${PLANS[to].label}`}
+      {pending ? "…" : `Nâng ${PLANS[to].label}`}
     </button>
   );
 }

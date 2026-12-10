@@ -5,6 +5,7 @@ import { startTransition, useActionState, useState, type ReactNode } from "react
 import { submitVendorClaim } from "@/app/actions/vendor-claims";
 import { CLAIM_LIMITS, CLAIM_ROLES } from "@/lib/vendors";
 import type { FormState } from "@/lib/validation";
+import { Icon } from "@/components/MenuIcon";
 
 type Proof = { key: string; preview: string };
 
@@ -48,7 +49,7 @@ export function ClaimForm({ slug, defaultName }: { slug: string; defaultName: st
   if (state.ok)
     return (
       <div className="py-6 text-center">
-        <p className="text-4xl">✅</p>
+        <p className="text-4xl"><Icon name="checkCircle" /></p>
         <p className="mt-3 font-semibold text-stone-900">{state.message}</p>
       </div>
     );

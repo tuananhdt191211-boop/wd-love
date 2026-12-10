@@ -13,6 +13,7 @@ import { AiReviewBox, AiReviewButton } from "../AiReview";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { RejectButton } from "./RejectButton";
 import "@/app/blog/blog.css";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Duyệt blog" };
 
@@ -87,7 +88,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
       {ai && status === "PENDING" && posts.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-violet-50/60 px-4 py-3 text-sm text-stone-600 ring-1 ring-violet-100">
           <span>AI đọc trước và ghi chú spam, ngôn từ, quảng cáo trá hình… Bạn vẫn là người quyết định.</span>
-          <AiReviewButton action={aiReviewPendingBlog} label="🤖 Kiểm tra 5 bài chưa kiểm tra" />
+          <AiReviewButton action={aiReviewPendingBlog} label="Kiểm tra 5 bài chưa kiểm tra" />
         </div>
       )}
 
@@ -106,7 +107,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
                       {p.author.name} · {p.author.email}
                     </span>
                     {p.author.blockedAt && <Pill tone="red">Tác giả bị khóa</Pill>}
-                    {p.aiAssisted && <Pill tone="stone">✨ Có dùng Trợ lý AI</Pill>}
+                    {p.aiAssisted && <Pill tone="stone"><Icon name="sparkle" /> Có dùng Trợ lý AI</Pill>}
                     <span>· {formatBlogDate(p.updatedAt)}</span>
                   </div>
                   <p className="mt-2 font-semibold">{p.title}</p>
@@ -115,7 +116,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
                   {status === "PENDING" && asAiReview(p.aiReview) && <AiReviewBox review={asAiReview(p.aiReview)!} />}
                   {status === "PUBLISHED" && (
                     <p className="mt-1 text-xs text-stone-500">
-                      ♥ {p.likeCount} · 💬 {p.commentCount} ·{" "}
+                      ♥ {p.likeCount} · <Icon name="comment" /> {p.commentCount} ·{" "}
                       <Link href={`/blog/${p.slug}`} className="text-brand underline">
                         Xem trên blog
                       </Link>
@@ -129,7 +130,7 @@ export default async function BlogModerationPage({ searchParams }: PageProps<"/a
                     )}
                     {status === "PENDING" && <RejectButton postId={p.id} mode="reject" suggestion={asAiReview(p.aiReview)?.suggestion} />}
                     {ai && status === "PENDING" && (
-                      <AiReviewButton action={aiReviewBlogPost.bind(null, p.id)} label={p.aiReview ? "🤖 Kiểm tra lại" : "🤖 AI kiểm tra"} />
+                      <AiReviewButton action={aiReviewBlogPost.bind(null, p.id)} label={p.aiReview ? "Kiểm tra lại" : "AI kiểm tra"} />
                     )}
                     {status === "PUBLISHED" && <RejectButton postId={p.id} mode="unpublish" />}
                     <ActionButton tone="danger" confirm="Xóa hẳn bài này cùng bình luận?" action={deleteBlogPost.bind(null, p.id)}>

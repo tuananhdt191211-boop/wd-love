@@ -13,6 +13,7 @@ import { getAvailability } from "@/lib/booking-public";
 import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
 import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, SPECIALTIES_BY_ROLE, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 // Mỗi Studio có username riêng nên không prerender được; dữ liệu đã cache trong getPublicProfile.
 export const instant = false;
@@ -76,7 +77,7 @@ function AlbumCard({ href, title, count, coverId, badge }: { href: string; title
           <img src={studioMediaUrl(coverId)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         ) : (
           <span className="flex h-full items-center justify-center text-3xl opacity-60" aria-hidden>
-            🖼️
+            <Icon name="image" />
           </span>
         )}
         {badge && <span className="absolute left-2 top-2 rounded-full bg-black/55 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur">{badge}</span>}
@@ -96,7 +97,7 @@ async function PrivateAlbums({ profileId, userId, username }: { profileId: strin
     <section className="mt-12 rounded-3xl border border-dashed border-rose-400/40 bg-rose-50/40 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">🔐 Riêng tư &amp; Trả khách</h2>
+          <h2 className="text-lg font-bold"><Icon name="lock" /> Riêng tư &amp; Trả khách</h2>
           <p className="text-sm text-stone-600">Chỉ bạn nhìn thấy mục này. Gửi link kèm mã PIN để khách xem album khóa.</p>
         </div>
         <Link href="/quan-ly/studio" className="btn-secondary px-4 py-1.5 text-sm">
@@ -112,7 +113,7 @@ async function PrivateAlbums({ profileId, userId, username }: { profileId: strin
               title={a.title}
               count={a._count.items}
               coverId={a.items[0]?.id}
-              badge={a.visibility === "PASSCODE" ? "🔑 Khóa PIN" : "🔒 Riêng tư"}
+              badge={a.visibility === "PASSCODE" ? "Khóa PIN" : "Riêng tư"}
             />
           ))}
         </div>
@@ -173,13 +174,13 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <h1 className={`${display.className} text-3xl font-semibold leading-tight text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
                 <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${ROLE_CHIP[profile.role]}`}>
-                  {ROLE_ICON[profile.role]} {ROLE_LABEL[profile.role]}
+                  <Icon name={ROLE_ICON[profile.role]} /> {ROLE_LABEL[profile.role]}
                 </span>
                 {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
               </div>
               <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500 sm:justify-start">
                 <span>@{profile.username}</span>
-                {profile.location && <span>📍 {profile.location}</span>}
+                {profile.location && <span><Icon name="pin" /> {profile.location}</span>}
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:pb-1">
@@ -191,7 +192,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               )}
               {creator && profile.bookingEnabled && profile.isPublic && (
                 <a href="#dat-lich" className="btn-primary px-5 py-2 text-sm">
-                  📅 Đặt lịch
+                  <Icon name="calendar" /> Đặt lịch
                 </a>
               )}
               {zalo && (
@@ -240,7 +241,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             {hasContact && (
               <div className="rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-6">
                 <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-stone-900">
-                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-sky-50 text-sky-600">🔗</span> Liên hệ &amp; mạng xã hội
+                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-sky-50 text-sky-600"><Icon name="link" /></span> Liên hệ &amp; mạng xã hội
                 </h2>
                 <SocialList links={links} zalo={zalo} />
               </div>
@@ -251,7 +252,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
         {creator && profile.bookingEnabled && profile.isPublic && (
           <section id="dat-lich" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
             <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-              <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-600">📅</span> Lịch trống &amp; đặt lịch
+              <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-600"><Icon name="calendar" /></span> Lịch trống &amp; đặt lịch
             </h2>
             <div className="mt-5">
               <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-stone-50" />}>

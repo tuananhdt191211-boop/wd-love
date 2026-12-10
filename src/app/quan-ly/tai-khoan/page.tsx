@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/dal";
 import { vapidKeys } from "@/lib/push";
 import { AccountForm } from "./AccountForm";
 import { AvatarUploader } from "./AvatarUploader";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
@@ -44,7 +45,7 @@ export default async function AccountPage() {
       </section>
 
       <section id="thong-bao" className="scroll-mt-24 rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
-        <h2 className="font-bold text-stone-900">🔔 Thông báo trên điện thoại</h2>
+        <h2 className="font-bold text-stone-900"><Icon name="bell" /> Thông báo trên điện thoại</h2>
         <p className="mb-4 mt-1 text-sm text-stone-500">Lịch chụp sắp tới, người theo dõi mới, lượt thích, bình luận và tác phẩm mới của Studio bạn theo dõi.</p>
         <PushSettings
           publicKey={keys.publicKey}

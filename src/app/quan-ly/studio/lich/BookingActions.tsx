@@ -90,7 +90,7 @@ export function BookingActions({
         )}
         {message && (status === "CONFIRMED" || status === "REQUEST") && (
           <button onClick={copy} className={`${btn} border-sky-300 text-sky-800 hover:bg-sky-50`}>
-            {copied ? "✓ Đã chép" : "📋 Chép tin nhắn cho khách"}
+            {copied ? "✓ Đã chép" : "Chép tin nhắn cho khách"}
           </button>
         )}
         <button disabled={pending} onClick={() => confirm("Xóa hẳn lịch này?") && start(() => deleteBooking(id))} className={`${btn} border-stone-200 text-stone-500 hover:text-red-600`}>

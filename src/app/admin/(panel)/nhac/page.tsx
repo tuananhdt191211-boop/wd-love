@@ -6,6 +6,7 @@ import { TRACK_SRC_SELECT, trackSrc } from "@/lib/music";
 import { jamendoClientId } from "@/lib/settings";
 import { ActionButton } from "../ActionButton";
 import { JamendoLibraryAdd, LibraryUpload, TrackEditor } from "./LibraryForms";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Kho nhạc" };
 
@@ -65,7 +66,7 @@ export default async function MusicLibraryPage() {
                 ) : (
                   <span>{(t.sizeBytes / 1024 / 1024).toFixed(1)}MB</span>
                 )}
-                <span title="Số thiệp đang dùng bài này">💌 {t._count.playlists}</span>
+                <span title="Số thiệp đang dùng bài này"><Icon name="invite" /> {t._count.playlists}</span>
                 <ActionButton
                   tone="danger"
                   confirm={

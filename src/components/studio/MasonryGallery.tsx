@@ -17,6 +17,7 @@ import {
 import { PICK_TAGS } from "@/lib/proofing";
 import { META_LABELS, ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
 import { sendView } from "./ViewBeacon";
+import { Icon } from "@/components/MenuIcon";
 
 export type GalleryItem = {
   id: string;
@@ -291,7 +292,7 @@ export function MasonryGallery({ items: allItems, viewer, allowDownload = false,
               )}
               {proofing && isPicked && (picks[item.id] || pickTags[item.id]?.length) ? (
                 <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-stone-900 shadow" title={picks[item.id] || undefined}>
-                  ✎ {(pickTags[item.id]?.length ?? 0) + (picks[item.id] ? 1 : 0)} yêu cầu
+                  <Icon name="edit" /> {(pickTags[item.id]?.length ?? 0) + (picks[item.id] ? 1 : 0)} yêu cầu
                 </span>
               ) : null}
               {pop?.id === item.id && (
@@ -512,16 +513,16 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
               aria-pressed={saved}
               className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/25 active:scale-95"
             >
-              {saved ? "🔖 Đã lưu" : "🔖 Lưu"}
+              {saved ? "Đã lưu" : "Lưu"}
             </button>
           ) : (
             <Link href={`/dang-nhap?next=${encodeURIComponent(path)}`} className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25">
-              🔖 Lưu
+              <Icon name="bookmark" /> Lưu
             </Link>
           )}
           {allowDownload && item.hasOriginal && (
             <a href={studioMediaUrl(item.id, "original")} download className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-900 transition hover:bg-white/90">
-              ⬇ Tải bản gốc
+              <Icon name="download" /> Tải bản gốc
             </a>
           )}
         </div>
@@ -543,7 +544,7 @@ function Lightbox({ items, index, onIndex, onClose, liked, count, onLike, canLik
 
         <p className="mt-4 text-xs text-white/50">
           {index + 1} / {items.length}
-          {!!item.viewCount && ` · 👁 ${item.viewCount.toLocaleString("vi-VN")} lượt xem`}
+          {!!item.viewCount && ` · ${item.viewCount.toLocaleString("vi-VN")} lượt xem`}
         </p>
       </aside>
 

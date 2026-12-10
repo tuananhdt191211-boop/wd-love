@@ -21,6 +21,7 @@ import {
 import { getPhotographerStudios, getVendors } from "@/lib/vendors-public";
 import { AreaBar } from "./AreaBar";
 import { PlaceCard, StudioMini, VendorCardView } from "./Cards";
+import { Icon } from "@/components/MenuIcon";
 
 // Đọc bộ lọc trên URL theo từng request; dữ liệu đã cache trong vendors-public.ts / google-places.ts
 export const instant = false;
@@ -128,7 +129,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/dich-vu-
               }`}
             >
               <span className="text-3xl" aria-hidden>
-                {x.icon}
+                <Icon name={x.icon} />
               </span>
               {x.label}
             </Link>
@@ -187,7 +188,7 @@ function AskBox({ hoi, viaAi, aiFail, at }: { hoi: string; viaAi: boolean; aiFai
   return (
     <div className="mx-auto mt-7 max-w-2xl text-left">
       <form action="/api/dich-vu-cuoi/tim" method="get" role="search" className="flex items-center gap-2 rounded-full border border-stone-200 bg-white p-1.5 pl-5 shadow-sm focus-within:border-rose-300">
-        <span aria-hidden>🔎</span>
+        <span aria-hidden><Icon name="search" /></span>
         <input
           name="q"
           defaultValue={hoi}
@@ -207,7 +208,7 @@ function AskBox({ hoi, viaAi, aiFail, at }: { hoi: string; viaAi: boolean; aiFai
       {hoi && (
         <p className="mt-2 px-4 text-xs text-stone-500">
           {viaAi
-            ? "✨ AI đã đọc câu hỏi và chọn sẵn bộ lọc bên dưới"
+            ? "AI đã đọc câu hỏi và chọn sẵn bộ lọc bên dưới"
             : aiFail && AI_FAIL[aiFail]
               ? `${AI_FAIL[aiFail]}đã chọn bộ lọc theo từ khóa trong câu hỏi`
               : "Đã chọn bộ lọc theo từ khóa trong câu hỏi"}, bạn chỉnh lại nếu chưa đúng ·{" "}
@@ -309,7 +310,7 @@ function PickArea({ focus }: { focus: Focus }) {
   return (
     <div className="rounded-3xl border border-dashed border-rose-200 bg-white/70 p-8 text-center">
       <p className="text-4xl" aria-hidden>
-        📍
+        <Icon name="pin" />
       </p>
       <p className="mt-3 text-lg font-semibold text-stone-800">Bấm “Gần tôi” để xem {focus.short} quanh bạn</p>
       <p className="mt-1 text-sm text-stone-500">Hoặc chọn tỉnh/thành ở trên. Vị trí chỉ dùng để tính khoảng cách, không lưu lại.</p>
@@ -393,7 +394,7 @@ async function Nearby({ f, title }: { f: Filters; title: string }) {
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
             <p className="text-sm text-stone-500">Bấm vào ghim để xem đánh giá, giờ mở cửa và số điện thoại. Nguồn: Google Maps.</p>
             <a href={mapLink} target="_blank" rel="noopener noreferrer" className="btn-primary px-5 py-2 text-sm">
-              🗺️ Mở bản đồ lớn
+              <Icon name="map" /> Mở bản đồ lớn
             </a>
           </div>
         </div>
@@ -427,7 +428,7 @@ async function Nearby({ f, title }: { f: Filters; title: string }) {
         }
       >
         <a href={mapLink} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-rose-600 hover:underline">
-          🗺️ Xem trên bản đồ ↗
+          <Icon name="map" /> Xem trên bản đồ ↗
         </a>
       </SectionHead>
       {shown.length ? (

@@ -14,6 +14,7 @@ import {
   type FeedCommentView,
 } from "@/app/actions/community";
 import { COMMUNITY_LIMITS, REPORT_REASONS, feedImageUrl, timeAgo } from "@/lib/community";
+import { Icon } from "@/components/MenuIcon";
 
 const loginHref = (postId: string) => `/dang-nhap?next=${encodeURIComponent(`/cong-dong/${postId}`)}`;
 
@@ -190,7 +191,7 @@ function Lightbox({ images, index, setIndex, onClose, alt, side }: { images: Pos
         </div>
 
         <aside className="flex-1 bg-white lg:h-full lg:w-[400px] lg:flex-none lg:overflow-y-auto">
-          {img.exif && <p className="border-b border-stone-100 px-4 py-2 font-mono text-[11px] tracking-wide text-stone-500">📷 {img.exif}</p>}
+          {img.exif && <p className="border-b border-stone-100 px-4 py-2 font-mono text-[11px] tracking-wide text-stone-500"><Icon name="camera" /> {img.exif}</p>}
           {side}
         </aside>
       </div>
@@ -548,17 +549,17 @@ function ActionBar({
             <>
               {(flags.canReport || !flags.loggedIn) && (
                 <button type="button" className="cd-menu-item" onClick={() => (flags.loggedIn ? setMenu("report") : router.push(loginHref(post.id)))}>
-                  🚩 Báo cáo bài đăng
+                  <Icon name="flag" /> Báo cáo bài đăng
                 </button>
               )}
               {flags.canEdit && (
                 <Link href={`/cong-dong/${post.id}/sua`} className="cd-menu-item">
-                  ✏️ Sửa bài
+                  <Icon name="edit" /> Sửa bài
                 </Link>
               )}
               {flags.canDelete && (
                 <button type="button" disabled={pending} className="cd-menu-item text-red-600" onClick={remove}>
-                  🗑 Xóa bài
+                  <Icon name="trash" /> Xóa bài
                 </button>
               )}
             </>

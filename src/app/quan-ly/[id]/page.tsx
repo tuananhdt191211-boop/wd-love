@@ -18,6 +18,7 @@ import { weddingToForm } from "@/lib/wedding-form";
 import { WeddingForm } from "../WeddingForm";
 import { GuestLink } from "./GuestLink";
 import { MediaManager } from "./MediaManager";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Sửa thiệp" };
 
@@ -77,7 +78,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
             className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 transition hover:bg-rose-50"
           >
             <span>
-              <span className="block font-semibold text-stone-900">👥 Danh sách khách mời{guestCount ? ` (${guestCount})` : ""}</span>
+              <span className="block font-semibold text-stone-900"><Icon name="users" /> Danh sách khách mời{guestCount ? ` (${guestCount})` : ""}</span>
               <span className="block text-sm text-stone-600">
                 Dán cả danh sách tên, gửi link riêng cho từng người, xem ai đã mở thiệp và ai sẽ đến.
               </span>
@@ -150,7 +151,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
 
       <section className="card">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">🎵 Yêu cầu bài hát ({songRequests.length})</h2>
+          <h2 className="text-lg font-semibold"><Icon name="music" /> Yêu cầu bài hát ({songRequests.length})</h2>
           {songRequests.length > 0 && (
             <p className="text-sm text-stone-600">
               Chưa phát: <b>{songRequests.filter((r) => !r.played).length}</b>

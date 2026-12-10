@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { addAlbumVideo, deleteAlbumVideo, moveAlbumVideo } from "@/app/actions/studio";
 import { MAX_ALBUM_VIDEOS, PROVIDER_LABEL, parseVideoUrl, type VideoProvider } from "@/lib/studio-video";
+import { Icon } from "@/components/MenuIcon";
 
 type Row = { id: string; provider: string; title: string | null; url: string };
 
@@ -19,7 +20,7 @@ export function VideoManager({ albumId, videos }: { albumId: string; videos: Row
   return (
     <section className="card mt-10 space-y-4">
       <div>
-        <h2 className="text-lg font-bold">🎬 Video trong album</h2>
+        <h2 className="text-lg font-bold"><Icon name="video" /> Video trong album</h2>
         <p className="mt-1 text-sm text-stone-600">
           Dán link phim cưới, highlight, behind the scenes: YouTube (kể cả video không công khai), Vimeo, Google Drive (bật “Bất kỳ ai có đường liên kết”) hoặc
           file .mp4. Khách xem ngay trên album, theo đúng quyền xem của album.

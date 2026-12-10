@@ -5,6 +5,7 @@ import type { FeedPostData } from "@/lib/community-public";
 import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar } from "./Composer";
 import { ClampText, PostInteractive } from "./FeedClient";
+import { Icon } from "@/components/MenuIcon";
 
 export type CardViewer = { id: string; isAdmin: boolean; name: string | null; avatar?: string | null } | null;
 
@@ -45,7 +46,7 @@ export function PostHeader({ post }: { post: FeedPostData }) {
           )}
           {a.role && (
             <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${ROLE_CHIP[a.role]}`}>
-              {ROLE_ICON[a.role]} {ROLE_LABEL[a.role]}
+              <Icon name={ROLE_ICON[a.role]} /> {ROLE_LABEL[a.role]}
             </span>
           )}
         </p>
@@ -107,7 +108,7 @@ export function PostCard({
           <p className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
             {trend.rank && (
               <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-2.5 py-1 text-white shadow-sm">
-                🔥 #{trend.rank} nổi bật tuần
+                <Icon name="trend" /> #{trend.rank} nổi bật tuần
               </span>
             )}
             {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600">♥ +{trend.weekLikes} tuần này</span>}

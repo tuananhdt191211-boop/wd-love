@@ -6,6 +6,7 @@ import { FieldErrors } from "@/components/ui";
 import { PLANS } from "@/lib/plans";
 import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryOf, type Category } from "@/templates";
 import { TemplateThumb } from "@/templates/TemplateThumb";
+import { Icon } from "@/components/MenuIcon";
 
 /**
  * Bước "Chọn mẫu" của form thiệp. Render radio name="templateId" (không điều khiển, defaultChecked):
@@ -106,8 +107,8 @@ export function TemplatePicker({
                 {visible && <TemplateThumb template={t} />}
                 {!visible && <div className="aspect-[3/4]" />}
                 {t.premium && (
-                  <span className="absolute right-1 top-1 rounded-full bg-white/90 px-1.5 text-xs" title="Premium">
-                    {locked ? "🔒" : "⭐"}
+                  <span className="absolute right-1 top-1 flex h-5 items-center rounded-full bg-white/90 px-1.5 text-[11px] text-stone-700" title="Premium">
+                    {locked ? <Icon name="lock" /> : <Icon name="star" />}
                   </span>
                 )}
               </div>
@@ -141,7 +142,7 @@ export function TemplatePicker({
       )}
       <FieldErrors errors={errors} />
       {!limits.premiumTemplates && (
-        <p className="mt-2 text-xs text-stone-500">🔒 Mẫu Premium mở khóa khi nâng cấp gói {PLANS.PREMIUM.label}.</p>
+        <p className="mt-2 text-xs text-stone-500"><Icon name="lock" /> Mẫu Premium mở khóa khi nâng cấp gói {PLANS.PREMIUM.label}.</p>
       )}
     </div>
   );

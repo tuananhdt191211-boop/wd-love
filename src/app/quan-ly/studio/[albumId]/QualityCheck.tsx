@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { saveQcFlags, setMediaHidden } from "@/app/actions/studio";
 import { QC_LABEL, eyesClosed, judge, loadBitmap, loadEyeModel, measure, type Metrics, type QcFlag } from "@/lib/photo-qc";
 import { studioMediaUrl } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 export type QcItem = { id: string; fileName: string | null; hidden: boolean; qcFlags: string[] };
 
@@ -95,7 +96,7 @@ export function QualityCheck({ albumId, items }: { albumId: string; items: QcIte
   return (
     <section className="card mt-10 space-y-4">
       <div>
-        <h2 className="text-lg font-bold">🔍 Lọc ảnh lỗi trước khi gửi khách</h2>
+        <h2 className="text-lg font-bold"><Icon name="search" /> Lọc ảnh lỗi trước khi gửi khách</h2>
         <p className="mt-1 text-sm text-stone-600">
           Tìm ảnh mờ/rung, nhắm mắt, trùng hoặc gần giống (giữ lại tấm nét nhất), quá tối, cháy sáng. Chạy ngay trên máy của bạn, ảnh không gửi đi đâu. Bạn tự quyết
           ẩn hay giữ, không ảnh nào bị xóa.

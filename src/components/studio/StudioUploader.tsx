@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { DriveImport, type DriveSource } from "./DriveImport";
 import type { PickerConfig } from "./drive-picker";
+import { Icon } from "@/components/MenuIcon";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 const MAX_MB = 25;
@@ -135,7 +136,7 @@ export function StudioUploader({
 
       <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/60 p-6 text-center transition hover:border-rose-400 hover:bg-rose-50/40">
         <span className="block text-3xl" aria-hidden>
-          🖼️
+          <Icon name="image" />
         </span>
         <span className="mt-2 block text-sm font-semibold text-stone-700">Chọn nhiều ảnh cùng lúc</span>
         <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" disabled={busy} onChange={() => setJobs([])} />

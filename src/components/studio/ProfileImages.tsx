@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ProfileImageKind } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 type Slot = { kind: ProfileImageKind; label: string; hint: string; accept: string; url: string | null };
 
@@ -72,7 +73,7 @@ export function ProfileImages({
                 <img src={s.url} alt="" className={`h-full w-full ${s.kind === "watermark" ? "object-contain p-2" : "object-cover"}`} />
               ) : (
                 <span className="text-2xl opacity-40" aria-hidden>
-                  {s.kind === "watermark" ? "©" : "🖼️"}
+                  {s.kind === "watermark" ? "©" : <Icon name="image" />}
                 </span>
               )}
             </div>

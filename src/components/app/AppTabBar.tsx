@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Icon, type IconName } from "@/components/MenuIcon";
 
 /**
  * Thanh tab dưới đáy của bản app (chỉ hiện khi <html data-app>, CSS .app-only trong app-shell.css).
@@ -66,12 +67,12 @@ const TABS: Tab[] = [
   },
 ];
 
-const CREATE = [
-  { href: "/quan-ly/tao-moi", icon: "💌", label: "Tạo thiệp cưới", note: "Chọn mẫu, điền thông tin, gửi khách" },
-  { href: "/cong-dong", icon: "🖼️", label: "Đăng lên Cộng đồng", note: "Khoe tác phẩm hoặc hỏi đáp" },
-  { href: "/quan-ly/studio", icon: "📷", label: "Album Studio mới", note: "Portfolio, giao ảnh cho khách" },
-  { href: "/quan-ly/studio/lich", icon: "📅", label: "Thêm lịch hẹn", note: "Lịch chụp, lịch vẽ, tiền cọc" },
-  { href: "/quan-ly/blog/viet", icon: "✍️", label: "Viết bài blog", note: "Chia sẻ kinh nghiệm cưới" },
+const CREATE: { href: string; icon: IconName; label: string; note: string }[] = [
+  { href: "/quan-ly/tao-moi", icon: "invite", label: "Tạo thiệp cưới", note: "Chọn mẫu, điền thông tin, gửi khách" },
+  { href: "/cong-dong", icon: "image", label: "Đăng lên Cộng đồng", note: "Khoe tác phẩm hoặc hỏi đáp" },
+  { href: "/quan-ly/studio", icon: "camera", label: "Album Studio mới", note: "Portfolio, giao ảnh cho khách" },
+  { href: "/quan-ly/studio/lich", icon: "calendar", label: "Thêm lịch hẹn", note: "Lịch chụp, lịch vẽ, tiền cọc" },
+  { href: "/quan-ly/blog/viet", icon: "pen", label: "Viết bài blog", note: "Chia sẻ kinh nghiệm cưới" },
 ];
 
 /** Phải nằm trong <Link>: sáng lên khi trang của tab đang tải (trang cần dữ liệu riêng, như Tôi). */
@@ -141,7 +142,7 @@ export function AppTabBar() {
                   style={{ "--i": i } as CSSProperties}
                 >
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 text-xl ring-1 ring-rose-100" aria-hidden>
-                    {c.icon}
+                    <Icon name={c.icon} />
                   </span>
                   <span className="min-w-0 leading-tight">
                     <span className="block font-semibold text-stone-900">{c.label}</span>

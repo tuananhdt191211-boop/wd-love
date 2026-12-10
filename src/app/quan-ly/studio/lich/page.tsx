@@ -11,6 +11,7 @@ import { AddButton } from "./AddButton";
 import { BookingSettings } from "./BookingSettings";
 import { CalendarSync, PhoneCalendarButton } from "./PhoneCalendar";
 import { siteUrl } from "@/lib/site";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Lịch làm việc" };
 
@@ -159,7 +160,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           <Link href="/quan-ly/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← Creator Studio
           </Link>
-          <h1 className="mt-2 text-3xl font-bold">📅 Lịch làm việc</h1>
+          <h1 className="mt-2 text-3xl font-bold"><Icon name="calendar" /> Lịch làm việc</h1>
           <p className="mt-1 text-sm text-stone-500">Lịch chụp, lịch vẽ, ngày bận và yêu cầu đặt lịch của khách. Lịch trùng giờ sẽ được cảnh báo.</p>
         </div>
         <AddButton className="btn-primary hidden px-5 py-2 text-sm lg:inline-flex">＋ Thêm lịch</AddButton>
@@ -167,7 +168,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
 
       {requests.length > 0 && (
         <section className="rounded-3xl bg-amber-50/70 p-5 ring-1 ring-amber-200">
-          <h2 className="font-bold text-amber-900">🔔 {requests.length} yêu cầu đặt lịch chờ bạn trả lời</h2>
+          <h2 className="font-bold text-amber-900"><Icon name="bell" /> {requests.length} yêu cầu đặt lịch chờ bạn trả lời</h2>
           <p className="mt-1 text-xs text-amber-800">Gọi hoặc nhắn Zalo cho khách để chốt giá và giờ, sửa lịch nếu cần, rồi bấm Xác nhận. Ngày chỉ hiện “Kín” với khách khác sau khi bạn xác nhận.</p>
           <ul className="mt-4 grid gap-3 lg:grid-cols-2">
             {requests.map((b) => (
@@ -312,7 +313,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
                     />
                   </div>
                 )}
-                {saved && profile.calendarToken && <p className="mt-1 text-xs text-emerald-700">📱 Đã đồng bộ: lịch này tự hiện trên điện thoại ở lần tải lại tới.</p>}
+                {saved && profile.calendarToken && <p className="mt-1 text-xs text-emerald-700"><Icon name="phone" /> Đã đồng bộ: lịch này tự hiện trên điện thoại ở lần tải lại tới.</p>}
               </div>
             )}
             {dayList.length ? (
@@ -358,12 +359,12 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
       </AddButton>
 
       <section id="dong-bo" className="card max-w-2xl scroll-mt-24">
-        <h2 className="mb-3 font-bold">📱 Tự động đưa lịch vào điện thoại</h2>
+        <h2 className="mb-3 font-bold"><Icon name="phone" /> Tự động đưa lịch vào điện thoại</h2>
         <CalendarSync initialToken={profile.calendarToken} siteUrl={siteUrl()} />
       </section>
 
       <section className="card max-w-2xl">
-        <h2 className="mb-4 font-bold">⚙️ Nhận đặt lịch qua trang Studio</h2>
+        <h2 className="mb-4 font-bold"><Icon name="settings" /> Nhận đặt lịch qua trang Studio</h2>
         <BookingSettings
           profileUrl={`/studio/${profile.username}#dat-lich`}
           initial={{

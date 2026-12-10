@@ -1,16 +1,17 @@
 "use client";
 
 import { useState, type RefObject } from "react";
+import { Icon } from "@/components/MenuIcon";
 
 type Task = "outline" | "draft" | "continue" | "polish" | "meta";
 type Result = { task: Task; text?: string; titles?: string[]; excerpt?: string; sel?: [number, number]; orig?: string };
 
 const TASKS: { task: Task; label: string; hint: string }[] = [
-  { task: "outline", label: "🧭 Lập dàn ý", hint: "Từ tiêu đề và ý chính của bạn" },
-  { task: "draft", label: "✍️ Viết thành bài", hint: "Viết bài đầy đủ từ dàn ý / nội dung đang có" },
-  { task: "continue", label: "➕ Viết tiếp", hint: "Thêm 2–3 đoạn nối tiếp phần cuối bài" },
-  { task: "polish", label: "🪄 Sửa chính tả, câu văn", hint: "Đoạn đang bôi đen, hoặc cả bài nếu không chọn gì" },
-  { task: "meta", label: "🏷️ Gợi ý tiêu đề & tóm tắt", hint: "3 tiêu đề + 1 đoạn tóm tắt" },
+  { task: "outline", label: "Lập dàn ý", hint: "Từ tiêu đề và ý chính của bạn" },
+  { task: "draft", label: "Viết thành bài", hint: "Viết bài đầy đủ từ dàn ý / nội dung đang có" },
+  { task: "continue", label: "Viết tiếp", hint: "Thêm 2–3 đoạn nối tiếp phần cuối bài" },
+  { task: "polish", label: "Sửa chính tả, câu văn", hint: "Đoạn đang bôi đen, hoặc cả bài nếu không chọn gì" },
+  { task: "meta", label: "Gợi ý tiêu đề & tóm tắt", hint: "3 tiêu đề + 1 đoạn tóm tắt" },
 ];
 
 /**
@@ -80,7 +81,7 @@ export function BlogAiPanel({
   return (
     <details className="group rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-orange-50 p-4">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-stone-800">
-        <span>✨ Trợ lý AI viết bài</span>
+        <span><Icon name="sparkle" /> Trợ lý AI viết bài</span>
         <span className="text-xs font-normal text-stone-500 group-open:hidden">Lập dàn ý, viết nháp, sửa chính tả…</span>
       </summary>
 
@@ -102,7 +103,7 @@ export function BlogAiPanel({
         <div className="flex flex-wrap gap-2">
           {TASKS.map((t) => (
             <button key={t.task} type="button" title={t.hint} disabled={busy !== null} onClick={() => run(t.task)} className={btn}>
-              {busy === t.task ? "⏳ Đang viết…" : t.label}
+              {busy === t.task ? "Đang viết…" : t.label}
             </button>
           ))}
         </div>

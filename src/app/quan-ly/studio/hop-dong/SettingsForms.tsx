@@ -6,6 +6,7 @@ import { formatVnd } from "@/lib/booking";
 import { CONTRACT_LIMITS } from "@/lib/contracts";
 import { BANKS } from "@/lib/vietqr";
 import type { PackageOption } from "./ContractForm";
+import { Icon } from "@/components/MenuIcon";
 
 const err = (e?: string[]) => (e?.length ? <span className="mt-1 block text-xs text-red-600">{e[0]}</span> : null);
 
@@ -22,7 +23,7 @@ export function ContractSettingsForm({
   return (
     <form action={action} className="space-y-5">
       <fieldset className="space-y-3">
-        <legend className="font-bold">🏦 Tài khoản nhận tiền</legend>
+        <legend className="font-bold"><Icon name="bank" /> Tài khoản nhận tiền</legend>
         <p className="text-xs text-stone-500">Mã VietQR trên hợp đồng chuyển thẳng vào tài khoản này, đúng số tiền và nội dung từng đợt. Web không giữ tiền của bạn.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
@@ -51,7 +52,7 @@ export function ContractSettingsForm({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="font-bold">🪪 Thông tin Bên A trên hợp đồng</legend>
+        <legend className="font-bold"><Icon name="id" /> Thông tin Bên A trên hợp đồng</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="field-label">Số điện thoại</span>
@@ -67,7 +68,7 @@ export function ContractSettingsForm({
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="font-bold">📜 Điều khoản mặc định</legend>
+        <legend className="font-bold"><Icon name="contract" /> Điều khoản mặc định</legend>
         <p className="text-xs text-stone-500">Mỗi hợp đồng mới lấy điều khoản này (sửa riêng từng khách được). Để trống = dùng mẫu của web.</p>
         <textarea name="contractTerms" defaultValue={val("contractTerms") || initial.defaultTerms} rows={10} maxLength={CONTRACT_LIMITS.terms} className="field-input resize-y text-sm leading-relaxed" />
         {err(e.contractTerms)}

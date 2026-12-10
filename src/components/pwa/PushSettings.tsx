@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { removePushDevice, sendTestPush, setPushType } from "@/app/actions/push";
 import { PUSH_TYPES } from "@/lib/push-types";
 import { InstallApp } from "./InstallApp";
+import { Icon } from "@/components/MenuIcon";
 
 /** `since`: ngày bật, đã định dạng ở server (tránh lệch múi giờ khi hydrate) */
 type Device = { id: string; device: string | null; since: string };
@@ -130,7 +131,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
             <InstallApp
               render={(open, label) => (
                 <button type="button" onClick={open} className="btn-primary px-4 py-2 text-sm">
-                  📲 {label}
+                  <Icon name="install" /> {label}
                 </button>
               )}
             />
@@ -139,7 +140,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
           <p className="text-sm text-stone-600">Trình duyệt này chưa hỗ trợ thông báo. Hãy dùng Chrome trên Android, hoặc app đã cài trên iPhone.</p>
         ) : here === "denied" ? (
           <p className="text-sm text-stone-700">
-            <b>Thông báo đang bị chặn.</b> Mở cài đặt trang (biểu tượng 🔒 cạnh địa chỉ web, hoặc Cài đặt → Thông báo → app) và cho phép, rồi tải
+            <b>Thông báo đang bị chặn.</b> Mở cài đặt trang (biểu tượng <Icon name="lock" /> cạnh địa chỉ web, hoặc Cài đặt → Thông báo → app) và cho phép, rồi tải
             lại trang.
           </p>
         ) : here === "on" ? (
@@ -156,7 +157,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
           <div className="flex flex-wrap items-center gap-3">
             <p className="mr-auto text-sm text-stone-700">Nhận tin ngay trên màn hình khóa, kể cả khi đã đóng app.</p>
             <button type="button" onClick={enable} disabled={busy} className="btn-primary px-5 py-2 text-sm">
-              {busy ? "Đang bật…" : "🔔 Bật thông báo"}
+              {busy ? "Đang bật…" : "Bật thông báo"}
             </button>
           </div>
         )}
@@ -173,7 +174,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
               <li key={t.key}>
                 <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
                   <span className="text-xl" aria-hidden>
-                    {t.icon}
+                    <Icon name={t.icon} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-stone-900">{t.label}</span>
@@ -198,7 +199,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
           <ul className="space-y-2">
             {devices.map((d) => (
               <li key={d.id} className="flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-sm">
-                <span aria-hidden>📱</span>
+                <span aria-hidden><Icon name="phone" /></span>
                 <span className="min-w-0 flex-1 truncate">
                   {d.device ?? "Thiết bị"} <span className="text-xs text-stone-500">· bật từ {d.since}</span>
                 </span>

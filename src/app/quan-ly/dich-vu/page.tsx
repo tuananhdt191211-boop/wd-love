@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { provinceName, VENDOR_LIMITS, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { DeleteVendorButton } from "./DeleteVendorButton";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Dịch vụ của tôi" };
 
@@ -100,7 +101,7 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/quan-l
 
       {vendors.length === 0 ? (
         <div className="card mt-8 text-center">
-          <p className="text-4xl">🏪</p>
+          <p className="text-4xl"><Icon name="store" /></p>
           <p className={`${display.className} mt-3 text-2xl`}>Bạn chưa đăng dịch vụ nào</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
             Đăng miễn phí, gắn với Google Maps để hiện sao đánh giá, và xuất hiện khi các cặp đôi tìm “gần tôi”.
@@ -121,7 +122,7 @@ export default async function MyVendorsPage({ searchParams }: PageProps<"/quan-l
                   {v.images[0] ? (
                     <img src={vendorImageUrl(v.images[0].key, "sm")} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full items-center justify-center text-4xl">{cat?.icon}</span>
+                    <span className="flex h-full items-center justify-center text-4xl">{cat && <Icon name={cat.icon} className="text-rose-300" />}</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon } from "@/components/MenuIcon";
 
 const ITEMS = [
-  { href: "/admin", label: "Tổng quan", icon: "📊" },
-  { href: "/admin/nguoi-dung", label: "Người dùng", icon: "👤" },
-  { href: "/admin/thiep", label: "Thiệp cưới", icon: "💌" },
-  { href: "/admin/don-hang", label: "Đơn hàng", icon: "💳" },
-  { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "🛡️" },
-  { href: "/admin/blog", label: "Duyệt blog", icon: "📝" },
-  { href: "/admin/cong-dong", label: "Cộng đồng", icon: "🖼️" },
-  { href: "/admin/dich-vu", label: "Studio cưới", icon: "🏪" },
-  { href: "/admin/nhac", label: "Kho nhạc", icon: "🎵" },
-  { href: "/admin/cai-dat", label: "Cài đặt", icon: "⚙️" },
+  { href: "/admin", label: "Tổng quan", icon: "chart" },
+  { href: "/admin/nguoi-dung", label: "Người dùng", icon: "user" },
+  { href: "/admin/thiep", label: "Thiệp cưới", icon: "invite" },
+  { href: "/admin/don-hang", label: "Đơn hàng", icon: "card" },
+  { href: "/admin/kiem-duyet", label: "Kiểm duyệt ảnh", icon: "shield" },
+  { href: "/admin/blog", label: "Duyệt blog", icon: "edit" },
+  { href: "/admin/cong-dong", label: "Cộng đồng", icon: "image" },
+  { href: "/admin/dich-vu", label: "Studio cưới", icon: "store" },
+  { href: "/admin/nhac", label: "Kho nhạc", icon: "music" },
+  { href: "/admin/cai-dat", label: "Cài đặt", icon: "settings" },
 ] as const;
 
 export function AdminNav({ moderation, orders, blog, community, vendors }: { moderation: number; orders: number; blog: number; community: number; vendors: number }) {
@@ -30,7 +31,7 @@ export function AdminNav({ moderation, orders, blog, community, vendors }: { mod
               active ? "bg-stone-800 font-semibold text-white" : "hover:bg-stone-900 hover:text-white"
             }`}
           >
-            <span aria-hidden>{item.icon}</span>
+            <Icon name={item.icon} />
             {item.label}
             {item.href === "/admin/kiem-duyet" && moderation > 0 && (
               <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">{moderation}</span>

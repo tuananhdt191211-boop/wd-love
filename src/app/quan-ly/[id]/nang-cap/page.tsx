@@ -11,6 +11,7 @@ import { supportZalo } from "@/lib/settings";
 import { vietQrPayload } from "@/lib/vietqr";
 import { CopyButton } from "@/templates/CopyButton";
 import { PaymentWatcher } from "./PaymentWatcher";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Nâng cấp gói" };
 
@@ -80,7 +81,7 @@ async function PlanPicker({ weddingId, plan }: { weddingId: string; plan: Plan }
               className={`card flex flex-col ${target === "VIP" ? "border-amber-300 bg-gradient-to-b from-amber-50 to-white" : ""}`}
             >
               <h2 className="text-xl font-bold">
-                {target === "VIP" ? "👑 " : "★ "}
+                <Icon name={target === "VIP" ? "crown" : "star"} />{" "}
                 {PLANS[target].label}
               </h2>
               <p className="mt-2">
@@ -114,7 +115,7 @@ async function OrderView({ order, weddingId, back }: { order: OrderInfo; wedding
   if (order.status === "PAID")
     return (
       <div className="card text-center">
-        <p className="text-4xl">🎉</p>
+        <p className="text-4xl"><Icon name="sparkle" /></p>
         <h2 className="mt-2 text-xl font-bold">Đã nâng cấp lên {PLANS[order.plan].label}</h2>
         <p className="mt-1 text-sm text-stone-600">Cảm ơn bạn! Mọi quyền lợi của gói đã được mở cho thiệp này.</p>
         <Link href={back} className="btn-primary mt-6 inline-block">
@@ -180,7 +181,7 @@ async function OrderView({ order, weddingId, back }: { order: OrderInfo; wedding
           ))}
         </dl>
         <p className="mt-3 text-xs text-amber-800">
-          ⚠ Giữ nguyên nội dung <b>{order.code}</b> để hệ thống nhận ra khoản chuyển của bạn.
+          <Icon name="warning" /> Giữ nguyên nội dung <b>{order.code}</b> để hệ thống nhận ra khoản chuyển của bạn.
         </p>
         <div className="mt-5">
           <PaymentWatcher code={order.code} initialPaid={order.paidAmount ?? 0} />

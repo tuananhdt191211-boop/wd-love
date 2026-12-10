@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon } from "@/components/MenuIcon";
 
 export function PlanBadge({ plan }: { plan: "FREE" | "PREMIUM" | "VIP" }) {
   if (plan === "VIP")
-    return <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">👑 VIP</span>;
+    return <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white"><Icon name="crown" /> VIP</span>;
   return plan === "PREMIUM" ? (
     <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">★ Premium</span>
   ) : (

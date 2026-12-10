@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { ActionButton } from "../ActionButton";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Cộng đồng" };
 
@@ -88,7 +89,7 @@ export default async function CommunityModerationPage({ searchParams }: PageProp
                 {p.author.blockedAt && <Pill tone="red">Tác giả bị khóa</Pill>}
                 <span>· {p.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span>
                 <span>
-                  · ♥ {p.likeCount} · 💬 {p.commentCount}
+                  · ♥ {p.likeCount} · <Icon name="comment" /> {p.commentCount}
                 </span>
               </div>
               {p.title && <p className="mt-2 font-semibold">{p.title}</p>}
@@ -104,7 +105,7 @@ export default async function CommunityModerationPage({ searchParams }: PageProp
                 <ul className="mt-3 space-y-1 rounded-xl bg-rose-50 p-3 text-xs text-rose-800">
                   {p.reports.map((r, i) => (
                     <li key={i}>
-                      🚩 {r.reason} <span className="opacity-70">· {r.user.name}</span>
+                      <Icon name="flag" /> {r.reason} <span className="opacity-70">· {r.user.name}</span>
                     </li>
                   ))}
                 </ul>

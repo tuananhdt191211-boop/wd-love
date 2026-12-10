@@ -8,6 +8,7 @@ import { SITE_NAME } from "@/lib/site";
 import { FeaturedPost, PostCard } from "./PostCard";
 import "../luxe.css";
 import "./blog.css";
+import { Icon } from "@/components/MenuIcon";
 
 // Đọc ?chu-de= & ?trang= theo từng request; dữ liệu đã cache trong blog-public.ts
 export const instant = false;
@@ -48,7 +49,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         </p>
         <div className="bl-rise mt-7 flex justify-center gap-3" style={{ "--d": "0.3s" } as CSSProperties}>
           <Link href="/quan-ly/blog/viet" className="btn-primary">
-            ✍️ Viết bài chia sẻ
+            <Icon name="pen" /> Viết bài chia sẻ
           </Link>
         </div>
       </section>
@@ -78,7 +79,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
 
         {weekly && weekly.week.length > 0 && (
           <section className="mt-8 rounded-3xl bg-white/80 p-5 shadow-sm ring-1 ring-stone-200/70">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-rose-600">🔥 Được thích nhiều tuần này</h2>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-rose-600"><Icon name="trend" /> Được thích nhiều tuần này</h2>
             <ol className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {weekly.week.map((p, i) => (
                 <li key={p.id}>

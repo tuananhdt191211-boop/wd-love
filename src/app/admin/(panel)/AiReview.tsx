@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { AiReview } from "@/lib/ai";
+import { Icon } from "@/components/MenuIcon";
 
 const TONE = {
   ok: { label: "AI: ổn", cls: "border-emerald-200 bg-emerald-50 text-emerald-900" },
@@ -15,7 +16,7 @@ export function AiReviewBox({ review }: { review: AiReview }) {
   return (
     <div className={`mt-3 rounded-xl border px-3 py-2.5 text-sm ${t.cls}`}>
       <p className="font-semibold">
-        🤖 {t.label}
+        <Icon name="bot" /> {t.label}
         <span className="ml-2 text-xs font-normal opacity-70">
           {review.model} · {new Date(review.at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" })}
         </span>
@@ -34,7 +35,7 @@ export function AiReviewBox({ review }: { review: AiReview }) {
 }
 
 /** Nút gọi AI kiểm tra (server action trả { error? }), hiện lỗi ngay dưới nút */
-export function AiReviewButton({ action, label = "🤖 AI kiểm tra" }: { action: () => Promise<{ error?: string; done?: number }>; label?: string }) {
+export function AiReviewButton({ action, label = "AI kiểm tra" }: { action: () => Promise<{ error?: string; done?: number }>; label?: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -52,7 +53,7 @@ export function AiReviewButton({ action, label = "🤖 AI kiểm tra" }: { actio
         }
         className="rounded-lg border border-violet-300 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800 transition hover:bg-violet-100 disabled:opacity-50"
       >
-        {pending ? "⏳ AI đang đọc…" : label}
+        {pending ? "AI đang đọc…" : label}
       </button>
       {msg && <span className="mt-1 text-xs text-stone-600">{msg}</span>}
     </span>

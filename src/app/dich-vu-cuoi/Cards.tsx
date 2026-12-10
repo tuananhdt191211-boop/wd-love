@@ -5,6 +5,7 @@ import { studioProfileImageUrl } from "@/lib/studio-tags";
 import { formatKm, formatPrice, mapsSearchUrl, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { PlacePhoto } from "./PlacePhoto";
 import type { VendorCard } from "@/lib/vendors-public";
+import { Icon, type IconName } from "@/components/MenuIcon";
 
 /** Sao đánh giá: 5 sao tô theo phần trăm */
 export function Stars({ value, className = "" }: { value: number; className?: string }) {
@@ -43,15 +44,15 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
           <img src={vendorImageUrl(cover, "sm")} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (
           <span className="flex h-full items-center justify-center text-5xl" aria-hidden>
-            {cat?.icon}
+            {cat && <Icon name={cat.icon} />}
           </span>
         )}
         <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-rose-600 shadow-sm backdrop-blur">
-          {cat?.icon} {cat?.label}
+          {cat && <Icon name={cat.icon} />} {cat?.label}
         </span>
         {km !== null && (
           <span className="absolute right-3 top-3 rounded-full bg-stone-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
-            📍 {formatKm(km)}
+            <Icon name="pin" /> {formatKm(km)}
           </span>
         )}
       </div>
@@ -72,7 +73,7 @@ export function VendorCardView({ v, rating, km }: { v: VendorCard; rating: Googl
 }
 
 /** Địa điểm Google Maps: ảnh, sao, khoảng cách, giờ mở cửa và các nút liên hệ nhanh */
-export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | null; open: boolean | null; icon: string }) {
+export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | null; open: boolean | null; icon: IconName }) {
   const maps = p.mapsUri ?? mapsSearchUrl(p.name, p.id);
   const dir = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: p.name, destination_place_id: p.id })}`;
   const tel = p.phone?.replace(/[^\d+]/g, "");
@@ -82,7 +83,7 @@ export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | 
       <a href={maps} target="_blank" rel="noopener noreferrer nofollow" className="relative block aspect-[4/3] overflow-hidden bg-stone-100">
         <PlacePhoto name={p.photo?.name ?? null} icon={icon} />
         {km !== null && (
-          <span className="absolute right-3 top-3 rounded-full bg-stone-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">📍 {formatKm(km)}</span>
+          <span className="absolute right-3 top-3 rounded-full bg-stone-900/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur"><Icon name="pin" /> {formatKm(km)}</span>
         )}
         {open !== null && (
           <span
@@ -116,15 +117,15 @@ export function PlaceCard({ p, km, open, icon }: { p: GooglePlace; km: number | 
         <div className="mt-auto flex gap-1.5 pt-4">
           {tel && (
             <a href={`tel:${tel}`} className={`${btn} bg-rose-500 text-white hover:bg-rose-600`}>
-              📞 Gọi
+              <Icon name="call" /> Gọi
             </a>
           )}
           <a href={dir} target="_blank" rel="noopener noreferrer nofollow" className={`${btn} bg-stone-100 text-stone-800 hover:bg-stone-200`}>
-            🧭 Chỉ đường
+            <Icon name="compass" /> Chỉ đường
           </a>
           {p.website && (
             <a href={p.website} target="_blank" rel="noopener noreferrer nofollow" className={`${btn} bg-stone-100 text-stone-800 hover:bg-stone-200`}>
-              🌐 Web
+              <Icon name="domain" /> Web
             </a>
           )}
         </div>

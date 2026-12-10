@@ -6,6 +6,7 @@ import { blogCategoryLabel, blogImageUrl, formatBlogDate } from "@/lib/blog";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { DeletePostButton } from "./DeletePostButton";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Bài viết của tôi" };
 
@@ -37,7 +38,7 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/quan-ly/b
             Xem Blog
           </Link>
           <Link href="/quan-ly/blog/viet" className="btn-primary px-5 py-2 text-sm">
-            ✍️ Viết bài mới
+            <Icon name="pen" /> Viết bài mới
           </Link>
         </div>
       </div>
@@ -50,7 +51,7 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/quan-ly/b
 
       {posts.length === 0 ? (
         <div className="card mt-8 text-center">
-          <p className="text-4xl">📝</p>
+          <p className="text-4xl"><Icon name="edit" /></p>
           <p className={`${display.className} mt-3 text-2xl`}>Bạn chưa có bài viết nào</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">Kinh nghiệm chọn ngày, đặt tiệc, chụp ảnh… của bạn sẽ giúp rất nhiều cặp đôi đang chuẩn bị.</p>
           <Link href="/quan-ly/blog/viet" className="btn-primary mt-6">
@@ -88,7 +89,7 @@ export default async function MyBlogPage({ searchParams }: PageProps<"/quan-ly/b
                           Xem bài ↗
                         </Link>
                         <span className="text-xs text-stone-500">
-                          ♥ {p.likeCount} · 💬 {p.commentCount}
+                          ♥ {p.likeCount} · <Icon name="comment" /> {p.commentCount}
                         </span>
                       </>
                     )}

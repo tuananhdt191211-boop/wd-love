@@ -93,7 +93,7 @@ export function DriveImport({
             disabled={busy || !ready}
             className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-50"
           >
-            {ready ? "📂 Chọn từ Google Drive" : "Đang tải Google Drive…"}
+            {ready ? "Chọn từ Google Drive" : "Đang tải Google Drive…"}
           </button>
         )}
       </div>
@@ -130,7 +130,7 @@ export function DriveImport({
       {list && (
         <div className="rounded-xl bg-white p-3 text-sm">
           <p className="font-semibold">
-            {list.folderName ? `📁 ${list.folderName}: ` : ""}
+            {list.folderName ? `${list.folderName}: ` : ""}
             {list.files.length} ảnh
             {list.truncated && " (chỉ lấy phần đầu, thư mục quá lớn)"}
           </p>

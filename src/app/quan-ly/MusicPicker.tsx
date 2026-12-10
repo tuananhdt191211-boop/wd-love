@@ -6,6 +6,7 @@ import { JamendoSearch } from "@/components/music/JamendoSearch";
 import { stopPreview, togglePreview, usePreview } from "@/components/music/preview";
 import { FieldErrors } from "@/components/ui";
 import { MAX_MUSIC_MB, MUSIC_ACCEPT, type JamendoResult, type PickerTrack } from "@/lib/tracks";
+import { Icon } from "@/components/MenuIcon";
 
 /** Chip gợi ý nhanh cho tab Jamendo (tag tiếng Anh của Jamendo) */
 const JAMENDO_CHIPS = [
@@ -234,7 +235,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
             {(
               [
                 ["library", "Kho nhạc có sẵn"],
-                ["jamendo", "🌐 Kho nhạc Jamendo"],
+                ["jamendo", "Kho nhạc Jamendo"],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -340,7 +341,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
                         {inList ? "✓ Đã chọn" : "+ Thêm"}
                       </button>
                       <button type="button" onClick={() => removeOwn(t)} disabled={pending} className="px-1 text-red-500" aria-label={`Xóa ${t.title}`}>
-                        🗑
+                        <Icon name="trash" />
                       </button>
                     </li>
                   );
@@ -348,7 +349,7 @@ export function MusicPicker({ weddingId, library, ownTracks, defaultValue, maxTr
               </ul>
             )}
             <label className={`btn-secondary cursor-pointer ${status && !status.error && status.text.startsWith("Đang") ? "pointer-events-none opacity-50" : ""}`}>
-              🎵 Tải nhạc lên
+              <Icon name="music" /> Tải nhạc lên
               <input ref={fileInput} type="file" accept={MUSIC_ACCEPT} multiple className="sr-only" onChange={(e) => onUpload(e.target.files)} />
             </label>
           </>

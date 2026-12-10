@@ -8,6 +8,7 @@ import { placeRating } from "@/lib/google-places";
 import { formatPrice, mapsSearchUrl, provinceName, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { getVendor } from "@/lib/vendors-public";
 import { GoogleScore } from "../Cards";
+import { Icon } from "@/components/MenuIcon";
 
 // Mỗi trang một slug, không prerender; nội dung đã cache trong getVendor
 export const instant = false;
@@ -80,7 +81,7 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
 
         <header className="mt-5">
           <p className="text-sm font-semibold text-rose-600">
-            {cat?.icon} {cat?.label} · {provinceName(v.province)}
+            {cat && <Icon name={cat.icon} />} {cat?.label} · {provinceName(v.province)}
           </p>
           <h1 className={`${display.className} mt-2 text-4xl leading-tight text-stone-900 sm:text-5xl`}>{v.name}</h1>
           {v.isClaimed ? (
@@ -142,7 +143,7 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
                 />
               </div>
               <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary mt-3 inline-flex justify-center">
-                🧭 Chỉ đường tới đây
+                <Icon name="compass" /> Chỉ đường tới đây
               </a>
             </section>
           </div>
@@ -157,16 +158,16 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
               <div className="grid gap-2">
                 {phone && (
                   <a href={`tel:${phone}`} className="btn-primary justify-center">
-                    📞 Gọi {v.phone}
+                    <Icon name="call" /> Gọi {v.phone}
                   </a>
                 )}
                 {zalo && (
                   <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
-                    💬 Nhắn Zalo
+                    <Icon name="comment" /> Nhắn Zalo
                   </a>
                 )}
                 <a href={dirHref} target="_blank" rel="noopener noreferrer" className="btn-secondary justify-center">
-                  🧭 Chỉ đường
+                  <Icon name="compass" /> Chỉ đường
                 </a>
               </div>
               {(v.websiteUrl || v.facebookUrl || (v.profile?.isPublic && v.profile.username)) && (
@@ -174,21 +175,21 @@ export default async function VendorPage({ params }: PageProps<"/dich-vu-cuoi/[s
                   {v.profile?.isPublic && (
                     <li>
                       <Link href={`/studio/${v.profile.username}`} className="font-semibold text-rose-600 hover:underline">
-                        📷 Xem portfolio trên Studio →
+                        <Icon name="camera" /> Xem portfolio trên Studio →
                       </Link>
                     </li>
                   )}
                   {v.websiteUrl && (
                     <li>
                       <a href={v.websiteUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-stone-700 hover:text-rose-600">
-                        🌐 {v.websiteUrl.replace(/^https:\/\/(www\.)?/, "")}
+                        <Icon name="domain" /> {v.websiteUrl.replace(/^https:\/\/(www\.)?/, "")}
                       </a>
                     </li>
                   )}
                   {v.facebookUrl && (
                     <li>
                       <a href={v.facebookUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-stone-700 hover:text-rose-600">
-                        📘 Facebook
+                        <Icon name="link" /> Facebook
                       </a>
                     </li>
                   )}

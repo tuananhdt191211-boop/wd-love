@@ -61,7 +61,7 @@ export function SongRequestForm({ slug, guestName }: { slug?: string; guestName?
         disabled={pending}
         className="w-full rounded-full border border-[var(--accent)] px-6 py-2.5 font-semibold text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-[var(--surface)] disabled:opacity-60"
       >
-        {pending ? "Đang gửi…" : state.ok ? "🎵 Gửi thêm bài khác" : "🎵 Gửi yêu cầu"}
+        {pending ? "Đang gửi…" : state.ok ? "Gửi thêm bài khác" : "Gửi yêu cầu"}
       </button>
     </form>
   );

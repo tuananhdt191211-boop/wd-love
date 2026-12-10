@@ -1,4 +1,5 @@
 import { userAvatarUrl } from "./avatar";
+import { type IconName } from "@/components/MenuIcon";
 export const STUDIO_FEED_TAG = "studio:feed";
 export const studioProfileTag = (username: string) => `studio:profile:${username}`;
 export const studioAlbumTag = (albumId: string) => `studio:album:${albumId}`;
@@ -67,7 +68,7 @@ export type StudioVariant = "thumb" | "preview" | "original";
 export const studioMediaUrl = (id: string, variant: StudioVariant = "thumb") => `/api/studio/media/${id}?variant=${variant}`;
 
 export const ROLE_LABEL = { PHOTOGRAPHER: "Nhiếp ảnh gia", ARTIST: "Họa sĩ", CLIENT: "Khách hàng" } as const;
-export const ROLE_ICON = { PHOTOGRAPHER: "📷", ARTIST: "🎨", CLIENT: "🤝" } as const;
+export const ROLE_ICON: Record<"PHOTOGRAPHER" | "ARTIST" | "CLIENT", IconName> = { PHOTOGRAPHER: "camera", ARTIST: "palette", CLIENT: "handshake" };
 /** Nhãn vai trò dạng chip: màu riêng mỗi vai trò */
 export const ROLE_CHIP = { PHOTOGRAPHER: "bg-sky-100 text-sky-700", ARTIST: "bg-violet-100 text-violet-700", CLIENT: "bg-amber-100 text-amber-800" } as const;
 

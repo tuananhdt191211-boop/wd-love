@@ -12,6 +12,7 @@ import {
   nameKey,
   type GuestStatus,
 } from "@/lib/guests";
+import { Icon } from "@/components/MenuIcon";
 
 export type GuestRow = {
   id: string;
@@ -188,11 +189,11 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
           ＋ Thêm khách
         </button>
         <button type="button" onClick={() => setPanel(panel === "msg" ? null : "msg")} className="btn-secondary px-4 py-2 text-sm">
-          ✉️ Lời mời gửi kèm
+          <Icon name="invite" /> Lời mời gửi kèm
         </button>
         {guests.length > 0 && (
           <button type="button" onClick={exportCsv} className="btn-secondary px-4 py-2 text-sm">
-            ⬇ Xuất Excel (CSV)
+            <Icon name="download" /> Xuất Excel (CSV)
           </button>
         )}
       </div>
@@ -374,7 +375,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                         title="Sao chép link riêng"
                         className="rounded-full border border-stone-200 px-2.5 py-1.5 text-xs text-stone-600 hover:bg-stone-50"
                       >
-                        🔗
+                        <Icon name="link" />
                       </button>
                       <button
                         type="button"
@@ -382,7 +383,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                         title="Sửa"
                         className="rounded-full border border-stone-200 px-2.5 py-1.5 text-xs text-stone-600 hover:bg-stone-50"
                       >
-                        ✎
+                        <Icon name="edit" />
                       </button>
                     </div>
                   </div>

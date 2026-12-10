@@ -4,6 +4,7 @@ import { defaultTerms } from "@/lib/contracts";
 import { myContractProfile } from "@/lib/contracts-server";
 import { db } from "@/lib/db";
 import { ContractSettingsForm, PackageList } from "../SettingsForms";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Gói & cài đặt hợp đồng" };
 
@@ -20,10 +21,10 @@ export default async function ContractSettingsPage() {
         <Link href="/quan-ly/studio/hop-dong" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
           ← Hợp đồng & thanh toán
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">⚙️ Gói & cài đặt</h1>
+        <h1 className="mt-2 text-3xl font-bold"><Icon name="settings" /> Gói & cài đặt</h1>
       </div>
       <section className="card">
-        <h2 className="font-bold">📦 Gói dịch vụ</h2>
+        <h2 className="font-bold"><Icon name="box" /> Gói dịch vụ</h2>
         <p className="mb-4 mt-1 text-xs text-stone-500">Khi lập hợp đồng, chạm một gói là thêm ngay hạng mục, giá và quyền lợi.</p>
         <PackageList packages={packages} />
       </section>

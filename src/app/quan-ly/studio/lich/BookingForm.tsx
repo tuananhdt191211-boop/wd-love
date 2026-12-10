@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState, type ReactNode } from "react
 import { saveBooking } from "@/app/actions/booking";
 import { BOOKING_LIMITS, formatVnd, parseMoney, TIME_SLOTS } from "@/lib/booking";
 import type { FormState } from "@/lib/validation";
+import { Icon } from "@/components/MenuIcon";
 
 export type BookingInitial = {
   id?: string;
@@ -93,10 +94,10 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
       {!initial.id && (
         <div className="ui-seg ui-seg-full text-sm">
           <button type="button" aria-pressed={!isBlock} onClick={() => setIsBlock(false)} className="flex-1">
-            📸 Lịch hẹn
+            <Icon name="camera" /> Lịch hẹn
           </button>
           <button type="button" aria-pressed={isBlock} onClick={() => setIsBlock(true)} className="flex-1">
-            ⛔ Bận riêng
+            <Icon name="ban" /> Bận riêng
           </button>
         </div>
       )}

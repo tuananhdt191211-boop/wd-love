@@ -100,7 +100,7 @@ async function Pending() {
     select: photoSelect,
   });
   return (
-    <Grid empty="Không có ảnh nào chờ duyệt 🎉">
+    <Grid empty="Không có ảnh nào chờ duyệt">
       {photos.map((p) => (
         <Card key={p.id} p={p}>
           <ActionButton tone="primary" action={moderatePhoto.bind(null, p.id, true)}>

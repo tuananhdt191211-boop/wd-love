@@ -14,6 +14,7 @@ import { formatVnd } from "@/lib/plans";
 import { readVisitorId } from "@/lib/studio-access";
 import { vietQrPayload } from "@/lib/vietqr";
 import { CopyButton } from "@/templates/CopyButton";
+import { Icon } from "@/components/MenuIcon";
 
 // Mã QR theo từng đơn của từng trình duyệt: không prerender
 export const instant = false;
@@ -34,9 +35,9 @@ async function Checkout({ code, back }: { code: string; back: string }) {
   if (order.status === "PAID") {
     return (
       <div className="card text-center">
-        <p className="text-4xl">🎉</p>
+        <p className="text-4xl"><Icon name="sparkle" /></p>
         <h1 className="mt-3 text-xl font-bold">Đã mở khóa tải bản gốc</h1>
-        <p className="mt-1 text-sm text-stone-600">Mở từng ảnh trong album {order.album.title} và bấm “⬇ Tải bản gốc”.</p>
+        <p className="mt-1 text-sm text-stone-600">Mở từng ảnh trong album {order.album.title} và bấm “<Icon name="download" /> Tải bản gốc”.</p>
         <Link href={back} className="btn-primary mt-5">
           Về album
         </Link>
@@ -101,7 +102,7 @@ async function Checkout({ code, back }: { code: string; back: string }) {
           ))}
         </dl>
         <p className="mt-3 text-xs text-amber-800">
-          ⚠ Giữ nguyên nội dung <b>{order.code}</b>. Quyền tải gắn với trình duyệt này, hãy mở album bằng chính trình duyệt đang dùng.
+          <Icon name="warning" /> Giữ nguyên nội dung <b>{order.code}</b>. Quyền tải gắn với trình duyệt này, hãy mở album bằng chính trình duyệt đang dùng.
         </p>
         <div className="mt-5">
           <PaymentWatcher code={order.code} initialPaid={order.paidAmount ?? 0} statusUrl={`/api/studio/don/${order.code}`} />

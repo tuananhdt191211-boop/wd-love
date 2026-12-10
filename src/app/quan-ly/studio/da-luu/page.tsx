@@ -3,6 +3,7 @@ import type { GalleryItem } from "@/components/studio/MasonryGallery";
 import { LikedGallery, toMeta } from "@/components/studio/StudioServer";
 import { getMySavedMedia } from "@/lib/studio-dal";
 import { studioProfileImageUrl } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Tác phẩm đã lưu" };
 
@@ -30,12 +31,12 @@ export default async function SavedWorksPage() {
         ← Creator Studio
       </Link>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">🔖 Tác phẩm đã lưu</h1>
+        <h1 className="text-2xl font-bold"><Icon name="bookmark" /> Tác phẩm đã lưu</h1>
         <Link href="/kham-pha" className="btn-secondary">
           Khám phá thêm →
         </Link>
       </div>
-      <p className="mt-1 text-sm text-stone-500">Bấm “🔖 Lưu” khi xem ảnh trên Khám phá hoặc trang Studio để gom cảm hứng vào đây.</p>
+      <p className="mt-1 text-sm text-stone-500">Bấm “<Icon name="bookmark" /> Lưu” khi xem ảnh trên Khám phá hoặc trang Studio để gom cảm hứng vào đây.</p>
       <div className="mt-6">
         <LikedGallery items={items} showAuthor emptyText="Bạn chưa lưu tác phẩm nào." />
       </div>

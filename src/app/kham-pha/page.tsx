@@ -13,6 +13,7 @@ import { FeaturedCarousel } from "@/components/studio/FeaturedCarousel";
 import { CREATOR_SPECIALTIES, ROLE_LABEL, SPECIALTIES_BY_ROLE, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Avatar } from "@/components/studio/MasonryGallery";
 import { zaloLink } from "@/components/studio/StudioServer";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = {
   title: "Khám phá Studio",
@@ -23,8 +24,8 @@ type Search = Record<string, string | string[] | undefined>;
 type Filters = { tab?: string; nghe?: string; chuyenMon?: string; can?: string; sap?: string; sau?: string };
 
 const ROLES: [param: string, role: "PHOTOGRAPHER" | "ARTIST", label: string][] = [
-  ["nhiep-anh", "PHOTOGRAPHER", "📷 Nhiếp ảnh"],
-  ["hoa-si", "ARTIST", "🎨 Hội họa"],
+  ["nhiep-anh", "PHOTOGRAPHER", "Nhiếp ảnh"],
+  ["hoa-si", "ARTIST", "Hội họa"],
 ];
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -105,7 +106,7 @@ function toGallery(items: FeedRow[]): GalleryItem[] {
     },
     album: { href: `/studio/${m.album.profile.username}/${m.album.slug}`, title: m.album.title },
     viewCount: m.viewCount,
-    badge: m.rank && m.rank <= 3 ? `🔥 #${m.rank} tuần` : m.week?.likes ? `+${m.week.likes} ♥ tuần này` : null,
+    badge: m.rank && m.rank <= 3 ? `#${m.rank} tuần` : m.week?.likes ? `+${m.week.likes} ♥ tuần này` : null,
   }));
 }
 
@@ -161,7 +162,7 @@ async function WeeklyBoard() {
                     <p className="truncate text-xs text-stone-500">{a.profile.displayName}</p>
                     <p className="mt-1.5 flex flex-wrap gap-x-2.5 text-xs text-stone-600">
                       {a.week.likes > 0 && <span className="font-semibold text-rose-600">♥ {a.week.likes} tuần này</span>}
-                      {a.views > 0 && <span>👁 {a.views.toLocaleString("vi-VN")}</span>}
+                      {a.views > 0 && <span><Icon name="eye" /> {a.views.toLocaleString("vi-VN")}</span>}
                       <span>{a.count} ảnh</span>
                     </p>
                   </div>
@@ -226,7 +227,7 @@ function Tabs({ f }: { f: Filters }) {
         [
           [undefined, "Dành cho bạn"],
           ["dang-theo-doi", "Đang theo dõi"],
-          ["khach", "🤝 Khách tìm thợ"],
+          ["khach", "Khách tìm thợ"],
         ] as const
       ).map(([tab, label]) => (
         <Link
@@ -270,7 +271,7 @@ async function ClientRequests({ f }: { f: Filters }) {
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-stone-900 hover:text-rose-600">{c.displayName}</span>
                   <span className="block truncate text-xs text-stone-500">
-                    {c.location ? `📍 ${c.location} · ` : ""}
+                    {c.location ? `${c.location} · ` : ""}
                     {c.updatedAt.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                   </span>
                 </span>
@@ -394,7 +395,7 @@ async function Feed({ searchParams }: { searchParams: Promise<Search> }) {
           ))}
           <span className="mx-1 block h-5 w-px shrink-0 bg-stone-300" aria-hidden />
           <Chip href={href(f, { sap: undefined })} active={!f.sap}>
-            🔥 Nổi bật tuần
+            <Icon name="trend" /> Nổi bật tuần
           </Chip>
           <Chip href={href(f, { sap: "moi" })} active={f.sap === "moi"}>
             Mới nhất

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { display } from "@/components/site/Brand";
 import { blogCategoryLabel, blogImageUrl, formatBlogDate } from "@/lib/blog";
 import type { BlogCard } from "@/lib/blog-public";
+import { Icon } from "@/components/MenuIcon";
 
 const minutes = (words: number) => Math.max(1, Math.round(words / 220));
 
@@ -46,7 +47,7 @@ export function PostCard({ post }: { post: BlogCard }) {
           <PostMeta post={post} />
           <span className="flex shrink-0 items-center gap-3 text-xs text-stone-500">
             <span title="Lượt thích">♥ {post.likeCount}</span>
-            <span title="Bình luận">💬 {post.commentCount}</span>
+            <span title="Bình luận"><Icon name="comment" /> {post.commentCount}</span>
           </span>
         </div>
       </div>

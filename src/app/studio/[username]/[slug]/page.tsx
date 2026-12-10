@@ -21,6 +21,7 @@ import { albumAppIconUrl, albumAppManifestUrl } from "@/lib/album-app";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { siteUrl } from "@/lib/site";
 import { ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 // Mỗi album có đường dẫn riêng nên không prerender được; dữ liệu album và ảnh đã được cache.
 export const instant = false;
@@ -130,8 +131,8 @@ async function AlbumStats({ albumId }: { albumId: string }) {
   const st = await getAlbumStats(albumId);
   return (
     <>
-      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white">🔥 #{st.rank} nổi bật tuần</span>}
-      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200">👁 {st.views.toLocaleString("vi-VN")} lượt xem</span>}
+      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} nổi bật tuần</span>}
+      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} lượt xem</span>}
       {st.likes > 0 && (
         <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
           ♥ {st.likes.toLocaleString("vi-VN")} lượt thích{st.weekLikes > 0 ? ` · +${st.weekLikes} tuần này` : ""}
@@ -141,7 +142,7 @@ async function AlbumStats({ albumId }: { albumId: string }) {
   );
 }
 
-const BADGE = { PUBLIC: null, PASSCODE: "🔑 Album khóa PIN", PRIVATE: "🔒 Riêng tư · chỉ bạn thấy" } as const;
+const BADGE = { PUBLIC: null, PASSCODE: "Album khóa PIN", PRIVATE: "Riêng tư · chỉ bạn thấy" } as const;
 
 function AlbumHeader({ album }: { album: Album }) {
   const badge = BADGE[album.visibility];
@@ -163,7 +164,7 @@ function AlbumHeader({ album }: { album: Album }) {
           </Suspense>
         )}
         <AlbumAppButton icon={albumAppIconUrl(album.id, 192)} studio={album.profile.displayName} />
-        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">⬇ Được tải bản gốc</span>}
+        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> Được tải bản gốc</span>}
         {album.profile.contactZalo && (
           <a
             href={zaloLink(album.profile.contactZalo)}
@@ -171,7 +172,7 @@ function AlbumHeader({ album }: { album: Album }) {
             rel="noopener noreferrer"
             className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
           >
-            💬 Liên hệ Zalo
+            <Icon name="comment" /> Liên hệ Zalo
           </a>
         )}
       </div>

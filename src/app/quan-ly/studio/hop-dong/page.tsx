@@ -4,6 +4,7 @@ import { dayKey, dayStart, formatVnd } from "@/lib/booking";
 import { CONTRACT_STATUS, formatDateVN, type ContractStatusKey } from "@/lib/contracts";
 import { myContractProfile } from "@/lib/contracts-server";
 import { db } from "@/lib/db";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Hợp đồng & thanh toán" };
 
@@ -69,12 +70,12 @@ export default async function ContractsPage({ searchParams }: PageProps<"/quan-l
           <Link href="/quan-ly/studio/lich" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← Lịch làm việc
           </Link>
-          <h1 className="mt-2 text-3xl font-bold">📄 Hợp đồng & thanh toán</h1>
+          <h1 className="mt-2 text-3xl font-bold"><Icon name="contract" /> Hợp đồng & thanh toán</h1>
           <p className="mt-1 text-sm text-stone-500">Lập hợp đồng từ gói có sẵn, gửi khách ký online, thu tiền từng đợt bằng mã VietQR, tải PDF.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/quan-ly/studio/hop-dong/cai-dat" className="btn-secondary !px-4 !py-2 text-sm">
-            ⚙️ Gói & cài đặt
+            <Icon name="settings" /> Gói & cài đặt
           </Link>
           <Link href="/quan-ly/studio/hop-dong/moi" className="btn-primary !px-5 !py-2 text-sm">
             ＋ Hợp đồng mới
@@ -104,7 +105,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/quan-l
 
       {due.length > 0 && (
         <section className="rounded-3xl bg-amber-50/70 p-4 ring-1 ring-amber-200 sm:p-5">
-          <h2 className="font-bold text-amber-900">⏰ Đợt thanh toán đến hạn trong 14 ngày</h2>
+          <h2 className="font-bold text-amber-900"><Icon name="bell" /> Đợt thanh toán đến hạn trong 14 ngày</h2>
           <ul className="mt-3 divide-y divide-amber-200/70 text-sm">
             {due.slice(0, 10).map(({ c, p }, i) => (
               <li key={i} className="flex items-center justify-between gap-3 py-2">
@@ -133,7 +134,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/quan-l
         <div className="card text-center text-sm text-stone-500">
           {contracts.length === 0 ? (
             <>
-              Chưa có hợp đồng nào. Tạo từ một lịch hẹn (nút “📄 Hợp đồng” trên thẻ lịch) hoặc{" "}
+              Chưa có hợp đồng nào. Tạo từ một lịch hẹn (nút “<Icon name="contract" /> Hợp đồng” trên thẻ lịch) hoặc{" "}
               <Link href="/quan-ly/studio/hop-dong/moi" className="font-semibold text-rose-600">
                 lập hợp đồng mới
               </Link>
@@ -158,7 +159,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/quan-l
                   </div>
                   <p className="mt-2 font-semibold text-stone-900">{c.clientName}</p>
                   <p className="truncate text-sm text-stone-600">{c.title}</p>
-                  {c.workDateText && <p className="truncate text-xs text-stone-500">📅 {c.workDateText}</p>}
+                  {c.workDateText && <p className="truncate text-xs text-stone-500"><Icon name="calendar" /> {c.workDateText}</p>}
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
                     <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, Math.round((paid / Math.max(1, c.totalVnd)) * 100))}%` }} />
                   </div>

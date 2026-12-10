@@ -11,6 +11,7 @@ import { ROLE_LABEL } from "@/lib/studio-tags";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { CopyButton } from "@/templates/CopyButton";
 import { SignForm } from "./SignForm";
+import { Icon } from "@/components/MenuIcon";
 
 // Mỗi hợp đồng một khóa riêng, đọc trạng thái mới nhất mỗi lần mở
 export const instant = false;
@@ -101,16 +102,16 @@ async function Contract({ token }: { token: string }) {
       <div className="mb-5 flex flex-wrap gap-2">
         {canSign && (
           <a href="#ky" className="btn-primary !px-5 !py-2.5 text-sm">
-            ✍️ Ký hợp đồng
+            <Icon name="pen" /> Ký hợp đồng
           </a>
         )}
         {bank && unpaid.length > 0 && status !== "CANCELLED" && (
           <a href="#thanh-toan" className="btn-secondary !px-4 !py-2.5 text-sm">
-            💳 Thanh toán
+            <Icon name="card" /> Thanh toán
           </a>
         )}
         <a href={`/api/hop-dong/${token}/pdf`} className="btn-secondary !px-4 !py-2.5 text-sm">
-          ⬇️ Tải PDF
+          <Icon name="download" /> Tải PDF
         </a>
       </div>
 
@@ -121,7 +122,7 @@ async function Contract({ token }: { token: string }) {
 
       {bank && unpaid.length > 0 && status !== "CANCELLED" && (
         <section id="thanh-toan" className="card mt-6 scroll-mt-6 !p-4 sm:!p-6">
-          <h2 className="text-lg font-bold">💳 Thanh toán</h2>
+          <h2 className="text-lg font-bold"><Icon name="card" /> Thanh toán</h2>
           <p className="mt-1 text-sm text-stone-600">
             Mở app ngân hàng, quét mã của đợt cần trả: số tiền và nội dung được điền sẵn. Tiền chuyển thẳng vào tài khoản của {p.displayName}.
           </p>
@@ -187,7 +188,7 @@ async function Contract({ token }: { token: string }) {
 
       {canSign && (
         <section id="ky" className="card mt-6 scroll-mt-6 !p-4 sm:!p-6">
-          <h2 className="text-lg font-bold">✍️ Ký hợp đồng</h2>
+          <h2 className="text-lg font-bold"><Icon name="pen" /> Ký hợp đồng</h2>
           <p className="mb-4 mt-1 text-sm text-stone-600">Đọc kỹ nội dung ở trên. Có gì cần sửa, hãy nhắn {p.displayName} trước khi ký.</p>
           {isOwner ? <p className="text-sm text-stone-500">(Khung ký chỉ dành cho khách.)</p> : <SignForm token={token} clientName={c.clientName} />}
         </section>

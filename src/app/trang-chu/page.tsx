@@ -11,6 +11,7 @@ import { getStudioHome, getWeddingHome } from "@/lib/home";
 import { PLANS } from "@/lib/plans";
 import { studioMediaUrl } from "@/lib/studio-tags";
 import { getFeaturedMedia } from "@/lib/trending";
+import { Icon, type IconName } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Trang chủ", robots: { index: false, follow: false } };
 
@@ -30,26 +31,26 @@ export default async function PersonalHome() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "numeric", hourCycle: "h23" }).format(new Date()));
   const hello = hour < 11 ? "Chào buổi sáng" : hour < 14 ? "Chào buổi trưa" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 
-  type Action = [href: string, icon: string, label: string];
+  type Action = [href: string, icon: IconName, label: string];
   const weddingActions: Action[] = wedding
     ? [
-        [`/quan-ly/${wedding.focus.id}`, "✏️", "Sửa thiệp"],
-        [`/quan-ly/${wedding.focus.id}/khach-moi`, "👥", "Khách mời"],
+        [`/quan-ly/${wedding.focus.id}`, "edit", "Sửa thiệp"],
+        [`/quan-ly/${wedding.focus.id}/khach-moi`, "users", "Khách mời"],
       ]
-    : [["/quan-ly/tao-moi", "💌", "Tạo thiệp"]];
+    : [["/quan-ly/tao-moi", "invite", "Tạo thiệp"]];
   const studioActions: Action[] = creator
     ? [
-        ["/quan-ly/studio", "📷", "Studio"],
-        ["/quan-ly/studio/lich", "📅", "Lịch"],
-        ["/quan-ly/studio/hop-dong", "📄", "Hợp đồng"],
+        ["/quan-ly/studio", "camera", "Studio"],
+        ["/quan-ly/studio/lich", "calendar", "Lịch"],
+        ["/quan-ly/studio/hop-dong", "contract", "Hợp đồng"],
       ]
     : [];
   // Thợ chưa có thiệp: việc của Studio lên trước
   const actions: Action[] = [
     ...(creator && !wedding ? [...studioActions, ...weddingActions] : [...weddingActions, ...studioActions]),
-    ["/mau-thiep", "🎨", "Mẫu thiệp"],
-    ["/kham-pha", "🧭", "Khám phá"],
-    ["/cong-dong", "💬", "Cộng đồng"],
+    ["/mau-thiep", "palette", "Mẫu thiệp"],
+    ["/kham-pha", "compass", "Khám phá"],
+    ["/cong-dong", "comment", "Cộng đồng"],
   ];
 
   return (
@@ -58,7 +59,7 @@ export default async function PersonalHome() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 sm:px-5 sm:pt-8">
         <p className="text-sm font-medium text-stone-500 first-letter:uppercase">{formatDay(dayKey(new Date()))}</p>
         <h1 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">
-          {hello}, {name} 👋
+          {hello}, {name} <Icon name="wave" />
         </h1>
 
         <nav className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Lối tắt">
@@ -68,7 +69,7 @@ export default async function PersonalHome() {
               href={href}
               className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm ring-1 ring-stone-200/70 transition hover:ring-rose-300 active:bg-stone-50"
             >
-              <span aria-hidden>{icon}</span>
+              <Icon name={icon} />
               {label}
             </Link>
           ))}
@@ -79,14 +80,14 @@ export default async function PersonalHome() {
             {wedding ? <WeddingCard data={wedding} /> : !creator && <Welcome hasStudio={!!studio} />}
             {creator && studio && <StudioCard profile={studio.profile} data={creator} />}
             {studio && !creator && (
-              <Card title="🔎 Hồ sơ tìm thợ" href="/quan-ly/studio" more="Sửa hồ sơ">
+              <Card title="Hồ sơ tìm thợ" href="/quan-ly/studio" more="Sửa hồ sơ">
                 <p className="text-sm text-stone-600">Thợ chụp, họa sĩ xem nhu cầu của bạn ở Khám phá → Khách tìm thợ và liên hệ qua Zalo.</p>
               </Card>
             )}
           </div>
           <div className="space-y-5">
             {creator && !wedding && (
-              <Card title="💌 Thiệp cưới online">
+              <Card title="Thiệp cưới online">
                 <p className="text-sm text-stone-600">Làm thiệp cho chính bạn hoặc tặng khách hàng: 200+ mẫu, gửi qua Zalo, khách xác nhận dự tiệc ngay trên thiệp.</p>
                 <Link href="/quan-ly/tao-moi" className="btn-secondary mt-3 inline-flex">
                   Tạo thiệp miễn phí
@@ -152,7 +153,7 @@ function Welcome({ hasStudio }: { hasStudio: boolean }) {
   return (
     <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-rose-50 via-white to-orange-50 p-6 shadow-sm ring-1 ring-rose-100">
       <p className="text-4xl" aria-hidden>
-        💌
+        <Icon name="invite" />
       </p>
       <h2 className="mt-2 text-xl font-bold text-stone-900">Bắt đầu thiệp cưới của bạn</h2>
       <p className="mt-1 text-sm text-stone-600">Chọn một mẫu, điền tên và ngày cưới, gửi link qua Zalo. Mất khoảng 5 phút, miễn phí.</p>
@@ -178,7 +179,7 @@ function Welcome({ hasStudio }: { hasStudio: boolean }) {
 
 function countdown(days: number) {
   if (days > 0) return { big: days.toLocaleString("vi-VN"), small: "ngày nữa là cưới" };
-  if (days === 0) return { big: "🎉", small: "Hôm nay là ngày cưới!" };
+  if (days === 0) return { big: "♥", small: "Hôm nay là ngày cưới!" };
   return { big: (-days).toLocaleString("vi-VN"), small: "ngày từ hôm cưới" };
 }
 
@@ -191,13 +192,13 @@ function WeddingCard({ data }: { data: NonNullable<Awaited<ReturnType<typeof get
     days < 0
       ? null
       : stats.photos === 0
-        ? [`/quan-ly/${id}`, "📸 Thêm ảnh cưới vào album thiệp"]
+        ? [`/quan-ly/${id}`, "Thêm ảnh cưới vào album thiệp"]
         : stats.tracks === 0
-          ? [`/quan-ly/${id}`, "🎵 Chọn nhạc cho thiệp"]
+          ? [`/quan-ly/${id}`, "Chọn nhạc cho thiệp"]
           : stats.guests === 0
-            ? [`/quan-ly/${id}/khach-moi`, "👥 Nhập danh sách khách mời để gửi link riêng từng người"]
+            ? [`/quan-ly/${id}/khach-moi`, "Nhập danh sách khách mời để gửi link riêng từng người"]
             : stats.sent < stats.guests
-              ? [`/quan-ly/${id}/khach-moi`, `✉️ Còn ${stats.guests - stats.sent} khách chưa gửi thiệp`]
+              ? [`/quan-ly/${id}/khach-moi`, `Còn ${stats.guests - stats.sent} khách chưa gửi thiệp`]
               : null;
 
   return (
@@ -302,10 +303,10 @@ function StudioCard({
 
   return (
     <>
-      <Card title={`📅 Lịch hôm nay & ngày mai`} href="/quan-ly/studio/lich" more="Mở lịch">
+      <Card title={`Lịch hôm nay & ngày mai`} href="/quan-ly/studio/lich" more="Mở lịch">
         {requests > 0 && (
           <Link href="/quan-ly/studio/lich" className="mb-3 flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 ring-1 ring-amber-100">
-            <span>⏳ {requests} yêu cầu đặt lịch chờ bạn xác nhận</span>
+            <span><Icon name="calendar" /> {requests} yêu cầu đặt lịch chờ bạn xác nhận</span>
             <span aria-hidden>›</span>
           </Link>
         )}
@@ -321,7 +322,7 @@ function StudioCard({
                     <span className="block text-sm text-stone-900">{rangeLabel(b)}</span>
                   </span>
                   <span className="min-w-0 flex-1 text-sm leading-tight">
-                    <span className="block truncate font-semibold text-stone-900">{b.isBlock ? `🔒 ${b.title}` : b.title}</span>
+                    <span className="block truncate font-semibold text-stone-900">{b.isBlock ? `${b.title}` : b.title}</span>
                     <span className="block truncate text-xs text-stone-500">{[b.clientName, b.service, b.location].filter(Boolean).join(" · ")}</span>
                   </span>
                 </Link>
@@ -332,22 +333,22 @@ function StudioCard({
       </Card>
 
       {news > 0 && (
-        <Card title="🔔 Cần bạn xem">
+        <Card title="Cần bạn xem">
           <ul className="divide-y divide-stone-100 text-sm">
             {picks.map((p) => (
-              <Row key={p.id} href={`/quan-ly/studio/${p.album.id}#anh-khach-chon`} icon="✅">
+              <Row key={p.id} href={`/quan-ly/studio/${p.album.id}#anh-khach-chon`} icon="checkCircle">
                 <b>{p.guestName}</b> đã gửi {p.count} ảnh chọn · {p.album.title}
               </Row>
             ))}
             {signed.map((c) => (
-              <Row key={c.id} href={`/quan-ly/studio/hop-dong/${c.id}`} icon="✍️">
+              <Row key={c.id} href={`/quan-ly/studio/hop-dong/${c.id}`} icon="pen">
                 <b>{c.clientName}</b> đã ký hợp đồng {c.number}
               </Row>
             ))}
             {due.map((p) => {
               const late = p.dueDate && p.dueDate.getTime() < today;
               return (
-                <Row key={p.id} href={`/quan-ly/studio/hop-dong/${p.contract.id}`} icon="💰">
+                <Row key={p.id} href={`/quan-ly/studio/hop-dong/${p.contract.id}`} icon="wallet">
                   {p.label} {formatVnd(p.amountVnd)} · {p.contract.clientName}{" "}
                   <span className={late ? "font-semibold text-rose-600" : "text-stone-500"}>
                     {late ? "quá hạn" : "hạn"} {p.dueDate && ddmm(p.dueDate)}
@@ -359,7 +360,7 @@ function StudioCard({
         </Card>
       )}
 
-      <Card title={`📷 ${profile.displayName}`} href="/quan-ly/studio" more="Studio">
+      <Card title={`${profile.displayName}`} href="/quan-ly/studio" more="Studio">
         {profile._count.albums === 0 ? (
           <Link href="/quan-ly/studio" className="flex items-center justify-between rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
             <span>Tạo album đầu tiên để gửi ảnh cho khách</span>
@@ -381,11 +382,11 @@ function StudioCard({
   );
 }
 
-function Row({ href, icon, children }: { href: string; icon: string; children: ReactNode }) {
+function Row({ href, icon, children }: { href: string; icon: IconName; children: ReactNode }) {
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 py-2.5 active:bg-stone-50">
-        <span aria-hidden>{icon}</span>
+        <Icon name={icon} />
         <span className="min-w-0 flex-1 text-stone-700">{children}</span>
         <span className="text-stone-300" aria-hidden>
           ›
@@ -399,7 +400,7 @@ async function Featured() {
   const items = (await getFeaturedMedia(9)).slice(0, 9);
   if (!items.length) return null;
   return (
-    <Card title="✨ Nổi bật tuần này" href="/kham-pha" more="Khám phá">
+    <Card title="Nổi bật tuần này" href="/kham-pha" more="Khám phá">
       <ul className="grid grid-cols-3 gap-1.5">
         {items.map((m) => (
           <li key={m.id}>

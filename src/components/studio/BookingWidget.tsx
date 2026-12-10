@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { requestBooking } from "@/app/actions/booking";
 import { formatDay, monthGrid, monthLabel, shiftMonth, WEEKDAYS } from "@/lib/booking";
 import type { FormState } from "@/lib/validation";
+import { Icon } from "@/components/MenuIcon";
 
 /**
  * Lịch trống công khai + form gửi yêu cầu đặt lịch. Khách chỉ thấy ngày trống / còn ít / kín.
@@ -39,7 +40,7 @@ export function BookingWidget({
     return (
       <div className="rounded-2xl bg-emerald-50 p-6 text-center ring-1 ring-emerald-200">
         <p className="text-3xl" aria-hidden>
-          🎉
+          <Icon name="sparkle" />
         </p>
         <p className="mt-2 font-semibold text-emerald-900">{state.message}</p>
       </div>
@@ -116,7 +117,7 @@ export function BookingWidget({
             <span className="h-3 w-3 rounded bg-stone-100" /> Đã kín
           </span>
         </p>
-        {note && <p className="mt-4 rounded-xl bg-rose-50/70 px-4 py-3 text-sm text-stone-700">📌 {note}</p>}
+        {note && <p className="mt-4 rounded-xl bg-rose-50/70 px-4 py-3 text-sm text-stone-700"><Icon name="pin" /> {note}</p>}
       </div>
 
       <form action={action} className="space-y-3">

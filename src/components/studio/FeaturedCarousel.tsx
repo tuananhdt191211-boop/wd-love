@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { studioMediaUrl } from "@/lib/studio-tags";
 import { Avatar } from "./MasonryGallery";
+import { Icon } from "@/components/MenuIcon";
 
 export type FeaturedItem = {
   id: string;
@@ -122,7 +123,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
         {/* Thông tin */}
         <div className="relative order-2 flex flex-col justify-end gap-3 px-6 pb-6 lg:order-1 lg:px-8 lg:pb-10">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
-            {item.rank ? `🔥 Nổi bật tuần · #${item.rank}` : "✨ Được yêu thích"}
+            {item.rank ? `Nổi bật tuần · #${item.rank}` : "Được yêu thích"}
           </p>
           <h2 className="line-clamp-2 font-serif text-2xl leading-tight sm:text-3xl">{item.title}</h2>
           {(() => {
@@ -155,8 +156,8 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
                 <span className="text-rose-300">♥</span> {item.likes} lượt thích
               </span>
             )}
-            {!!item.comments && <span>💬 {item.comments} bình luận</span>}
-            {!!item.views && <span>👁 {item.views.toLocaleString("vi-VN")} lượt xem</span>}
+            {!!item.comments && <span><Icon name="comment" /> {item.comments} bình luận</span>}
+            {!!item.views && <span><Icon name="eye" /> {item.views.toLocaleString("vi-VN")} lượt xem</span>}
           </p>
         </div>
 

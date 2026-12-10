@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteContract, markContractSent, setContractCancelled, setPaymentPaid } from "@/app/actions/contracts";
+import { Icon } from "@/components/MenuIcon";
 
 /** Gửi link ký cho khách: điện thoại mở bảng chia sẻ (Zalo, Messenger…), máy tính chép tin nhắn */
 export function ShareContract({ id, link, message }: { id: string; link: string; message: string }) {
@@ -27,7 +28,7 @@ export function ShareContract({ id, link, message }: { id: string; link: string;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" onClick={share} className="btn-primary !px-5 !py-2.5 text-sm">
-        📤 Gửi khách ký
+        <Icon name="share" /> Gửi khách ký
       </button>
       <button
         type="button"
@@ -38,7 +39,7 @@ export function ShareContract({ id, link, message }: { id: string; link: string;
         }}
         className="btn-secondary !px-4 !py-2.5 text-sm"
       >
-        🔗 Chép link
+        <Icon name="link" /> Chép link
       </button>
       {done && (
         <span className="text-xs font-semibold text-emerald-700">

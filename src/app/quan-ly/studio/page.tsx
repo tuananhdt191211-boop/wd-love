@@ -7,13 +7,14 @@ import { db } from "@/lib/db";
 import { getMyStudioProfile } from "@/lib/studio-dal";
 import { creatorWeekStats } from "@/lib/trending";
 import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, STUDIO_LIMITS, formatBytes, isCreatorRole, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Creator Studio" };
 
 const VIS_BADGE = {
-  PUBLIC: ["🌐 Công khai", "bg-emerald-50 text-emerald-800"],
-  PASSCODE: ["🔑 Khóa PIN", "bg-amber-50 text-amber-800"],
-  PRIVATE: ["🔒 Riêng tư", "bg-stone-100 text-stone-600"],
+  PUBLIC: ["Công khai", "bg-emerald-50 text-emerald-800"],
+  PASSCODE: ["Khóa PIN", "bg-amber-50 text-amber-800"],
+  PRIVATE: ["Riêng tư", "bg-stone-100 text-stone-600"],
 } as const;
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -33,10 +34,10 @@ async function WeekStats({ profileId }: { profileId: string }) {
   const { cur, prev } = await creatorWeekStats(profileId);
   const rows = [
     ["♥ Lượt thích", cur.likes, prev.likes],
-    ["👁 Lượt xem", cur.views, prev.views],
-    ["🔖 Lượt lưu", cur.saves, prev.saves],
-    ["💬 Bình luận", cur.comments, prev.comments],
-    ["➕ Theo dõi mới", cur.follows, prev.follows],
+    ["Lượt xem", cur.views, prev.views],
+    ["Lượt lưu", cur.saves, prev.saves],
+    ["Bình luận", cur.comments, prev.comments],
+    ["Theo dõi mới", cur.follows, prev.follows],
   ] as const;
   const delta = (a: number, b: number) => {
     if (a === b) return { text: "như tuần trước", cls: "text-stone-400" };
@@ -66,8 +67,8 @@ async function WeekStats({ profileId }: { profileId: string }) {
 }
 
 const TABS = [
-  { key: "album", label: "🖼️ Album" },
-  { key: "ho-so", label: "✏️ Hồ sơ & ảnh" },
+  { key: "album", label: "Album" },
+  { key: "ho-so", label: "Hồ sơ & ảnh" },
 ] as const;
 
 /** Các bước để hồ sơ trông "đầy đủ" trên trang /studio và Khám phá */
@@ -187,7 +188,7 @@ function AlbumTab({ profile }: { profile: Profile }) {
                           <img src={studioMediaUrl(cover)} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
                           <span className="flex h-full items-center justify-center text-3xl opacity-60" aria-hidden>
-                            🖼️
+                            <Icon name="image" />
                           </span>
                         )}
                       </div>
@@ -206,7 +207,7 @@ function AlbumTab({ profile }: { profile: Profile }) {
           ) : (
             <div className="card mt-4 text-center text-sm text-stone-500">
               <p className="text-3xl" aria-hidden>
-                🖼️
+                <Icon name="image" />
               </p>
               <p className="mt-2">Chưa có album nào. Tạo album đầu tiên ở khung “Tạo album mới”, rồi tải ảnh lên.</p>
             </div>
@@ -259,23 +260,23 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
     <>
       <div className="card flex flex-wrap items-center gap-4">
         <div className="grid h-16 w-16 shrink-0 place-content-center overflow-hidden rounded-full bg-gradient-to-br from-rose-100 to-orange-100 text-2xl ring-2 ring-white shadow">
-          {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>{ROLE_ICON[profile.role]}</span>}
+          {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : <span aria-hidden><Icon name={ROLE_ICON[profile.role]} /></span>}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-600">Creator Studio</p>
           <h1 className="truncate text-2xl font-bold">{profile.displayName}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <span className={`rounded-full px-2.5 py-0.5 font-semibold ${ROLE_CHIP[profile.role]}`}>
-              {ROLE_ICON[profile.role]} {ROLE_LABEL[profile.role]}
+              <Icon name={ROLE_ICON[profile.role]} /> {ROLE_LABEL[profile.role]}
             </span>
             <span className={`rounded-full px-2.5 py-0.5 font-semibold ${profile.isPublic ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-600"}`}>
-              {profile.isPublic ? "🌐 Đang công khai" : "🔒 Đang ẩn"}
+              {profile.isPublic ? "Đang công khai" : "Đang ẩn"}
             </span>
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Link href="/quan-ly/studio/da-luu" className="btn-secondary">
-            🔖 Đã lưu
+            <Icon name="bookmark" /> Đã lưu
           </Link>
           <Link href={`/studio/${profile.username}`} className="btn-secondary">
             Xem trang của bạn →
@@ -306,7 +307,7 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
               href="/quan-ly/studio/lich"
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-5 py-2 text-center text-sm font-semibold text-stone-600 transition hover:text-stone-900 sm:flex-none"
             >
-              📅 Lịch
+              <Icon name="calendar" /> Lịch
               {requests > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">{requests}</span>}
             </Link>
           </nav>
@@ -318,15 +319,15 @@ export default async function StudioDashboardPage({ searchParams }: PageProps<"/
           <aside className="card space-y-3 lg:sticky lg:top-24">
             <h2 className="font-bold">Tìm thợ ở đâu?</h2>
             <Link href="/kham-pha" className="block rounded-xl bg-rose-50 p-3 text-sm hover:bg-rose-100">
-              <b className="text-rose-700">🔎 Khám phá</b>
+              <b className="text-rose-700"><Icon name="search" /> Khám phá</b>
               <span className="block text-xs text-stone-600">Xem tác phẩm, lọc theo chuyên môn, theo dõi Studio bạn thích.</span>
             </Link>
             <Link href="/cong-dong" className="block rounded-xl bg-orange-50 p-3 text-sm hover:bg-orange-100">
-              <b className="text-orange-700">💬 Cộng đồng</b>
+              <b className="text-orange-700"><Icon name="comment" /> Cộng đồng</b>
               <span className="block text-xs text-stone-600">Đăng bài “Bàn luận” để hỏi giá, xin gợi ý thợ.</span>
             </Link>
             <Link href="/quan-ly/studio/da-luu" className="block rounded-xl bg-sky-50 p-3 text-sm hover:bg-sky-100">
-              <b className="text-sky-700">🔖 Đã lưu</b>
+              <b className="text-sky-700"><Icon name="bookmark" /> Đã lưu</b>
               <span className="block text-xs text-stone-600">Ảnh và tranh bạn đã lưu để gửi thợ làm mẫu.</span>
             </Link>
           </aside>

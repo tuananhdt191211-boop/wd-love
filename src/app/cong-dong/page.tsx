@@ -17,6 +17,7 @@ import { Avatar, Composer } from "./Composer";
 import { PostCard } from "./PostCard";
 import "../luxe.css";
 import "./community.css";
+import { Icon } from "@/components/MenuIcon";
 
 // Đọc ?tab= & bộ lọc theo từng request; dữ liệu công khai đã cache trong community-public.ts
 export const instant = false;
@@ -29,8 +30,8 @@ export const metadata: Metadata = {
 type Filters = { tab: "tac-pham" | "ban-luan"; nghe?: "nhiep-anh" | "hoa-si"; theoDoi?: boolean; chuDe?: CommunityTopic; tuan?: boolean; sau?: string };
 
 const ROLES: [param: NonNullable<Filters["nghe"]>, role: CreatorRole, label: string][] = [
-  ["nhiep-anh", "PHOTOGRAPHER", "📷 Nhiếp ảnh"],
-  ["hoa-si", "ARTIST", "🎨 Hội họa"],
+  ["nhiep-anh", "PHOTOGRAPHER", "Nhiếp ảnh"],
+  ["hoa-si", "ARTIST", "Hội họa"],
 ];
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -230,14 +231,13 @@ function authorAvatar(a: Weekly["authors"][number]) {
 /** Bảng "Được yêu thích tuần này": người có bài được thích + bình luận nhiều nhất 7 ngày */
 function AuthorRanking({ authors, compact = false }: { authors: Weekly["authors"]; compact?: boolean }) {
   if (!authors.length) return null;
-  const medal = ["🥇", "🥈", "🥉"];
   return (
     <ol className={compact ? "-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]" : "mt-4 space-y-2"}>
       {authors.map((a, k) => {
         const to = authorLink(a);
         const inner = (
           <>
-            <span className="w-6 shrink-0 text-center text-sm font-bold text-rose-500">{medal[k] ?? k + 1}</span>
+            <span className={`w-6 shrink-0 text-center font-serif text-base font-bold ${k < 3 ? "text-rose-600" : "text-stone-400"}`}>{k + 1}</span>
             <Avatar name={a.name} url={authorAvatar(a)} size="sm" />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-sm font-semibold text-stone-900">{a.name}</span>
@@ -268,7 +268,7 @@ async function WeeklyAuthors() {
   if (!authors.length) return null;
   return (
     <div className="cd-card p-5">
-      <p className="text-sm font-semibold text-stone-900">🔥 Được yêu thích tuần này</p>
+      <p className="text-sm font-semibold text-stone-900"><Icon name="trend" /> Được yêu thích tuần này</p>
       <p className="mt-0.5 text-xs text-stone-500">theo lượt thích, bình luận 7 ngày qua</p>
       <AuthorRanking authors={authors} />
     </div>
@@ -280,7 +280,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
   const weekly = await getCommunityWeekly();
   const mobileRanking = weekly.authors.length > 0 && (
     <div className="mt-4 lg:hidden">
-      <p className="mb-2 text-sm font-semibold text-stone-900">🔥 Được yêu thích tuần này</p>
+      <p className="mb-2 text-sm font-semibold text-stone-900"><Icon name="trend" /> Được yêu thích tuần này</p>
       <AuthorRanking authors={weekly.authors} compact />
     </div>
   );
@@ -327,7 +327,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
     <section className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5" aria-label="Bàn luận sôi nổi tuần">
       <div className="cd-card overflow-hidden">
         <div className="flex items-baseline justify-between gap-3 border-b border-stone-100 bg-gradient-to-r from-rose-50 to-orange-50 px-5 py-3">
-          <p className="font-semibold text-stone-900">🔥 Bàn luận sôi nổi tuần này</p>
+          <p className="font-semibold text-stone-900"><Icon name="trend" /> Bàn luận sôi nổi tuần này</p>
           <p className="text-xs text-stone-500">theo lượt thích, bình luận 7 ngày</p>
         </div>
         <ol className="divide-y divide-stone-100">
@@ -344,7 +344,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
                 </span>
                 <span className="shrink-0 text-right text-xs font-semibold leading-5">
                   {week.likes > 0 && <span className="block text-rose-600">♥ +{week.likes}</span>}
-                  {week.comments > 0 && <span className="block text-stone-500">💬 +{week.comments}</span>}
+                  {week.comments > 0 && <span className="block text-stone-500"><Icon name="comment" /> +{week.comments}</span>}
                 </span>
               </Link>
             </li>
@@ -380,8 +380,8 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
         <div className="mx-auto flex max-w-6xl justify-center gap-8 px-5 text-sm font-semibold">
           {(
             [
-              ["tac-pham", "🖼️ Tác phẩm"],
-              ["ban-luan", "💬 Bàn luận"],
+              ["tac-pham", "Tác phẩm"],
+              ["ban-luan", "Bàn luận"],
             ] as const
           ).map(([tab, label]) => (
             <Link key={tab} href={href({ tab }, {})} scroll={false} aria-current={f.tab === tab ? "page" : undefined} className="cd-tab">
@@ -405,7 +405,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
 
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
             <Chip to={href(f, { theoDoi: false, tuan: true })} active={!!f.tuan}>
-              🔥 Nổi bật tuần
+              <Icon name="trend" /> Nổi bật tuần
             </Chip>
             <Chip to={href(f, { theoDoi: false, tuan: false })} active={!f.tuan && !f.theoDoi}>
               Mới nhất
@@ -446,10 +446,10 @@ export default async function CommunityPage({ searchParams }: PageProps<"/cong-d
             <div className="cd-card p-5 text-sm leading-relaxed text-stone-600">
               <p className="font-semibold text-stone-900">Hai góc của cộng đồng</p>
               <p className="mt-3">
-                <span className="font-semibold text-rose-600">🖼️ Tác phẩm</span>: bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng.
+                <span className="font-semibold text-rose-600"><Icon name="image" /> Tác phẩm</span>: bảng tin ảnh và tranh do nhiếp ảnh gia, họa sĩ có Studio đăng.
               </p>
               <p className="mt-2">
-                <span className="font-semibold text-rose-600">💬 Bàn luận</span>: hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được.
+                <span className="font-semibold text-rose-600"><Icon name="comment" /> Bàn luận</span>: hỏi đáp, nhờ góp ý, chia sẻ kinh nghiệm. Thành viên nào cũng đăng được.
               </p>
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
                 <Link href="/quan-ly/studio" className="text-rose-600 hover:underline">

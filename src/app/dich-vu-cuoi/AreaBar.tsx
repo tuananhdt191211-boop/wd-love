@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PROVINCES } from "@/lib/vendors";
+import { Icon } from "@/components/MenuIcon";
 
 /**
  * Chọn khu vực: "Gần tôi" (định vị trình duyệt, chỉ gửi tọa độ làm tròn ~1km lên URL) hoặc một tỉnh/thành.
@@ -73,7 +74,7 @@ export function AreaBar({
             near ? "bg-gradient-to-r from-rose-500 to-orange-400 text-white" : "border border-stone-200 bg-white text-stone-700 hover:border-rose-300"
           }`}
         >
-          <span aria-hidden>📍</span>
+          <span aria-hidden><Icon name="pin" /></span>
           {locating ? "Đang xác định vị trí…" : near ? (nearLabel ?? "Gần tôi") : "Gần tôi"}
         </button>
         <span className="text-xs text-stone-400">hoặc</span>

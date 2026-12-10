@@ -7,6 +7,7 @@ import type { InvitationPhoto } from "@/lib/media";
 import { TEMPLATES, getTemplate, isTemplateId, type Template } from "@/templates";
 import { Invitation, type InvitationData } from "@/templates/Invitation";
 import { SongRequestForm } from "@/app/thiep/[slug]/SongRequestForm";
+import { Icon } from "@/components/MenuIcon";
 
 // Trang xem trước mẫu là tĩnh hoàn toàn: build sẵn cho mọi mẫu
 export function generateStaticParams() {
@@ -132,7 +133,7 @@ async function TemplatePreview({ params }: { params: PageProps<"/mau-thiep/[id]"
     <>
       <nav className="sticky top-0 z-40 flex items-center gap-2 bg-stone-900/90 px-3 py-2.5 text-sm text-white backdrop-blur">
         <Link href="/mau-thiep" className="rounded-full px-2 py-1 hover:bg-stone-200" title="Tất cả mẫu">
-          ☰
+          <Icon name="menu" />
         </Link>
         <Link href={`/mau-thiep/${prev.id}`} className="rounded-full px-2 py-1 hover:bg-stone-200" aria-label={`Mẫu trước: ${prev.name}`}>
           ‹

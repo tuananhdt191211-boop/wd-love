@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { provinceName, VENDOR_LIMITS, vendorCategory, vendorImageUrl } from "@/lib/vendors";
 import { ClaimForm } from "./ClaimForm";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Nhận quản lý trang", robots: { index: false } };
 
@@ -47,7 +48,7 @@ export default async function ClaimVendorPage({ params }: PageProps<"/quan-ly/di
           {vendor.images[0] ? (
             <img src={vendorImageUrl(vendor.images[0].key, "sm")} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full items-center justify-center text-3xl">{cat?.icon}</span>
+            <span className="flex h-full items-center justify-center text-3xl">{cat && <Icon name={cat.icon} className="text-rose-300" />}</span>
           )}
         </div>
         <div className="min-w-0">
@@ -60,7 +61,7 @@ export default async function ClaimVendorPage({ params }: PageProps<"/quan-ly/di
 
       {mine?.status === "PENDING" ? (
         <div className="mt-6 rounded-3xl bg-amber-50 p-6 text-amber-900 ring-1 ring-amber-200">
-          <p className="font-semibold">⏳ Yêu cầu của bạn đang chờ duyệt</p>
+          <p className="font-semibold"><Icon name="calendar" /> Yêu cầu của bạn đang chờ duyệt</p>
           <p className="mt-1 text-sm">
             Gửi lúc {mine.createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}. Chúng tôi thường phản hồi trong 1–2 ngày làm việc, có thể gọi
             vào số bạn để lại để đối chiếu. Theo dõi ở{" "}

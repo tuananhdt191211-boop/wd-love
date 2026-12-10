@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { setCalendarFeed } from "@/app/actions/booking";
+import { Icon } from "@/components/MenuIcon";
 
 type Platform = "ios" | "android" | "other";
 
@@ -37,7 +38,7 @@ export function PhoneCalendarButton({ icsHref, googleHref, variant = "link" }: {
           : "text-sky-600 hover:underline"
       }
     >
-      📱 {label}
+      <Icon name="phone" /> {label}
     </a>
   );
   if (android) return main;
@@ -82,7 +83,7 @@ export function CalendarSync({ initialToken, siteUrl }: { initialToken: string |
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
   const ios = (
     <a key="ios" href={webcal} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800">
-      🍎 Thêm vào Lịch iPhone
+      <Icon name="phone" /> Thêm vào Lịch iPhone
     </a>
   );
   const android = (
@@ -93,7 +94,7 @@ export function CalendarSync({ initialToken, siteUrl }: { initialToken: string |
       rel="noopener noreferrer"
       className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 ring-1 ring-stone-300 hover:ring-stone-400"
     >
-      🤖 Thêm vào Google Lịch (Android)
+      <Icon name="bot" /> Thêm vào Google Lịch (Android)
     </a>
   );
 
@@ -131,7 +132,7 @@ export function CalendarSync({ initialToken, siteUrl }: { initialToken: string |
           Tắt
         </button>
       </div>
-      <p className="text-xs text-stone-500">🔒 Link có tên và số điện thoại khách: đừng gửi cho người khác. Lỡ gửi thì bấm “Đổi link”.</p>
+      <p className="text-xs text-stone-500"><Icon name="lock" /> Link có tên và số điện thoại khách: đừng gửi cho người khác. Lỡ gửi thì bấm “Đổi link”.</p>
     </div>
   );
 }

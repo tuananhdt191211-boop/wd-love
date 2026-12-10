@@ -2,6 +2,7 @@ import Link from "next/link";
 import { confirmMessage, dayKey, formatDay, formatVnd, googleCalendarUrl, rangeLabel, STATUS_META, type BookingStatusKey } from "@/lib/booking";
 import { BookingActions } from "./BookingActions";
 import { PhoneCalendarButton } from "./PhoneCalendar";
+import { Icon } from "@/components/MenuIcon";
 
 export type BookingRow = {
   id: string;
@@ -37,7 +38,7 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
     <li className={`rounded-2xl border bg-white p-4 ${b.isBlock ? "border-dashed border-stone-300 bg-stone-50" : "border-stone-200"} ${b.status === "CANCELLED" ? "opacity-60" : ""}`}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {b.isBlock ? (
-          <span className="rounded-full bg-stone-800 px-2.5 py-0.5 font-semibold text-white">⛔ Bận riêng</span>
+          <span className="rounded-full bg-stone-800 px-2.5 py-0.5 font-semibold text-white"><Icon name="ban" /> Bận riêng</span>
         ) : (
           <span className={`rounded-full px-2.5 py-0.5 font-semibold ${st.chip}`}>{st.label}</span>
         )}
@@ -51,10 +52,10 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
       <p className="mt-2 font-semibold text-stone-900">{b.title}</p>
       {!b.isBlock && (
         <div className="mt-1 space-y-0.5 text-sm text-stone-600">
-          {b.service && <p>🏷️ {b.service}</p>}
+          {b.service && <p><Icon name="tag" /> {b.service}</p>}
           {b.clientName && (
             <p>
-              👤 {b.clientName}
+              <Icon name="user" /> {b.clientName}
               {phone && (
                 <>
                   {" · "}
@@ -69,10 +70,10 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
               )}
             </p>
           )}
-          {b.location && <p>📍 {b.location}</p>}
+          {b.location && <p><Icon name="pin" /> {b.location}</p>}
           {b.priceVnd != null && (
             <p>
-              💰 {formatVnd(b.priceVnd)}
+              <Icon name="wallet" /> {formatVnd(b.priceVnd)}
               {b.depositVnd != null && (
                 <span className={b.depositPaid ? "text-emerald-700" : "text-amber-700"}>
                   {" "}
@@ -81,11 +82,11 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
               )}
             </p>
           )}
-          {b.clientNote && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sky-900">💬 {b.clientNote}</p>}
+          {b.clientNote && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sky-900"><Icon name="comment" /> {b.clientNote}</p>}
           {b.cancelReason && <p className="text-xs text-stone-500">Lý do hủy: {b.cancelReason}</p>}
         </div>
       )}
-      {b.note && <p className="mt-2 whitespace-pre-line rounded-lg bg-amber-50/60 px-3 py-2 text-xs text-stone-700">📝 {b.note}</p>}
+      {b.note && <p className="mt-2 whitespace-pre-line rounded-lg bg-amber-50/60 px-3 py-2 text-xs text-stone-700"><Icon name="edit" /> {b.note}</p>}
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
         <BookingActions id={b.id} status={b.status} isBlock={b.isBlock} deposit={!b.isBlock && b.depositVnd ? { paid: b.depositPaid } : null} message={b.isBlock ? null : confirmMessage(b, studio)} />
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
@@ -94,7 +95,7 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
           </Link>
           {!b.isBlock && (b.contract || b.status !== "CANCELLED") && (
             <Link href={b.contract ? `/quan-ly/studio/hop-dong/${b.contract.id}` : `/quan-ly/studio/hop-dong/moi?lich=${b.id}`} className="text-violet-700 hover:text-violet-900">
-              📄 {b.contract ? "Hợp đồng" : "Lập hợp đồng"}
+              <Icon name="contract" /> {b.contract ? "Hợp đồng" : "Lập hợp đồng"}
             </Link>
           )}
           {!b.isBlock && b.status !== "CANCELLED" && (

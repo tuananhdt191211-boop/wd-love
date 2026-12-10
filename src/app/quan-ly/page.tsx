@@ -3,6 +3,7 @@ import { getMyWeddings } from "@/lib/dal";
 import { formatWeddingDate } from "@/lib/dates";
 import { PLANS } from "@/lib/plans";
 import { getTemplate } from "@/templates";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Thiệp của tôi" };
 
@@ -20,7 +21,7 @@ export default async function DashboardPage() {
 
       {weddings.length === 0 ? (
         <div className="card mt-8 text-center">
-          <p className="text-4xl">💌</p>
+          <p className="text-4xl"><Icon name="invite" /></p>
           <p className="mt-3 text-stone-600">Bạn chưa có thiệp nào. Tạo thiệp đầu tiên chỉ mất vài phút.</p>
         </div>
       ) : (

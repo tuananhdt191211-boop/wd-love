@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/MenuIcon";
 
 /**
  * Khung điện thoại hiện thiệp thật (iframe /xem-truoc) cạnh form.
@@ -50,7 +51,7 @@ export function LivePreview({ src, section }: { src: string | null; section: str
         className="fixed right-4 z-30 rounded-full bg-stone-900/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur lg:hidden"
         style={{ bottom: "calc(118px + env(safe-area-inset-bottom))" }}
       >
-        👁 Xem trước
+        <Icon name="eye" /> Xem trước
       </button>
 
       <aside

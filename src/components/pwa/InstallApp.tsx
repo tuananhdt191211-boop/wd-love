@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { SITE_NAME } from "@/lib/site";
 import { promptInstall, useInstallState } from "./install";
+import { Icon } from "@/components/MenuIcon";
 
 /**
  * Nút "Cài app trên điện thoại". Android/Chrome: mở hộp cài của trình duyệt.
@@ -103,7 +104,7 @@ export function InstallLink({ className = "" }: { className?: string }) {
     <InstallApp
       render={(open) => (
         <button type="button" onClick={open} className={className}>
-          📲 Cài app
+          <Icon name="install" /> Cài app
         </button>
       )}
     />

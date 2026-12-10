@@ -18,6 +18,7 @@ import { PickGuestActions } from "./PickActions";
 import { VideoManager } from "./VideoManager";
 import { HideButton, QualityCheck } from "./QualityCheck";
 import { QC_LABEL, type QcFlag } from "@/lib/photo-qc";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Quản lý album Studio" };
 
@@ -69,7 +70,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
               <div className="mt-2 flex flex-wrap gap-2">
                 <CopyButton text={link} label="Chép link" className="!mt-0 text-stone-600" />
                 <a href={qrPng} download={`qr-${album.slug}.png`} className="rounded-full border border-current px-4 py-1.5 text-xs text-stone-600 transition hover:opacity-70">
-                  ⬇ Tải mã QR
+                  <Icon name="download" /> Tải mã QR
                 </a>
               </div>
               <p className="mt-2 text-xs text-stone-500">In mã QR lên thiệp cảm ơn, bàn tiệc hay gửi kèm tin nhắn: khách quét là mở album.</p>
@@ -150,7 +151,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
                           <img src={studioMediaUrl(p.media.id)} alt="" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
                           <p className="mt-1 truncate text-[11px] text-stone-600">{p.media.fileName ?? p.media.id}</p>
                           {p.tags.length > 0 && <p className="line-clamp-2 text-[11px] font-semibold text-amber-800">{p.tags.map(pickTagLabel).join(" · ")}</p>}
-                          {p.note && <p className="line-clamp-2 text-[11px] text-amber-800">✎ {p.note}</p>}
+                          {p.note && <p className="line-clamp-2 text-[11px] text-amber-800"><Icon name="edit" /> {p.note}</p>}
                         </li>
                       ))}
                     </ul>

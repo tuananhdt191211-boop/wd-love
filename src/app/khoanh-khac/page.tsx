@@ -8,6 +8,7 @@ import { SiteFooter, SiteHeader } from "@/components/site/Brand";
 import { SITE_NAME } from "@/lib/site";
 import { getTemplate } from "@/templates";
 import { MomentCard } from "./MomentCard";
+import { Icon } from "@/components/MenuIcon";
 
 // Đọc ?sap= & ?trang= theo từng request; dữ liệu đã được cache trong getMoments
 export const instant = false;
@@ -45,7 +46,7 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
           {(
             [
               ["moi", "Mới nhất"],
-              ["noi-bat", "🔥 Nổi bật tuần"],
+              ["noi-bat", "Nổi bật tuần"],
             ] as const
           ).map(([s, label]) => (
             <Link
@@ -82,10 +83,10 @@ export default async function MomentsPage({ searchParams }: PageProps<"/khoanh-k
           </div>
         ) : (
           <div className="mx-auto max-w-md rounded-3xl bg-white p-10 text-center shadow-sm">
-            <p className="text-4xl">📸</p>
+            <p className="text-4xl"><Icon name="camera" /></p>
             <p className="mt-3 font-semibold">{page > 1 ? "Hết ảnh rồi" : "Chưa có khoảnh khắc nào"}</p>
             <p className="mt-1 text-sm text-stone-600">
-              Tạo thiệp, tải ảnh cưới lên và bấm “🌐 Chia sẻ” để khoảnh khắc của hai bạn xuất hiện ở đây.
+              Tạo thiệp, tải ảnh cưới lên và bấm “<Icon name="domain" /> Chia sẻ” để khoảnh khắc của hai bạn xuất hiện ở đây.
             </p>
             <Link href={CREATE_HREF} className="btn-primary mt-5">
               Tạo thiệp miễn phí

@@ -28,7 +28,7 @@ export async function submitSongRequest(slug: string, _prev: FormState, formData
 
   await db.songRequest.create({ data: { ...parsed.data, weddingId: wedding.id } });
   // Giữ lại tên để khách gửi tiếp bài khác không phải gõ lại
-  return { ok: true, message: "Đã gửi yêu cầu bài hát! 🎶", values: { name: parsed.data.name } };
+  return { ok: true, message: "Đã gửi yêu cầu bài hát!", values: { name: parsed.data.name } };
 }
 
 /* ---------------- Chủ thiệp: quản lý yêu cầu ---------------- */

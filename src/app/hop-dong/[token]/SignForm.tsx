@@ -119,7 +119,7 @@ export function SignForm({ token, clientName }: { token: string; clientName: str
       {e.agree && <p className="text-xs text-red-600">{e.agree[0]}</p>}
       {state.message && !state.ok && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{state.message}</p>}
       <button disabled={pending || !sig} className="btn-primary w-full !py-3">
-        {pending ? "Đang ký…" : "✍️ Ký hợp đồng"}
+        {pending ? "Đang ký…" : "Ký hợp đồng"}
       </button>
       <p className="text-center text-[11px] text-stone-500">Thời điểm ký và chữ ký của bạn được lưu kèm hợp đồng để hai bên đối chiếu.</p>
     </form>

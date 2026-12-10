@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { ROLE_LABEL } from "@/lib/studio-tags";
 import { ContractDocument } from "@/components/studio/ContractDocument";
 import { DangerActions, PaidToggle, ShareContract } from "../ContractActions";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata: Metadata = { title: "Hợp đồng" };
 
@@ -55,7 +56,7 @@ export default async function ContractDetailPage({ params, searchParams }: PageP
 
       {status !== "CANCELLED" && (
         <section className="card space-y-3 !p-4 sm:!p-6">
-          <h2 className="font-bold">{status === "SIGNED" ? "✍️ Khách đã ký" : "📤 Gửi khách xem & ký"}</h2>
+          <h2 className="font-bold">{status === "SIGNED" ? "Khách đã ký" : "Gửi khách xem & ký"}</h2>
           <p className="text-sm text-stone-600">
             {status === "SIGNED"
               ? `${c.signedName} đã ký lúc ${formatDateTimeVN(c.signedAt!)}. Khách vẫn mở link để xem lại và quét mã QR các đợt còn lại.`
@@ -66,13 +67,13 @@ export default async function ContractDetailPage({ params, searchParams }: PageP
           <ShareContract id={c.id} link={link} message={contractMessage(c, profile.displayName, link)} />
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
             <a href={`/hop-dong/${c.token}`} target="_blank" rel="noopener noreferrer" className="text-sky-700 hover:underline">
-              👁 Xem như khách
+              <Icon name="eye" /> Xem như khách
             </a>
             <a href={`/api/hop-dong/${c.token}/pdf`} className="text-sky-700 hover:underline">
-              ⬇️ Tải PDF
+              <Icon name="download" /> Tải PDF
             </a>
             <Link href={`/quan-ly/studio/hop-dong/${c.id}/sua`} className="text-stone-700 hover:underline">
-              ✏️ Sửa hợp đồng
+              <Icon name="edit" /> Sửa hợp đồng
             </Link>
           </div>
         </section>
@@ -80,7 +81,7 @@ export default async function ContractDetailPage({ params, searchParams }: PageP
 
       <section className="card !p-4 sm:!p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-bold">💰 Thanh toán</h2>
+          <h2 className="font-bold"><Icon name="wallet" /> Thanh toán</h2>
           <p className="text-sm tabular-nums text-stone-600">
             Đã thu <b className="text-emerald-700">{formatVnd(paid)}</b> / {formatVnd(c.totalVnd)}
           </p>

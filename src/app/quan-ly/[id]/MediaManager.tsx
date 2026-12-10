@@ -8,11 +8,12 @@ import { setPhotoShared } from "@/app/actions/moments";
 import type { ShareStatus } from "@/generated/prisma/enums";
 import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
+import { Icon } from "@/components/MenuIcon";
 
 const SHARE_BADGE: Record<ShareStatus, string | null> = {
   PRIVATE: null,
-  PENDING: "⏳ Chờ duyệt",
-  APPROVED: "🌐 Công khai",
+  PENDING: "Chờ duyệt",
+  APPROVED: "Công khai",
   REJECTED: "Không được duyệt",
 };
 
@@ -131,7 +132,7 @@ export function MediaManager({
                       className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 hover:bg-white"
                       title={role === "groom" ? "Dùng làm ảnh chân dung chú rể" : "Dùng làm ảnh chân dung cô dâu"}
                     >
-                      {role === "groom" ? "♂ Chú rể" : "♀ Cô dâu"}
+                      {role === "groom" ? "Chú rể" : "Cô dâu"}
                     </button>
                   ))}
                   {p.shareStatus !== "REJECTED" && (
@@ -146,7 +147,7 @@ export function MediaManager({
                       className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 hover:bg-white"
                       title="Trang Khoảnh khắc cưới: nơi mọi người xem ảnh cưới đẹp được chia sẻ công khai"
                     >
-                      {p.shareStatus === "PRIVATE" ? "🌐 Chia sẻ" : "Gỡ chia sẻ"}
+                      {p.shareStatus === "PRIVATE" ? "Chia sẻ" : "Gỡ chia sẻ"}
                     </button>
                   )}
                 </div>
@@ -182,7 +183,7 @@ export function MediaManager({
             onClick={() => photoInput.current?.click()}
             className="mt-4 flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 py-10 text-stone-500 hover:border-brand hover:text-brand"
           >
-            <span className="text-3xl">📷</span>
+            <span className="text-3xl"><Icon name="camera" /></span>
             <span className="mt-2 text-sm">Thêm ảnh cưới để thiệp sinh động hơn</span>
           </button>
         )}

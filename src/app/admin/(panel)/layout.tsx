@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { orderCutoff } from "@/lib/payments";
 import { SITE_NAME } from "@/lib/site";
 import { AdminNav } from "./AdminNav";
+import { Icon } from "@/components/MenuIcon";
 
 export const instant = false;
 export const metadata: Metadata = { title: { default: "Quản trị", template: "%s · Quản trị" }, robots: { index: false } };
@@ -39,7 +40,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             ↗ Xem trang chủ
           </Link>
           <Link href="/quan-ly" className="block hover:text-white">
-            💌 Thiệp của tôi
+            <Icon name="invite" /> Thiệp của tôi
           </Link>
           <form action={adminLogout}>
             <button className="hover:text-white">Đăng xuất</button>

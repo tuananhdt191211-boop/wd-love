@@ -11,6 +11,7 @@ import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/compo
 import { SPECIALTIES_BY_ROLE, type StudioRole } from "@/lib/studio-tags";
 import { LINK_KINDS, LINK_META } from "@/lib/studio-links";
 import { SocialIcon } from "./SocialLinks";
+import { Icon, type IconName } from "@/components/MenuIcon";
 
 type Visibility = "PUBLIC" | "PASSCODE" | "PRIVATE";
 
@@ -41,10 +42,10 @@ function slugInput(text: string) {
     .slice(0, 60);
 }
 
-const VISIBILITY_OPTIONS: { value: Visibility; icon: string; label: string; hint: string }[] = [
-  { value: "PUBLIC", icon: "🌐", label: "Công khai", hint: "Ai cũng xem được, hiện trên trang cá nhân và Khám phá" },
-  { value: "PASSCODE", icon: "🔑", label: "Khóa PIN", hint: "Gửi link + mã PIN cho khách để trả ảnh" },
-  { value: "PRIVATE", icon: "🔒", label: "Riêng tư", hint: "Chỉ bạn xem được" },
+const VISIBILITY_OPTIONS: { value: Visibility; icon: IconName; label: string; hint: string }[] = [
+  { value: "PUBLIC", icon: "domain", label: "Công khai", hint: "Ai cũng xem được, hiện trên trang cá nhân và Khám phá" },
+  { value: "PASSCODE", icon: "key", label: "Khóa PIN", hint: "Gửi link + mã PIN cho khách để trả ảnh" },
+  { value: "PRIVATE", icon: "lock", label: "Riêng tư", hint: "Chỉ bạn xem được" },
 ];
 
 function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v: Visibility) => void }) {
@@ -61,7 +62,7 @@ function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v
           >
             <input type="radio" name="visibility" value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
             <span className="font-semibold">
-              {o.icon} {o.label}
+              <Icon name={o.icon} /> {o.label}
             </span>
             <span className="mt-1 block text-xs text-stone-500">{o.hint}</span>
           </label>
@@ -98,10 +99,10 @@ type ProfileInput = {
   isPublic: boolean;
 } | null;
 
-const ROLE_CARDS: { role: StudioRole; icon: string; title: string; desc: string }[] = [
-  { role: "PHOTOGRAPHER", icon: "📷", title: "Nhiếp ảnh gia", desc: "Khoe ảnh, mở album trả ảnh cho khách, bán bản gốc" },
-  { role: "ARTIST", icon: "🎨", title: "Họa sĩ", desc: "Khoe tranh, nhận đặt vẽ, ký họa tiệc cưới, thiết kế thiệp" },
-  { role: "CLIENT", icon: "🤝", title: "Khách hàng", desc: "Đăng nhu cầu để thợ chụp, họa sĩ tìm đến bạn" },
+const ROLE_CARDS: { role: StudioRole; icon: IconName; title: string; desc: string }[] = [
+  { role: "PHOTOGRAPHER", icon: "camera", title: "Nhiếp ảnh gia", desc: "Khoe ảnh, mở album trả ảnh cho khách, bán bản gốc" },
+  { role: "ARTIST", icon: "palette", title: "Họa sĩ", desc: "Khoe tranh, nhận đặt vẽ, ký họa tiệc cưới, thiết kế thiệp" },
+  { role: "CLIENT", icon: "handshake", title: "Khách hàng", desc: "Đăng nhu cầu để thợ chụp, họa sĩ tìm đến bạn" },
 ];
 
 /** Gợi ý theo vai trò cho ô giới thiệu và tiêu đề nhóm thẻ */
@@ -171,7 +172,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
             <label key={c.role} className="cursor-pointer">
               <input type="radio" name="role" value={c.role} checked={role === c.role} onChange={() => setRole(c.role)} className="peer sr-only" />
               <span className="flex h-full gap-3 rounded-2xl border-2 border-stone-200 bg-white p-3 transition hover:border-rose-200 peer-checked:border-rose-400 peer-checked:bg-rose-50/60 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-300 sm:flex-col sm:gap-1.5">
-                <span className="text-2xl leading-none">{c.icon}</span>
+                <span className="text-2xl leading-none text-rose-600"><Icon name={c.icon} /></span>
                 <span>
                   <span className="block font-semibold text-stone-900">{c.title}</span>
                   <span className="block text-xs leading-snug text-stone-500">{c.desc}</span>

@@ -12,6 +12,7 @@ import { ActionButton } from "../ActionButton";
 import { AiReviewBox, AiReviewButton } from "../AiReview";
 import { Pagination, Pill, pageParam, strParam } from "../ui";
 import { ClaimRejectButton, ReasonButton } from "./ReasonButton";
+import { Icon } from "@/components/MenuIcon";
 
 export const metadata = { title: "Studio cưới" };
 
@@ -97,7 +98,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
               <li key={v.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
                   <Pill tone="stone">
-                    {cat?.icon} {cat?.label}
+                    {cat && <Icon name={cat.icon} />} {cat?.label}
                   </Pill>
                   <span>{provinceName(v.province)}</span>
                   {v.owner ? (
@@ -120,7 +121,7 @@ export default async function AdminVendorsPage({ searchParams }: PageProps<"/adm
                 <p className="mt-2 font-semibold">{v.name}</p>
                 {v.tagline && <p className="text-sm text-stone-600">{v.tagline}</p>}
                 <p className="mt-1 text-xs text-stone-500">
-                  {[v.address, v.phone && `☎ ${v.phone}`, v.zalo && `Zalo ${v.zalo}`, v.priceFrom != null && `Từ ${formatPrice(v.priceFrom)}`].filter(Boolean).join(" · ")}
+                  {[v.address, v.phone && `${v.phone}`, v.zalo && `Zalo ${v.zalo}`, v.priceFrom != null && `Từ ${formatPrice(v.priceFrom)}`].filter(Boolean).join(" · ")}
                 </p>
                 {(v.websiteUrl || v.facebookUrl) && (
                   <p className="mt-1 flex flex-wrap gap-3 text-xs">
@@ -209,7 +210,7 @@ async function Claims({ page }: { page: number }) {
                   {c.vendor.name}
                 </Link>
                 <p className="text-stone-600">{[c.vendor.address, provinceName(c.vendor.province)].filter(Boolean).join(", ")}</p>
-                {c.vendor.phone && <p className="text-stone-600">☎ {c.vendor.phone}</p>}
+                {c.vendor.phone && <p className="text-stone-600"><Icon name="call" /> {c.vendor.phone}</p>}
                 <p className="mt-1 flex flex-wrap gap-3 text-xs">
                   {[c.vendor.sourceUrl, c.vendor.websiteUrl, c.vendor.facebookUrl].filter(Boolean).map((u) => (
                     <a key={u} href={u!} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand underline">
@@ -224,7 +225,7 @@ async function Claims({ page }: { page: number }) {
                   {c.contactName} · {claimRoleLabel(c.roleInBusiness)}
                 </p>
                 <p className="text-stone-600">
-                  ☎ {c.contactPhone} · {c.user.email}
+                  <Icon name="call" /> {c.contactPhone} · {c.user.email}
                   {c.user.blockedAt && <span className="ml-1 font-semibold text-red-600">(bị khóa)</span>}
                 </p>
                 {c.officialUrl && (
@@ -252,7 +253,7 @@ async function Claims({ page }: { page: number }) {
                 </ActionButton>
               )}
               <ClaimRejectButton id={c.id} suggestion={asAiReview(c.aiReview)?.verdict === "reject" ? asAiReview(c.aiReview)?.suggestion : undefined} />
-              {ai && <AiReviewButton action={aiReviewClaim.bind(null, c.id)} label={c.aiReview ? "🤖 Kiểm tra lại" : "🤖 AI đối chiếu"} />}
+              {ai && <AiReviewButton action={aiReviewClaim.bind(null, c.id)} label={c.aiReview ? "Kiểm tra lại" : "AI đối chiếu"} />}
             </div>
           </li>
         ))}

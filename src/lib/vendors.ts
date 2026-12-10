@@ -4,21 +4,23 @@
  * gợi ý theo vị trí (định vị trình duyệt) hoặc tỉnh/thành được chọn, kèm sao đánh giá Google (src/lib/google-places.ts).
  */
 
+import type { IconName } from "@/components/MenuIcon";
+
 export const VENDOR_CATEGORIES = [
-  { value: "chup-anh", label: "Chụp ảnh cưới", icon: "📷", google: "studio chụp ảnh cưới" },
-  { value: "quay-phim", label: "Quay phim cưới", icon: "🎬", google: "quay phim phóng sự cưới" },
-  { value: "vay-cuoi", label: "Váy cưới & áo dài", icon: "👰", google: "cho thuê váy cưới áo dài cưới" },
-  { value: "vest", label: "Vest chú rể", icon: "🤵", google: "may cho thuê vest cưới chú rể" },
-  { value: "trang-diem", label: "Trang điểm cô dâu", icon: "💄", google: "trang điểm cô dâu makeup cưới" },
-  { value: "hoa-cuoi", label: "Hoa cưới", icon: "💐", google: "hoa cưới cầm tay cô dâu" },
-  { value: "trap-an-hoi", label: "Tráp ăn hỏi", icon: "🧺", google: "tráp ăn hỏi trọn gói" },
-  { value: "trang-tri", label: "Trang trí, rạp cưới", icon: "🎪", google: "trang trí tiệc cưới rạp cưới" },
-  { value: "nha-hang", label: "Nhà hàng tiệc cưới", icon: "🍽️", google: "nhà hàng tiệc cưới" },
-  { value: "nhan-cuoi", label: "Nhẫn cưới", icon: "💍", google: "nhẫn cưới" },
-  { value: "thiep-qua", label: "Thiệp & quà cưới", icon: "🎁", google: "in thiệp cưới quà cưới" },
-  { value: "xe-hoa", label: "Xe hoa", icon: "🚗", google: "cho thuê xe hoa cưới" },
-  { value: "mc-am-nhac", label: "MC & âm nhạc", icon: "🎤", google: "MC đám cưới ban nhạc đám cưới" },
-] as const;
+  { value: "chup-anh", label: "Chụp ảnh cưới", icon: "camera", google: "studio chụp ảnh cưới" },
+  { value: "quay-phim", label: "Quay phim cưới", icon: "video", google: "quay phim phóng sự cưới" },
+  { value: "vay-cuoi", label: "Váy cưới & áo dài", icon: "dress", google: "cho thuê váy cưới áo dài cưới" },
+  { value: "vest", label: "Vest chú rể", icon: "suit", google: "may cho thuê vest cưới chú rể" },
+  { value: "trang-diem", label: "Trang điểm cô dâu", icon: "brush", google: "trang điểm cô dâu makeup cưới" },
+  { value: "hoa-cuoi", label: "Hoa cưới", icon: "flower", google: "hoa cưới cầm tay cô dâu" },
+  { value: "trap-an-hoi", label: "Tráp ăn hỏi", icon: "basket", google: "tráp ăn hỏi trọn gói" },
+  { value: "trang-tri", label: "Trang trí, rạp cưới", icon: "tent", google: "trang trí tiệc cưới rạp cưới" },
+  { value: "nha-hang", label: "Nhà hàng tiệc cưới", icon: "dining", google: "nhà hàng tiệc cưới" },
+  { value: "nhan-cuoi", label: "Nhẫn cưới", icon: "ring", google: "nhẫn cưới" },
+  { value: "thiep-qua", label: "Thiệp & quà cưới", icon: "gift", google: "in thiệp cưới quà cưới" },
+  { value: "xe-hoa", label: "Xe hoa", icon: "car", google: "cho thuê xe hoa cưới" },
+  { value: "mc-am-nhac", label: "MC & âm nhạc", icon: "mic", google: "MC đám cưới ban nhạc đám cưới" },
+] as const satisfies readonly { value: string; label: string; icon: IconName; google: string }[];
 
 export type VendorCategory = (typeof VENDOR_CATEGORIES)[number]["value"];
 export const isVendorCategory = (v: unknown): v is VendorCategory => VENDOR_CATEGORIES.some((c) => c.value === v);
@@ -34,7 +36,7 @@ export const FOCUS = [
     value: "studio",
     label: "Studio chụp ảnh",
     short: "studio",
-    icon: "📷",
+    icon: "camera",
     categories: ["chup-anh", "quay-phim"],
     kinds: [
       { value: "", label: "Tất cả", google: "studio chụp ảnh cưới" },
@@ -48,7 +50,7 @@ export const FOCUS = [
     value: "vay-cuoi",
     label: "Váy cô dâu",
     short: "tiệm váy cưới",
-    icon: "👰",
+    icon: "dress",
     categories: ["vay-cuoi"],
     kinds: [
       { value: "", label: "Tất cả", google: "váy cưới cô dâu" },
@@ -61,7 +63,7 @@ export const FOCUS = [
     value: "vest",
     label: "Vest chú rể",
     short: "tiệm vest",
-    icon: "🤵",
+    icon: "suit",
     categories: ["vest"],
     kinds: [
       { value: "", label: "Tất cả", google: "vest cưới chú rể" },
@@ -73,7 +75,7 @@ export const FOCUS = [
   value: string;
   label: string;
   short: string;
-  icon: string;
+  icon: IconName;
   categories: readonly VendorCategory[];
   kinds: readonly { value: string; label: string; google: string; categories?: readonly VendorCategory[] }[];
 }[];

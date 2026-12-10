@@ -6,6 +6,7 @@ import { saveVendor, searchGooglePlaces } from "@/app/actions/vendors";
 import type { GooglePlace } from "@/lib/google-places";
 import type { FormState } from "@/lib/validation";
 import { ACTIVE_CATEGORIES, PROVINCES, STUDIO_CATEGORIES, VENDOR_CATEGORIES, VENDOR_LIMITS } from "@/lib/vendors";
+import { Icon } from "@/components/MenuIcon";
 
 export type VendorInitial = {
   id?: string;
@@ -180,7 +181,7 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
               {/* Chỉ studio / váy cưới / vest (giữ danh mục cũ của trang đang sửa để không mất giá trị) */}
               {VENDOR_CATEGORIES.filter((c) => ACTIVE_CATEGORIES.includes(c.value) || c.value === v.category).map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.icon} {c.label}
+                  {c.label}
                 </option>
               ))}
             </select>
@@ -239,7 +240,7 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
           {images.length < VENDOR_LIMITS.images && (
             <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white text-sm text-stone-500 transition hover:border-rose-300">
               <span className="text-2xl" aria-hidden>
-                {uploading ? "⏳" : "＋"}
+                {uploading ? "…" : "＋"}
               </span>
               {uploading ? `Đang tải ${uploading} ảnh…` : "Thêm ảnh"}
               <input type="file" accept="image/*" multiple className="sr-only" onChange={(ev) => (addFiles(ev.target.files), (ev.target.value = ""))} />
@@ -298,7 +299,7 @@ export function VendorForm({ initial, isAdmin, hasStudio, mapsEnabled }: { initi
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-stone-500">
-            {coords.lat ? <span>📍 Đã có vị trí trên bản đồ</span> : <span>Chưa có vị trí trên bản đồ</span>}
+            {coords.lat ? <span><Icon name="pin" /> Đã có vị trí trên bản đồ</span> : <span>Chưa có vị trí trên bản đồ</span>}
             <button type="button" onClick={locate} disabled={locating} className="font-semibold text-rose-600 hover:underline">
               {locating ? "Đang lấy vị trí…" : "Dùng vị trí hiện tại (khi đang ở cửa hàng)"}
             </button>

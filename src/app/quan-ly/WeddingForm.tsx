@@ -20,6 +20,7 @@ import { parseDraft, useFormDraft, type FormDraft } from "./form-draft";
 import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
+import { Icon, type IconName } from "@/components/MenuIcon";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -34,7 +35,7 @@ type Props = {
 
 type Step = {
   title: string;
-  icon: string;
+  icon: IconName;
   hint: string;
   /** id mục trên thiệp để khung xem trước cuộn tới ("top" = đầu thiệp) */
   section: string;
@@ -53,10 +54,10 @@ const BANK_FIELDS: WeddingFormField[] = [
 ];
 
 const STEPS: Step[] = [
-  { title: "Mẫu thiệp", icon: "🎨", hint: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", section: "top", fields: ["templateId"], required: ["templateId"] },
+  { title: "Mẫu thiệp", icon: "palette", hint: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", section: "top", fields: ["templateId"], required: ["templateId"] },
   {
     title: "Cặp đôi",
-    icon: "💑",
+    icon: "users",
     hint: "Tên hai bạn và đôi lời giới thiệu. Thông tin gia đình không bắt buộc.",
     section: "inv-couple",
     fields: ["groomName", "brideName", "coupleStory", "groomFather", "groomMother", "groomFamilyAddress", "brideFather", "brideMother", "brideFamilyAddress"],
@@ -64,7 +65,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Lễ cưới",
-    icon: "💒",
+    icon: "heart",
     hint: "Ngày giờ, địa điểm và lịch trình. Ngày âm lịch được tự tính. Hai họ tổ chức lễ khác ngày, khác nơi thì thêm lễ ở cuối bước.",
     section: "inv-ceremony",
     fields: ["eventTitle", "eventDate", "venueName", "venueAddress", "mapUrl", "eventSide", "message", "timeline", "extraEvents"],
@@ -72,26 +73,26 @@ const STEPS: Step[] = [
   },
   {
     title: "Album",
-    icon: "🖼️",
+    icon: "image",
     hint: "Cách album ảnh hiện trên thiệp: theo mẫu, carousel 3D hay lật ảnh, và bao nhiêu giây thì tự chuyển ảnh.",
     section: "inv-album",
     fields: ["albumStyle", "albumSeconds"],
   },
   {
     title: "Nhạc",
-    icon: "🎵",
+    icon: "music",
     hint: "Trạm phát nhạc: chọn bài phát trên thiệp và cho khách gửi yêu cầu bài hát.",
     section: "inv-music",
     fields: ["tracks", "musicShuffle", "songRequests"],
   },
   {
     title: "Trang phục",
-    icon: "👗",
+    icon: "dress",
     hint: "Gợi ý trang phục và khách sạn cho khách ở xa. Không bắt buộc.",
     section: "inv-dress",
     fields: ["dressCode", "dressColors", "hotelName", "hotelAddress", "hotelUrl"],
   },
-  { title: "Quà mừng", icon: "🎁", hint: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", section: "inv-gift", fields: BANK_FIELDS },
+  { title: "Quà mừng", icon: "gift", hint: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", section: "inv-gift", fields: BANK_FIELDS },
 ];
 
 /** Trường không tính khi xét "đã điền" (luôn có giá trị mặc định) */
@@ -152,7 +153,7 @@ export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: 
       {draft && !bannerHidden && (
         <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span className="flex-1">
-            📝 Đã khôi phục thông tin bạn điền dở lúc <b>{draftTime(draft.at)}</b>
+            <Icon name="edit" /> Đã khôi phục thông tin bạn điền dở lúc <b>{draftTime(draft.at)}</b>
             {rest.weddingId ? " (chưa lưu vào thiệp)." : "."}
             {pickedTemplate && " Mẫu thiệp dùng mẫu bạn vừa chọn."}
           </span>
@@ -352,7 +353,7 @@ function WeddingFormInner({
                     i === step ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700 hover:bg-stone-200"
                   }`}
                 >
-                  <span aria-hidden>{done[i] && i !== step ? "✓" : s.icon}</span>
+                  <span aria-hidden>{done[i] && i !== step ? "✓" : <Icon name={s.icon} />}</span>
                   {s.title}
                   {!s.required && i !== 0 && i !== step && !done[i] && <span className="text-[10px] opacity-60">(tùy chọn)</span>}
                   {hasError && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500" aria-label="Có lỗi" />}
@@ -365,7 +366,7 @@ function WeddingFormInner({
         {STEPS.map((s, i) => (
           <section key={s.title} data-step={i} hidden={i !== step}>
             <h2 className="text-xl font-semibold">
-              {s.icon} {s.title}
+              <Icon name={s.icon} /> {s.title}
             </h2>
             <p className="mb-6 mt-1 text-sm text-stone-500">{s.hint}</p>
 
@@ -457,7 +458,7 @@ function WeddingFormInner({
                     }}
                     className="mt-1 text-xs font-semibold text-brand hover:underline"
                   >
-                    🔍 Tìm địa điểm trên Google Maps (rồi bấm Chia sẻ → Sao chép đường liên kết, dán vào ô trên)
+                    <Icon name="search" /> Tìm địa điểm trên Google Maps (rồi bấm Chia sẻ → Sao chép đường liên kết, dán vào ô trên)
                   </button>
                 </div>
                 <label className="block sm:max-w-xs">
@@ -577,7 +578,7 @@ function WeddingFormInner({
                     className="mt-1 h-4 w-4 accent-brand"
                   />
                   <span>
-                    <span className="block font-semibold">🔀 Phát ngẫu nhiên mỗi lần mở thiệp</span>
+                    <span className="block font-semibold"><Icon name="shuffle" /> Phát ngẫu nhiên mỗi lần mở thiệp</span>
                     <span className="block text-sm text-stone-500">
                       Mỗi lần khách mở thiệp, thứ tự bài được xáo lại nên bài phát đầu tiên sẽ khác nhau. Tắt nếu bạn muốn
                       luôn phát bài đầu danh sách trước.

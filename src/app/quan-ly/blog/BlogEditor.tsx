@@ -7,6 +7,7 @@ import { BLOG_CATEGORIES, BLOG_LIMITS, blogImageUrl } from "@/lib/blog";
 import { BlogBody } from "@/lib/blog-markdown";
 import { BlogAiPanel } from "./BlogAiPanel";
 import type { FormState } from "@/lib/validation";
+import { Icon } from "@/components/MenuIcon";
 
 type Initial = { id?: string; title: string; excerpt: string; body: string; category: string; coverKey: string };
 
@@ -35,7 +36,7 @@ const TOOLS: { label: string; title: string; wrap?: [string, string]; prefix?: s
   { label: "I", title: "In nghiêng", wrap: ["*", "*"] },
   { label: "•", title: "Danh sách", prefix: "- " },
   { label: "1.", title: "Danh sách số", prefix: "1. " },
-  { label: "❝", title: "Trích dẫn", prefix: "> " },
+  { label: "“", title: "Trích dẫn", prefix: "> " },
 ];
 
 export function BlogEditor({ initial, isAdmin, ai = false }: { initial: Initial; isAdmin: boolean; /** Admin đã bật Trợ lý AI */ ai?: boolean }) {
@@ -131,7 +132,7 @@ export function BlogEditor({ initial, isAdmin, ai = false }: { initial: Initial;
             </>
           ) : (
             <span className="text-center text-sm text-stone-500">
-              <span className="block text-3xl">🖼️</span>
+              <span className="block text-3xl"><Icon name="image" /></span>
               {busy === "cover" ? "Đang tải ảnh…" : "Bấm để chọn ảnh bìa ngang (tối đa 12MB)"}
             </span>
           )}
@@ -225,10 +226,10 @@ export function BlogEditor({ initial, isAdmin, ai = false }: { initial: Initial;
               </button>
             ))}
             <button type="button" title="Chèn liên kết" onClick={insertLink} className="rounded-lg px-2 py-1 text-sm text-stone-600 transition hover:bg-stone-100 hover:text-stone-900">
-              🔗
+              <Icon name="link" />
             </button>
             <label title="Chèn ảnh" className="cursor-pointer rounded-lg px-2 py-1 text-sm text-stone-600 transition hover:bg-stone-100 hover:text-stone-900">
-              {busy === "body" ? "⏳" : "🖼️ Ảnh"}
+              {busy === "body" ? "…" : "Ảnh"}
               <input type="file" accept="image/*" className="sr-only" onChange={(ev) => onImage(ev.target.files?.[0], "body")} />
             </label>
             <span className="ml-auto pr-1">
