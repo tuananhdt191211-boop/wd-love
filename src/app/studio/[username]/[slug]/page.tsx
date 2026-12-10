@@ -14,6 +14,7 @@ import { canDownloadOriginal } from "@/lib/studio-payments";
 import { hasAlbumPasscodeAccess } from "@/lib/studio-access";
 import { getAlbumMetaBySlug, getCachedPublicAlbumItems } from "@/lib/studio-public";
 import { getAlbumStats } from "@/lib/trending";
+import { SaveAlbum } from "@/components/studio/SaveAlbum";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { siteUrl } from "@/lib/site";
 import { ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
@@ -79,6 +80,7 @@ async function Gallery({ album }: { album: Album }) {
           <button className="btn-primary px-5 py-2 text-sm">Mở khóa · {formatVnd(album.unlockPriceVnd!)}</button>
         </form>
       )}
+      {download && <SaveAlbum items={items.map((i) => ({ id: i.id, hasOriginal: i.hasOriginal }))} title={album.title} slug={album.slug} />}
       <ViewBeacon albumId={album.id} />
       <LikedGallery
         items={items}
