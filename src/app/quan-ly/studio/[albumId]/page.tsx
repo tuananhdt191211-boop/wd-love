@@ -9,6 +9,7 @@ import { paymentAccount } from "@/lib/payments";
 import { getMyAlbumPicks, getMyStudioAlbum } from "@/lib/studio-dal";
 import { CopyButton } from "@/templates/CopyButton";
 import { activeDomainOf, customAlbumUrl } from "@/lib/custom-domain";
+import { driveConfig } from "@/lib/google-drive";
 import { siteUrl } from "@/lib/site";
 import { formatBytes, studioMediaUrl } from "@/lib/studio-tags";
 import QRCode from "qrcode";
@@ -24,12 +25,13 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
   const { albumId } = await params;
   const album = await getMyStudioAlbum(albumId);
   if (!album) notFound();
-  const [guests, account, paidOrders, videos, ownHost] = await Promise.all([
+  const [guests, account, paidOrders, videos, ownHost, drive] = await Promise.all([
     getMyAlbumPicks(album.id),
     paymentAccount(),
     db.studioOrder.aggregate({ where: { albumId: album.id, status: "PAID" }, _count: { _all: true }, _sum: { amount: true } }),
     db.studioAlbumVideo.findMany({ where: { albumId: album.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, provider: true, title: true, url: true } }),
     activeDomainOf(album.profileId),
+    driveConfig(),
   ]);
 
   const path = `/studio/${album.profile.username}/${album.slug}`;
@@ -93,7 +95,7 @@ export default async function StudioAlbumAdminPage({ params }: PageProps<"/quan-
             </p>
           )}
         </section>
-        <StudioUploader albumId={album.id} role={album.profile.role} />
+        <StudioUploader albumId={album.id} role={album.profile.role} drive={{ link: drive.link, picker: drive.picker }} />
       </div>
 
       <VideoManager albumId={album.id} videos={videos} />

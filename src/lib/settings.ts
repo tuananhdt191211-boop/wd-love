@@ -31,6 +31,10 @@ export const SETTING_KEYS = [
   "AI_FALLBACKS",
   // Kho nhạc trực tuyến Jamendo (src/lib/jamendo.ts); trống = ẩn phần tìm nhạc Jamendo
   "JAMENDO_CLIENT_ID",
+  // Nhập ảnh Studio từ Google Drive (src/lib/google-drive.ts): API key (Drive API + Picker API) và số dự án Google Cloud (appId của Picker).
+  // Dán link thư mục chỉ cần API key; nút "Chọn từ Google Drive" cần thêm GOOGLE_CLIENT_ID và số dự án
+  "GOOGLE_DRIVE_API_KEY",
+  "GOOGLE_PROJECT_NUMBER",
   // Tên miền riêng cho Studio (src/lib/custom-domain.ts): máy chủ để trỏ CNAME + IP cho bản ghi A; trống = tắt
   "CUSTOM_DOMAIN_TARGET",
   "CUSTOM_DOMAIN_IP",

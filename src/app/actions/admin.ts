@@ -14,7 +14,7 @@ import { JamendoError, searchJamendoTracks } from "@/lib/jamendo";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { slugsUsingTrack } from "@/lib/music";
 import { recordPayment } from "@/lib/payments";
-import { saveSettings } from "@/lib/settings";
+import { getSettings, saveSettings } from "@/lib/settings";
 import { isBankBin } from "@/lib/vietqr";
 import { PLANS, upgradePrice } from "@/lib/plans";
 import { weddingTag } from "@/lib/public-data";
@@ -279,6 +279,31 @@ export async function updateJamendoSettings(_prev: FormState, formData: FormData
     const why = err instanceof JamendoError ? err.message : "không gọi được Jamendo";
     return { ok: false, message: `Đã lưu, nhưng thử kết nối thất bại: ${why}.`, values: { JAMENDO_CLIENT_ID: id } };
   }
+}
+
+/** Admin bật nhập ảnh Studio từ Google Drive: API key (dán link) + số dự án (Google Picker) */
+export async function updateDriveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const values = {
+    GOOGLE_DRIVE_API_KEY: String(formData.get("GOOGLE_DRIVE_API_KEY") ?? "").trim(),
+    GOOGLE_PROJECT_NUMBER: String(formData.get("GOOGLE_PROJECT_NUMBER") ?? "").replace(/\s/g, ""),
+  };
+  const errors: Record<string, string[]> = {};
+  if (values.GOOGLE_DRIVE_API_KEY && !/^[A-Za-z0-9_-]{30,60}$/.test(values.GOOGLE_DRIVE_API_KEY)) errors.GOOGLE_DRIVE_API_KEY = ["API key không hợp lệ (thường bắt đầu bằng AIza)"];
+  if (values.GOOGLE_PROJECT_NUMBER && !/^\d{6,20}$/.test(values.GOOGLE_PROJECT_NUMBER)) errors.GOOGLE_PROJECT_NUMBER = ["Project number là một dãy số, vd 123456789012"];
+  if (values.GOOGLE_PROJECT_NUMBER && !values.GOOGLE_DRIVE_API_KEY) errors.GOOGLE_DRIVE_API_KEY = ["Cần nhập API key"];
+  if (Object.keys(errors).length) return invalid(errors, values);
+  await saveSettings(values);
+  refresh();
+  const s = await getSettings();
+  const message = !values.GOOGLE_DRIVE_API_KEY
+    ? "Đã lưu. Nhập từ Google Drive đang tắt."
+    : values.GOOGLE_PROJECT_NUMBER && s.GOOGLE_CLIENT_ID
+      ? "Đã lưu. Studio đã thấy ô dán link Drive và nút Chọn từ Google Drive."
+      : values.GOOGLE_PROJECT_NUMBER
+        ? "Đã lưu. Ô dán link đã bật; nút Chọn từ Google Drive cần thêm Google Client ID."
+        : "Đã lưu. Studio đã dán được link thư mục Drive.";
+  return { ok: true, message, values };
 }
 
 /** Admin bật tên miền riêng cho Studio: CUSTOM_DOMAIN_TARGET (CNAME) + CUSTOM_DOMAIN_IP (bản ghi A cho tên miền gốc) */

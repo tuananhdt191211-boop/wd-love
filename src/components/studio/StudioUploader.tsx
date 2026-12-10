@@ -2,19 +2,32 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { DriveImport, type DriveSource } from "./DriveImport";
+import type { PickerConfig } from "./drive-picker";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 const MAX_MB = 25;
 
-type Job = { name: string; status: "wait" | "up" | "done" | "error"; error?: string };
+type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string };
 
-const STATUS_TEXT: Record<Job["status"], string> = { wait: "Đang chờ", up: "Đang tải…", done: "Xong", error: "Lỗi" };
+const STATUS_TEXT: Record<Job["status"], string> = { wait: "Đang chờ", up: "Đang tải…", done: "Xong", skip: "Đã có trong album", error: "Lỗi" };
+
+export type DriveOptions = { link: boolean; picker: PickerConfig | null };
 
 /**
  * Tải nhiều ảnh lên một album, lần lượt từng file (route handler, không qua server action vì giới hạn 1MB).
  * Họa sĩ (ARTIST) điền thêm thông số tranh; nhiếp ảnh gia để server tự đọc EXIF.
  */
-export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT" }) {
+export function StudioUploader({
+  albumId,
+  role,
+  drive,
+}: {
+  albumId: string;
+  role: "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
+  /** Nhập từ Google Drive (admin bật ở /admin/cai-dat#google-drive) */
+  drive?: DriveOptions;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -65,7 +78,53 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
     if (uploaded > 0) router.refresh();
   }
 
-  const done = jobs.filter((j) => j.status === "done").length;
+  /** Nhập lần lượt từng ảnh Drive (máy chủ tải thẳng từ Google, không qua máy của thợ) */
+  async function importDrive(files: DriveSource[], token?: string): Promise<"ok" | "expired"> {
+    if (!form.current || !files.length) return "ok";
+    const fields = new FormData(form.current);
+    const str = (k: string) => String(fields.get(k) ?? "").trim();
+    setBusy(true);
+    setJobs(files.map((f) => ({ name: f.name, status: "wait" })));
+    let imported = 0;
+    let expired = false;
+    for (const [i, f] of files.entries()) {
+      if (expired) {
+        setJob(i, { status: "error", error: "Phiên Google hết hạn, chọn lại" });
+        continue;
+      }
+      setJob(i, { status: "up" });
+      try {
+        const res = await fetch(`/api/studio/albums/${albumId}/drive`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileId: f.id,
+            size: f.size,
+            token,
+            keepOriginal: fields.get("keepOriginal") === "on",
+            showOnFeed: fields.get("showOnFeed") === "on",
+            caption: str("caption"),
+            artwork: { medium: str("medium"), dimensions: str("dimensions"), year: str("year"), status: str("status") },
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.status === 401 && token) expired = true;
+        if (!res.ok) throw new Error(data?.error ?? "Nhập thất bại");
+        if (data?.skipped) setJob(i, { status: "skip" });
+        else {
+          imported++;
+          setJob(i, { status: "done" });
+        }
+      } catch (e) {
+        setJob(i, { status: "error", error: e instanceof Error ? e.message : "Nhập thất bại" });
+      }
+    }
+    setBusy(false);
+    if (imported > 0) router.refresh();
+    return expired ? "expired" : "ok";
+  }
+
+  const done = jobs.filter((j) => j.status === "done" || j.status === "skip").length;
 
   return (
     <form ref={form} onSubmit={(e) => (e.preventDefault(), start())} className="card space-y-4">
@@ -81,6 +140,8 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
         <span className="mt-2 block text-sm font-semibold text-stone-700">Chọn nhiều ảnh cùng lúc</span>
         <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" disabled={busy} onChange={() => setJobs([])} />
       </label>
+
+      {drive && (drive.link || drive.picker) && <DriveImport albumId={albumId} busy={busy} link={drive.link} picker={drive.picker} onImport={importDrive} />}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex items-start gap-2 text-sm">
@@ -133,7 +194,7 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
       )}
 
       <button type="submit" disabled={busy} className="btn-primary w-full">
-        {busy ? `Đang tải ${done}/${jobs.length}…` : "Tải lên"}
+        {busy ? `Đang tải ${done}/${jobs.length}…` : "Tải ảnh từ máy lên"}
       </button>
 
       {jobs.length > 0 && (
@@ -143,7 +204,7 @@ export function StudioUploader({ albumId, role }: { albumId: string; role: "PHOT
               <span className="truncate">{j.name}</span>
               <span
                 className={`shrink-0 text-xs font-semibold ${
-                  j.status === "done" ? "text-emerald-700" : j.status === "error" ? "text-red-600" : "text-stone-500"
+                  j.status === "done" ? "text-emerald-700" : j.status === "skip" ? "text-stone-400" : j.status === "error" ? "text-red-600" : "text-stone-500"
                 }`}
               >
                 {j.status === "error" ? j.error : STATUS_TEXT[j.status]}

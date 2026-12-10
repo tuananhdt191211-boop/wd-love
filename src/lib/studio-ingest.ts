@@ -1,0 +1,149 @@
+import "server-only";
+import { after } from "next/server";
+import { revalidateTag } from "next/cache";
+import crypto from "node:crypto";
+import sharp from "sharp";
+import exifr from "exifr";
+import { db } from "@/lib/db";
+import { pushNewStudioMedia } from "@/lib/push-events";
+import { getFile, putFile } from "@/lib/storage";
+import { STUDIO_FEED_TAG, STUDIO_LIMITS, studioAlbumTag, studioProfileTag } from "@/lib/studio-tags";
+
+/**
+ * Xử lý một ảnh vào album Studio (dùng chung cho tải từ máy và nhập từ Google Drive):
+ * đọc EXIF, xoay, tạo -sm 640px / -lg 1800px WebP (đóng watermark nếu bật), lưu bản gốc nếu chọn,
+ * cộng dung lượng Studio, làm mới cache và báo người theo dõi. Chỉ gọi từ route handler.
+ */
+
+export const STUDIO_IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
+
+export class IngestError extends Error {
+  constructor(message: string, readonly status = 400) {
+    super(message);
+  }
+}
+
+export type IngestOptions = {
+  caption?: string | null;
+  keepOriginal?: boolean;
+  showOnFeed?: boolean;
+  artwork?: { medium?: string; dimensions?: string; year?: string; status?: string };
+  /** vd "gd:{fileId}": chống nhập trùng */
+  sourceId?: string | null;
+};
+
+/** Album của chính người dùng, kèm hồ sơ (watermark, dung lượng) */
+export function ownedStudioAlbum(albumId: string, userId: string) {
+  return db.studioAlbum.findFirst({ where: { id: albumId, profile: { userId } }, include: { profile: true } });
+}
+export type IngestAlbum = NonNullable<Awaited<ReturnType<typeof ownedStudioAlbum>>>;
+
+/** Còn đủ dung lượng cho thêm `bytes` không (ước lượng trước khi tải) */
+export function checkStudioRoom(album: IngestAlbum, bytes: number) {
+  if (bytes > STUDIO_LIMITS.MAX_FILE_BYTES) throw new IngestError("Ảnh vượt quá giới hạn 25MB");
+  if (album.profile.storageBytes + BigInt(bytes) > STUDIO_LIMITS.MAX_STORAGE_BYTES) throw new IngestError("Đã hết dung lượng lưu trữ của Studio");
+}
+
+function formatShutter(exposureTime?: number): string | undefined {
+  if (!exposureTime || exposureTime <= 0) return undefined;
+  if (exposureTime >= 1) return `${exposureTime}s`;
+  return `1/${Math.round(1 / exposureTime)}s`;
+}
+
+async function readExif(buf: Buffer) {
+  const out: Record<string, string> = {};
+  try {
+    const p = await exifr.parse(buf, ["Make", "Model", "LensModel", "FocalLength", "FNumber", "ExposureTime", "ISO"]);
+    if (p) {
+      const camera = [p.Make, p.Model].filter(Boolean).join(" ").trim();
+      if (camera) out.camera = camera;
+      if (p.LensModel) out.lens = String(p.LensModel);
+      if (p.FocalLength) out.focalLength = `${Math.round(p.FocalLength)}mm`;
+      if (p.FNumber) out.fNumber = `f/${p.FNumber}`;
+      const shutter = formatShutter(p.ExposureTime);
+      if (shutter) out.shutter = shutter;
+      if (p.ISO) out.iso = `ISO ${p.ISO}`;
+    }
+  } catch {
+    // Ảnh PNG/tranh vẽ không có EXIF -> bỏ qua
+  }
+  return out;
+}
+
+export async function ingestStudioPhoto(album: IngestAlbum, raw: Buffer, mime: string, fileName: string, opts: IngestOptions = {}) {
+  const origExt = STUDIO_IMAGE_TYPES[mime];
+  if (!origExt) throw new IngestError("Chỉ hỗ trợ ảnh JPG, PNG, WebP, AVIF");
+  checkStudioRoom(album, raw.length);
+
+  const art = Object.fromEntries(Object.entries(opts.artwork ?? {}).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v));
+  const metadata = { ...(await readExif(raw)), ...art };
+
+  const base = sharp(raw).rotate();
+  let meta;
+  try {
+    meta = await base.metadata();
+  } catch {
+    throw new IngestError("Không đọc được ảnh (file hỏng hoặc không phải ảnh)");
+  }
+  const thumbBuf = await base.clone().resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+
+  let preview = base.clone().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true });
+  if (album.watermarkPreview && album.profile.watermarkKey) {
+    const wmBuf = await getFile(album.profile.watermarkKey);
+    if (wmBuf) {
+      const info = await preview.clone().toBuffer({ resolveWithObject: true });
+      const wm = await sharp(wmBuf).resize({ width: Math.max(120, Math.round(info.info.width * 0.22)), withoutEnlargement: true }).png().toBuffer();
+      preview = sharp(info.data).composite([{ input: wm, gravity: "southeast", blend: "over" }]);
+    }
+  }
+  const previewResult = await preview.webp({ quality: 88 }).toBuffer({ resolveWithObject: true });
+
+  const prefix = `studio/${album.profileId}/${album.id}/${crypto.randomUUID()}`;
+  const thumbKey = `${prefix}-sm.webp`;
+  const previewKey = `${prefix}-lg.webp`;
+  let originalKey: string | null = null;
+  let storedBytes = thumbBuf.length + previewResult.data.length;
+  await putFile(thumbKey, thumbBuf);
+  await putFile(previewKey, previewResult.data);
+  if (opts.keepOriginal) {
+    originalKey = `${prefix}-orig.${origExt}`;
+    await putFile(originalKey, raw);
+    storedBytes += raw.length;
+  }
+
+  const media = await db.$transaction(async (tx) => {
+    const created = await tx.studioMedia.create({
+      data: {
+        albumId: album.id,
+        thumbKey,
+        previewKey,
+        originalKey,
+        width: previewResult.info.width || meta.width || 1200,
+        height: previewResult.info.height || meta.height || 800,
+        sizeBytes: storedBytes,
+        caption: opts.caption?.trim().slice(0, 500) || null,
+        fileName: fileName.slice(0, 200) || null,
+        sourceId: opts.sourceId ?? null,
+        showOnFeed: opts.showOnFeed ?? true,
+        metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
+      },
+    });
+    await tx.creatorProfile.update({ where: { id: album.profileId }, data: { storageBytes: { increment: BigInt(storedBytes) } } });
+    return created;
+  });
+  album.profile.storageBytes += BigInt(storedBytes);
+
+  revalidateTag(studioAlbumTag(album.id), { expire: 0 });
+  revalidateTag(studioProfileTag(album.profile.username), { expire: 0 });
+  if (album.visibility === "PUBLIC") {
+    revalidateTag(STUDIO_FEED_TAG, { expire: 0 });
+    // Báo người theo dõi (gộp: mỗi album tối đa 1 lần / 6 giờ)
+    after(() => pushNewStudioMedia(media.id));
+  }
+  return media;
+}

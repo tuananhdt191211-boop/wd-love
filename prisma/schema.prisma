@@ -477,6 +477,8 @@ model StudioMedia {
   originalKey String?
   /// Tên file gốc lúc tải lên: chủ studio copy danh sách ảnh khách chọn để lọc retouch
   fileName    String?
+  /// Nguồn nhập (vd "gd:{id file Google Drive}") để không nhập trùng một ảnh vào album
+  sourceId    String?
   /// Chủ album ẩn ảnh khỏi khách (vd ảnh lỗi do bộ lọc phát hiện); null = hiện
   hiddenAt    DateTime?
   /// Lỗi bộ lọc trên trình duyệt phát hiện: blur | dark | bright | dup | eyes
@@ -500,6 +502,7 @@ model StudioMedia {
   createdAt   DateTime        @default(now())
 
   @@index([albumId, sortOrder])
+  @@index([albumId, sourceId])
   @@index([showOnFeed, createdAt])
   @@index([showOnFeed, likeCount])
 }

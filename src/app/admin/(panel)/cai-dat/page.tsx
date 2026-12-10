@@ -5,6 +5,7 @@ import { siteUrl } from "@/lib/site";
 import { AiSettingsForm } from "./AiSettingsForm";
 import { LoginSettingsForm } from "./LoginSettingsForm";
 import { DomainSettingsForm } from "./DomainSettingsForm";
+import { DriveSettingsForm } from "./DriveSettingsForm";
 import { JamendoSettingsForm } from "./JamendoSettingsForm";
 import { MapsSettingsForm } from "./MapsSettingsForm";
 import { PaymentSettingsForm } from "./PaymentSettingsForm";
@@ -55,6 +56,16 @@ export default async function AdminSettingsPage() {
         </p>
       </div>
       <JamendoSettingsForm initial={settings.JAMENDO_CLIENT_ID} />
+
+      <div className="pt-6" id="google-drive">
+        <h1 className="text-2xl font-bold">Nhập ảnh Studio từ Google Drive</h1>
+        <p className="mt-1 text-sm text-stone-500">Thợ chụp dán link thư mục Drive hoặc bấm chọn ảnh trên Drive, máy chủ chép thẳng vào album, không phải tải về máy rồi tải lên lại.</p>
+      </div>
+      <DriveSettingsForm
+        site={siteUrl()}
+        hasLogin={!!settings.GOOGLE_CLIENT_ID}
+        initial={{ GOOGLE_DRIVE_API_KEY: settings.GOOGLE_DRIVE_API_KEY, GOOGLE_PROJECT_NUMBER: settings.GOOGLE_PROJECT_NUMBER }}
+      />
 
       <div className="pt-6" id="ten-mien">
         <h1 className="text-2xl font-bold">Tên miền riêng cho Studio</h1>

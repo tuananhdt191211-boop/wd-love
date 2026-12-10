@@ -210,6 +210,10 @@ export default function PrivacyPage() {
                 tải trình phát khi bạn bấm ▶; khi phát, nền tảng đó nhận địa chỉ IP và thông tin trình duyệt của bạn theo chính sách của họ.
               </li>
               <li>
+                Google Drive: khi chủ Studio nhập ảnh từ Drive, máy chủ tải đúng các ảnh được chọn (hoặc ảnh trong thư mục họ chia sẻ công khai) rồi lưu như ảnh tải
+                lên. Nút “Chọn từ Google Drive” chỉ xin quyền đọc các file được tick (drive.file); mã truy cập Google chỉ dùng trong lúc nhập, không được lưu lại.
+              </li>
+              <li>
                 Lọc ảnh lỗi của Studio (mờ, trùng, nhắm mắt) chạy ngay trong trình duyệt của chủ Studio: ảnh không được gửi đi đâu. Trình duyệt chỉ tải mô hình
                 nhận diện khuôn mặt MediaPipe từ jsDelivr và Google (storage.googleapis.com), các bên này nhận địa chỉ IP như khi tải một tệp bất kỳ.
               </li>
