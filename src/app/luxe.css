@@ -552,6 +552,29 @@
   background: linear-gradient(120deg, #e11d48, #f97316);
   color: white;
 }
+/* Điện thoại hẹp (≤ 419px): logo + "Đăng nhập" + "Tạo thiệp" vừa một hàng, không tràn mép phải */
+@media (max-width: 419px) {
+  .lx-header > div {
+    gap: 0.75rem;
+  }
+  .lx-account a.btn-primary {
+    padding-inline: 0.8rem;
+    letter-spacing: 0.06em;
+  }
+}
+@media (max-width: 379px) {
+  .lx-header > div {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .lx-account > div {
+    gap: 0.6rem;
+  }
+  .lx-account a.btn-primary {
+    padding-inline: 0.65rem;
+    letter-spacing: 0.03em;
+  }
+}
 
 /* Màn hình điện thoại ở phần đầu: nhung đỏ rượu (nội dung thiệp, giữ tông tối) */
 .lx-hero-screen {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HeaderAccount } from "@/components/HeaderAccount";
 import { LuxeDevice } from "@/components/site/LuxeDevice";
 import { Logo } from "@/components/site/Brand";
+import { InstallLink } from "@/components/pwa/InstallApp";
 import { PLANS, formatVnd } from "@/lib/plans";
 import { planFeatures } from "@/lib/plan-features";
 import { SITE_NAME } from "@/lib/site";
@@ -63,15 +64,28 @@ const DUST = [
   [94, 2, 18, 13],
 ].map(([x, s, t, d]) => ({ "--x": `${x}%`, "--s": `${s}px`, "--t": `${t}s`, "--d": `-${d}s` }) as CSSProperties);
 
-/** Header trang chủ: trong suốt trên phần đầu, kính mờ tối khi cuộn */
+/** Header trang chủ: các mục theo đúng thứ tự tính năng bên dưới (tạo thiệp đầu tiên) */
 const NAV: [string, string][] = [
-  ["/mau-thiep", "Mẫu thiệp"],
-  ["#tinh-nang", "Tính năng"],
-  ["/khoanh-khac", "Khoảnh khắc"],
-  ["/kham-pha", "Khám phá"],
+  ["#tao-thiep", "Tạo thiệp"],
+  ["#studio-cuoi", "Studio cưới"],
+  ["#khoanh-khac", "Khoảnh khắc"],
+  ["#creator-studio", "Creator Studio"],
+  ["#cong-dong", "Cộng đồng"],
+  ["#blog", "Blog"],
   ["#bang-gia", "Bảng giá"],
-  ["#hoi-dap", "Hỏi đáp"],
 ];
+
+/** Lần lượt các tính năng của web: mục lục đầu trang + số thứ tự của từng phần */
+const TOUR: { id: string; icon: string; title: string; desc: string }[] = [
+  { id: "tao-thiep", icon: "💌", title: "Tạo thiệp cưới", desc: `${TEMPLATES.length} mẫu, phong bì mở đầu, xác nhận tham dự, quà mừng` },
+  { id: "studio-cuoi", icon: "📍", title: "Studio cưới", desc: "Tìm studio ảnh, váy cưới, vest gần bạn" },
+  { id: "khoanh-khac", icon: "💞", title: "Khoảnh khắc cưới", desc: "Bức tường ảnh cưới của các cặp đôi" },
+  { id: "creator-studio", icon: "📷", title: "Creator Studio", desc: "Portfolio, giao ảnh, lịch chụp, hợp đồng" },
+  { id: "cong-dong", icon: "👥", title: "Cộng đồng", desc: "Khoe tác phẩm, hỏi đáp kinh nghiệm" },
+  { id: "blog", icon: "✍️", title: "Blog cưới", desc: "Bí quyết chuẩn bị ngày cưới" },
+  { id: "app", icon: "📲", title: "App điện thoại", desc: "Cài miễn phí, nhận thông báo" },
+];
+const num = (id: string) => String(TOUR.findIndex((t) => t.id === id) + 1).padStart(2, "0");
 
 export default function Home() {
   const openings = Object.values(OPENING_LABEL);
@@ -163,8 +177,45 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ================= Mục lục: lần lượt các tính năng ================= */}
+        <section className="border-t border-[var(--lx-line)] bg-white/60 py-14" aria-labelledby="muc-luc">
+          <div className="mx-auto max-w-7xl px-5">
+            <p id="muc-luc" className="lx-eyebrow justify-center text-center">
+              Mọi thứ cho ngày cưới, lần lượt
+            </p>
+            <ol className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+              {TOUR.map((t, i) => (
+                <li key={t.id} className="lp-reveal" style={{ "--i": i % 4 } as CSSProperties}>
+                  <a
+                    href={`#${t.id}`}
+                    className={`lp-tile group flex h-full flex-col p-4 transition hover:-translate-y-1 ${i === 0 ? "ring-2 ring-rose-300" : ""}`}
+                  >
+                    <span className="flex items-center justify-between">
+                      <span className="text-2xl" aria-hidden>
+                        {t.icon}
+                      </span>
+                      <span className={`${display.className} text-lg text-[var(--lx-gold)]`}>{num(t.id)}</span>
+                    </span>
+                    <span className="mt-3 font-semibold text-[var(--lx-ink)]">{t.title}</span>
+                    <span className="mt-1 text-xs leading-snug text-[var(--lx-dim)]">{t.desc}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ================= 01 · Tạo thiệp cưới ================= */}
+        <div id="tao-thiep" className="scroll-mt-20 border-t border-[var(--lx-line)] pt-20">
+          <Chapter id="tao-thiep" title="Tạo thiệp cưới online" desc="Tính năng chính: chọn mẫu, điền thông tin, gửi link cho khách. Miễn phí để bắt đầu.">
+            <Link href={CREATE_HREF} className="lx-btn lx-btn-gold">
+              Tạo thiệp miễn phí <span aria-hidden>→</span>
+            </Link>
+          </Chapter>
+        </div>
+
         {/* ================= Dải kiểu mở đầu ================= */}
-        <div className="relative border-y border-[var(--lx-line)] bg-white/70 py-5" aria-label="Các kiểu mở đầu thiệp">
+        <div className="relative mt-14 border-y border-[var(--lx-line)] bg-white/70 py-5" aria-label="Các kiểu mở đầu thiệp">
           <div className="lp-marquee overflow-hidden">
             <div className="lp-track flex" style={{ "--t": "60s" } as CSSProperties}>
               {[0, 1].map((copy) => (
@@ -182,7 +233,7 @@ export default function Home() {
         </div>
 
         {/* ================= Mẫu thiệp ================= */}
-        <section id="mau-thiep" className="scroll-mt-20 pb-24 pt-24 sm:pt-28">
+        <section id="mau-thiep" className="scroll-mt-20 pb-24 pt-20 sm:pt-24">
           <div className="mx-auto max-w-7xl px-5">
             <SectionHeading
               eyebrow="Bộ sưu tập"
@@ -238,7 +289,7 @@ export default function Home() {
         <section id="tinh-nang" className="scroll-mt-20 border-t border-[var(--lx-line)] py-24">
           <div className="mx-auto max-w-6xl px-5">
             <SectionHeading
-              eyebrow="Tính năng"
+              eyebrow="Trong mỗi tấm thiệp"
               title={
                 <>
                   Mọi thứ cho ngày vui, <em className="lx-gold-text pr-1">trong một đường link</em>
@@ -255,7 +306,7 @@ export default function Home() {
               >
                 <RsvpVisual />
               </Tile>
-              <Tile i={1} eyebrow="Lời mời có tên" title="Mỗi khách một thiệp riêng" desc="Bìa thiệp ghi tên khách, kèm mã QR để in lên thiệp giấy.">
+              <Tile i={1} eyebrow="Danh sách khách mời" title="Mỗi khách một thiệp riêng" desc="Dán cả danh sách, mỗi khách một link có tên, biết ai đã xem và đã trả lời.">
                 <InviteVisual />
               </Tile>
               <Tile i={0} eyebrow="Hộp quà mừng" title="Mừng cưới bằng mã QR" desc="VietQR chuyển thẳng vào tài khoản của bạn, không qua trung gian.">
@@ -283,11 +334,96 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ================= 02 · Studio cưới ================= */}
+        <Feature
+          id="studio-cuoi"
+          eyebrow="Tìm nơi chụp ảnh, thuê váy"
+          title="Studio cưới gần bạn"
+          desc="Tìm studio chụp ảnh, quay phim, váy cô dâu và vest chú rể theo tỉnh hoặc quanh vị trí của bạn, xem đánh giá thật từ Google Maps."
+          points={["Lọc theo khoảng cách, số sao, đang mở cửa", "Hỏi bằng câu tự nhiên: “studio chụp ngoại cảnh ở Đà Lạt”", "Chủ studio đăng ký trang riêng miễn phí"]}
+          href="/dich-vu-cuoi"
+          cta="Tìm studio cưới"
+        >
+          <VendorVisual />
+        </Feature>
+
+        {/* ================= 03 · Khoảnh khắc ================= */}
+        <Feature
+          id="khoanh-khac"
+          reverse
+          eyebrow="Cảm hứng ảnh cưới"
+          title="Khoảnh khắc cưới"
+          desc="Bức tường ảnh cưới do chính các cặp đôi chia sẻ từ album thiệp của mình. Xem để lấy ý tưởng tạo dáng, trang phục, bối cảnh."
+          points={["Ảnh được duyệt trước khi hiện công khai", "Thả tim không cần đăng nhập", "Xếp hạng ảnh được yêu thích trong tuần"]}
+          href="/khoanh-khac"
+          cta="Xem khoảnh khắc"
+        >
+          <MomentsVisual />
+        </Feature>
+
+        {/* ================= 04 · Creator Studio ================= */}
+        <Feature
+          id="creator-studio"
+          eyebrow="Cho thợ ảnh & họa sĩ"
+          title="Creator Studio"
+          desc="Trang portfolio riêng và công cụ làm nghề cho nhiếp ảnh gia, họa sĩ: giao ảnh cho khách, quản lý lịch chụp, lập hợp đồng và theo dõi tiền cọc. Khách cũng đăng được nhu cầu tìm thợ."
+          points={[
+            "Album giao khách có mã PIN, khách tự chọn ảnh cần chỉnh",
+            "Lịch làm việc, khách đặt lịch online, đồng bộ lịch điện thoại",
+            "Hợp đồng ký online, mã QR thanh toán từng đợt, xuất PDF",
+            "Khám phá & bảng xếp hạng tác phẩm nổi bật tuần",
+          ]}
+          href="/kham-pha"
+          cta="Khám phá Studio"
+        >
+          <StudioVisual />
+        </Feature>
+
+        {/* ================= 05 · Cộng đồng ================= */}
+        <Feature
+          id="cong-dong"
+          reverse
+          eyebrow="Nơi gặp gỡ"
+          title="Cộng đồng"
+          desc="Thợ ảnh, họa sĩ khoe tác phẩm; cô dâu chú rể hỏi kinh nghiệm, xin review. Mọi người thích, bình luận và theo dõi nhau như một mạng xã hội nhỏ."
+          points={["Hai tab: Tác phẩm và Bàn luận", "Theo dõi Studio yêu thích, xem bài mới của họ", "Thông báo khi có người thích, bình luận"]}
+          href="/cong-dong"
+          cta="Vào Cộng đồng"
+        >
+          <FeedVisual />
+        </Feature>
+
+        {/* ================= 06 · Blog ================= */}
+        <Feature
+          id="blog"
+          eyebrow="Kinh nghiệm thật"
+          title="Blog cưới"
+          desc="Bài viết chia sẻ kinh nghiệm chuẩn bị đám cưới: lịch trình, chi phí, chọn ngày, chọn studio… Ai cũng viết được, mỗi bài được duyệt trước khi đăng."
+          points={["Trợ lý AI giúp lên dàn ý và trau chuốt câu chữ", "Thích, bình luận và trả lời nhau dưới bài", "Bài được thích nhiều trong tuần lên đầu"]}
+          href="/blog"
+          cta="Đọc blog"
+        >
+          <BlogVisual />
+        </Feature>
+
+        {/* ================= 07 · App ================= */}
+        <Feature
+          id="app"
+          reverse
+          eyebrow="Miễn phí, không cần kho ứng dụng"
+          title="App trên điện thoại"
+          desc="Cài web thành app ngay trên màn hình chính, mở nhanh như app thật và nhận thông báo: lịch chụp sắp tới, người theo dõi mới, lượt thích, bình luận."
+          points={["Android: bấm Cài app; iPhone: Safari → Chia sẻ → Thêm vào MH chính", "Thanh tab quen thuộc: Trang chủ, Khám phá, Cộng đồng, Tôi", "Tắt / bật từng loại thông báo trong Tài khoản"]}
+          action={<InstallLink className="lx-btn lx-btn-gold" />}
+        >
+          <AppVisual />
+        </Feature>
+
         {/* ================= Bảng giá ================= */}
         <section id="bang-gia" className="scroll-mt-20 border-t border-[var(--lx-line)] py-24">
           <div className="mx-auto max-w-6xl px-5">
             <SectionHeading
-              eyebrow="Bảng giá"
+              eyebrow="Bảng giá thiệp cưới"
               title="Trả một lần cho mỗi đám cưới"
               desc="Không gia hạn, không phí ẩn. Tạo thiệp miễn phí trước, ưng ý rồi mới nâng cấp."
             />
@@ -371,14 +507,17 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-[1.5fr_1fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-xs leading-relaxed">Thiệp cưới online, album ảnh cưới và slide chiếu tiệc cưới.</p>
+            <p className="mt-4 max-w-xs leading-relaxed">Thiệp cưới online, studio cưới, cộng đồng và công cụ làm nghề cho thợ ảnh.</p>
           </div>
           <FooterCol
             title="Sản phẩm"
             links={[
               ["/mau-thiep", "Mẫu thiệp"],
+              ["/dich-vu-cuoi", "Studio cưới"],
               ["/khoanh-khac", "Khoảnh khắc cưới"],
-              ["/kham-pha", "Khám phá Studio"],
+              ["/kham-pha", "Creator Studio"],
+              ["/cong-dong", "Cộng đồng"],
+              ["/blog", "Blog"],
               ["#bang-gia", "Bảng giá"],
               ["#hoi-dap", "Hỏi đáp"],
             ]}
@@ -842,5 +981,265 @@ function SendIcon() {
       <path d="M21 3L10 14" />
       <path d="M21 3l-7 18-4-7-7-4 18-7z" />
     </svg>
+  );
+}
+
+/* ---------------- Lần lượt các tính năng ---------------- */
+
+/** Tiêu đề một chương có số thứ tự (01 = Tạo thiệp cưới) */
+function Chapter({ id, title, desc, children }: { id: string; title: string; desc: string; children?: ReactNode }) {
+  return (
+    <div className="lp-reveal mx-auto max-w-3xl px-5 text-center">
+      <p className={`${display.className} text-6xl leading-none text-[var(--lx-gold)]/35 sm:text-7xl`} aria-hidden>
+        {num(id)}
+      </p>
+      <h2 className={`${display.className} mt-2 text-[2.4rem] font-normal leading-[1.1] sm:text-6xl`}>{title}</h2>
+      <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-[var(--lx-dim)]">{desc}</p>
+      {children && <div className="mt-8 flex justify-center">{children}</div>}
+    </div>
+  );
+}
+
+/** Một tính năng: chữ một bên, hình minh họa một bên (đổi bên xen kẽ) */
+function Feature({
+  id,
+  eyebrow,
+  title,
+  desc,
+  points,
+  href,
+  cta,
+  action,
+  reverse,
+  children,
+}: {
+  id: string;
+  eyebrow: string;
+  title: string;
+  desc: string;
+  points: string[];
+  href?: string;
+  cta?: string;
+  action?: ReactNode;
+  reverse?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-20 border-t border-[var(--lx-line)] py-20 sm:py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 lg:grid-cols-2 lg:gap-16">
+        <div className={`lp-reveal ${reverse ? "lg:order-2" : ""}`}>
+          <p className="flex items-baseline gap-3">
+            <span className={`${display.className} text-5xl leading-none text-[var(--lx-gold)]/40`} aria-hidden>
+              {num(id)}
+            </span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[var(--lx-gold)]">{eyebrow}</span>
+          </p>
+          <h2 className={`${display.className} mt-4 text-[2.2rem] font-normal leading-[1.1] sm:text-5xl`}>{title}</h2>
+          <p className="mt-4 text-[15px] leading-relaxed text-[var(--lx-dim)]">{desc}</p>
+          <ul className="mt-6 space-y-2.5 text-sm text-[var(--lx-ink)]">
+            {points.map((p) => (
+              <li key={p} className="flex gap-3">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-100 text-[11px] text-rose-600" aria-hidden>
+                  ✓
+                </span>
+                {p}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            {action ??
+              (href && (
+                <Link href={href} prefetch={false} className="lx-btn lx-btn-gold">
+                  {cta} <span aria-hidden>→</span>
+                </Link>
+              ))}
+          </div>
+        </div>
+        <div className={`lp-reveal lp-tile flex min-h-[320px] items-center justify-center p-6 sm:p-8 ${reverse ? "lg:order-1" : ""}`} style={{ "--i": 1 } as CSSProperties} aria-hidden>
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const Stars = ({ n }: { n: string }) => (
+  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
+    ★ {n}
+  </span>
+);
+
+function VendorVisual() {
+  return (
+    <div className="w-full max-w-md space-y-3">
+      <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-500 shadow-sm">
+        <span>🔍</span> Studio chụp ảnh cưới gần tôi
+      </div>
+      <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
+        {["📷 Chụp ảnh", "🎬 Quay phim", "👰 Váy cưới", "🤵 Vest"].map((c, i) => (
+          <span key={c} className={`rounded-full px-2.5 py-1 ${i === 0 ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600"}`}>
+            {c}
+          </span>
+        ))}
+      </div>
+      {[
+        ["/mau/bride-sm.webp", "Mây Studio", "4.9", "312", "1,2 km"],
+        ["/mau/bouquet-sm.webp", "Hồng Bridal", "4.8", "128", "2,5 km"],
+        ["/mau/groom-sm.webp", "Lịch Lãm Vest", "4.7", "86", "3,1 km"],
+      ].map(([img, name, star, count, km], k) => (
+        <div key={name} className="lp-row flex items-center gap-3 rounded-2xl border border-stone-100 bg-white p-2.5 shadow-sm" style={{ "--d": `${k * 0.35}s` } as CSSProperties}>
+          <img src={img} alt="" className="h-14 w-14 rounded-xl object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold text-stone-800">{name}</p>
+            <p className="flex items-center gap-2 text-[11px] text-stone-500">
+              <Stars n={star} /> ({count}) · Google Maps
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600">{km}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MomentsVisual() {
+  const photos = ["/mau/white-sm.webp", "/mau/rings-sm.webp", "/mau/roses-sm.webp", "/mau/red-sm.webp", "/mau/tea-sm.webp", "/mau/letter-sm.webp"];
+  return (
+    <div className="w-full max-w-md columns-3 gap-2.5">
+      {photos.map((src, i) => (
+        <div key={src} className="relative mb-2.5 break-inside-avoid overflow-hidden rounded-xl shadow-sm">
+          <img src={src} alt="" className={`w-full object-cover ${i % 3 === 1 ? "aspect-[3/4]" : "aspect-square"}`} />
+          <span className="absolute bottom-1.5 right-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600">♥ {[128, 96, 74, 211, 53, 88][i]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StudioVisual() {
+  return (
+    <div className="w-full max-w-md">
+      <div className="overflow-hidden rounded-2xl border border-stone-100 bg-white shadow-sm">
+        <img src="/mau/roses-sm.webp" alt="" className="h-20 w-full object-cover" />
+        <div className="flex items-end gap-3 px-4 pb-3">
+          <img src="/mau/groom-sm.webp" alt="" className="-mt-7 h-14 w-14 rounded-full object-cover ring-4 ring-white" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold text-stone-800">Mây Studio</p>
+            <p className="text-[11px] text-stone-500">📷 Nhiếp ảnh · Hà Nội · 1,2k theo dõi</p>
+          </div>
+          <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-[11px] font-semibold text-white">Theo dõi</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1 px-1 pb-1">
+          {["/mau/white-sm.webp", "/mau/bride-sm.webp", "/mau/rings-sm.webp"].map((src) => (
+            <img key={src} src={src} alt="" className="aspect-square w-full object-cover" />
+          ))}
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-medium">
+        {[
+          ["🔒", "Album giao khách có PIN"],
+          ["✅", "Khách đã chọn 48 ảnh"],
+          ["📅", "Thứ 7: chụp ngoại cảnh"],
+          ["📄", "Hợp đồng đã ký · cọc 30%"],
+        ].map(([i, t], k) => (
+          <span key={t} className="lp-row flex items-center gap-2 rounded-xl border border-stone-100 bg-white px-3 py-2 text-stone-700 shadow-sm" style={{ "--d": `${k * 0.3}s` } as CSSProperties}>
+            <span>{i}</span>
+            {t}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FeedVisual() {
+  return (
+    <div className="w-full max-w-sm rounded-2xl border border-stone-100 bg-white p-4 shadow-sm">
+      <div className="flex items-center gap-3">
+        <img src="/mau/bride-sm.webp" alt="" className="h-10 w-10 rounded-full object-cover" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-stone-800">Lam Nguyễn</p>
+          <p className="text-[11px] text-stone-500">📷 Nhiếp ảnh · 2 giờ trước</p>
+        </div>
+        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600">🔥 Top 1 tuần</span>
+      </div>
+      <p className="mt-3 text-sm text-stone-700">Bộ ảnh cưới mùa thu ở Hà Nội 🍂</p>
+      <div className="mt-3 grid grid-cols-2 gap-1 overflow-hidden rounded-xl">
+        <img src="/mau/white-sm.webp" alt="" className="aspect-[4/5] w-full object-cover" />
+        <div className="grid gap-1">
+          <img src="/mau/roses-sm.webp" alt="" className="aspect-square w-full object-cover" />
+          <div className="relative">
+            <img src="/mau/tea-sm.webp" alt="" className="aspect-square w-full object-cover" />
+            <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-lg font-semibold text-white">+4</span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-5 text-xs font-medium text-stone-500">
+        <span className="text-rose-600">♥ 1,2k</span>
+        <span>💬 86 bình luận</span>
+      </div>
+      <div className="mt-3 rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-600">
+        <b className="text-stone-800">Thu Hà</b> Ánh sáng đẹp quá, cho mình xin lịch chụp nhé!
+      </div>
+    </div>
+  );
+}
+
+function BlogVisual() {
+  return (
+    <div className="w-full max-w-md space-y-3">
+      {[
+        ["/mau/letter-sm.webp", "Lịch trình 12 tháng chuẩn bị đám cưới", "Kinh nghiệm", "8 phút đọc · ♥ 342"],
+        ["/mau/rings-sm.webp", "Chọn ngày cưới đẹp theo âm lịch", "Phong tục", "5 phút đọc · ♥ 215"],
+        ["/mau/bouquet-sm.webp", "Dự trù chi phí cưới 2027 trọn gói", "Chi phí", "6 phút đọc · ♥ 198"],
+      ].map(([img, title, tag, meta], k) => (
+        <article key={title} className="lp-row flex gap-3 rounded-2xl border border-stone-100 bg-white p-2.5 shadow-sm" style={{ "--d": `${k * 0.35}s` } as CSSProperties}>
+          <img src={img} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" />
+          <div className="min-w-0">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-500">{tag}</span>
+            <p className="line-clamp-2 text-sm font-semibold leading-snug text-stone-800">{title}</p>
+            <p className="mt-0.5 text-[11px] text-stone-500">{meta}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function AppVisual() {
+  return (
+    <div className="relative w-[220px]">
+      <div className="lx-device !rounded-[2.4rem] !p-2">
+        <div className="relative flex aspect-[9/18] flex-col overflow-hidden rounded-[2rem] bg-[#f5f6fa]">
+          <div className="flex items-center gap-1.5 bg-white px-4 pb-2 pt-7 text-[11px] font-bold text-stone-800">
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-rose-500 to-orange-400 text-[10px] text-white">♥</span>
+            {SITE_NAME}
+          </div>
+          <div className="flex-1 space-y-2 p-3">
+            <span className="block h-16 rounded-xl bg-gradient-to-br from-rose-100 to-orange-50" />
+            <span className="block h-10 rounded-xl bg-white" />
+            <span className="block h-10 rounded-xl bg-white" />
+          </div>
+          <div className="flex items-center justify-around border-t border-stone-100 bg-white px-2 pb-3 pt-2 text-[8px] font-semibold text-stone-500">
+            <span className="text-rose-600">⌂<br />Trang chủ</span>
+            <span>◎<br />Khám phá</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-orange-400 text-sm text-white">+</span>
+            <span>☺<br />Cộng đồng</span>
+            <span>●<br />Tôi</span>
+          </div>
+        </div>
+      </div>
+      <div className="lx-chip lp-chip absolute -left-10 top-16 z-10 w-[210px]" style={{ "--d": "0.6s" } as CSSProperties}>
+        <span className="text-lg">🔔</span>
+        <span className="text-left text-[11px]">
+          <b className="block font-semibold text-[var(--lx-ink)]">Lịch chụp ngày mai</b>
+          <span className="text-[var(--lx-dim)]">8:00 · Hồ Gươm · Thu Hà</span>
+        </span>
+      </div>
+      <div className="lx-chip lp-chip absolute -right-8 bottom-24 z-10" style={{ "--d": "1.2s" } as CSSProperties}>
+        <span className="text-lg">♥</span>
+        <span className="text-left text-[11px] text-[var(--lx-ink)]">Lan Anh thích ảnh của bạn</span>
+      </div>
+    </div>
   );
 }
