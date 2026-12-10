@@ -55,6 +55,7 @@ export default async function LivePreviewPage({ searchParams }: PageProps<"/xem-
         tracks,
       }}
       preview
+      lang={draft.lang}
       placeholders
       showBranding={plan.branding}
       showGiftBox={plan.giftBox}

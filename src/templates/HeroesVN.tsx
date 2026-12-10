@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
 import { DecorHero } from "./Decor";
 import { Photo, type HeroProps } from "./Heroes";
+import { monthIn, type InvLang } from "./i18n";
 
 /**
  * Bố cục kiểu thiệp cưới Việt hiện đại (đi cùng thân "vn"):
@@ -20,6 +21,7 @@ const WEEKDAY = [
   "Thứ sáu",
   "Thứ bảy",
 ];
+const WEEKDAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /** Chữ Hỷ cần font CJK của máy; font chữ Việt của mẫu không có chữ này */
 const CJK = {
   fontFamily:
@@ -28,9 +30,9 @@ const CJK = {
 const GOLD = "#e8c77e";
 
 /** "dd . mm . yyyy" → các phần + thứ (tính theo lịch, không phụ thuộc múi giờ) */
-export function dateParts(shortDate: string) {
+export function dateParts(shortDate: string, lang: InvLang = "vi") {
   const [d, m, y] = shortDate.split(" . ");
-  const wd = WEEKDAY[new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay()] ?? "";
+  const wd = (lang === "en" ? WEEKDAY_EN : WEEKDAY)[new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay()] ?? "";
   return { d, m, y, wd };
 }
 
@@ -58,12 +60,14 @@ export function DateRow({
   shortDate,
   hf,
   className = "",
+  lang = "vi",
 }: {
   shortDate: string;
   hf: string;
   className?: string;
+  lang?: InvLang;
 }) {
-  const { d, m, y, wd } = dateParts(shortDate);
+  const { d, m, y, wd } = dateParts(shortDate, lang);
   return (
     <div
       className={`${hf} mx-auto grid max-w-xs grid-cols-[1fr_auto_1fr] items-center gap-4 ${className}`}
@@ -73,7 +77,7 @@ export function DateRow({
       </span>
       <span className="text-6xl leading-none">{d}</span>
       <span className="border-y border-current/40 py-2 text-[11px] font-semibold uppercase tracking-[0.25em]">
-        Tháng {m}
+        {monthIn(Number(m), lang)}
         <br />
         {y}
       </span>
@@ -87,6 +91,8 @@ export function ArchHero({
   brideName,
   shortDate,
   images,
+  tx,
+  lang,
 }: HeroProps) {
   return (
     <header className="await-open relative flex min-h-[100svh] flex-col items-center justify-center pb-14 pt-16 text-center">
@@ -119,13 +125,13 @@ export function ArchHero({
         />
       </Rise>
       <Rise delay={1.7} className="mt-11 w-full">
-        <DateRow shortDate={shortDate} hf={t.headingFont} />
+        <DateRow shortDate={shortDate} hf={t.headingFont} lang={lang} />
       </Rise>
       <Rise delay={2}>
         <p
           className={`${t.headingFont} mt-6 text-base italic text-[var(--muted)]`}
         >
-          Trân trọng kính mời bạn đến chung vui
+          {tx.inviteToCelebrate}
         </p>
       </Rise>
     </header>
@@ -155,6 +161,8 @@ export function SongHyHero({
   brideName,
   shortDate,
   images,
+  tx,
+  lang,
 }: HeroProps) {
   return (
     <header
@@ -183,7 +191,7 @@ export function SongHyHero({
           <p
             className={`${t.headingFont} text-[11px] font-semibold uppercase tracking-[0.45em]`}
           >
-            Lễ thành hôn
+            {tx.ceremony}
           </p>
         </Rise>
         <Rise delay={0.3} className="relative mt-8 h-56 w-56 sm:h-64 sm:w-64">
@@ -207,7 +215,7 @@ export function SongHyHero({
         <div className="mt-14 grid w-full max-w-sm grid-cols-[1fr_auto_1fr] items-center gap-3">
           <Rise delay={0.7}>
             <p className="text-[11px] font-semibold uppercase tracking-[0.35em]">
-              Chú rể
+              {tx.groom}
             </p>
             <p
               className={`${t.nameFont} mt-1 text-3xl leading-tight text-[#fff4dc]`}
@@ -224,7 +232,7 @@ export function SongHyHero({
           </span>
           <Rise delay={0.9}>
             <p className="text-[11px] font-semibold uppercase tracking-[0.35em]">
-              Cô dâu
+              {tx.bride}
             </p>
             <p
               className={`${t.nameFont} mt-1 text-3xl leading-tight text-[#fff4dc]`}
@@ -234,11 +242,11 @@ export function SongHyHero({
           </Rise>
         </div>
         <Rise delay={1.3} className="mt-10 w-full">
-          <DateRow shortDate={shortDate} hf={t.headingFont} />
+          <DateRow shortDate={shortDate} hf={t.headingFont} lang={lang} />
         </Rise>
         <Rise delay={1.6}>
           <p className="mt-7 text-xs font-semibold uppercase tracking-[0.35em] text-[#fff4dc]">
-            Trăm năm hạnh phúc
+            {tx.hundredYears}
           </p>
         </Rise>
       </div>
@@ -253,6 +261,8 @@ export function CoverHero({
   shortDate,
   images,
   ornament,
+  tx,
+  lang,
 }: HeroProps) {
   const { d, m, y } = dateParts(shortDate);
   return (
@@ -270,7 +280,7 @@ export function CoverHero({
           <p
             className={`${t.headingFont} op-on-dark text-xs font-semibold uppercase tracking-[0.55em]`}
           >
-            Thiệp mời cưới
+            {tx.invitation}
           </p>
         </Rise>
         <div className="absolute inset-x-0 bottom-0 px-6 pb-14 text-white">
@@ -298,7 +308,7 @@ export function CoverHero({
         <p
           className={`${t.headingFont} mt-6 text-[11px] font-semibold uppercase tracking-[0.45em] text-[var(--accent)]`}
         >
-          Thư mời tham dự lễ cưới
+          {tx.invitationLetter}
         </p>
         <p className={`${t.nameFont} mt-3 text-4xl text-[var(--accent)]`}>
           Forever &amp; Always
@@ -306,7 +316,7 @@ export function CoverHero({
         <p
           className={`${t.headingFont} mx-auto mt-4 max-w-xs text-lg italic leading-relaxed text-[var(--muted)]`}
         >
-          Từ hôm nay, chúng mình chung một lối về
+          {tx.fromToday}
         </p>
         <div className="relative mx-auto mt-10 w-60 sm:w-64">
           <span
@@ -318,7 +328,7 @@ export function CoverHero({
             className="relative aspect-[4/5] w-full shadow-lg"
           />
         </div>
-        <DateRow shortDate={shortDate} hf={t.headingFont} className="mt-12" />
+        <DateRow shortDate={shortDate} hf={t.headingFont} lang={lang} className="mt-12" />
       </section>
     </header>
   );

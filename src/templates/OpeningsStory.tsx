@@ -2,6 +2,7 @@
 
 import { BreakableSeal } from "./Europe";
 import { useOpening, type OpeningProps } from "./Opening";
+import { useInvText } from "./InvLang";
 
 /**
  * Màn mở "gatefold": phong bì hai cánh khép giữa trên nền nhung tối. Mép giữa hai cánh cắt lượn sóng,
@@ -11,6 +12,7 @@ import { useOpening, type OpeningProps } from "./Opening";
  * Mọi class có tiền tố gf- (story.css); dưới "giảm chuyển động" chỉ còn mờ dần.
  */
 export function Gatefold(props: OpeningProps) {
+  const tx = useInvText();
   const { headingFont, nameFont, groomName, brideName, dateText, guestName } = props;
   const { stage, open } = useOpening(2700, 3500);
   if (stage === "open") return null;
@@ -23,7 +25,7 @@ export function Gatefold(props: OpeningProps) {
       } ${stage === "leaving" ? "opacity-0" : ""}`}
     >
       <div className="gf-leave relative">
-        <p className={`${headingFont} gf-in text-[11px] font-semibold uppercase tracking-[0.45em] opacity-80`}>Thiệp mời cưới</p>
+        <p className={`${headingFont} gf-in text-[11px] font-semibold uppercase tracking-[0.45em] opacity-80`}>{tx.invitation}</p>
       </div>
 
       <div className="gf-stage gf-in relative mt-8" style={{ animationDelay: "0.15s" }}>
@@ -48,7 +50,7 @@ export function Gatefold(props: OpeningProps) {
           </div>
         </div>
 
-        <button type="button" onClick={open} aria-label="Bẻ dấu sáp mở thiệp" className="gf-seal cursor-pointer">
+        <button type="button" onClick={open} aria-label={tx.breakSeal} className="gf-seal cursor-pointer">
           <span className="eu-halo" />
           <span className="eu-halo" />
           <BreakableSeal
@@ -70,11 +72,11 @@ export function Gatefold(props: OpeningProps) {
           <span className="whitespace-nowrap">{brideName}</span>
         </p>
         <div className="gf-in mt-5" style={{ animationDelay: "0.8s" }}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] opacity-80">Trân trọng kính mời</p>
-          <p className={`${nameFont} mt-1 text-3xl`}>{guestName || "Quý khách"}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] opacity-80">{tx.invited}</p>
+          <p className={`${nameFont} mt-1 text-3xl`}>{guestName || tx.dearGuest}</p>
         </div>
         <p className="gf-in pulse-text mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] opacity-80" style={{ animationDelay: "1s" }}>
-          Chạm vào con dấu sáp để mở thiệp
+          {tx.tapWaxSeal}
         </p>
       </div>
     </div>

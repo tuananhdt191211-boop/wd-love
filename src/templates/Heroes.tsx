@@ -1,3 +1,4 @@
+import { monthIn, monthYearIn, type InvLang, type InvText } from "./i18n";
 import type { ReactNode } from "react";
 import { AnimatedText } from "./AnimatedText";
 import { FloralHero, LuxeHero, MinimalHero } from "./HeroesMore";
@@ -20,6 +21,9 @@ export type HeroProps = {
   timeText?: string;
   /** Tên nơi tổ chức (cuống vé máy bay) */
   venueName?: string;
+  /** Chữ cố định theo ngôn ngữ thiệp (src/templates/i18n.ts) */
+  tx: InvText;
+  lang: InvLang;
 };
 
 /**
@@ -161,7 +165,7 @@ function ClassicHero({ template: t, groomName, brideName, shortDate, images, orn
 }
 
 /** Ảnh toàn màn hình zoom chậm + viền đen màn ảnh rộng */
-function CinemaHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function CinemaHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   return (
     <header className="await-open relative -mx-6 flex h-[100svh] flex-col items-center justify-end overflow-hidden pb-[14vh] text-center text-white">
       <div className="ken-burns absolute inset-0">
@@ -186,7 +190,7 @@ function CinemaHero({ template: t, groomName, brideName, shortDate, images }: He
           <span className="h-px w-12 bg-current" />
         </FadeUp>
         <FadeUp delay={2.4}>
-          <p className={`${t.headingFont} mt-6 text-sm italic text-white/70`}>Sắp công chiếu tại lễ cưới của chúng tôi</p>
+          <p className={`${t.headingFont} mt-6 text-sm italic text-white/70`}>{tx.comingSoon}</p>
         </FadeUp>
       </div>
     </header>
@@ -231,7 +235,7 @@ function PolaroidHero({ template: t, groomName, brideName, shortDate, images }: 
 }
 
 /** Bìa tạp chí: tên báo khổng lồ, ảnh bìa, tít bài */
-function MagazineHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function MagazineHero({ template: t, groomName, brideName, shortDate, images, tx, lang }: HeroProps) {
   const { day, month, year } = splitDate(shortDate);
   return (
     <header className="await-open relative -mx-6 flex h-[100svh] flex-col overflow-hidden text-left text-white">
@@ -241,10 +245,8 @@ function MagazineHero({ template: t, groomName, brideName, shortDate, images }: 
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70" />
 
       <div className="relative flex items-baseline justify-between px-5 pt-4 text-[10px] uppercase tracking-[0.3em]">
-        <span>Số đặc biệt</span>
-        <span>
-          Tháng {month} · {year}
-        </span>
+        <span>{tx.specialIssue}</span>
+        <span>{monthYearIn(Number(month), Number(year), lang)}</span>
       </div>
       <h1
         className={`${t.headingFont} relative px-4 text-center text-[24vw] font-bold uppercase leading-[0.85] tracking-tight sm:text-[9rem]`}
@@ -255,7 +257,7 @@ function MagazineHero({ template: t, groomName, brideName, shortDate, images }: 
       <div className="relative mt-auto space-y-3 px-5 pb-10">
         <FadeUp delay={0.8}>
           <p className={`${t.headingFont} w-fit bg-[var(--accent)] px-2 py-0.5 text-xs font-semibold uppercase tracking-widest`}>
-            Độc quyền
+            {tx.exclusive}
           </p>
         </FadeUp>
         <p className={`${t.nameFont} text-5xl italic leading-none sm:text-6xl`}>
@@ -265,7 +267,7 @@ function MagazineHero({ template: t, groomName, brideName, shortDate, images }: 
         </p>
         <FadeUp delay={2.1}>
           <p className={`${t.headingFont} max-w-[16rem] text-sm uppercase tracking-wider text-white/85`}>
-            Câu chuyện tình yêu và lời mời đến đám cưới của năm
+            {tx.magazineLine}
           </p>
         </FadeUp>
         <div className="flex items-end justify-between">
@@ -283,7 +285,7 @@ function MagazineHero({ template: t, groomName, brideName, shortDate, images }: 
 }
 
 /** Xanh rêu (theo thiệp mẫu): ảnh phủ màu rêu, khung mảnh ánh kim, tên cỡ lớn, khối ngày | tháng | năm */
-function ForestHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function ForestHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { day, month, year } = splitDate(shortDate);
   return (
     <header className="await-open relative -mx-6 flex min-h-[100svh] items-center justify-center overflow-hidden px-8 py-20 text-center">
@@ -314,16 +316,16 @@ function ForestHero({ template: t, groomName, brideName, shortDate, images }: He
         </h1>
         <FadeUp delay={2.2}>
           <p className={`${t.headingFont} mx-auto mt-6 max-w-xs text-lg italic leading-relaxed text-[var(--muted)]`}>
-            Thật hạnh phúc khi ngày trọng đại của chúng mình có bạn cùng chung vui
+            {tx.happyWithYou}
           </p>
         </FadeUp>
         <FadeUp delay={2.6} className="mt-10">
           <p className="text-[10px] uppercase tracking-[0.45em] text-[var(--accent)]">Save the date</p>
           <div className="mt-4 flex items-center justify-center gap-5">
             {[
-              [day, "Ngày"],
-              [month, "Tháng"],
-              [year, "Năm"],
+              [day, tx.day],
+              [month, tx.month],
+              [year, tx.year],
             ].map(([n, label], i) => (
               <div key={label} className="flex items-center gap-5">
                 {i > 0 && <span className="h-10 w-px bg-[var(--accent)]/60" />}
@@ -342,7 +344,7 @@ function ForestHero({ template: t, groomName, brideName, shortDate, images }: He
 }
 
 /** Truyền thống: đèn lồng đung đưa, mây trôi, chữ Hỷ ánh kim */
-function OrientalHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function OrientalHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   return (
     <header className="await-open relative -mx-6 flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-20 text-center">
       {/* Mây tường vân trôi */}
@@ -362,7 +364,7 @@ function OrientalHero({ template: t, groomName, brideName, shortDate, images }: 
         <span className="shimmer block text-8xl font-bold leading-none">囍</span>
       </FadeUp>
       <FadeUp delay={0.5}>
-        <p className={`${t.headingFont} mt-6 text-xs uppercase tracking-[0.5em] text-[var(--muted)]`}>Lễ thành hôn</p>
+        <p className={`${t.headingFont} mt-6 text-xs uppercase tracking-[0.5em] text-[var(--muted)]`}>{tx.ceremony}</p>
       </FadeUp>
       {images[0] !== undefined && (
         <FadeUp delay={0.8} className="relative mt-8">
@@ -484,7 +486,7 @@ function Branch({ className = "", delay = 0 }: { className?: string; delay?: num
 }
 
 /** Art deco: tia nắng xoay, ảnh khung bát giác, chữ ánh kim */
-function DecoHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function DecoHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const octagon = "polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)";
   return (
     <header className="await-open relative -mx-6 flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-16 text-center">
@@ -517,7 +519,7 @@ function DecoHero({ template: t, groomName, brideName, shortDate, images }: Hero
           <span className="shimmer block">{groomName}</span>
         </FadeUp>
         <FadeUp delay={1.4}>
-          <span className={`${t.headingFont} my-2 block text-base uppercase tracking-[0.5em] text-[var(--muted)]`}>và</span>
+          <span className={`${t.headingFont} my-2 block text-base uppercase tracking-[0.5em] text-[var(--muted)]`}>{tx.and}</span>
         </FadeUp>
         <FadeUp delay={1.7}>
           <span className="shimmer block">{brideName}</span>
@@ -599,7 +601,7 @@ function NeonHero({ template: t, groomName, brideName, shortDate, images }: Hero
 }
 
 /** Thư tay: lá thư viền airmail, ảnh là con tem răng cưa, dấu bưu điện đóng ngày cưới */
-function VintageHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function VintageHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { day, month, year } = splitDate(shortDate);
   return (
     <header className="await-open flex min-h-[100svh] flex-col items-center justify-center py-12">
@@ -607,8 +609,8 @@ function VintageHero({ template: t, groomName, brideName, shortDate, images }: H
         <div className="relative bg-[var(--surface)] px-6 pb-10 pt-8 text-left">
           <div className="flex items-start justify-between gap-4">
             <FadeUp delay={0.2}>
-              <p className={`${t.headingFont} text-sm italic text-[var(--muted)]`}>Gửi bạn thân yêu,</p>
-              <p className="mt-1 text-[10px] uppercase tracking-[0.3em] text-[var(--accent)]">Par avion · Thư mời cưới</p>
+              <p className={`${t.headingFont} text-sm italic text-[var(--muted)]`}>{tx.dearFriend}</p>
+              <p className="mt-1 text-[10px] uppercase tracking-[0.3em] text-[var(--accent)]">{tx.parAvion}</p>
             </FadeUp>
             <FadeUp delay={0.5} className="stamp relative shrink-0 rotate-3">
               <Photo src={images[0] ?? null} className="h-28 w-[5.5rem]" />
@@ -616,7 +618,7 @@ function VintageHero({ template: t, groomName, brideName, shortDate, images }: H
           </div>
           {/* Dấu bưu điện */}
           <div className="postmark absolute right-20 top-24" aria-hidden>
-            <span className="text-[8px] uppercase tracking-[0.2em]">Ngày vui</span>
+            <span className="text-[8px] uppercase tracking-[0.2em]">{tx.bigDay}</span>
             <span className={`${t.headingFont} text-lg font-bold leading-none`}>
               {day}.{month}
             </span>
@@ -630,9 +632,9 @@ function VintageHero({ template: t, groomName, brideName, shortDate, images }: H
           </h1>
           <FadeUp delay={2.3}>
             <p className={`${t.headingFont} mt-6 text-base italic leading-relaxed text-[var(--muted)]`}>
-              Tụi mình sắp về chung một nhà, và rất mong có bạn ở đó trong ngày vui ấy.
+              {tx.vintageLetter}
             </p>
-            <p className={`${t.nameFont} mt-4 text-right text-2xl text-[var(--accent)]`}>Thương mến ♥</p>
+            <p className={`${t.nameFont} mt-4 text-right text-2xl text-[var(--accent)]`}>{tx.withLove}</p>
           </FadeUp>
         </div>
       </div>
@@ -671,7 +673,7 @@ function WatercolorHero({ template: t, groomName, brideName, shortDate, images }
 }
 
 /** Chia đôi kiểu Hàn: ảnh một nửa, chữ dọc, ngày cỡ lớn nét mảnh */
-function SplitHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function SplitHero({ template: t, groomName, brideName, shortDate, images, lang }: HeroProps) {
   const { day, month, year } = splitDate(shortDate);
   return (
     <header className="await-open relative -mx-6 grid min-h-[100svh] grid-rows-[58svh_auto] text-left sm:grid-cols-2 sm:grid-rows-1">
@@ -697,7 +699,7 @@ function SplitHero({ template: t, groomName, brideName, shortDate, images }: Her
         <FadeUp delay={1.8} className="mt-6 flex items-end gap-4">
           <span className={`${t.headingFont} text-6xl font-light leading-none`}>{day}</span>
           <span className={`${t.headingFont} pb-1 text-xs font-medium uppercase leading-relaxed tracking-[0.3em] text-[var(--muted)]`}>
-            Tháng {month}
+            {monthIn(Number(month), lang)}
             <br />
             {year}
           </span>

@@ -59,7 +59,7 @@ export function FloralHero({ template: t, groomName, brideName, shortDate, image
 }
 
 /** Tối giản kiểu biên tập: chữ lớn, nhiều khoảng trắng, ảnh có khung lệch */
-export function MinimalHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+export function MinimalHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { day, month, year } = parts(shortDate);
   return (
     <header className="await-open flex min-h-[100svh] flex-col justify-center py-14 text-left">
@@ -84,7 +84,7 @@ export function MinimalHero({ template: t, groomName, brideName, shortDate, imag
       <Rise delay={2} className="mt-10 flex items-end justify-between">
         <p className={`${t.headingFont} text-6xl font-light leading-none`}>{year}</p>
         <p className="max-w-[10rem] text-right text-[11px] uppercase leading-relaxed tracking-[0.25em] text-[var(--muted)]">
-          Trân trọng kính mời bạn đến chung vui
+          {tx.inviteToCelebrate}
         </p>
       </Rise>
       <div className="minimal-rule mt-4 h-px w-full bg-[var(--text)]" />

@@ -14,6 +14,7 @@ import { weddingTag } from "@/lib/public-data";
 import { MOMENTS_TAG } from "@/lib/moments";
 import { GUEST_TOKEN_RE } from "@/lib/guests";
 import { deleteFolder } from "@/lib/storage";
+import { GUEST_MSG, formLang, guestErrors } from "@/templates/i18n";
 
 function checkTemplateAllowed(
   templateId: string,
@@ -94,11 +95,12 @@ export async function deleteWedding(weddingId: string) {
 
 export async function submitRsvp(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
+  const lang = formLang(formData);
   const parsed = rsvpSchema.safeParse(raw);
-  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 
   const wedding = await db.wedding.findFirst({ where: { slug, hiddenAt: null }, select: { id: true } });
-  if (!wedding) return { message: "Thiệp không tồn tại" };
+  if (!wedding) return { message: GUEST_MSG[lang].notFound };
 
   const data = parsed.data;
   // Khách mở từ link riêng trong danh sách khách mời: gắn câu trả lời về đúng khách
@@ -115,20 +117,21 @@ export async function submitRsvp(slug: string, _prev: FormState, formData: FormD
       guestCount: data.attendance === "DECLINED" ? 0 : data.guestCount,
     },
   });
-  return { ok: true, message: "Cảm ơn bạn đã phản hồi!" };
+  return { ok: true, message: GUEST_MSG[lang].rsvpThanks };
 }
 
 export async function submitWish(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
+  const lang = formLang(formData);
   const parsed = wishSchema.safeParse(raw);
-  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 
   const wedding = await db.wedding.findFirst({ where: { slug, hiddenAt: null }, select: { id: true } });
-  if (!wedding) return { message: "Thiệp không tồn tại" };
+  if (!wedding) return { message: GUEST_MSG[lang].notFound };
 
   await db.wish.create({ data: { ...parsed.data, weddingId: wedding.id } });
   updateTag(weddingTag(slug));
-  return { ok: true, message: "Cảm ơn lời chúc của bạn!" };
+  return { ok: true, message: GUEST_MSG[lang].wishThanks };
 }
 
 /** Chủ thiệp ẩn/hiện một lời chúc trong sổ lưu bút */

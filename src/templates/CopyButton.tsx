@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useInvText } from "./InvLang";
 
-export function CopyButton({ text, label = "Sao chép số tài khoản", className = "" }: {
+export function CopyButton({ text, label, className = "" }: {
   text: string;
   label?: string;
   className?: string;
 }) {
+  const tx = useInvText();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -18,7 +20,7 @@ export function CopyButton({ text, label = "Sao chép số tài khoản", classN
       }}
       className={`mt-3 rounded-full border border-current px-4 py-1.5 text-xs transition hover:opacity-70 ${className}`}
     >
-      {copied ? "✓ Đã sao chép" : label}
+      {copied ? tx.copied : (label ?? tx.copyAccount)}
     </button>
   );
 }

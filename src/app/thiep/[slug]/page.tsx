@@ -9,6 +9,7 @@ import { eventsFor, isSide, sideFromParam } from "@/lib/events";
 import { GUEST_TOKEN_PARAM, GUEST_TOKEN_RE } from "@/lib/guests";
 import { getTemplate } from "@/templates";
 import { Invitation } from "@/templates/Invitation";
+import { eventTitleIn, pickLang } from "@/templates/i18n";
 import { GuestBeacon } from "./GuestBeacon";
 import { RsvpForm } from "./RsvpForm";
 import { SongRequestForm } from "./SongRequestForm";
@@ -33,6 +34,12 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/thi
   if (!wedding) return {};
   // Ảnh xem trước khi gửi link (Zalo, Facebook) ghi đúng lễ của bên khách
   const { primary } = eventsFor(wedding, sideOf(query.ben));
+  if (pickLang(wedding.lang, first(query.lang)) === "en") {
+    const title = `${wedding.groomName} & ${wedding.brideName} — Wedding invitation`;
+    const when = primary.date.toLocaleDateString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "numeric", month: "long", year: "numeric" });
+    const description = `You are warmly invited to our ${eventTitleIn(primary.title, "en", wedding.eventTitleEn).toLowerCase()} on ${when} at ${primary.venueName}.`;
+    return { title, description, openGraph: { title, description, locale: "en_US" }, robots: { index: false } };
+  }
   const title = `Thiệp cưới ${wedding.groomName} & ${wedding.brideName}`;
   const description = `Trân trọng kính mời bạn đến dự ${primary.title.toLowerCase()} vào ${formatWeddingDate(primary.date)} tại ${primary.venueName}.`;
   return { title, description, openGraph: { title, description }, robots: { index: false } };
@@ -49,6 +56,8 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
   const listedSide = listed && isSide(listed.side) && listed.side !== "both" ? listed.side : undefined;
   const side = sideOf(query.ben) ?? listedSide;
   const plan = PLANS[wedding.plan];
+  // Ngôn ngữ: theo cài đặt của thiệp; thiệp song ngữ cho khách chọn (?lang=en, nút VI / EN)
+  const lang = pickLang(wedding.lang, first(query.lang));
 
   return (
     <>
@@ -57,6 +66,8 @@ export default async function PublicInvitationPage({ params, searchParams }: Pag
         template={getTemplate(wedding.templateId)}
         data={wedding}
         side={side}
+        lang={lang}
+        langSwitch={wedding.lang === "both"}
         guestName={guestName}
         showBranding={plan.branding}
         showGiftBox={plan.giftBox}

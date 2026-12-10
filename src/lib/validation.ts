@@ -155,6 +155,12 @@ export const weddingBase = z.object({
   eventSide: eventSide(),
   extraEvents: extraEvents(),
   coupleStory: optional(800),
+  /** Ngôn ngữ thiệp và bản tiếng Anh của chữ cặp đôi nhập (src/templates/i18n.ts) */
+  lang: z.enum(["vi", "en", "both"]).catch("vi"),
+  messageEn: optional(1000),
+  coupleStoryEn: optional(800),
+  dressCodeEn: optional(200),
+  eventTitleEn: optional(40),
   timeline: z.string().default("").pipe(z.string().max(2000, "Lịch trình quá dài")).transform(parseTimeline),
 
   groomBankBin: bankBin(),

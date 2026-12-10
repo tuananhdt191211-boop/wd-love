@@ -33,6 +33,12 @@ export const WEDDING_FORM_FIELDS = [
   "extraEvents",
   "coupleStory",
   "timeline",
+  /** "vi" | "en" | "both" */
+  "lang",
+  "messageEn",
+  "coupleStoryEn",
+  "dressCodeEn",
+  "eventTitleEn",
   "groomBankBin",
   "groomBankAccount",
   "groomBankHolder",
@@ -63,6 +69,7 @@ export function emptyWeddingForm(): WeddingFormValues {
   values.songRequests = "1";
   values.musicShuffle = "0";
   values.albumStyle = "auto";
+  values.lang = "vi";
   values.albumSeconds = String(ALBUM_SECONDS_DEFAULT);
   return values;
 }

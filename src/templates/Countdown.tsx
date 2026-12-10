@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useInvText } from "./InvLang";
 
 function remaining(target: number) {
   const diff = Math.max(0, target - Date.now());
@@ -22,6 +23,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * `nf` là font của số (font tiêu đề của mẫu).
  */
 export function Countdown({ target, nf = "" }: { target: string; nf?: string }) {
+  const tx = useInvText();
   const [left, setLeft] = useState<ReturnType<typeof remaining> | null>(null);
 
   useEffect(() => {
@@ -35,10 +37,10 @@ export function Countdown({ target, nf = "" }: { target: string; nf?: string }) 
   if (left?.done) return null;
 
   const items = [
-    [left ? String(left.days) : "–", "Ngày"],
-    [left ? pad(left.hours) : "–", "Giờ"],
-    [left ? pad(left.minutes) : "–", "Phút"],
-    [left ? pad(left.seconds) : "–", "Giây"],
+    [left ? String(left.days) : "–", tx.countdown[0]],
+    [left ? pad(left.hours) : "–", tx.countdown[1]],
+    [left ? pad(left.minutes) : "–", tx.countdown[2]],
+    [left ? pad(left.seconds) : "–", tx.countdown[3]],
   ] as const;
 
   return (

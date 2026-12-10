@@ -3,6 +3,7 @@ import { monthGrid } from "@/lib/calendar";
 import { AnimatedText } from "./AnimatedText";
 import { Photo, type HeroProps } from "./Heroes";
 import { dateParts } from "./HeroesVN";
+import { monthIn } from "./i18n";
 
 /**
  * Bốn bố cục bìa (CSS trong modern.css, lớp md-*):
@@ -21,10 +22,10 @@ function Rise({ delay, children, className = "", style }: { delay: number; child
   );
 }
 
-function ScrollCue({ className = "" }: { className?: string }) {
+function ScrollCue({ className = "", label }: { className?: string; label: string }) {
   return (
     <div className={`md-cue mt-10 flex flex-col items-center gap-2 text-[10px] uppercase tracking-[0.4em] opacity-75 ${className}`} aria-hidden>
-      Cuộn xuống
+      {label}
       <span className="md-cue-line h-10 w-px bg-current" />
     </div>
   );
@@ -32,8 +33,8 @@ function ScrollCue({ className = "" }: { className?: string }) {
 
 /* ───────────── Tạp chí Hàn Quốc ───────────── */
 
-function SeoulHero({ template: t, groomName, brideName, shortDate, images, timeText }: HeroProps) {
-  const { d, m, y, wd } = dateParts(shortDate);
+function SeoulHero({ template: t, groomName, brideName, shortDate, images, timeText, tx, lang }: HeroProps) {
+  const { d, m, y, wd } = dateParts(shortDate, lang);
   return (
     <header className="await-open md-seoul relative flex min-h-[100svh] flex-col pb-10 pt-6 text-left">
       <Rise delay={0.05} className={`${t.headingFont} flex items-center justify-between border-b border-current/25 pb-2 text-[9px] uppercase tracking-[0.45em]`}>
@@ -66,19 +67,19 @@ function SeoulHero({ template: t, groomName, brideName, shortDate, images, timeT
 
       <Rise delay={1.6} className={`${t.headingFont} mt-8 grid grid-cols-3 border-y border-current/25 text-[10px] uppercase tracking-[0.25em]`}>
         <span className="py-3">
-          <span className="block opacity-60">Ngày</span>
+          <span className="block opacity-60">{tx.date}</span>
           {d}.{m}.{y}
         </span>
         <span className="border-x border-current/25 px-3 py-3">
-          <span className="block opacity-60">Thứ</span>
+          <span className="block opacity-60">{tx.weekday}</span>
           {wd}
         </span>
         <span className="px-3 py-3">
-          <span className="block opacity-60">Giờ</span>
+          <span className="block opacity-60">{tx.time}</span>
           {timeText ?? "—"}
         </span>
       </Rise>
-      <ScrollCue className="self-center" />
+      <ScrollCue label={tx.scrollDown} className="self-center" />
     </header>
   );
 }
@@ -94,7 +95,7 @@ function Taped({ children, className = "", tape = "top" }: { children: ReactNode
   );
 }
 
-function ScrapbookHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function ScrapbookHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const pic = (i: number) => images[i] ?? images[0] ?? null;
   return (
     <header className="await-open md-scrap relative flex min-h-[100svh] flex-col items-center justify-center py-12 text-center">
@@ -138,7 +139,7 @@ function ScrapbookHero({ template: t, groomName, brideName, shortDate, images }:
         <span className={`${t.headingFont} block text-[9px] uppercase tracking-[0.35em]`}>Wedding day</span>
         <span className={`${t.headingFont} block text-xl font-semibold tracking-[0.15em]`}>{shortDate.replaceAll(" ", "")}</span>
       </Rise>
-      <ScrollCue />
+      <ScrollCue label={tx.scrollDown} />
     </header>
   );
 }
@@ -172,14 +173,14 @@ function Field({ label, value, hf }: { label: string; value: string; hf: string 
   );
 }
 
-function BoardingHero({ template: t, groomName, brideName, shortDate, images, timeText, venueName }: HeroProps) {
+function BoardingHero({ template: t, groomName, brideName, shortDate, images, timeText, venueName, tx }: HeroProps) {
   const { d, m, y } = dateParts(shortDate);
   const groomShort = groomName.trim().split(/\s+/).slice(-2).join(" ");
   const brideShort = brideName.trim().split(/\s+/).slice(-2).join(" ");
   return (
     <header className="await-open md-boarding relative flex min-h-[100svh] flex-col items-center justify-center py-12">
       <Rise delay={0.1} className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--accent)]`}>
-        Mời bạn lên chuyến bay hạnh phúc
+        {tx.flightInvite}
       </Rise>
 
       <div className="md-ticket relative mt-6 w-full max-w-sm overflow-hidden rounded-[1.4rem] bg-[var(--surface)] text-left shadow-[0_35px_60px_-30px_rgba(0,0,0,0.55)]">
@@ -210,12 +211,12 @@ function BoardingHero({ template: t, groomName, brideName, shortDate, images, ti
             </div>
           </div>
           <div className="mt-5 grid grid-cols-3 gap-x-3 gap-y-3">
-            <Field label="Chuyến bay" value={`LV${y.slice(2)}${m}`} hf={t.headingFont} />
-            <Field label="Ngày" value={`${d}.${m}.${y}`} hf={t.headingFont} />
-            <Field label="Giờ" value={timeText ?? "--:--"} hf={t.headingFont} />
-            <Field label="Cổng" value="♥" hf={t.headingFont} />
-            <Field label="Ghế" value="Bàn tiệc" hf={t.headingFont} />
-            <Field label="Hạng" value="Khách quý" hf={t.headingFont} />
+            <Field label={tx.flight} value={`LV${y.slice(2)}${m}`} hf={t.headingFont} />
+            <Field label={tx.date} value={`${d}.${m}.${y}`} hf={t.headingFont} />
+            <Field label={tx.time} value={timeText ?? "--:--"} hf={t.headingFont} />
+            <Field label={tx.gate} value="♥" hf={t.headingFont} />
+            <Field label={tx.seat} value={tx.seatTable} hf={t.headingFont} />
+            <Field label={tx.class} value={tx.classValue} hf={t.headingFont} />
           </div>
         </div>
 
@@ -224,15 +225,15 @@ function BoardingHero({ template: t, groomName, brideName, shortDate, images, ti
 
         <div className="md-stub flex items-center gap-4 px-5 pb-5 pt-1">
           <div className="min-w-0 flex-1">
-            <p className="text-[8px] font-semibold uppercase tracking-[0.3em] opacity-60">Điểm đến</p>
-            <p className={`${t.headingFont} truncate text-sm font-semibold`}>{venueName ?? "Tiệc cưới của chúng mình"}</p>
+            <p className="text-[8px] font-semibold uppercase tracking-[0.3em] opacity-60">{tx.destination}</p>
+            <p className={`${t.headingFont} truncate text-sm font-semibold`}>{venueName ?? tx.ourParty}</p>
           </div>
           <div className="md-barcode relative h-10 w-28 shrink-0" aria-hidden>
             <span className="md-scan" />
           </div>
         </div>
       </div>
-      <ScrollCue />
+      <ScrollCue label={tx.scrollDown} />
     </header>
   );
 }
@@ -241,7 +242,7 @@ function BoardingHero({ template: t, groomName, brideName, shortDate, images, ti
 
 const CAL_HEAD = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-function FilmCalHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function FilmCalHero({ template: t, groomName, brideName, shortDate, images, tx, lang }: HeroProps) {
   const { d, m, y } = dateParts(shortDate);
   const day = Number(d);
   // 12:00 giờ Việt Nam để vietnamParts trong monthGrid ra đúng tháng
@@ -278,7 +279,7 @@ function FilmCalHero({ template: t, groomName, brideName, shortDate, images }: H
       <Rise delay={1.3} className="mx-auto mt-8 w-full max-w-[17rem] rotate-1 bg-[var(--surface)] px-5 pb-5 pt-4 shadow-[0_24px_40px_-26px_rgba(0,0,0,0.55)]">
         <div className="md-calendar-rings" aria-hidden />
         <p className={`${t.headingFont} text-[10px] uppercase tracking-[0.4em] text-[var(--muted)]`}>{y}</p>
-        <p className={`${t.headingFont} text-2xl`}>Tháng {Number(m)}</p>
+        <p className={`${t.headingFont} text-2xl`}>{monthIn(Number(m), lang)}</p>
         <div className="mt-3 grid grid-cols-7 gap-y-1 text-[11px]">
           {CAL_HEAD.map((w) => (
             <span key={w} className="pb-1 text-[9px] font-semibold uppercase opacity-60">
@@ -305,7 +306,7 @@ function FilmCalHero({ template: t, groomName, brideName, shortDate, images }: H
           ))}
         </div>
       </Rise>
-      <ScrollCue />
+      <ScrollCue label={tx.scrollDown} />
     </header>
   );
 }

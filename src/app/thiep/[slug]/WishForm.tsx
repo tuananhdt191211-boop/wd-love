@@ -3,18 +3,16 @@
 import { useActionState, useRef } from "react";
 import { submitWish } from "@/app/actions/wedding";
 import { FieldErrors } from "@/components/ui";
+import { useInvLang, useInvText } from "@/templates/InvLang";
 
-/** Lời chúc gợi ý: bấm để điền nhanh rồi sửa tùy ý */
-const SUGGESTIONS = [
-  "Chúc hai bạn trăm năm hạnh phúc!",
-  "Chúc mừng hạnh phúc, sớm có tin vui nhé!",
-  "Bách niên giai lão, sắt son trọn đời!",
-  "Hẹn gặp hai bạn ở tiệc cưới!",
-];
 
 export function WishForm({ slug, guestName }: { slug: string; guestName?: string }) {
   const [state, action, pending] = useActionState(submitWish.bind(null, slug), {});
   const message = useRef<HTMLTextAreaElement>(null);
+  const tx = useInvText();
+  const lang = useInvLang();
+  /** Lời chúc gợi ý: bấm để điền nhanh rồi sửa tùy ý */
+  const SUGGESTIONS = tx.wishIdeas;
   const e = state.errors ?? {};
   const v = state.values ?? {};
   const input =
@@ -22,11 +20,12 @@ export function WishForm({ slug, guestName }: { slug: string; guestName?: string
 
   return (
     <form action={action} className="space-y-3">
+      <input type="hidden" name="lang" value={lang} />
       <input
         name="name"
         required
         maxLength={60}
-        placeholder="Tên của bạn"
+        placeholder={tx.yourNamePlain}
         defaultValue={state.ok ? guestName : (v.name ?? guestName)}
         className={input}
       />
@@ -51,7 +50,7 @@ export function WishForm({ slug, guestName }: { slug: string; guestName?: string
         required
         maxLength={500}
         rows={3}
-        placeholder="Gửi lời chúc đến cô dâu chú rể…"
+        placeholder={tx.wishPlaceholder}
         defaultValue={state.ok ? "" : v.message}
         className={input}
       />
@@ -64,7 +63,7 @@ export function WishForm({ slug, guestName }: { slug: string; guestName?: string
         disabled={pending}
         className="w-full rounded-full bg-[var(--accent)] px-6 py-2.5 font-semibold text-[var(--surface)] transition hover:opacity-90 disabled:opacity-60"
       >
-        {pending ? "Đang gửi…" : "Gửi lời chúc"}
+        {pending ? tx.sending : tx.sendWish}
       </button>
     </form>
   );

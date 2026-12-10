@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type TouchEvent } from "react";
+import { useInvText } from "./InvLang";
 
 /** Phần tử khách bấm để làm việc khác: chạm vào đó không lật tấm */
 const INTERACTIVE = "a, button, input, textarea, select, label, iframe, audio, video, [role=dialog], [data-no-tap]";
@@ -13,6 +14,7 @@ const SECTION_EVENT = "invitation:section";
  * Tấm dài (form xác nhận, sổ lưu bút) cuộn bên trong tấm. Hiệu ứng ở story.css (sd-*).
  */
 export function StoryDeck({ labels, cards }: { labels: string[]; cards: ReactNode[] }) {
+  const tx = useInvText();
   const [index, setIndex] = useState(0);
   const refs = useRef<(HTMLElement | null)[]>([]);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -72,14 +74,14 @@ export function StoryDeck({ labels, cards }: { labels: string[]; cards: ReactNod
   return (
     <div className="sd-deck">
       <div className="sd-top">
-        <div className="sd-progress" role="tablist" aria-label="Các tấm thiệp">
+        <div className="sd-progress" role="tablist" aria-label={tx.deckCards}>
           {labels.map((label, k) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={k === index}
-              aria-label={`Tấm ${k + 1}: ${label}`}
+              aria-label={tx.deckCard(k + 1, label)}
               onClick={() => go(k)}
               className="sd-seg"
               data-state={k < index ? "done" : k === index ? "active" : undefined}
@@ -89,7 +91,7 @@ export function StoryDeck({ labels, cards }: { labels: string[]; cards: ReactNod
           ))}
         </div>
         <div className="sd-bar">
-          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Tấm trước" className="sd-arrow">
+          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={tx.deckPrev} className="sd-arrow">
             ‹
           </button>
           <p className="sd-label" aria-live="polite">
@@ -99,7 +101,7 @@ export function StoryDeck({ labels, cards }: { labels: string[]; cards: ReactNod
             <span className="mx-2 opacity-50">·</span>
             {labels[index]}
           </p>
-          <button type="button" onClick={() => go(index + 1)} disabled={index === n - 1} aria-label="Tấm sau" className="sd-arrow">
+          <button type="button" onClick={() => go(index + 1)} disabled={index === n - 1} aria-label={tx.deckNext} className="sd-arrow">
             ›
           </button>
         </div>
@@ -133,7 +135,7 @@ export function StoryDeck({ labels, cards }: { labels: string[]; cards: ReactNod
 
       {index < n - 1 && (
         <p className="sd-hint" aria-hidden>
-          Vuốt hoặc chạm mép phải để xem tiếp →
+          {tx.deckSwipe}
         </p>
       )}
     </div>

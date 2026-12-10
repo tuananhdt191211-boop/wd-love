@@ -21,6 +21,7 @@ import { LivePreview } from "./LivePreview";
 import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { Icon, type IconName } from "@/components/MenuIcon";
+import { WEDDING_LANGS, isWeddingLang, type WeddingLang } from "@/templates/i18n";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -54,13 +55,13 @@ const BANK_FIELDS: WeddingFormField[] = [
 ];
 
 const STEPS: Step[] = [
-  { title: "Mẫu thiệp", icon: "palette", hint: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", section: "top", fields: ["templateId"], required: ["templateId"] },
+  { title: "Mẫu thiệp", icon: "palette", hint: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", section: "top", fields: ["templateId", "lang"], required: ["templateId"] },
   {
     title: "Cặp đôi",
     icon: "users",
     hint: "Tên hai bạn và đôi lời giới thiệu. Thông tin gia đình không bắt buộc.",
     section: "inv-couple",
-    fields: ["groomName", "brideName", "coupleStory", "groomFather", "groomMother", "groomFamilyAddress", "brideFather", "brideMother", "brideFamilyAddress"],
+    fields: ["groomName", "brideName", "coupleStory", "coupleStoryEn", "groomFather", "groomMother", "groomFamilyAddress", "brideFather", "brideMother", "brideFamilyAddress"],
     required: ["groomName", "brideName"],
   },
   {
@@ -68,7 +69,7 @@ const STEPS: Step[] = [
     icon: "heart",
     hint: "Ngày giờ, địa điểm và lịch trình. Ngày âm lịch được tự tính. Hai họ tổ chức lễ khác ngày, khác nơi thì thêm lễ ở cuối bước.",
     section: "inv-ceremony",
-    fields: ["eventTitle", "eventDate", "venueName", "venueAddress", "mapUrl", "eventSide", "message", "timeline", "extraEvents"],
+    fields: ["eventTitle", "eventDate", "venueName", "venueAddress", "mapUrl", "eventSide", "message", "messageEn", "eventTitleEn", "timeline", "extraEvents"],
     required: ["eventDate", "venueName", "venueAddress"],
   },
   {
@@ -96,7 +97,7 @@ const STEPS: Step[] = [
 ];
 
 /** Trường không tính khi xét "đã điền" (luôn có giá trị mặc định) */
-const ALWAYS_SET = new Set<WeddingFormField>(["songRequests", "musicShuffle", "eventTitle", "albumStyle", "albumSeconds"]);
+const ALWAYS_SET = new Set<WeddingFormField>(["songRequests", "musicShuffle", "eventTitle", "albumStyle", "albumSeconds", "lang"]);
 
 function stepDone(step: Step, values: Partial<Record<WeddingFormField, string>>) {
   if (step.required) return step.required.every((f) => values[f]?.trim());
@@ -206,6 +207,9 @@ function WeddingFormInner({
   const limits = PLANS[plan];
   const form = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
+  // Thiệp tiếng Anh / song ngữ: hiện thêm ô bản tiếng Anh cạnh lời mời, câu chuyện, tên lễ, trang phục
+  const [lang, setLang] = useState<WeddingLang>(isWeddingLang(v.lang) ? v.lang : "vi");
+  const en = lang !== "vi";
   const [done, setDone] = useState<boolean[]>(() => STEPS.map((s) => stepDone(s, v)));
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [date, setDate] = useState(v.eventDate);
@@ -370,7 +374,39 @@ function WeddingFormInner({
             </h2>
             <p className="mb-6 mt-1 text-sm text-stone-500">{s.hint}</p>
 
-            {i === 0 && <TemplatePicker value={v.templateId} plan={plan} errors={e.templateId} />}
+            {i === 0 && (
+              <div className="space-y-8">
+                <fieldset>
+                  <legend className="mb-1 text-sm font-semibold">Ngôn ngữ thiệp</legend>
+                  <p className="mb-3 text-sm text-stone-500">
+                    Chữ cố định trên thiệp (nút, tiêu đề, ngày giờ) tự đổi theo ngôn ngữ. Lời mời, câu chuyện, trang phục có ô tiếng Anh riêng ở các bước sau.
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {WEDDING_LANGS.map((l) => (
+                      <label
+                        key={l.value}
+                        className="flex cursor-pointer flex-col gap-1 rounded-xl border border-stone-200 p-4 transition has-[:checked]:border-brand has-[:checked]:bg-brand/5 has-[:checked]:ring-1 has-[:checked]:ring-brand"
+                      >
+                        <span className="flex items-center gap-2 font-semibold">
+                          <input
+                            type="radio"
+                            name="lang"
+                            value={l.value}
+                            checked={lang === l.value}
+                            onChange={() => setLang(l.value)}
+                            className="accent-brand"
+                          />
+                          {l.label}
+                        </span>
+                        <span className="text-sm text-stone-500">{l.hint}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <FieldErrors errors={e.lang} />
+                </fieldset>
+                <TemplatePicker value={v.templateId} plan={plan} errors={e.templateId} />
+              </div>
+            )}
 
             {i === 1 && (
               <div className="space-y-6">
@@ -388,6 +424,16 @@ function WeddingFormInner({
                     {...f("coupleStory")}
                   />
                   <Suggestions label="Gợi ý" items={STORY_SAMPLES} onPick={(t) => fill("coupleStory", t)} />
+                </div>
+                <div hidden={!en}>
+                  <TextArea
+                    label="Đôi lời về hai bạn (tiếng Anh)"
+                    placeholder="Our story in a few words…"
+                    hint="Bỏ trống thì thiệp tiếng Anh dùng bản tiếng Việt."
+                    rows={4}
+                    maxLength={800}
+                    {...f("coupleStoryEn")}
+                  />
                 </div>
                 <SubGroup title="Gia đình hai bên" hint="Bỏ trống thì thiệp không hiện phần này.">
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -478,6 +524,23 @@ function WeddingFormInner({
                 <div>
                   <TextArea label="Lời mời" placeholder={INVITE_SAMPLES[0]} rows={3} maxLength={1000} {...f("message")} />
                   <Suggestions label="Gợi ý" items={INVITE_SAMPLES} onPick={(t) => fill("message", t)} />
+                </div>
+                <div hidden={!en} className="space-y-4">
+                  <TextArea
+                    label="Lời mời (tiếng Anh)"
+                    placeholder="We would be honoured by your presence as we celebrate our wedding."
+                    hint="Bỏ trống thì thiệp tiếng Anh dùng bản tiếng Việt."
+                    rows={3}
+                    maxLength={1000}
+                    {...f("messageEn")}
+                  />
+                  <Field
+                    label="Tên lễ chính (tiếng Anh)"
+                    placeholder="Wedding Ceremony"
+                    hint="Bỏ trống thì tự dịch các tên lễ quen thuộc (Lễ Thành Hôn → Wedding ceremony, Lễ Vu Quy → Bride's family ceremony…)."
+                    maxLength={40}
+                    {...f("eventTitleEn")}
+                  />
                 </div>
                 <div>
                   <TextArea
@@ -609,6 +672,9 @@ function WeddingFormInner({
             {i === 5 && (
               <div className="space-y-5">
                 <Field label="Dress code" placeholder="VD: Tông màu pastel, trắng, kem" {...f("dressCode")} />
+                <div hidden={!en}>
+                  <Field label="Dress code (tiếng Anh)" placeholder="E.g. Pastel tones, white, cream" maxLength={200} {...f("dressCodeEn")} />
+                </div>
                 <DressColors defaultValue={v.dressColors} onChange={refresh} />
                 <div className="space-y-3 border-t border-stone-200 pt-5">
                   <p className="text-sm font-semibold text-brand">Khách sạn gợi ý (cho khách ở xa)</p>

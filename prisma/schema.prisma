@@ -136,6 +136,13 @@ model Wedding {
   albumStyle   String   @default("auto")
   /// Số giây tự chuyển ảnh trong carousel; 0 = không tự chuyển
   albumSeconds Int      @default(4)
+  /// Ngôn ngữ thiệp: "vi" | "en" | "both" (song ngữ, khách bấm VI / EN); xem src/templates/i18n.ts
+  lang          String  @default("vi")
+  /// Bản tiếng Anh của chữ cặp đôi nhập (trống thì thiệp tiếng Anh dùng bản tiếng Việt)
+  messageEn     String?
+  coupleStoryEn String?
+  dressCodeEn   String?
+  eventTitleEn  String?
 
   /// Tên lễ: Lễ Thành Hôn / Lễ Vu Quy / Tiệc Cưới...
   eventTitle   String  @default("Lễ Thành Hôn")

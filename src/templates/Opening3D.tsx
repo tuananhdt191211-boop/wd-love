@@ -11,6 +11,7 @@ import { Cover, Guest, Hint, LIGHT, Sparkle, useOpening, type OpeningProps } fro
  */
 
 import type { Kind3D } from "./three/kinds";
+import { useInvText } from "./InvLang";
 export type { Kind3D };
 
 /** [leaveAt, doneAt] của useOpening, khớp với dòng thời gian trong từng cảnh */
@@ -35,7 +36,7 @@ const TIMING: Record<Kind3D, [number, number]> = {
 };
 
 /** Cảnh có chữ tên ở trên, lời mời ở dưới, nền trong suốt (mở ra là thấy chính tấm thiệp) */
-const FRAMED: Partial<Record<Kind3D, string>> = { doors: "Chạm để mở cổng", iris: "Chạm để mở ống kính" };
+const FRAMED: Partial<Record<Kind3D, true>> = { doors: true, iris: true };
 
 /**
  * Cảnh đặt trên khăn bàn màu kem: chữ ở vùng nền sáng dùng mực sẫm + quầng trắng thay cho chữ sáng + bóng tối.
@@ -44,23 +45,6 @@ const FRAMED: Partial<Record<Kind3D, string>> = { doors: "Chạm để mở cổ
 const ON_LIGHT: Partial<Record<Kind3D, { top: boolean; bottom: boolean }>> = {
   lacquer: { top: true, bottom: true },
   champagne: { top: false, bottom: true },
-};
-
-/** Dòng chữ trên cùng và lời mời chạm của từng cảnh */
-const COPY: Record<Exclude<Kind3D, "curtain" | "doors" | "iris" | "emboss">, [string, string]> = {
-  envelope: ["Thiệp mời cưới", "Chạm để mở phong bì"],
-  heart: ["Thiệp mời cưới", "Chạm vào trái tim"],
-  gift: ["Một món quà dành cho bạn", "Chạm để mở hộp quà"],
-  ringbox: ["Lời hẹn ước trọn đời", "Chạm để mở hộp nhẫn"],
-  vinyl: ["Bản tình ca của chúng mình", "Chạm để đặt kim đĩa"],
-  snowglobe: ["Thiệp mời cưới", "Chạm để lắc quả cầu tuyết"],
-  lanterns: ["Thiệp mời cưới", "Chạm để thả đèn trời"],
-  silk: ["Thiệp mời cưới", "Chạm để vén khăn lụa"],
-  champagne: ["Cùng nâng ly chúc mừng", "Chạm để cụng ly"],
-  balloons: ["Thiệp mời cưới", "Chạm để thả bóng bay"],
-  lacquer: ["Lễ thành hôn", "Chạm để mở nắp tráp"],
-  photos: ["Những khoảnh khắc của chúng mình", "Chạm để xem thiệp"],
-  foldcard: ["Thiệp mời cưới", "Chạm để mở thiệp"],
 };
 
 const DEFAULT_FLOWERS: Flower[] = ["rose-pink", "peony-blush", "anemone-white", "rose-cream"];
@@ -95,6 +79,7 @@ function Stage3D({
   emboss,
   onFail,
 }: OpeningProps & { kind: Kind3D; onFail: () => void }) {
+  const tx = useInvText();
   const { stage, open } = useOpening(...TIMING[kind]);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -174,23 +159,23 @@ function Stage3D({
         className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
         aria-hidden
       />
-      <button type="button" onClick={onOpen} aria-label="Mở thiệp" className="absolute inset-0 z-10 cursor-pointer" />
+      <button type="button" onClick={onOpen} aria-label={tx.openInvitation} className="absolute inset-0 z-10 cursor-pointer" />
 
       {kind === "emboss" ? (
         // Phong bì cách tân: tên, ngày đã in trên giấy; chỉ còn lời mời chạm ở đáy, mực sẫm trên giấy sáng
         <div className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-end px-6 pb-[4.5vh] text-center ${fadeText}`}>
           {guestName && (
             <p className={`${headingFont} op-on-light mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-[var(--text)]`}>
-              Gửi {guestName}
+              {tx.to2} {guestName}
             </p>
           )}
           <p className={`${headingFont} op-on-light pulse-text text-[11px] font-semibold uppercase tracking-[0.35em] text-[var(--text)]`}>
-            Chạm để mở thư
+            {tx.tapToOpenLetter}
           </p>
         </div>
       ) : kind === "curtain" ? (
         <div className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-center px-6 text-center ${shadow} ${fadeText}`}>
-          <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
+          <p className={`${headingFont} text-[11px] uppercase tracking-[0.45em]`}>{tx.invitation}</p>
           <Sparkle />
           <h1 className={`${nameFont} text-[clamp(2.4rem,11vw,3rem)] leading-tight text-white sm:text-6xl`}>
             <span className="block">{groomName}</span>
@@ -200,7 +185,7 @@ function Stage3D({
           <p className={`${headingFont} mt-5 tracking-[0.35em] text-white/90`}>{dateText}</p>
           <Guest nameFont={nameFont} guestName={guestName} className="mt-10" />
           <span className="mt-10 rounded-full border border-[var(--accent)] bg-black/25 px-7 py-3 text-sm uppercase tracking-[0.3em] text-white">
-            Kéo rèm mở thiệp
+            {tx.pullCurtain}
           </span>
         </div>
       ) : kind === "doors" || kind === "iris" ? (
@@ -209,7 +194,7 @@ function Stage3D({
           className={`op-fit pointer-events-none relative z-20 flex h-full flex-col items-center justify-between bg-[linear-gradient(rgba(0,0,0,0.5),transparent_30%,transparent_68%,rgba(0,0,0,0.55))] px-6 pb-[6vh] pt-[6vh] text-center ${shadow} ${fadeText}`}
         >
           <div>
-            <p className={`${headingFont} op-on-dark text-[11px] font-semibold uppercase tracking-[0.45em]`}>Thiệp mời cưới</p>
+            <p className={`${headingFont} op-on-dark text-[11px] font-semibold uppercase tracking-[0.45em]`}>{tx.invitation}</p>
             <h1 className={`${nameFont} mt-3 text-4xl leading-tight text-white sm:text-5xl`}>
               {groomName} <span className="text-white/80">&amp;</span> {brideName}
             </h1>
@@ -217,7 +202,7 @@ function Stage3D({
           </div>
           <div>
             <Guest nameFont={nameFont} guestName={guestName} />
-            <Hint>{FRAMED[kind]}</Hint>
+            <Hint>{kind === "iris" ? tx.tapOpenLens : tx.tapOpenGate}</Hint>
           </div>
         </div>
       ) : (
@@ -227,18 +212,18 @@ function Stage3D({
           <p
             className={`${headingFont} text-[11px] font-semibold uppercase tracking-[0.45em] ${ON_LIGHT[kind]?.top ? "op-on-light text-[var(--text)]" : `op-on-dark ${ON_LIGHT[kind] ? shadow : ""}`}`}
           >
-            {COPY[kind][0]}
+            {tx.open3d[kind][0]}
           </p>
           {ON_LIGHT[kind]?.bottom ? (
             <div className="op-on-light">
-              <p className={`${headingFont} op-soft text-xs font-semibold uppercase tracking-[0.3em]`}>Trân trọng kính mời</p>
-              <p className={`${nameFont} mt-2 text-3xl text-[var(--text)]`}>{guestName || "Quý khách"}</p>
-              <p className={`${headingFont} pulse-text mt-8 text-[11px] font-semibold uppercase tracking-[0.3em] text-[color-mix(in_oklab,var(--accent)_60%,var(--text))]`}>{COPY[kind][1]}</p>
+              <p className={`${headingFont} op-soft text-xs font-semibold uppercase tracking-[0.3em]`}>{tx.invited}</p>
+              <p className={`${nameFont} mt-2 text-3xl text-[var(--text)]`}>{guestName || tx.dearGuest}</p>
+              <p className={`${headingFont} pulse-text mt-8 text-[11px] font-semibold uppercase tracking-[0.3em] text-[color-mix(in_oklab,var(--accent)_60%,var(--text))]`}>{tx.open3d[kind][1]}</p>
             </div>
           ) : (
             <div>
               <Guest nameFont={nameFont} guestName={guestName} />
-              <Hint>{COPY[kind][1]}</Hint>
+              <Hint>{tx.open3d[kind][1]}</Hint>
             </div>
           )}
         </div>

@@ -5,6 +5,7 @@ import { FlowerPic } from "./Decor";
 import { BreakableSeal } from "./Europe";
 import type { Flower } from "./flowers";
 import { useOpening, type OpeningProps } from "./Opening";
+import { useInvText } from "./InvLang";
 
 /**
  * Màn mở đầu phong cách châu Âu, đặt trên mặt bàn vải lanh có hoa thật:
@@ -44,10 +45,11 @@ function Table({ stage, flowers, children }: { stage: Stage; flowers: Flower[]; 
 }
 
 function Invite({ headingFont, nameFont, guestName, delay }: { headingFont: string; nameFont: string; guestName?: string; delay: number }) {
+  const tx = useInvText();
   return (
     <div className="eu-fade relative mt-8 min-h-16" style={{ animationDelay: `${delay}s` }}>
-      <p className={`${headingFont} eu-spaced op-soft text-xs font-semibold`}>Trân trọng kính mời</p>
-      <p className={`${nameFont} mt-1 text-3xl text-[var(--accent)]`}>{guestName || "Quý khách"}</p>
+      <p className={`${headingFont} eu-spaced op-soft text-xs font-semibold`}>{tx.invited}</p>
+      <p className={`${nameFont} mt-1 text-3xl text-[var(--accent)]`}>{guestName || tx.dearGuest}</p>
     </div>
   );
 }
@@ -62,9 +64,10 @@ function Hint({ children, delay }: { children: ReactNode; delay: number }) {
 
 /** Nội dung in trên tấm thiệp (dùng cho cả hai màn) */
 function CardFace({ headingFont, nameFont, groomName, brideName, dateText, small }: OpeningProps & { small?: boolean }) {
+  const tx = useInvText();
   return (
     <div className="absolute inset-[6%] flex flex-col items-center justify-center border border-[color-mix(in_oklab,var(--accent)_35%,transparent)] px-3 text-[var(--text)]">
-      <p className={`${headingFont} eu-spaced op-soft font-semibold ${small ? "text-[8px]" : "text-[10px]"}`}>Thiệp mời cưới</p>
+      <p className={`${headingFont} eu-spaced op-soft font-semibold ${small ? "text-[8px]" : "text-[10px]"}`}>{tx.invitation}</p>
       <p className={`${headingFont} eu-spaced mt-3 ${small ? "text-sm" : "text-lg"} leading-snug`}>{groomName}</p>
       <p className={`${nameFont} ${small ? "text-xl" : "text-3xl"} leading-none text-[var(--accent)]`}>&amp;</p>
       <p className={`${headingFont} eu-spaced ${small ? "text-sm" : "text-lg"} leading-snug`}>{brideName}</p>
@@ -106,6 +109,7 @@ function Liner({ flowers, className }: { flowers: Flower[]; className: string })
 }
 
 function SealEnvelope(props: OpeningProps) {
+  const tx = useInvText();
   const { headingFont, nameFont, groomName, brideName, dateText, guestName } = props;
   const { stage, open } = useOpening(3000, 3800);
   if (stage === "open") return null;
@@ -115,7 +119,7 @@ function SealEnvelope(props: OpeningProps) {
   return (
     <Table stage={stage} flowers={flowers}>
       <div className="eu-leave relative">
-        <p className={`${headingFont} eu-spaced eu-fade op-soft text-xs font-semibold`}>Thiệp mời cưới</p>
+        <p className={`${headingFont} eu-spaced eu-fade op-soft text-xs font-semibold`}>{tx.invitation}</p>
       </div>
 
       <div className="eu-stage eu-enter relative mt-10" style={{ animationDelay: "0.15s" }}>
@@ -157,7 +161,7 @@ function SealEnvelope(props: OpeningProps) {
             </div>
           </div>
 
-          <button type="button" onClick={open} aria-label="Bẻ dấu sáp mở thiệp" className="eu-env-seal cursor-pointer">
+          <button type="button" onClick={open} aria-label={tx.breakSeal} className="eu-env-seal cursor-pointer">
             <FlowerPic name={sprig} className="eu-sprig pointer-events-none absolute -left-[55%] -top-[35%] w-[120%] -rotate-[35deg] drop-shadow" />
             <FlowerPic name={flowers[0]} className="eu-sprig pointer-events-none absolute -right-[38%] -top-[18%] w-[70%] rotate-12 drop-shadow" />
             <span className="eu-halo" />
@@ -186,7 +190,7 @@ function SealEnvelope(props: OpeningProps) {
           <p className={`${headingFont} op-soft mt-2 text-sm font-semibold tracking-[0.4em]`}>{dateText}</p>
         </div>
         <Invite headingFont={headingFont} nameFont={nameFont} guestName={guestName} delay={0.9} />
-        <Hint delay={1.2}>Chạm vào con dấu sáp để mở thiệp</Hint>
+        <Hint delay={1.2}>{tx.tapWaxSeal}</Hint>
       </div>
     </Table>
   );
@@ -195,6 +199,7 @@ function SealEnvelope(props: OpeningProps) {
 /* ---------------- Giấy lụa + ruy băng satin ---------------- */
 
 function Vellum(props: OpeningProps) {
+  const tx = useInvText();
   const { headingFont, nameFont, groomName, brideName, dateText, guestName } = props;
   const { stage, open } = useOpening(2700, 3500);
   if (stage === "open") return null;
@@ -207,7 +212,7 @@ function Vellum(props: OpeningProps) {
           <button
             type="button"
             onClick={open}
-            aria-label="Tháo ruy băng mở thiệp"
+            aria-label={tx.untieRibbon}
             className="eu-v-card eu-paper eu-card-shadow relative block cursor-pointer rounded-[2px]"
           >
             <div className="eu-under-vellum absolute inset-0">
@@ -245,7 +250,7 @@ function Vellum(props: OpeningProps) {
         <p className={`${headingFont} eu-fade op-soft relative mt-1 text-xs font-semibold tracking-[0.4em]`} style={{ animationDelay: "0.8s" }}>
           {dateText}
         </p>
-        <Hint delay={1}>Chạm vào thiệp để tháo ruy băng</Hint>
+        <Hint delay={1}>{tx.tapRibbon}</Hint>
       </div>
     </Table>
   );

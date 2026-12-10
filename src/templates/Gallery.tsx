@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { AlbumStyle } from "@/lib/album";
 import type { Template } from "./index";
+import { useInvText } from "./InvLang";
 
 /** Ảnh đã chuẩn bị URL ở server; null = ô trống minh họa (khi xem trước mẫu) */
 export type GalleryPhoto = { sm: string; lg: string; width: number; height: number } | null;
@@ -60,13 +61,14 @@ function Tile({
   /** Tải ngay: ảnh trong khung lật 3D (backface-visibility) không được trình duyệt tải lười */
   eager?: boolean;
 }) {
+  const tx = useInvText();
   if (!photo) {
     return (
       <div
         className={`flex items-center justify-center bg-[linear-gradient(135deg,color-mix(in_oklab,var(--accent)_35%,var(--surface)),var(--surface))] text-[var(--accent)] ${className}`}
       >
         <span className="text-center text-xs opacity-70">
-          <span className="block text-2xl">♥</span>Ảnh cưới
+          <span className="block text-2xl">♥</span>{tx.weddingPhoto}
         </span>
       </div>
     );
@@ -506,6 +508,7 @@ function Lightbox({
   start: number;
   onClose: () => void;
 }) {
+  const tx = useInvText();
   const [i, setI] = useState(start);
   const touchX = useRef<number | null>(null);
   const go = useCallback((d: number) => setI((n) => (n + d + photos.length) % photos.length), [photos.length]);
@@ -544,14 +547,14 @@ function Lightbox({
       <p className="absolute top-4 left-1/2 -translate-x-1/2 text-sm text-white/80">
         {i + 1} / {photos.length}
       </p>
-      <button type="button" aria-label="Đóng" className="absolute top-3 right-4 text-3xl text-white" onClick={onClose}>
+      <button type="button" aria-label={tx.close} className="absolute top-3 right-4 text-3xl text-white" onClick={onClose}>
         ×
       </button>
       {photos.length > 1 && (
         <>
           <button
             type="button"
-            aria-label="Ảnh trước"
+            aria-label={tx.prevPhoto}
             className="absolute left-2 top-1/2 -translate-y-1/2 p-3 text-4xl text-white/80 hover:text-white"
             onClick={(e) => {
               e.stopPropagation();
@@ -562,7 +565,7 @@ function Lightbox({
           </button>
           <button
             type="button"
-            aria-label="Ảnh sau"
+            aria-label={tx.nextPhoto}
             className="absolute right-2 top-1/2 -translate-y-1/2 p-3 text-4xl text-white/80 hover:text-white"
             onClick={(e) => {
               e.stopPropagation();

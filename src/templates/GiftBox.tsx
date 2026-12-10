@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { CopyButton } from "./CopyButton";
+import { useInvText } from "./InvLang";
 
 export type GiftAccount = {
-  side: string;
+  side: "groom" | "bride";
   bank: string;
   account: string;
   holder: string | null;
@@ -14,6 +15,7 @@ export type GiftAccount = {
 
 /** Hộp quà 3D bồng bềnh; bấm vào mở hộp thoại có mã QR chuyển khoản của từng bên. */
 export function GiftBox({ accounts, headingFont }: { accounts: GiftAccount[]; headingFont: string }) {
+  const tx = useInvText();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function GiftBox({ accounts, headingFont }: { accounts: GiftAccount[]; he
           </span>
         </span>
         <span className="mt-4 block text-sm text-[var(--muted)] transition group-hover:text-[var(--accent)]">
-          Chạm vào hộp quà để gửi lời chúc mừng
+          {tx.giftHint}
         </span>
       </button>
 
@@ -49,7 +51,7 @@ export function GiftBox({ accounts, headingFont }: { accounts: GiftAccount[]; he
         <div
           role="dialog"
           aria-modal
-          aria-label="Hộp quà mừng cưới"
+          aria-label={tx.giftTitle}
           className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
           onClick={() => setOpen(false)}
         >
@@ -59,19 +61,19 @@ export function GiftBox({ accounts, headingFont }: { accounts: GiftAccount[]; he
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className={`${headingFont} text-2xl`}>Hộp quà mừng cưới</h3>
+                <h3 className={`${headingFont} text-2xl`}>{tx.giftTitle}</h3>
                 <p className="mt-1 text-sm text-[var(--muted)]">
-                  Cảm ơn tấm lòng của bạn. Quét mã bằng ứng dụng ngân hàng để gửi quà mừng.
+                  {tx.giftThanks}
                 </p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Đóng" className="text-2xl leading-none opacity-70">
+              <button type="button" onClick={() => setOpen(false)} aria-label={tx.close} className="text-2xl leading-none opacity-70">
                 ×
               </button>
             </div>
             <div className={`mt-6 grid gap-4 ${accounts.length > 1 ? "sm:grid-cols-2" : ""}`}>
               {accounts.map((a) => (
                 <div key={a.side} className="rounded-2xl bg-white p-4 text-center text-stone-800 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">Mừng cưới {a.side}</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">{tx.giftTo(tx.giftFor[a.side])}</p>
                   <div
                     className="mx-auto my-3 w-44 [&_svg]:h-auto [&_svg]:w-full"
                     // SVG do thư viện qrcode sinh ở server từ số tài khoản đã kiểm tra (chỉ gồm chữ số)

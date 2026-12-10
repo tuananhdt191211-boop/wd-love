@@ -25,10 +25,10 @@ function Rise({ delay, children, className = "", style }: { delay: number; child
   );
 }
 
-function ScrollCue({ className = "" }: { className?: string }) {
+function ScrollCue({ className = "", label }: { className?: string; label: string }) {
   return (
     <div className={`md-cue flex flex-col items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.4em] ${className}`} aria-hidden>
-      Cuộn xuống
+      {label}
       <span className="md-cue-line h-10 w-px bg-current" />
     </div>
   );
@@ -71,7 +71,7 @@ function Bow({ className = "" }: { className?: string }) {
   );
 }
 
-function RibbonHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function RibbonHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { d, m, y, wd } = dateParts(shortDate);
   return (
     <header className="await-open ph-ribbon text-center">
@@ -99,7 +99,7 @@ function RibbonHero({ template: t, groomName, brideName, shortDate, images }: He
             {wd} · {d}.{m}.{y}
             <span className="h-px flex-1 bg-white/60" />
           </Rise>
-          <ScrollCue className="mt-8 text-white/85" />
+          <ScrollCue label={tx.scrollDown} className="mt-8 text-white/85" />
         </div>
       </div>
     </header>
@@ -111,7 +111,7 @@ function RibbonHero({ template: t, groomName, brideName, shortDate, images }: He
 /** Trái tim nguyên vẹn, cùng hình với mặt nạ ảnh trong photo.css */
 const HEART = "M50 88 C 22 68, 2 50, 2 28 C 2 12, 14 2, 28 2 C 38 2, 46 8, 50 17 C 54 8, 62 2, 72 2 C 86 2, 98 12, 98 28 C 98 50, 78 68, 50 88 Z";
 
-function HeartFrameHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function HeartFrameHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { d, m, y, wd } = dateParts(shortDate);
   return (
     <header className="await-open ph-heart relative flex min-h-[100svh] flex-col items-center justify-center py-12 text-center">
@@ -155,14 +155,14 @@ function HeartFrameHero({ template: t, groomName, brideName, shortDate, images }
           {m} · {y}
         </span>
       </Rise>
-      <ScrollCue className="mt-10 text-[var(--muted)]" />
+      <ScrollCue label={tx.scrollDown} className="mt-10 text-[var(--muted)]" />
     </header>
   );
 }
 
 /* ───────────── Rèm hỷ ───────────── */
 
-function HyRedHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function HyRedHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { d, m, y, wd } = dateParts(shortDate);
   return (
     <header className="await-open ph-hy relative left-1/2 w-screen -translate-x-1/2 overflow-hidden text-center text-[#fbe9c6]">
@@ -189,7 +189,7 @@ function HyRedHero({ template: t, groomName, brideName, shortDate, images }: Her
         </div>
 
         <Rise delay={1.6} className={`${t.headingFont} mt-8 text-[11px] font-semibold uppercase tracking-[0.5em] text-[#e8c77e]`}>
-          Lễ thành hôn
+          {tx.ceremony}
         </Rise>
         <h1 className={`${t.nameFont} mt-3 text-5xl leading-[1.15]`}>
           <AnimatedText text={groomName} delay={1.8} className="block" />
@@ -203,7 +203,7 @@ function HyRedHero({ template: t, groomName, brideName, shortDate, images }: Her
           {wd} · {d}.{m}.{y}
           <span className="h-px w-8 bg-[#e8c77e]" />
         </Rise>
-        <ScrollCue className="mt-10 text-[#e8c77e]" />
+        <ScrollCue label={tx.scrollDown} className="mt-10 text-[#e8c77e]" />
       </div>
     </header>
   );
@@ -211,12 +211,12 @@ function HyRedHero({ template: t, groomName, brideName, shortDate, images }: Her
 
 /* ───────────── Tem thư ───────────── */
 
-function StampHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function StampHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { d, m, y } = dateParts(shortDate);
   return (
     <header className="await-open ph-stamp-page relative flex min-h-[100svh] flex-col items-center justify-center py-12">
       <Rise delay={0.1} className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.45em] text-[var(--accent)]`}>
-        Bưu chính tình yêu · Par avion
+        {tx.loveMail}
       </Rise>
 
       <div className="relative mt-8 w-full max-w-[18rem]">
@@ -227,8 +227,8 @@ function StampHero({ template: t, groomName, brideName, shortDate, images }: Her
             <span className={`${t.headingFont} absolute right-2 top-2 bg-[var(--surface)]/90 px-1.5 text-sm font-semibold text-[var(--accent)]`}>♥ {y}</span>
           </div>
           <p className={`${t.headingFont} mt-2 flex justify-between text-[9px] font-semibold uppercase tracking-[0.3em] text-[var(--muted)]`}>
-            <span>Việt Nam</span>
-            <span>Tem cưới</span>
+            <span>{tx.vietnam}</span>
+            <span>{tx.weddingStamp}</span>
           </p>
         </div>
         </div>
@@ -243,7 +243,7 @@ function StampHero({ template: t, groomName, brideName, shortDate, images }: Her
           <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" strokeWidth="1" />
           <text className={t.headingFont} fontSize="8" fontWeight="600" letterSpacing="2" fill="currentColor">
             <textPath href="#ph-pm-top" startOffset="50%" textAnchor="middle">
-              NGÀY CƯỚI
+              {tx.weddingDayCaps}
             </textPath>
           </text>
           <text className={t.headingFont} x="50" y="49" fontSize="11" fontWeight="700" textAnchor="middle" fill="currentColor">
@@ -260,7 +260,7 @@ function StampHero({ template: t, groomName, brideName, shortDate, images }: Her
 
       <div className="mt-10 w-full max-w-xs text-left">
         <Rise delay={1.4} className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>
-          Thân gửi bạn, từ
+          {tx.fromUs}
         </Rise>
         <h1 className={`${t.nameFont} mt-2 text-[2.6rem] leading-[1.25]`}>
           <span className="ph-line block border-b border-dashed border-current/35 pb-1">
@@ -272,14 +272,14 @@ function StampHero({ template: t, groomName, brideName, shortDate, images }: Her
           </span>
         </h1>
       </div>
-      <ScrollCue className="mt-10 text-[var(--muted)]" />
+      <ScrollCue label={tx.scrollDown} className="mt-10 text-[var(--muted)]" />
     </header>
   );
 }
 
 /* ───────────── Kính mờ ───────────── */
 
-function GlassHero({ template: t, groomName, brideName, shortDate, images, timeText, venueName }: HeroProps) {
+function GlassHero({ template: t, groomName, brideName, shortDate, images, timeText, venueName, tx }: HeroProps) {
   const { d, m, y, wd } = dateParts(shortDate);
   return (
     <header className="await-open ph-glass text-left">
@@ -310,16 +310,16 @@ function GlassHero({ template: t, groomName, brideName, shortDate, images, timeT
                 </span>
               </span>
               <span>
-                <span className="block text-[9px] font-semibold uppercase tracking-[0.3em] opacity-80">Giờ</span>
+                <span className="block text-[9px] font-semibold uppercase tracking-[0.3em] opacity-80">{tx.time}</span>
                 <span className="text-lg">{timeText ?? "--:--"}</span>
               </span>
               <span className="min-w-0 px-2">
-                <span className="block text-[9px] font-semibold uppercase tracking-[0.3em] opacity-80">Tại</span>
-                <span className="block truncate text-sm leading-7">{venueName ?? "Tiệc cưới"}</span>
+                <span className="block text-[9px] font-semibold uppercase tracking-[0.3em] opacity-80">{tx.at}</span>
+                <span className="block truncate text-sm leading-7">{venueName ?? tx.party}</span>
               </span>
             </Rise>
           </div>
-          <ScrollCue className="mt-6 text-white/85" />
+          <ScrollCue label={tx.scrollDown} className="mt-6 text-white/85" />
         </div>
       </div>
     </header>
@@ -328,7 +328,7 @@ function GlassHero({ template: t, groomName, brideName, shortDate, images, timeT
 
 /* ───────────── Đôi ảnh ───────────── */
 
-function DiptychHero({ template: t, groomName, brideName, shortDate, images }: HeroProps) {
+function DiptychHero({ template: t, groomName, brideName, shortDate, images, tx }: HeroProps) {
   const { d, m, y } = dateParts(shortDate);
   const second = images[1] ?? images[0] ?? null;
   return (
@@ -364,10 +364,10 @@ function DiptychHero({ template: t, groomName, brideName, shortDate, images }: H
             <AnimatedText text={brideName} delay={1.8} />
           </span>
         </h1>
-        <span className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Chú rể</span>
-        <span className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Cô dâu</span>
+        <span className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.groom}</span>
+        <span className={`${t.headingFont} text-[10px] font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.bride}</span>
       </div>
-      <ScrollCue className="mt-10 text-[var(--muted)]" />
+      <ScrollCue label={tx.scrollDown} className="mt-10 text-[var(--muted)]" />
     </header>
   );
 }

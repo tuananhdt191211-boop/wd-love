@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { OPEN_EVENT } from "./MusicPlayer";
+import { useInvText } from "./InvLang";
 
 /** Phần tử khách bấm vào để làm việc khác: không tính là chạm vào chỗ trống */
 const INTERACTIVE = "a, button, input, textarea, select, label, iframe, audio, [role=dialog], [data-no-tap]";
@@ -14,6 +15,7 @@ const SPEED = 45; // px mỗi giây
  * Tắt hết khi khách bật "giảm chuyển động".
  */
 export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** false: thân "deck" không cuộn, chỉ giữ hạt bung khi chạm */ autoScroll?: boolean }) {
+  const tx = useInvText();
   const [opened, setOpened] = useState(false);
   const [auto, setAuto] = useState(false);
   const frame = useRef<number | null>(null);
@@ -97,7 +99,7 @@ export function Interactions({ glyph, autoScroll = true }: { glyph: string; /** 
       onClick={() => window.dispatchEvent(new Event(TOGGLE_EVENT))}
       className="fixed bottom-5 left-5 z-40 flex h-10 items-center gap-1.5 rounded-full bg-[var(--surface)]/90 px-4 text-xs text-[var(--text)] shadow-lg ring-1 ring-[var(--accent)]/30 backdrop-blur"
     >
-      {auto ? "⏸ Dừng cuộn" : "▶ Tự cuộn"}
+      {auto ? tx.stopScroll : tx.autoScroll}
     </button>
   );
 }

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PlayerTrack } from "@/lib/tracks";
+import { useInvText } from "./InvLang";
 
 /** Sự kiện phát ra khi khách bấm "Mở thiệp": lúc đó trình duyệt cho phép tự phát nhạc */
 export const OPEN_EVENT = "invitation:open";
@@ -176,6 +177,7 @@ export const useMusic = () => useContext(MusicContext);
 
 /** Nút nhạc nổi góc phải + tên bài đang phát (chạm để tới Trạm phát nhạc) */
 export function MusicButton() {
+  const tx = useInvText();
   const m = useMusic();
   if (!m) return null;
   const current = m.tracks[m.index];
@@ -185,7 +187,7 @@ export function MusicButton() {
         <a
           href="#inv-music"
           className="max-w-[40vw] truncate rounded-full bg-[var(--surface)]/90 px-3 py-1.5 text-xs text-[var(--text)] shadow-lg ring-1 ring-[var(--accent)]/30 backdrop-blur"
-          title="Mở Trạm phát nhạc"
+          title={tx.openStation}
         >
           ♫ {current.title}
         </a>
@@ -193,7 +195,7 @@ export function MusicButton() {
       <button
         type="button"
         onClick={m.toggle}
-        aria-label={m.playing ? "Tắt nhạc" : "Bật nhạc"}
+        aria-label={m.playing ? tx.musicOff : tx.musicOn}
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xl text-[var(--surface)] shadow-lg transition hover:scale-105"
       >
         <span className={m.playing ? "spin-slow" : ""}>{m.playing ? "♫" : "🔇"}</span>
@@ -209,6 +211,7 @@ function fmt(s: number) {
 
 /** Trình phát đầy đủ trong mục Trạm phát nhạc: đĩa than, thanh tua, chuyển bài, danh sách phát */
 export function StationPlayer({ headingFont }: { headingFont: string }) {
+  const tx = useInvText();
   const m = useMusic();
   if (!m) return null;
   const current = m.tracks[m.index];
@@ -221,7 +224,7 @@ export function StationPlayer({ headingFont }: { headingFont: string }) {
         <div className="vinyl h-24 w-24 shrink-0 rounded-full" data-paused={m.playing ? undefined : ""} aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--accent)]">
-            {m.playing ? "Đang phát" : "Sẵn sàng phát"}
+            {m.playing ? tx.playing : tx.ready}
             {many && ` · ${m.index + 1}/${m.tracks.length}`}
           </p>
           <p className={`${headingFont} mt-1 truncate text-xl`}>{current.title}</p>
@@ -237,7 +240,7 @@ export function StationPlayer({ headingFont }: { headingFont: string }) {
         value={Math.min(m.time, m.duration || 0)}
         onChange={(e) => m.seek(Number(e.target.value))}
         disabled={!m.duration}
-        aria-label="Tua bài hát"
+        aria-label={tx.seek}
         className="mt-5 w-full accent-[var(--accent)]"
       />
       <div className="flex justify-between text-xs tabular-nums text-[var(--muted)]">
@@ -246,18 +249,18 @@ export function StationPlayer({ headingFont }: { headingFont: string }) {
       </div>
 
       <div className="mt-2 flex items-center justify-center gap-6">
-        <button type="button" onClick={m.prev} disabled={!many} aria-label="Bài trước" className={`${btn} h-10 w-10 text-lg`}>
+        <button type="button" onClick={m.prev} disabled={!many} aria-label={tx.prevSong} className={`${btn} h-10 w-10 text-lg`}>
           ⏮
         </button>
         <button
           type="button"
           onClick={m.toggle}
-          aria-label={m.playing ? "Tạm dừng" : "Phát"}
+          aria-label={m.playing ? tx.pause : tx.play}
           className={`${btn} h-14 w-14 bg-[var(--accent)] text-2xl text-[var(--surface)] shadow-lg`}
         >
           {m.playing ? "⏸" : "▶"}
         </button>
-        <button type="button" onClick={m.next} disabled={!many} aria-label="Bài sau" className={`${btn} h-10 w-10 text-lg`}>
+        <button type="button" onClick={m.next} disabled={!many} aria-label={tx.nextSong} className={`${btn} h-10 w-10 text-lg`}>
           ⏭
         </button>
       </div>

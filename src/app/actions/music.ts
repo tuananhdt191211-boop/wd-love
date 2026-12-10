@@ -7,6 +7,7 @@ import { getMyWedding } from "@/lib/dal";
 import { weddingTag } from "@/lib/public-data";
 import { deleteFile } from "@/lib/storage";
 import { formToObject, invalid, songRequestSchema, trackSchema, type FormState } from "@/lib/validation";
+import { GUEST_MSG, formLang, guestErrors } from "@/templates/i18n";
 
 /* ---------------- Khách: yêu cầu bài hát ---------------- */
 
@@ -15,20 +16,22 @@ const MAX_REQUESTS = 1000;
 
 export async function submitSongRequest(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
+  const lang = formLang(formData);
+  const en = lang === "en";
   const parsed = songRequestSchema.safeParse(raw);
-  if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw);
+  if (!parsed.success) return invalid(guestErrors(z.flattenError(parsed.error).fieldErrors, lang), raw);
 
   const wedding = await db.wedding.findFirst({
     where: { slug, hiddenAt: null },
     select: { id: true, songRequests: true, _count: { select: { songRequestList: true } } },
   });
-  if (!wedding) return { message: "Thiệp không tồn tại" };
-  if (!wedding.songRequests) return { message: "Cô dâu chú rể đã tắt nhận yêu cầu bài hát." };
-  if (wedding._count.songRequestList >= MAX_REQUESTS) return { message: "Danh sách yêu cầu đã đầy, cảm ơn bạn!" };
+  if (!wedding) return { message: GUEST_MSG[lang].notFound };
+  if (!wedding.songRequests) return { message: en ? "The couple is no longer taking song requests." : "Cô dâu chú rể đã tắt nhận yêu cầu bài hát." };
+  if (wedding._count.songRequestList >= MAX_REQUESTS) return { message: en ? "The request list is full, thank you!" : "Danh sách yêu cầu đã đầy, cảm ơn bạn!" };
 
   await db.songRequest.create({ data: { ...parsed.data, weddingId: wedding.id } });
   // Giữ lại tên để khách gửi tiếp bài khác không phải gõ lại
-  return { ok: true, message: "Đã gửi yêu cầu bài hát!", values: { name: parsed.data.name } };
+  return { ok: true, message: en ? "Song request sent!" : "Đã gửi yêu cầu bài hát!", values: { name: parsed.data.name } };
 }
 
 /* ---------------- Chủ thiệp: quản lý yêu cầu ---------------- */

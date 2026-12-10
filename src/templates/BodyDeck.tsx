@@ -1,9 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { googleCalendarUrl, vietnamParts } from "@/lib/calendar";
-import { formatWeddingTime } from "@/lib/dates";
 import { formatLunarDate } from "@/lib/lunar";
 import { SIDE_LABEL, type WeddingEvent } from "@/lib/events";
-import { SITE_NAME, TIME_ZONE } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 import type { TimelineItem } from "@/lib/timeline";
 import type { AlbumStyle } from "@/lib/album";
 import Link from "next/link";
@@ -13,6 +12,7 @@ import { Photo } from "./Heroes";
 import { StationPlayer } from "./MusicPlayer";
 import { StoryDeck } from "./StoryDeck";
 import type { InvitationData } from "./Invitation";
+import { longDateIn, monthYearIn, timeIn, weekdayIn, type InvLang, type InvText } from "./i18n";
 
 const segmenter = new Intl.Segmenter("vi", { granularity: "grapheme" });
 
@@ -119,6 +119,8 @@ type Props = {
   /** Hộp quà (đã kiểm tra gói); null khi không hiện */
   gift: ReactNode;
   showBranding: boolean;
+  tx: InvText;
+  lang: InvLang;
 };
 
 /**
@@ -129,40 +131,41 @@ type Props = {
 export function BodyDeck(p: Props) {
   const { data, hf, nf, guestName } = p;
   const { day, month, year } = vietnamParts(data.eventDate);
-  const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, weekday: "long" }).format(data.eventDate);
+  const { tx, lang } = p;
+  const weekday = weekdayIn(data.eventDate, lang);
   const hasFamilies = data.groomFather || data.groomMother || data.brideFather || data.brideMother;
   const where = `${data.venueName}, ${data.venueAddress}`;
   const cards: { label: string; node: ReactNode }[] = [];
   const add = (label: string, node: (n: number) => ReactNode) => cards.push({ label, node: node(cards.length + 1) });
 
-  add("Lời mời", (n) => (
+  add(tx.deckInvite, (n) => (
     <>
       <Kicker n={n} hf={hf}>
         Invitation
       </Kicker>
       <Sprig />
       <p className={`${hf} mt-6 text-[11px] font-semibold uppercase tracking-[0.4em] text-[var(--muted)]`}>
-        <BlurText text="Trân trọng kính mời" />
+        <BlurText text={tx.invited} />
       </p>
       <p className={`${nf} mt-3 text-5xl leading-tight text-[var(--accent)]`}>
-        <BlurText text={guestName || "Quý khách"} delay={0.5} step={0.06} />
+        <BlurText text={guestName || tx.dearGuest} delay={0.5} step={0.06} />
       </p>
       <Rise d={1.1}>
-        <p className={`${hf} mx-auto mt-4 max-w-xs text-lg italic leading-relaxed`}>tới dự buổi tiệc chung vui cùng gia đình chúng tôi</p>
+        <p className={`${hf} mx-auto mt-4 max-w-xs text-lg italic leading-relaxed`}>{tx.deckJoin}</p>
         <p className={`${hf} mt-6 text-sm font-semibold uppercase tracking-[0.3em] text-[var(--accent)]`}>{data.eventTitle}</p>
       </Rise>
       {hasFamilies && (
         <Rise d={1.4} className="mt-8 grid grid-cols-[1fr_auto_1fr] gap-4 text-sm">
           {[
-            { t: "Nhà trai", f: data.groomFather, m: data.groomMother, a: data.groomFamilyAddress },
+            { t: tx.groomFamily, f: data.groomFather, m: data.groomMother, a: data.groomFamilyAddress },
             null,
-            { t: "Nhà gái", f: data.brideFather, m: data.brideMother, a: data.brideFamilyAddress },
+            { t: tx.brideFamily, f: data.brideFather, m: data.brideMother, a: data.brideFamilyAddress },
           ].map((x, i) =>
             x ? (
               <div key={i}>
                 <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--accent)]">{x.t}</p>
-                {x.f && <p>Ông {x.f}</p>}
-                {x.m && <p>Bà {x.m}</p>}
+                {x.f && <p>{tx.mr} {x.f}</p>}
+                {x.m && <p>{tx.mrs} {x.m}</p>}
                 {x.a && <p className="mt-1 text-xs text-[var(--muted)]">{x.a}</p>}
               </div>
             ) : (
@@ -172,12 +175,12 @@ export function BodyDeck(p: Props) {
         </Rise>
       )}
       <Rise d={1.7}>
-        <p className="mt-10 text-[10px] uppercase tracking-[0.35em] text-[var(--muted)]">Chạm mép phải để mở tấm tiếp →</p>
+        <p className="mt-10 text-[10px] uppercase tracking-[0.35em] text-[var(--muted)]">{tx.deckTapEdge}</p>
       </Rise>
     </>
   ));
 
-  add("Cô dâu & chú rể", (n) => (
+  add(tx.deckCouple, (n) => (
     <div id="inv-couple" className="relative">
       <Kicker n={n} hf={hf}>
         The wedding of
@@ -204,7 +207,7 @@ export function BodyDeck(p: Props) {
     </div>
   ));
 
-  add("Ngày cưới", (n) => (
+  add(tx.deckDate, (n) => (
     <div id="inv-ceremony">
       <Kicker n={n} hf={hf}>
         Save the date
@@ -225,41 +228,41 @@ export function BodyDeck(p: Props) {
           <BlurText text={String(day).padStart(2, "0")} delay={0.9} step={0.12} />
         </span>
         <span className="border-y border-current/35 py-2 text-[11px] font-semibold uppercase tracking-[0.25em]">
-          <BlurText text={formatWeddingTime(data.eventDate)} delay={1.1} />
+          <BlurText text={timeIn(data.eventDate, lang)} delay={1.1} />
         </span>
       </div>
       <Rise d={1.3}>
         <p className={`${hf} mt-3 text-sm uppercase tracking-[0.3em]`}>
-          Tháng {month} · {year}
+          {monthYearIn(month, year, lang)}
         </p>
-        <p className="mt-1 text-sm italic text-[var(--muted)]">(Tức {formatLunarDate(data.eventDate)})</p>
+        {lang === "vi" && <p className="mt-1 text-sm italic text-[var(--muted)]">(Tức {formatLunarDate(data.eventDate)})</p>}
         <p className={`${hf} mt-6 text-xl font-semibold`}>{data.venueName}</p>
         <p className="mt-1 text-sm text-[var(--muted)]">{data.venueAddress}</p>
         {data.message && <p className={`${hf} mx-auto mt-5 max-w-sm whitespace-pre-line italic leading-relaxed`}>{data.message}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Pill href={data.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`}>📍 Chỉ đường</Pill>
-          <Pill href={googleCalendarUrl({ title: `Đám cưới ${data.groomName} & ${data.brideName}`, start: data.eventDate, location: where })}>
-            📅 Thêm vào lịch
+          <Pill href={data.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`}>{tx.directions}</Pill>
+          <Pill href={googleCalendarUrl({ title: tx.weddingOf(data.groomName, data.brideName), start: data.eventDate, location: where })}>
+            {tx.addToCalendar}
           </Pill>
         </div>
       </Rise>
     </div>
   ));
 
-  add("Địa điểm & lịch trình", (n) => (
+  add(tx.deckVenue, (n) => (
     <div id="inv-venue">
       <Kicker n={n} hf={hf}>
         The day
       </Kicker>
       <p className={`${nf} text-4xl text-[var(--accent)]`}>
-        <BlurText text="Đếm ngược ngày vui" />
+        <BlurText text={tx.deckCountdown} />
       </p>
       <Rise d={0.6} className="mt-6">
         <Countdown target={data.eventDate.toISOString()} nf={hf} />
       </Rise>
       {p.timeline.length > 0 && (
         <Rise d={0.9} className="mt-9">
-          <p className={`${hf} mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Lịch trình</p>
+          <p className={`${hf} mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.schedule}</p>
           <ol className="mx-auto max-w-xs">
             {p.timeline.map((item, i) => (
               <li key={i} className="sd-rise grid grid-cols-[4.5rem_auto_1fr] items-center gap-3 text-left" style={{ "--d": `${1 + i * 0.15}s` } as CSSProperties}>
@@ -276,7 +279,7 @@ export function BodyDeck(p: Props) {
       )}
       {p.events.length > 1 && (
         <Rise d={1.2} id="inv-events" className="mt-9 space-y-3 text-left">
-          <p className={`${hf} text-center text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Các lễ cưới</p>
+          <p className={`${hf} text-center text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.eventsTitle}</p>
           {p.events.map((e, i) => (
             <div key={i} className={`border-l-2 py-1 pl-4 ${e === p.primary ? "border-[var(--accent)]" : "border-[var(--accent)]/30"}`}>
               <p className={`${hf} text-lg`}>
@@ -284,7 +287,7 @@ export function BodyDeck(p: Props) {
                 {p.showSide && e.side !== "both" && <span className="ml-2 text-[10px] uppercase tracking-wider text-[var(--accent)]">{SIDE_LABEL[e.side]}</span>}
               </p>
               <p className="text-sm">
-                {formatWeddingTime(e.date)} · {new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(e.date)}
+                {timeIn(e.date, lang)} · {longDateIn(e.date, lang)}
               </p>
               <p className="text-xs text-[var(--muted)]">
                 {e.venueName} · {e.venueAddress}
@@ -295,7 +298,7 @@ export function BodyDeck(p: Props) {
       )}
       <Rise d={1.3} className="mt-8 overflow-hidden rounded-lg border border-[var(--accent)]/25">
         <iframe
-          title={`Bản đồ đến ${data.venueName}`}
+          title={tx.mapTo(data.venueName)}
           src={`https://www.google.com/maps?q=${encodeURIComponent(where)}&output=embed`}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
@@ -306,13 +309,13 @@ export function BodyDeck(p: Props) {
   ));
 
   if (p.gallery.length > 1) {
-    add("Album ảnh", (n) => (
+    add(tx.deckAlbum, (n) => (
       <div id="inv-album">
         <Kicker n={n} hf={hf}>
           Our moments
         </Kicker>
         <p className={`${nf} mb-6 text-4xl text-[var(--accent)]`}>
-          <BlurText text="Album ảnh cưới" />
+          <BlurText text={tx.albumTitle} />
         </p>
         <Gallery photos={p.gallery} kind={p.album?.style ?? "auto"} seconds={p.albumSeconds} layout="vintage" captionFont={nf} />
       </div>
@@ -322,7 +325,7 @@ export function BodyDeck(p: Props) {
   const hasDress = !!data.dressCode || data.dressColors.length > 0;
   const hasHotel = !!data.hotelName;
   if (hasDress || hasHotel || p.gift) {
-    add("Thông tin thêm", (n) => (
+    add(tx.deckMore, (n) => (
       <div>
         <Kicker n={n} hf={hf}>
           Details
@@ -330,7 +333,7 @@ export function BodyDeck(p: Props) {
         {hasDress && (
           <div id="inv-dress">
             <p className={`${nf} text-4xl text-[var(--accent)]`}>
-              <BlurText text="Trang phục gợi ý" />
+              <BlurText text={tx.dressTitle} />
             </p>
             {data.dressCode && (
               <Rise d={0.5}>
@@ -348,21 +351,21 @@ export function BodyDeck(p: Props) {
         )}
         {hasHotel && (
           <Rise d={0.9} id="inv-hotel" className={hasDress ? "mt-10 border-t border-[var(--accent)]/20 pt-8" : ""}>
-            <p className={`${hf} text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Khách sạn gợi ý</p>
+            <p className={`${hf} text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.hotelTitle}</p>
             <p className={`${hf} mt-2 text-2xl`}>{data.hotelName}</p>
             {data.hotelAddress && <p className="mx-auto mt-1 max-w-xs whitespace-pre-line text-sm text-[var(--muted)]">{data.hotelAddress}</p>}
             <div className="mt-4">
               <Pill
                 href={data.hotelUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.hotelName} ${data.hotelAddress ?? ""}`)}`}
               >
-                🏨 Xem khách sạn
+                {tx.viewHotel}
               </Pill>
             </div>
           </Rise>
         )}
         {p.gift && (
           <Rise d={1.1} id="inv-gift" className={hasDress || hasHotel ? "mt-10 border-t border-[var(--accent)]/20 pt-8" : ""}>
-            <p className={`${hf} mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Hộp quà mừng cưới</p>
+            <p className={`${hf} mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.giftTitle}</p>
             {p.gift}
           </Rise>
         )}
@@ -371,14 +374,14 @@ export function BodyDeck(p: Props) {
   }
 
   if (p.rsvp) {
-    add("Xác nhận tham dự", (n) => (
+    add(tx.deckRsvp, (n) => (
       <div className="text-left">
         <div className="text-center">
           <Kicker n={n} hf={hf}>
             RSVP
           </Kicker>
           <p className={`${nf} mb-6 text-4xl text-[var(--accent)]`}>
-            <BlurText text="Bạn sẽ đến chứ?" />
+            <BlurText text={tx.deckWillYouCome} />
           </p>
         </div>
         <Rise d={0.5}>{p.rsvp}</Rise>
@@ -386,7 +389,7 @@ export function BodyDeck(p: Props) {
     ));
   }
 
-  add("Lời chúc", (n) => (
+  add(tx.deckWishes, (n) => (
     <div>
       <Kicker n={n} hf={hf}>
         With love
@@ -394,7 +397,7 @@ export function BodyDeck(p: Props) {
       {(p.wishForm || data.wishes.length > 0) && (
         <div className="text-left">
           <p className={`${nf} mb-5 text-center text-4xl text-[var(--accent)]`}>
-            <BlurText text="Sổ lưu bút" />
+            <BlurText text={tx.guestbookTitle} />
           </p>
           {p.wishForm}
           {data.wishes.length > 0 && (
@@ -411,7 +414,7 @@ export function BodyDeck(p: Props) {
       )}
       {(data.tracks.length > 0 || p.songRequestForm) && (
         <div id="inv-music" className="mt-10 border-t border-[var(--accent)]/20 pt-8">
-          <p className={`${hf} mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>Trạm phát nhạc</p>
+          <p className={`${hf} mb-5 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--muted)]`}>{tx.musicTitle}</p>
           {data.tracks.length > 0 && <StationPlayer headingFont={hf} />}
           {p.songRequestForm && <div className="mt-6 text-left">{p.songRequestForm}</div>}
         </div>
@@ -421,14 +424,14 @@ export function BodyDeck(p: Props) {
         <p className={`${nf} mt-4 text-5xl text-[var(--accent)]`}>
           <BlurText text="Thank you!" delay={0.3} />
         </p>
-        <p className="mt-2 text-[var(--muted)]">Rất hân hạnh được đón tiếp</p>
+        <p className="mt-2 text-[var(--muted)]">{tx.thanksLine}</p>
         <p className={`${nf} mt-3 text-2xl`}>
           {data.groomName} &amp; {data.brideName}
         </p>
         <p className="mt-1 text-xs tracking-[0.3em] text-[var(--muted)]">{p.shortDate}</p>
         {p.showBranding && (
           <p className="mt-8 text-xs text-[var(--muted)] opacity-70">
-            Thiệp được tạo bởi{" "}
+            {tx.madeWith}{" "}
             <Link href="/" prefetch={false} className="underline">
               {SITE_NAME}
             </Link>
