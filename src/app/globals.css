@@ -17,9 +17,11 @@ body {
 
 /* Lưới chưa khai báo cột (`grid` trơn, thường là bản điện thoại của `sm:grid-cols-2`):
    một cột co được, để chữ `truncate`, ô ngày giờ hay link dài không đẩy trang rộng ra
-   (cột `auto` mặc định lớn theo nội dung). Nằm ở base nên mọi `grid-cols-*` vẫn thắng. */
+   (cột `auto` mặc định lớn theo nội dung). Nằm ở base nên mọi `grid-cols-*` vẫn thắng.
+   Trừ lưới căn giữa nội dung (`place-content-center`, `justify-center`: ô tròn chứa biểu tượng, số):
+   cột 1fr chiếm hết bề ngang thì nội dung bị dồn sang trái. */
 @layer base {
-  .grid {
+  .grid:not([class*="place-content-"]):not([class*="justify-center"]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
