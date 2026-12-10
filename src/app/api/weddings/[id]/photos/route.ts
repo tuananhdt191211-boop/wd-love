@@ -1,3 +1,5 @@
+import { msgIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 import { revalidateTag } from "next/cache";
 import { weddingTag } from "@/lib/public-data";
 import { UploadError, savePhoto } from "@/lib/uploads";
@@ -13,8 +15,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/weddings/[id]/p
     revalidateTag(weddingTag(wedding.slug), { expire: 0 });
     return Response.json({ ok: true });
   } catch (err) {
-    if (err instanceof UploadError) return Response.json({ error: err.message }, { status: err.status });
+    if (err instanceof UploadError) return Response.json({ error: msgIn(await getSiteLang(), err.message) }, { status: err.status });
     console.error(err);
-    return Response.json({ error: "Có lỗi xảy ra, vui lòng thử lại" }, { status: 500 });
+    return Response.json({ error: msgIn(await getSiteLang(), "Có lỗi xảy ra, vui lòng thử lại") }, { status: 500 });
   }
 }

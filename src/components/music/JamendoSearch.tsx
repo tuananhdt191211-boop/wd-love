@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDuration, type JamendoResult } from "@/lib/tracks";
 import { togglePreview, usePreview } from "./preview";
+import { useTr } from "@/components/useSiteLang";
 
 type Chip = { label: string; tag: string };
 
@@ -25,6 +26,7 @@ type Props = {
  */
 export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason, placeholder }: Props) {
   const [query, setQuery] = useState("");
+  const tr = useTr();
   const [tag, setTag] = useState(chips[0]?.tag ?? "");
   const [results, setResults] = useState<JamendoResult[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,7 +48,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
     setLoading(false);
     if (!res?.ok || !data?.tracks) {
       setResults([]);
-      setStatus({ text: data?.error ?? "Không tìm được, kiểm tra mạng rồi thử lại", error: true });
+      setStatus({ text: data?.error ?? tr("Không tìm được, kiểm tra mạng rồi thử lại", "Search failed, check your network and try again"), error: true });
       return;
     }
     setResults(data.tracks);
@@ -61,7 +63,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
 
   async function add(r: JamendoResult) {
     setAdding(r.jamendoId);
-    const out = await onAdd(r).catch(() => ({ ok: false, message: "Không thêm được, thử lại nhé" }));
+    const out = await onAdd(r).catch(() => ({ ok: false, message: tr("Không thêm được, thử lại nhé", "Could not add it, please try again") }));
     setAdding(null);
     setStatus({ text: out.message, error: !out.ok });
   }
@@ -87,13 +89,13 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
               search(query, tag);
             }
           }}
-          placeholder={placeholder ?? "Tìm bằng tiếng Anh: love, piano, wedding…"}
+          placeholder={placeholder ?? tr("Tìm bằng tiếng Anh: love, piano, wedding…", "Search: love, piano, wedding…")}
           className="field-input min-w-0 flex-1"
-          aria-label="Tìm nhạc Jamendo"
+          aria-label={tr("Tìm nhạc Jamendo", "Search Jamendo")}
           enterKeyHint="search"
         />
         <button type="button" onClick={() => search(query, tag)} disabled={loading} className="btn-secondary shrink-0 px-4 disabled:opacity-50">
-          {loading ? "Đang tìm…" : "Tìm"}
+          {loading ? tr("Đang tìm…", "Searching…") : tr("Tìm", "Search")}
         </button>
       </div>
 
@@ -115,8 +117,8 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
       {status && <p className={`text-sm ${status.error ? "text-red-600" : "text-emerald-700"}`}>{status.text}</p>}
 
       <ul className={`max-h-96 divide-y divide-stone-100 overflow-y-auto rounded-xl border border-stone-200 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-        {results === null && <li className="px-3 py-6 text-center text-sm text-stone-500">Đang tải gợi ý…</li>}
-        {results?.length === 0 && !status?.error && <li className="px-3 py-6 text-center text-sm text-stone-500">Không có bài phù hợp, thử từ khóa khác nhé.</li>}
+        {results === null && <li className="px-3 py-6 text-center text-sm text-stone-500">{tr("Đang tải gợi ý…", "Loading suggestions…")}</li>}
+        {results?.length === 0 && !status?.error && <li className="px-3 py-6 text-center text-sm text-stone-500">{tr("Không có bài phù hợp, thử từ khóa khác nhé.", "No matching tracks, try other words.")}</li>}
         {results?.map((r) => {
           const key = `jm:${r.jamendoId}`;
           const playing = listening === key;
@@ -127,7 +129,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
                 type="button"
                 onClick={() => togglePreview(key, r.audioUrl)}
                 className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-stone-100"
-                aria-label={playing ? "Dừng nghe thử" : `Nghe thử ${r.title}`}
+                aria-label={playing ? tr("Dừng nghe thử", "Stop preview") : tr(`Nghe thử ${r.title}`, `Preview ${r.title}`)}
               >
                 {r.coverUrl && (
                   // eslint-disable-next-line @next/next/no-img-element -- ảnh bìa nhỏ từ Jamendo
@@ -145,7 +147,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
                     <>
                       {" · "}
                       <a href={r.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted hover:text-stone-800">
-                        Giấy phép CC
+                        {tr("Giấy phép CC", "CC licence")}
                       </a>
                     </>
                   )}
@@ -157,7 +159,7 @@ export function JamendoSearch({ chips, addLabel, isAdded, onAdd, disabledReason,
                 disabled={added || !!disabledReason || adding !== null}
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${added ? "bg-emerald-50 text-emerald-700" : "bg-brand/10 text-brand hover:bg-brand/20"} disabled:cursor-default ${!added ? "disabled:opacity-40" : ""}`}
               >
-                {added ? "✓ Đã thêm" : adding === r.jamendoId ? "Đang thêm…" : addLabel}
+                {added ? `✓ ${tr("Đã thêm", "Added")}` : adding === r.jamendoId ? tr("Đang thêm…", "Adding…") : addLabel}
               </button>
             </li>
           );

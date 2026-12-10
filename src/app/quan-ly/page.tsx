@@ -1,28 +1,29 @@
 import Link from "next/link";
 import { getMyWeddings } from "@/lib/dal";
 import { formatWeddingDate } from "@/lib/dates";
-import { PLANS } from "@/lib/plans";
+import { planLabel } from "@/lib/plan-features";
+import { getTr } from "@/lib/site-lang-server";
 import { getTemplate } from "@/templates";
 import { Icon } from "@/components/MenuIcon";
 
-export const metadata = { title: "Thiệp của tôi" };
+export const metadata = { title: "Thiệp của tôi · My invitations" };
 
 export default async function DashboardPage() {
-  const weddings = await getMyWeddings();
+  const [weddings, t] = await Promise.all([getMyWeddings(), getTr()]);
 
   return (
     <>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Thiệp của tôi</h1>
+        <h1 className="text-2xl font-bold">{t("Thiệp của tôi", "My invitations")}</h1>
         <Link href="/quan-ly/tao-moi" className="btn-primary">
-          + Tạo thiệp mới
+          + {t("Tạo thiệp mới", "New invitation")}
         </Link>
       </div>
 
       {weddings.length === 0 ? (
         <div className="card mt-8 text-center">
           <p className="text-4xl"><Icon name="invite" /></p>
-          <p className="mt-3 text-stone-600">Bạn chưa có thiệp nào. Tạo thiệp đầu tiên chỉ mất vài phút.</p>
+          <p className="mt-3 text-stone-600">{t("Bạn chưa có thiệp nào. Tạo thiệp đầu tiên chỉ mất vài phút.", "No invitations yet. Your first one takes only a few minutes.")}</p>
         </div>
       ) : (
         <ul className="ui-reveal-grid mt-8 grid gap-4 sm:grid-cols-2">
@@ -38,12 +39,12 @@ export default async function DashboardPage() {
                       w.plan === "FREE" ? "bg-stone-100 text-stone-600" : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {PLANS[w.plan].label}
+                    {planLabel(w.plan, t.lang)}
                   </span>
                 </div>
-                <p className="mt-1 text-sm capitalize text-stone-600">{formatWeddingDate(w.eventDate)}</p>
+                <p className="mt-1 text-sm capitalize text-stone-600">{formatWeddingDate(w.eventDate, t.lang)}</p>
                 <p className="mt-3 text-xs text-stone-500">
-                  Mẫu {getTemplate(w.templateId).name} · {w._count.rsvps} phản hồi · {w._count.photos} ảnh
+                  {t("Mẫu", "Template")} {getTemplate(w.templateId).name} · {w._count.rsvps} {t("phản hồi", "RSVPs")} · {w._count.photos} {t("ảnh", "photos")}
                 </p>
               </Link>
             </li>

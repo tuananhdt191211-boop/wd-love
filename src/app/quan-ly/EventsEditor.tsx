@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { FieldErrors } from "@/components/ui";
 import { formatWeddingDate, formatWeddingTime, parseVietnamDateTime } from "@/lib/dates";
-import { MAX_EXTRA_EVENTS, SIDES, type EventInput, type Side } from "@/lib/events";
+import { MAX_EXTRA_EVENTS, SIDES, SIDES_EN, type EventInput, type Side } from "@/lib/events";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { formatLunarDate } from "@/lib/lunar";
 
 type Item = EventInput & { key: number };
@@ -18,21 +19,25 @@ type Props = {
   familyAddress: (side: "groom" | "bride") => string;
 };
 
-const PRESETS: { label: string; make: (addr: Props["familyAddress"]) => EventInput }[] = [
+const PRESETS: { label: string; labelEn: string; make: (addr: Props["familyAddress"]) => EventInput }[] = [
   {
     label: "Lễ Vu Quy (nhà gái)",
+    labelEn: "Bride's family ceremony",
     make: (addr) => ({ title: "Lễ Vu Quy", date: "", venueName: "Tư gia nhà gái", venueAddress: addr("bride"), mapUrl: "", side: "bride" }),
   },
   {
     label: "Lễ Thành Hôn (nhà trai)",
+    labelEn: "Wedding at the groom's home",
     make: (addr) => ({ title: "Lễ Thành Hôn", date: "", venueName: "Tư gia nhà trai", venueAddress: addr("groom"), mapUrl: "", side: "groom" }),
   },
   {
     label: "Tiệc cưới",
+    labelEn: "Reception",
     make: () => ({ title: "Tiệc Cưới", date: "", venueName: "", venueAddress: "", mapUrl: "", side: "both" }),
   },
   {
     label: "Lễ khác",
+    labelEn: "Other",
     make: () => ({ title: "", date: "", venueName: "", venueAddress: "", mapUrl: "", side: "both" }),
   },
 ];
@@ -54,6 +59,8 @@ function parse(value: string): Item[] {
 export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: Props) {
   const [items, setItems] = useState(() => parse(defaultValue));
   const nextKey = useRef(items.length);
+  const tr = useTr();
+  const ui = useSiteLang();
 
   const update = (next: Item[]) => {
     setItems(next);
@@ -76,18 +83,18 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
         return (
           <fieldset key={e.key} className="rounded-xl border border-stone-200 p-4">
             <legend className="flex items-center gap-2 px-1 text-sm font-semibold">
-              Lễ thêm {i + 1}
+              {tr("Lễ thêm", "Extra ceremony")} {i + 1}
               <button
                 type="button"
                 onClick={() => update(items.filter((x) => x.key !== e.key))}
                 className="text-xs font-normal text-red-600 hover:underline"
               >
-                Xóa lễ này
+                {tr("Xóa lễ này", "Remove")}
               </button>
             </legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="field-label">Tên lễ *</span>
+                <span className="field-label">{tr("Tên lễ *", "Ceremony name *")}</span>
                 <input
                   value={e.title}
                   onChange={(ev) => set(e.key, { title: ev.target.value })}
@@ -99,17 +106,17 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
                 />
               </label>
               <label className="block">
-                <span className="field-label">Dành cho</span>
+                <span className="field-label">{tr("Dành cho", "For")}</span>
                 <select value={e.side} onChange={(ev) => set(e.key, { side: ev.target.value as Side })} className="field-input">
                   {SIDES.map(([v, label]) => (
                     <option key={v} value={v}>
-                      {label}
+                      {ui === "en" ? SIDES_EN[v] : label}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="block sm:col-span-2">
-                <span className="field-label">Ngày giờ *</span>
+                <span className="field-label">{tr("Ngày giờ *", "Date and time *")}</span>
                 <input
                   type="datetime-local"
                   value={e.date}
@@ -119,13 +126,13 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
                 />
                 {date && (
                   <span className="mt-1 block text-xs text-stone-600">
-                    <span className="capitalize">{formatWeddingDate(date)}</span> lúc {formatWeddingTime(date)} · Âm lịch:{" "}
+                    <span className="capitalize">{formatWeddingDate(date, ui)}</span> {tr("lúc", "at")} {formatWeddingTime(date)} · {tr("Âm lịch:", "Lunar:")}{" "}
                     {formatLunarDate(date)}
                   </span>
                 )}
               </label>
               <label className="block">
-                <span className="field-label">Địa điểm *</span>
+                <span className="field-label">{tr("Địa điểm *", "Venue *")}</span>
                 <input
                   value={e.venueName}
                   onChange={(ev) => set(e.key, { venueName: ev.target.value })}
@@ -136,7 +143,7 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
                 />
               </label>
               <label className="block">
-                <span className="field-label">Địa chỉ *</span>
+                <span className="field-label">{tr("Địa chỉ *", "Address *")}</span>
                 <input
                   value={e.venueAddress}
                   onChange={(ev) => set(e.key, { venueAddress: ev.target.value })}
@@ -146,13 +153,13 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
                 />
               </label>
               <label className="block sm:col-span-2">
-                <span className="field-label">Link Google Maps</span>
+                <span className="field-label">{tr("Link Google Maps", "Google Maps link")}</span>
                 <input
                   type="url"
                   value={e.mapUrl}
                   onChange={(ev) => set(e.key, { mapUrl: ev.target.value })}
                   maxLength={500}
-                  placeholder="https://maps.app.goo.gl/... (không bắt buộc)"
+                  placeholder={tr("https://maps.app.goo.gl/... (không bắt buộc)", "https://maps.app.goo.gl/... (optional)")}
                   className="field-input"
                 />
               </label>
@@ -165,7 +172,7 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
 
       {items.length < MAX_EXTRA_EVENTS && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm font-semibold text-stone-700">+ Thêm lễ:</span>
+          <span className="text-sm font-semibold text-stone-700">+ {tr("Thêm lễ:", "Add a ceremony:")}</span>
           {PRESETS.map((p) => (
             <button
               key={p.label}
@@ -173,7 +180,7 @@ export function EventsEditor({ defaultValue, errors, onChange, familyAddress }: 
               onClick={() => add(p.make(familyAddress))}
               className="rounded-full border border-dashed border-stone-400 px-3 py-1 text-sm text-stone-700 hover:border-brand hover:text-brand"
             >
-              {p.label}
+              {ui === "en" ? p.labelEn : p.label}
             </button>
           ))}
         </div>

@@ -2,12 +2,13 @@
 
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 import { useFormStatus } from "react-dom";
+import { T } from "@/components/T";
 
 export function SubmitButton({ children, className = "" }: { children: ReactNode; className?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className={`btn-primary ${className}`}>
-      {pending ? "Đang xử lý…" : children}
+      {pending ? <T vi="Đang xử lý…" en="Working…" /> : children}
     </button>
   );
 }

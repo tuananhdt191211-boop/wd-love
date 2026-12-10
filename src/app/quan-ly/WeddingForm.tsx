@@ -8,7 +8,7 @@ import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/compo
 import { formatWeddingDate, formatWeddingTime, parseVietnamDateTime } from "@/lib/dates";
 import { ALBUM_SECONDS, ALBUM_SECONDS_DEFAULT, ALBUM_STYLES, ALBUM_STYLE_LABEL } from "@/lib/album";
 import { encodeDraft } from "@/lib/draft";
-import { SIDES } from "@/lib/events";
+import { SIDES, SIDES_EN } from "@/lib/events";
 import { formatLunarDate } from "@/lib/lunar";
 import { PLANS, limitMessage, nextPlanFor } from "@/lib/plans";
 import type { PickerTrack } from "@/lib/tracks";
@@ -24,6 +24,8 @@ import { Icon, type IconName } from "@/components/MenuIcon";
 import { WEDDING_LANGS, isWeddingLang, type WeddingLang } from "@/templates/i18n";
 import { useAiEnabled } from "@/components/Translatable";
 import { WEDDING_EN_PAIRS, type WeddingEnSource } from "@/lib/translate";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
+import type { L } from "@/components/T";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -37,9 +39,9 @@ type Props = {
 };
 
 type Step = {
-  title: string;
+  title: L;
   icon: IconName;
-  hint: string;
+  hint: L;
   /** id mục trên thiệp để khung xem trước cuộn tới ("top" = đầu thiệp) */
   section: string;
   fields: WeddingFormField[];
@@ -57,45 +59,64 @@ const BANK_FIELDS: WeddingFormField[] = [
 ];
 
 const STEPS: Step[] = [
-  { title: "Mẫu thiệp", icon: "palette", hint: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", section: "top", fields: ["templateId", "lang"], required: ["templateId"] },
   {
-    title: "Cặp đôi",
+    title: { vi: "Mẫu thiệp", en: "Template" },
+    icon: "palette",
+    hint: { vi: "Đổi mẫu bất cứ lúc nào, thông tin đã nhập được giữ nguyên.", en: "Change the template any time, everything you typed is kept." },
+    section: "top",
+    fields: ["templateId", "lang"],
+    required: ["templateId"],
+  },
+  {
+    title: { vi: "Cặp đôi", en: "Couple" },
     icon: "users",
-    hint: "Tên hai bạn và đôi lời giới thiệu. Thông tin gia đình không bắt buộc.",
+    hint: { vi: "Tên hai bạn và đôi lời giới thiệu. Thông tin gia đình không bắt buộc.", en: "Your names and a few words about you. Family details are optional." },
     section: "inv-couple",
     fields: ["groomName", "brideName", "coupleStory", "coupleStoryEn", "groomFather", "groomMother", "groomFamilyAddress", "brideFather", "brideMother", "brideFamilyAddress"],
     required: ["groomName", "brideName"],
   },
   {
-    title: "Lễ cưới",
+    title: { vi: "Lễ cưới", en: "Ceremony" },
     icon: "heart",
-    hint: "Ngày giờ, địa điểm và lịch trình. Ngày âm lịch được tự tính. Hai họ tổ chức lễ khác ngày, khác nơi thì thêm lễ ở cuối bước.",
+    hint: {
+      vi: "Ngày giờ, địa điểm và lịch trình. Ngày âm lịch được tự tính. Hai họ tổ chức lễ khác ngày, khác nơi thì thêm lễ ở cuối bước.",
+      en: "Date, venue and timeline. The lunar date is calculated for you. If the families hold ceremonies on other days or places, add them at the end of this step.",
+    },
     section: "inv-ceremony",
     fields: ["eventTitle", "eventDate", "venueName", "venueAddress", "mapUrl", "eventSide", "message", "messageEn", "eventTitleEn", "timeline", "extraEvents"],
     required: ["eventDate", "venueName", "venueAddress"],
   },
   {
-    title: "Album",
+    title: { vi: "Album", en: "Album" },
     icon: "image",
-    hint: "Cách album ảnh hiện trên thiệp: theo mẫu, carousel 3D hay lật ảnh, và bao nhiêu giây thì tự chuyển ảnh.",
+    hint: {
+      vi: "Cách album ảnh hiện trên thiệp: theo mẫu, carousel 3D hay lật ảnh, và bao nhiêu giây thì tự chuyển ảnh.",
+      en: "How the photo album shows: template default, 3D carousel or flip prints, and how many seconds between photos.",
+    },
     section: "inv-album",
     fields: ["albumStyle", "albumSeconds"],
   },
   {
-    title: "Nhạc",
+    title: { vi: "Nhạc", en: "Music" },
     icon: "music",
-    hint: "Trạm phát nhạc: chọn bài phát trên thiệp và cho khách gửi yêu cầu bài hát.",
+    hint: { vi: "Trạm phát nhạc: chọn bài phát trên thiệp và cho khách gửi yêu cầu bài hát.", en: "Music station: pick the songs on the invitation and let guests request songs." },
     section: "inv-music",
     fields: ["tracks", "musicShuffle", "songRequests"],
   },
   {
-    title: "Trang phục",
+    title: { vi: "Trang phục", en: "Dress code" },
     icon: "dress",
-    hint: "Gợi ý trang phục và khách sạn cho khách ở xa. Không bắt buộc.",
+    hint: { vi: "Gợi ý trang phục và khách sạn cho khách ở xa. Không bắt buộc.", en: "Dress suggestions and a hotel for guests from far away. Optional." },
     section: "inv-dress",
     fields: ["dressCode", "dressColors", "hotelName", "hotelAddress", "hotelUrl"],
   },
-  { title: "Quà mừng", icon: "gift", hint: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", section: "inv-gift", fields: BANK_FIELDS },
+  {
+    title: { vi: "Quà mừng", en: "Gifts" },
+    icon: "gift",
+    hint: { vi: "Khách quét mã QR để chuyển khoản mừng cưới. Không bắt buộc.", en: "Guests scan a QR code to send a wedding gift by bank transfer. Optional." },
+    section: "inv-gift",
+    fields: BANK_FIELDS,
+  },
 ];
 
 /** Trường không tính khi xét "đã điền" (luôn có giá trị mặc định) */
@@ -115,6 +136,20 @@ const STORY_SAMPLES = [
   "Đi qua bao ngày tháng cùng nhau, cuối cùng tụi mình cũng chọn dừng chân ở bến đỗ mang tên gia đình. Hẹn gặp bạn trong ngày vui nhất của chúng mình!",
   "Từ hai người xa lạ, chúng mình đã cùng nhau đi qua bao mùa mưa nắng. Và giờ đây, chúng mình chọn nắm tay nhau về chung một nhà.",
   "Cảm ơn bạn đã đồng hành cùng tụi mình suốt chặng đường qua. Ngày vui này sẽ trọn vẹn hơn khi có bạn!",
+];
+const TIMELINE_PRESETS_EN: [string, string][] = [
+  ["Evening party", "17:30 Guests arrive\n18:00 Ceremony\n18:30 Dinner\n20:30 Farewell"],
+  ["Lunch party", "10:30 Guests arrive\n11:00 Ceremony\n11:30 Lunch\n13:30 Farewell"],
+  ["At home", "08:00 Bride's family ceremony\n09:30 Bride procession\n10:30 Groom's family ceremony\n11:30 Celebration"],
+];
+const INVITE_SAMPLES_EN = [
+  "We would be honoured by your presence as we celebrate our wedding.",
+  "Together with our families, we invite you to celebrate our marriage.",
+  "We can't wait to share this special day with you!",
+];
+const STORY_SAMPLES_EN = [
+  "After many years side by side, we have chosen to build a home together. See you on the happiest day of our lives!",
+  "From two strangers to one family: thank you for walking this road with us.",
 ];
 const TIMELINE_PRESETS: [string, string][] = [
   ["Tiệc tối", "17:30 Đón khách\n18:00 Làm lễ\n18:30 Khai tiệc\n20:30 Tiễn khách"],
@@ -141,6 +176,7 @@ export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: 
     setDraft(d && (!rest.weddingId || d.base === base) && JSON.stringify({ ...rest.defaults, ...d.v }) !== base ? d : null);
   }
   const [bannerHidden, setBannerHidden] = useState(false);
+  const tr = useTr();
   const defaults = draft
     ? { ...rest.defaults, ...draft.v, ...(pickedTemplate ? { templateId: rest.defaults.templateId } : {}) }
     : rest.defaults;
@@ -156,20 +192,20 @@ export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: 
       {draft && !bannerHidden && (
         <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span className="flex-1">
-            <Icon name="edit" /> Đã khôi phục thông tin bạn điền dở lúc <b>{draftTime(draft.at)}</b>
-            {rest.weddingId ? " (chưa lưu vào thiệp)." : "."}
-            {pickedTemplate && " Mẫu thiệp dùng mẫu bạn vừa chọn."}
+            <Icon name="edit" /> {tr("Đã khôi phục thông tin bạn điền dở lúc", "Restored what you were filling in at")} <b>{draftTime(draft.at)}</b>
+            {rest.weddingId ? tr(" (chưa lưu vào thiệp).", " (not saved to the invitation yet).") : "."}
+            {pickedTemplate && tr(" Mẫu thiệp dùng mẫu bạn vừa chọn.", " The template is the one you just picked.")}
           </span>
           <button
             type="button"
             onClick={() => {
-              if (!confirm("Bỏ bản nháp và quay về thông tin ban đầu?")) return;
+              if (!confirm(tr("Bỏ bản nháp và quay về thông tin ban đầu?", "Discard the draft and go back to the saved details?"))) return;
               clear();
               setDraft(null);
             }}
             className="font-semibold underline underline-offset-2"
           >
-            Bỏ bản nháp
+            {tr("Bỏ bản nháp", "Discard draft")}
           </button>
         </div>
       )}
@@ -187,8 +223,9 @@ export function WeddingForm(props: Props & { draftKey: string; pickedTemplate?: 
 
 function draftTime(at: number) {
   const d = new Date(at);
-  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  return d.toDateString() === new Date().toDateString() ? time : `${time} ${d.toLocaleDateString("vi-VN")}`;
+  const loc = typeof document !== "undefined" && document.documentElement.dataset.lang === "en" ? "en-US" : "vi-VN";
+  const time = d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? time : `${time} ${d.toLocaleDateString(loc)}`;
 }
 
 function WeddingFormInner({
@@ -204,6 +241,8 @@ function WeddingFormInner({
   onSaved,
 }: Props & { isNew: boolean; onDraft: (v: WeddingFormValues) => void; onSaved: () => void }) {
   const [state, formAction] = useActionState(action, {});
+  const tr = useTr();
+  const ui = useSiteLang();
   const v: WeddingFormValues = { ...initial, ...state.values };
   const e = state.errors ?? {};
   const limits = PLANS[plan];
@@ -337,10 +376,10 @@ function WeddingFormInner({
         {/* Thanh các bước */}
         <div className="mb-2 flex items-center justify-between text-xs text-stone-500">
           <span>
-            Bước {step + 1}/{STEPS.length}
+            {tr("Bước", "Step")} {step + 1}/{STEPS.length}
           </span>
           <span>
-            Đã điền {doneCount}/{STEPS.length} mục
+            {tr(`Đã điền ${doneCount}/${STEPS.length} mục`, `${doneCount}/${STEPS.length} sections filled`)}
           </span>
         </div>
         <div className="mb-1 h-1.5 overflow-hidden rounded-full bg-stone-100">
@@ -350,7 +389,7 @@ function WeddingFormInner({
           {STEPS.map((s, i) => {
             const hasError = s.fields.some((fl) => e[fl]?.length);
             return (
-              <li key={s.title} className="shrink-0">
+              <li key={s.section} className="shrink-0">
                 <button
                   type="button"
                   onClick={() => go(i)}
@@ -360,9 +399,9 @@ function WeddingFormInner({
                   }`}
                 >
                   <span aria-hidden>{done[i] && i !== step ? "✓" : <Icon name={s.icon} />}</span>
-                  {s.title}
-                  {!s.required && i !== 0 && i !== step && !done[i] && <span className="text-[10px] opacity-60">(tùy chọn)</span>}
-                  {hasError && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500" aria-label="Có lỗi" />}
+                  {tr(s.title)}
+                  {!s.required && i !== 0 && i !== step && !done[i] && <span className="text-[10px] opacity-60">({tr("tùy chọn", "optional")})</span>}
+                  {hasError && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-red-500" aria-label={tr("Có lỗi", "Has errors")} />}
                 </button>
               </li>
             );
@@ -370,18 +409,21 @@ function WeddingFormInner({
         </ol>
 
         {STEPS.map((s, i) => (
-          <section key={s.title} data-step={i} hidden={i !== step}>
+          <section key={s.section} data-step={i} hidden={i !== step}>
             <h2 className="text-xl font-semibold">
-              <Icon name={s.icon} /> {s.title}
+              <Icon name={s.icon} /> {tr(s.title)}
             </h2>
-            <p className="mb-6 mt-1 text-sm text-stone-500">{s.hint}</p>
+            <p className="mb-6 mt-1 text-sm text-stone-500">{tr(s.hint)}</p>
 
             {i === 0 && (
               <div className="space-y-8">
                 <fieldset>
-                  <legend className="mb-1 text-sm font-semibold">Ngôn ngữ thiệp</legend>
+                  <legend className="mb-1 text-sm font-semibold">{tr("Ngôn ngữ thiệp", "Invitation language")}</legend>
                   <p className="mb-3 text-sm text-stone-500">
-                    Chữ cố định trên thiệp (nút, tiêu đề, ngày giờ) tự đổi theo ngôn ngữ. Lời mời, câu chuyện, trang phục có ô tiếng Anh riêng ở các bước sau.
+                    {tr(
+                      "Chữ cố định trên thiệp (nút, tiêu đề, ngày giờ) tự đổi theo ngôn ngữ. Lời mời, câu chuyện, trang phục có ô tiếng Anh riêng ở các bước sau.",
+                      "Fixed texts on the invitation (buttons, headings, dates) follow the language. The invitation message, story and dress code get their own English fields in the next steps.",
+                    )}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {WEDDING_LANGS.map((l) => (
@@ -398,9 +440,9 @@ function WeddingFormInner({
                             onChange={() => setLang(l.value)}
                             className="accent-brand"
                           />
-                          {l.label}
+                          {ui === "en" ? l.labelEn : l.label}
                         </span>
-                        <span className="text-sm text-stone-500">{l.hint}</span>
+                        <span className="text-sm text-stone-500">{ui === "en" ? l.hintEn : l.hint}</span>
                       </label>
                     ))}
                   </div>
@@ -413,44 +455,45 @@ function WeddingFormInner({
             {i === 1 && (
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Tên chú rể *" required autoComplete="off" placeholder="VD: Minh Khang" {...f("groomName")} />
-                  <Field label="Tên cô dâu *" required autoComplete="off" placeholder="VD: Thu Hà" {...f("brideName")} />
+                  <Field label={tr("Tên chú rể *", "Groom's name *")} required autoComplete="off" placeholder={tr("VD: Minh Khang", "e.g. Minh Khang")} {...f("groomName")} />
+                  <Field label={tr("Tên cô dâu *", "Bride's name *")} required autoComplete="off" placeholder={tr("VD: Thu Hà", "e.g. Thu Ha")} {...f("brideName")} />
                 </div>
                 <div>
                   <TextArea
-                    label="Đôi lời về hai bạn"
-                    placeholder="Kể ngắn về chuyện tình của hai bạn…"
-                    hint="Ảnh chân dung cô dâu, chú rể chọn ở phần Ảnh cưới."
+                    label={tr("Đôi lời về hai bạn", "About the two of you")}
+                    placeholder={tr("Kể ngắn về chuyện tình của hai bạn…", "A few words about your love story…")}
+                    hint={tr("Ảnh chân dung cô dâu, chú rể chọn ở phần Ảnh cưới.", "Pick the bride and groom portraits under Wedding photos.")}
                     rows={4}
                     maxLength={800}
                     {...f("coupleStory")}
                   />
-                  <Suggestions label="Gợi ý" items={STORY_SAMPLES} onPick={(t) => fill("coupleStory", t)} />
+                  <Suggestions label={tr("Gợi ý", "Ideas")} items={STORY_SAMPLES} onPick={(t) => fill("coupleStory", t)} />
                 </div>
                 <div hidden={!en}>
                   <AiTranslate from={["coupleStory"]} form={form} onDone={refresh} />
                   <TextArea
-                    label="Đôi lời về hai bạn (tiếng Anh)"
+                    label={tr("Đôi lời về hai bạn (tiếng Anh)", "About the two of you (English)")}
                     placeholder="Our story in a few words…"
-                    hint="Bỏ trống thì thiệp tiếng Anh dùng bản tiếng Việt."
+                    hint={tr("Bỏ trống thì thiệp tiếng Anh dùng bản tiếng Việt.", "Leave empty to use the Vietnamese text on the English invitation.")}
                     rows={4}
                     maxLength={800}
                     {...f("coupleStoryEn")}
                   />
+                  <Suggestions label={tr("Gợi ý", "Ideas")} items={STORY_SAMPLES_EN} onPick={(t) => fill("coupleStoryEn", t)} />
                 </div>
-                <SubGroup title="Gia đình hai bên" hint="Bỏ trống thì thiệp không hiện phần này.">
+                <SubGroup title={tr("Gia đình hai bên", "Families")} hint={tr("Bỏ trống thì thiệp không hiện phần này.", "Leave empty to hide this part.")}>
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div className="space-y-3">
-                      <p className="text-sm font-semibold text-brand">Nhà trai</p>
-                      <Field label="Bố (Ông)" placeholder="Nguyễn Văn A" {...f("groomFather")} />
-                      <Field label="Mẹ (Bà)" placeholder="Trần Thị B" {...f("groomMother")} />
-                      <Field label="Địa chỉ" placeholder="Quận 3, TP. Hồ Chí Minh" {...f("groomFamilyAddress")} />
+                      <p className="text-sm font-semibold text-brand">{tr("Nhà trai", "Groom's family")}</p>
+                      <Field label={tr("Bố (Ông)", "Father")} placeholder="Nguyễn Văn A" {...f("groomFather")} />
+                      <Field label={tr("Mẹ (Bà)", "Mother")} placeholder="Trần Thị B" {...f("groomMother")} />
+                      <Field label={tr("Địa chỉ", "Address")} placeholder="Quận 3, TP. Hồ Chí Minh" {...f("groomFamilyAddress")} />
                     </div>
                     <div className="space-y-3">
-                      <p className="text-sm font-semibold text-brand">Nhà gái</p>
-                      <Field label="Bố (Ông)" {...f("brideFather")} />
-                      <Field label="Mẹ (Bà)" {...f("brideMother")} />
-                      <Field label="Địa chỉ" {...f("brideFamilyAddress")} />
+                      <p className="text-sm font-semibold text-brand">{tr("Nhà gái", "Bride's family")}</p>
+                      <Field label={tr("Bố (Ông)", "Father")} {...f("brideFather")} />
+                      <Field label={tr("Mẹ (Bà)", "Mother")} {...f("brideMother")} />
+                      <Field label={tr("Địa chỉ", "Address")} {...f("brideFamilyAddress")} />
                     </div>
                   </div>
                 </SubGroup>
@@ -459,10 +502,10 @@ function WeddingFormInner({
 
             {i === 2 && (
               <div className="space-y-6">
-                <p className="-mt-2 text-sm font-semibold text-brand">Lễ chính</p>
+                <p className="-mt-2 text-sm font-semibold text-brand">{tr("Lễ chính", "Main ceremony")}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <Field label="Tên lễ" list="event-titles" placeholder="Lễ Thành Hôn" {...f("eventTitle")} />
+                    <Field label={tr("Tên lễ", "Ceremony name")} list="event-titles" placeholder="Lễ Thành Hôn" {...f("eventTitle")} />
                     <datalist id="event-titles">
                       {EVENT_TITLES.map((t) => (
                         <option key={t} value={t} />
@@ -471,7 +514,7 @@ function WeddingFormInner({
                   </div>
                   <div>
                     <Field
-                      label="Ngày giờ tổ chức *"
+                      label={tr("Ngày giờ tổ chức *", "Date and time *")}
                       type="datetime-local"
                       required
                       onChange={(ev) => setDate(ev.target.value)}
@@ -479,23 +522,23 @@ function WeddingFormInner({
                     />
                     {parsedDate && !e.eventDate && (
                       <p className="mt-1 text-xs text-stone-600">
-                        <span className="capitalize">{formatWeddingDate(parsedDate)}</span> lúc {formatWeddingTime(parsedDate)}
+                        <span className="capitalize">{formatWeddingDate(parsedDate, ui)}</span> {tr("lúc", "at")} {formatWeddingTime(parsedDate)}
                         <br />
-                        Âm lịch: {formatLunarDate(parsedDate)}
+                        {tr("Âm lịch:", "Lunar date:")} {formatLunarDate(parsedDate)}
                       </p>
                     )}
                   </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Địa điểm *" placeholder="VD: Nhà hàng Hoa Sen, sảnh A" required {...f("venueName")} />
-                  <Field label="Địa chỉ *" placeholder="Số nhà, đường, quận/huyện, tỉnh" required {...f("venueAddress")} />
+                  <Field label={tr("Địa điểm *", "Venue *")} placeholder={tr("VD: Nhà hàng Hoa Sen, sảnh A", "e.g. Hoa Sen Restaurant, Hall A")} required {...f("venueName")} />
+                  <Field label={tr("Địa chỉ *", "Address *")} placeholder={tr("Số nhà, đường, quận/huyện, tỉnh", "Street, district, city")} required {...f("venueAddress")} />
                 </div>
                 <div>
                   <Field
-                    label="Link Google Maps"
+                    label={tr("Link Google Maps", "Google Maps link")}
                     type="url"
                     placeholder="https://maps.app.goo.gl/..."
-                    hint="Không bắt buộc: bỏ trống thì nút Chỉ đường tự tìm theo địa chỉ."
+                    hint={tr("Không bắt buộc: bỏ trống thì nút Chỉ đường tự tìm theo địa chỉ.", "Optional: if empty, the Directions button searches the address.")}
                     {...f("mapUrl")}
                   />
                   <button
@@ -507,62 +550,76 @@ function WeddingFormInner({
                     }}
                     className="mt-1 text-xs font-semibold text-brand hover:underline"
                   >
-                    <Icon name="search" /> Tìm địa điểm trên Google Maps (rồi bấm Chia sẻ → Sao chép đường liên kết, dán vào ô trên)
+                    <Icon name="search" />{" "}
+                    {tr(
+                      "Tìm địa điểm trên Google Maps (rồi bấm Chia sẻ → Sao chép đường liên kết, dán vào ô trên)",
+                      "Find the venue on Google Maps (then Share → Copy link, and paste it above)",
+                    )}
                   </button>
                 </div>
                 <label className="block sm:max-w-xs">
-                  <span className="field-label">Lễ này dành cho</span>
+                  <span className="field-label">{tr("Lễ này dành cho", "This ceremony is for")}</span>
                   <select name="eventSide" defaultValue={v.eventSide} className="field-input">
                     {SIDES.map(([val, label]) => (
                       <option key={val} value={val}>
-                        {label}
+                        {ui === "en" ? SIDES_EN[val] : label}
                       </option>
                     ))}
                   </select>
                   <span className="mt-1 block text-xs text-stone-500">
-                    Chọn một bên khi lễ chỉ mời khách nhà trai hoặc nhà gái (gửi link riêng cho từng bên ở trang quản lý thiệp).
+                    {tr(
+                      "Chọn một bên khi lễ chỉ mời khách nhà trai hoặc nhà gái (gửi link riêng cho từng bên ở trang quản lý thiệp).",
+                      "Pick one side when only the groom's or the bride's guests are invited (send each side its own link from the invitation page).",
+                    )}
                   </span>
                   <FieldErrors errors={e.eventSide} />
                 </label>
                 <div>
-                  <TextArea label="Lời mời" placeholder={INVITE_SAMPLES[0]} rows={3} maxLength={1000} {...f("message")} />
-                  <Suggestions label="Gợi ý" items={INVITE_SAMPLES} onPick={(t) => fill("message", t)} />
+                  <TextArea label={tr("Lời mời", "Invitation message")} placeholder={INVITE_SAMPLES[0]} rows={3} maxLength={1000} {...f("message")} />
+                  <Suggestions label={tr("Gợi ý", "Ideas")} items={INVITE_SAMPLES} onPick={(t) => fill("message", t)} />
                 </div>
                 <div hidden={!en} className="space-y-4">
                   <AiTranslate from={["message", "eventTitle"]} form={form} onDone={refresh} />
                   <TextArea
-                    label="Lời mời (tiếng Anh)"
+                    label={tr("Lời mời (tiếng Anh)", "Invitation message (English)")}
                     placeholder="We would be honoured by your presence as we celebrate our wedding."
-                    hint="Bỏ trống thì thiệp tiếng Anh dùng bản tiếng Việt."
+                    hint={tr("Bỏ trống thì thiệp tiếng Anh dùng bản tiếng Việt.", "Leave empty to use the Vietnamese text on the English invitation.")}
                     rows={3}
                     maxLength={1000}
                     {...f("messageEn")}
                   />
+                  <Suggestions label={tr("Gợi ý", "Ideas")} items={INVITE_SAMPLES_EN} onPick={(t) => fill("messageEn", t)} />
                   <Field
-                    label="Tên lễ chính (tiếng Anh)"
+                    label={tr("Tên lễ chính (tiếng Anh)", "Main ceremony name (English)")}
                     placeholder="Wedding Ceremony"
-                    hint="Bỏ trống thì tự dịch các tên lễ quen thuộc (Lễ Thành Hôn → Wedding ceremony, Lễ Vu Quy → Bride's family ceremony…)."
+                    hint={tr(
+                      "Bỏ trống thì tự dịch các tên lễ quen thuộc (Lễ Thành Hôn → Wedding ceremony, Lễ Vu Quy → Bride's family ceremony…).",
+                      "Leave empty to translate common names automatically (Lễ Thành Hôn → Wedding ceremony, Lễ Vu Quy → Bride's family ceremony…).",
+                    )}
                     maxLength={40}
                     {...f("eventTitleEn")}
                   />
                 </div>
                 <div>
                   <TextArea
-                    label="Lịch trình ngày cưới"
-                    hint='Mỗi mốc một dòng, bắt đầu bằng giờ. VD: "18:00 Làm lễ"'
+                    label={tr("Lịch trình ngày cưới", "Wedding day timeline")}
+                    hint={tr('Mỗi mốc một dòng, bắt đầu bằng giờ. VD: "18:00 Làm lễ"', 'One item per line, starting with the time. E.g. "18:00 Ceremony"')}
                     rows={5}
                     {...f("timeline")}
                   />
                   <Suggestions
-                    label="Mẫu lịch trình"
-                    items={TIMELINE_PRESETS.map(([name]) => name)}
-                    onPick={(name) => fill("timeline", TIMELINE_PRESETS.find(([n]) => n === name)![1])}
+                    label={tr("Mẫu lịch trình", "Timeline presets")}
+                    items={(lang === "en" ? TIMELINE_PRESETS_EN : TIMELINE_PRESETS).map(([name]) => name)}
+                    onPick={(name) => fill("timeline", [...TIMELINE_PRESETS, ...TIMELINE_PRESETS_EN].find(([n]) => n === name)![1])}
                     short
                   />
                 </div>
                 <SubGroup
-                  title="Có thêm lễ ở nơi khác, ngày khác?"
-                  hint="VD: Lễ Vu Quy tại nhà gái ngày 14, Lễ Thành Hôn tại nhà trai ngày 15. Mỗi lễ có ngày giờ, địa điểm, bản đồ riêng và hiện trong mục Các lễ cưới trên thiệp."
+                  title={tr("Có thêm lễ ở nơi khác, ngày khác?", "More ceremonies on other days or places?")}
+                  hint={tr(
+                    "VD: Lễ Vu Quy tại nhà gái ngày 14, Lễ Thành Hôn tại nhà trai ngày 15. Mỗi lễ có ngày giờ, địa điểm, bản đồ riêng và hiện trong mục Các lễ cưới trên thiệp.",
+                    "E.g. the bride's family ceremony on the 14th, the wedding at the groom's home on the 15th. Each has its own date, venue and map, listed under Ceremonies on the invitation.",
+                  )}
                 >
                   <EventsEditor
                     defaultValue={v.extraEvents}
@@ -580,7 +637,7 @@ function WeddingFormInner({
             {i === 3 && (
               <div className="space-y-6">
                 <fieldset>
-                  <legend className="mb-3 text-sm font-semibold">Kiểu album ảnh</legend>
+                  <legend className="mb-3 text-sm font-semibold">{tr("Kiểu album ảnh", "Album style")}</legend>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {ALBUM_STYLES.map((s) => (
                       <label
@@ -589,16 +646,16 @@ function WeddingFormInner({
                       >
                         <span className="flex items-center gap-2 font-semibold">
                           <input type="radio" name="albumStyle" value={s} defaultChecked={(v.albumStyle || "auto") === s} className="accent-brand" />
-                          {ALBUM_STYLE_LABEL[s].title}
+                          {ui === "en" ? ALBUM_STYLE_LABEL[s].titleEn : ALBUM_STYLE_LABEL[s].title}
                         </span>
-                        <span className="text-sm text-stone-500">{ALBUM_STYLE_LABEL[s].hint}</span>
+                        <span className="text-sm text-stone-500">{ui === "en" ? ALBUM_STYLE_LABEL[s].hintEn : ALBUM_STYLE_LABEL[s].hint}</span>
                       </label>
                     ))}
                   </div>
                 </fieldset>
                 <div>
                   <label htmlFor="albumSeconds" className="mb-1 block text-sm font-semibold">
-                    Tự chuyển ảnh sau
+                    {tr("Tự chuyển ảnh sau", "Next photo after")}
                   </label>
                   <select
                     id="albumSeconds"
@@ -608,18 +665,21 @@ function WeddingFormInner({
                   >
                     {ALBUM_SECONDS.map((sec) => (
                       <option key={sec} value={sec}>
-                        {sec === 0 ? "Không tự chuyển" : `${sec} giây`}
+                        {sec === 0 ? tr("Không tự chuyển", "Never") : tr(`${sec} giây`, `${sec} seconds`)}
                       </option>
                     ))}
                   </select>
                   <p className="mt-1 text-sm text-stone-500">
-                    Áp dụng cho Carousel 3D và Lật ảnh (và các mẫu có sẵn carousel). Khách vuốt ngang để xem ảnh khác, chạm vào ảnh
-                    để phóng to; tự chuyển tạm dừng khi khách đang xem.
+                    {tr(
+                      "Áp dụng cho Carousel 3D và Lật ảnh (và các mẫu có sẵn carousel). Khách vuốt ngang để xem ảnh khác, chạm vào ảnh để phóng to; tự chuyển tạm dừng khi khách đang xem.",
+                      "For the 3D carousel and flip prints (and templates with a built-in carousel). Guests swipe to see other photos and tap to zoom; it pauses while they look.",
+                    )}
                   </p>
                   <FieldErrors errors={e.albumSeconds} />
                 </div>
                 <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
-                  Ảnh trong album lấy từ phần <b>Ảnh cưới</b> ở trang quản lý thiệp (cần ít nhất 2 ảnh).
+                  {tr("Ảnh trong album lấy từ phần", "Album photos come from")} <b>{tr("Ảnh cưới", "Wedding photos")}</b>{" "}
+                  {tr("ở trang quản lý thiệp (cần ít nhất 2 ảnh).", "on the invitation page (at least 2 photos).")}
                 </p>
               </div>
             )}
@@ -632,7 +692,7 @@ function WeddingFormInner({
                   ownTracks={ownTracks}
                   defaultValue={v.tracks}
                   maxTracks={limits.maxTracks}
-                  upgradeHint={nextPlanFor(plan, "maxTracks") ? limitMessage(plan, "maxTracks", "trong danh sách phát") : undefined}
+                  upgradeHint={nextPlanFor(plan, "maxTracks") ? limitMessage(plan, "maxTracks", "playlist", ui) : undefined}
                   errors={e.tracks}
                   onChange={refresh}
                 />
@@ -645,10 +705,12 @@ function WeddingFormInner({
                     className="mt-1 h-4 w-4 accent-brand"
                   />
                   <span>
-                    <span className="block font-semibold"><Icon name="shuffle" /> Phát ngẫu nhiên mỗi lần mở thiệp</span>
+                    <span className="block font-semibold"><Icon name="shuffle" /> {tr("Phát ngẫu nhiên mỗi lần mở thiệp", "Shuffle every time the invitation opens")}</span>
                     <span className="block text-sm text-stone-500">
-                      Mỗi lần khách mở thiệp, thứ tự bài được xáo lại nên bài phát đầu tiên sẽ khác nhau. Tắt nếu bạn muốn
-                      luôn phát bài đầu danh sách trước.
+                      {tr(
+                        "Mỗi lần khách mở thiệp, thứ tự bài được xáo lại nên bài phát đầu tiên sẽ khác nhau. Tắt nếu bạn muốn luôn phát bài đầu danh sách trước.",
+                        "Each time a guest opens the invitation the order is shuffled, so the first song changes. Turn it off to always start with the first song.",
+                      )}
                     </span>
                   </span>
                 </label>
@@ -664,9 +726,12 @@ function WeddingFormInner({
                     className="mt-1 h-4 w-4 accent-brand"
                   />
                   <span>
-                    <span className="block font-semibold">Cho khách gửi yêu cầu bài hát</span>
+                    <span className="block font-semibold">{tr("Cho khách gửi yêu cầu bài hát", "Let guests request songs")}</span>
                     <span className="block text-sm text-stone-500">
-                      Khách gửi tên bài muốn nghe kèm lời nhắn. Bạn xem danh sách ở trang quản lý thiệp để gửi ban nhạc/DJ.
+                      {tr(
+                        "Khách gửi tên bài muốn nghe kèm lời nhắn. Bạn xem danh sách ở trang quản lý thiệp để gửi ban nhạc/DJ.",
+                        "Guests send the song they want with a message. You see the list on the invitation page to pass to the band or DJ.",
+                      )}
                     </span>
                   </span>
                 </label>
@@ -675,17 +740,21 @@ function WeddingFormInner({
 
             {i === 5 && (
               <div className="space-y-5">
-                <Field label="Dress code" placeholder="VD: Tông màu pastel, trắng, kem" {...f("dressCode")} />
+                <Field label="Dress code" placeholder={tr("VD: Tông màu pastel, trắng, kem", "e.g. Pastel tones, white, cream")} {...f("dressCode")} />
                 <div hidden={!en}>
                   <AiTranslate from={["dressCode"]} form={form} onDone={refresh} />
-                  <Field label="Dress code (tiếng Anh)" placeholder="E.g. Pastel tones, white, cream" maxLength={200} {...f("dressCodeEn")} />
+                  <Field label={tr("Dress code (tiếng Anh)", "Dress code (English)")} placeholder="E.g. Pastel tones, white, cream" maxLength={200} {...f("dressCodeEn")} />
                 </div>
                 <DressColors defaultValue={v.dressColors} onChange={refresh} />
                 <div className="space-y-3 border-t border-stone-200 pt-5">
-                  <p className="text-sm font-semibold text-brand">Khách sạn gợi ý (cho khách ở xa)</p>
-                  <Field label="Tên khách sạn" placeholder="VD: Khách sạn Hoa Sen" {...f("hotelName")} />
-                  <Field label="Địa chỉ / ghi chú" placeholder="VD: Cách nhà hàng 5 phút, báo tên cô dâu để được giá ưu đãi" {...f("hotelAddress")} />
-                  <Field label="Link đặt phòng hoặc bản đồ" placeholder="https://..." {...f("hotelUrl")} />
+                  <p className="text-sm font-semibold text-brand">{tr("Khách sạn gợi ý (cho khách ở xa)", "Recommended hotel (for guests from far away)")}</p>
+                  <Field label={tr("Tên khách sạn", "Hotel name")} placeholder={tr("VD: Khách sạn Hoa Sen", "e.g. Hoa Sen Hotel")} {...f("hotelName")} />
+                  <Field
+                    label={tr("Địa chỉ / ghi chú", "Address / note")}
+                    placeholder={tr("VD: Cách nhà hàng 5 phút, báo tên cô dâu để được giá ưu đãi", "e.g. 5 minutes from the venue, mention the bride's name for a discount")}
+                    {...f("hotelAddress")}
+                  />
+                  <Field label={tr("Link đặt phòng hoặc bản đồ", "Booking or map link")} placeholder="https://..." {...f("hotelUrl")} />
                 </div>
               </div>
             )}
@@ -694,22 +763,25 @@ function WeddingFormInner({
               <div>
                 {!limits.giftBox && (
                   <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                    Hộp quà mừng là tính năng Premium. Bạn có thể điền trước, hộp quà sẽ hiện trên thiệp sau khi nâng cấp.
+                    {tr(
+                      "Hộp quà mừng là tính năng Premium. Bạn có thể điền trước, hộp quà sẽ hiện trên thiệp sau khi nâng cấp.",
+                      "The gift box is a Premium feature. You can fill it in now; it shows on the invitation after you upgrade.",
+                    )}
                   </p>
                 )}
                 <div className="grid gap-6 sm:grid-cols-2">
                   {(["groom", "bride"] as const).map((side) => (
                     <div key={side} className="space-y-3">
-                      <p className="text-sm font-semibold text-brand">{side === "groom" ? "Chú rể" : "Cô dâu"}</p>
+                      <p className="text-sm font-semibold text-brand">{side === "groom" ? tr("Chú rể", "Groom") : tr("Cô dâu", "Bride")}</p>
                       <label className="block">
-                        <span className="field-label">Ngân hàng</span>
+                        <span className="field-label">{tr("Ngân hàng", "Bank")}</span>
                         <select
                           name={`${side}BankBin`}
                           defaultValue={v[`${side}BankBin`]}
                           className="field-input"
                           aria-invalid={!!e[`${side}BankBin`]?.length}
                         >
-                          <option value="">-- Không dùng --</option>
+                          <option value="">{tr("-- Không dùng --", "-- None --")}</option>
                           {BANKS.map((b) => (
                             <option key={b.bin} value={b.bin}>
                               {b.name}
@@ -718,8 +790,8 @@ function WeddingFormInner({
                         </select>
                         <FieldErrors errors={e[`${side}BankBin`]} />
                       </label>
-                      <Field label="Số tài khoản" inputMode="numeric" {...f(`${side}BankAccount`)} />
-                      <Field label="Tên chủ tài khoản" placeholder="NGUYEN VAN A" style={{ textTransform: "uppercase" }} {...f(`${side}BankHolder`)} />
+                      <Field label={tr("Số tài khoản", "Account number")} inputMode="numeric" {...f(`${side}BankAccount`)} />
+                      <Field label={tr("Tên chủ tài khoản", "Account holder")} placeholder="NGUYEN VAN A" style={{ textTransform: "uppercase" }} {...f(`${side}BankHolder`)} />
                     </div>
                   ))}
                 </div>
@@ -735,27 +807,27 @@ function WeddingFormInner({
         >
           <div className="flex items-center gap-2 sm:gap-3">
             {step > 0 ? (
-              <button type="button" onClick={() => go(step - 1)} className="btn-secondary shrink-0 px-3.5 sm:px-5" aria-label="Quay lại bước trước">
-                ←<span className="hidden sm:inline"> Quay lại</span>
+              <button type="button" onClick={() => go(step - 1)} className="btn-secondary shrink-0 px-3.5 sm:px-5" aria-label={tr("Quay lại bước trước", "Previous step")}>
+                ←<span className="hidden sm:inline"> {tr("Quay lại", "Back")}</span>
               </button>
             ) : (
               <Link href="/quan-ly" className="shrink-0 px-1 text-sm font-semibold text-stone-600">
-                Hủy
+                {tr("Hủy", "Cancel")}
               </Link>
             )}
             {step < last && (
               <button type="button" onClick={next} className="btn-secondary min-w-0 flex-1 truncate px-3 sm:flex-none sm:px-5">
-                <span className="truncate">Tiếp: {STEPS[step + 1].title} →</span>
+                <span className="truncate">{tr("Tiếp:", "Next:")} {tr(STEPS[step + 1].title)} →</span>
               </button>
             )}
             {draftSavedAt && !state.ok && (
-              <span className="ml-auto hidden text-xs text-stone-500 sm:inline" title="Lưu trên trình duyệt này; bấm nút bên cạnh để lưu vào thiệp">
-                ✓ Đã lưu nháp {draftTime(draftSavedAt)}
+              <span className="ml-auto hidden text-xs text-stone-500 sm:inline" title={tr("Lưu trên trình duyệt này; bấm nút bên cạnh để lưu vào thiệp", "Saved in this browser; press the button beside it to save to the invitation")}>
+                ✓ {tr("Đã lưu nháp", "Draft saved")} {draftTime(draftSavedAt)}
               </span>
             )}
             <SubmitButton className={`shrink-0 px-4 sm:px-6 ${step < last ? "" : "ml-auto"} ${draftSavedAt && !state.ok ? "" : "sm:ml-auto"}`}>{submitLabel}</SubmitButton>
           </div>
-          {draftSavedAt && !state.ok && <p className="mt-1.5 text-center text-[11px] text-stone-500 sm:hidden">✓ Đã lưu nháp {draftTime(draftSavedAt)}</p>}
+          {draftSavedAt && !state.ok && <p className="mt-1.5 text-center text-[11px] text-stone-500 sm:hidden">✓ {tr("Đã lưu nháp", "Draft saved")} {draftTime(draftSavedAt)}</p>}
           {state.message && (
             <div className="mt-2 w-full">
               <FormMessage message={state.message} ok={state.ok} />
@@ -782,7 +854,7 @@ function Suggestions({ label, items, onPick, short }: { label: string; items: st
           title={t}
           className="max-w-[16rem] truncate rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700 hover:bg-brand/10 hover:text-brand"
         >
-          {short ? t : `Mẫu ${i + 1}: ${t}`}
+          {short ? t : `${i + 1}. ${t}`}
         </button>
       ))}
     </div>
@@ -799,24 +871,25 @@ function SubGroup({ title, hint, children }: { title: string; hint?: string; chi
   );
 }
 
-const PALETTES: [string, string[]][] = [
-  ["Pastel", ["#f8d7da", "#fde2c8", "#d8e8d0", "#d6e4f0"]],
-  ["Trắng – be", ["#ffffff", "#f5efe2", "#e6d5b8", "#c8b08a"]],
-  ["Xanh rêu", ["#f5efe2", "#a8c2a5", "#6d7650", "#3f4a2f"]],
-  ["Đỏ – vàng", ["#b3122e", "#e8b04a", "#f6e7c1", "#7a0f1f"]],
-  ["Đen – trắng", ["#111111", "#ffffff", "#9ca3af"]],
+const PALETTES: [L, string[]][] = [
+  [{ vi: "Pastel", en: "Pastel" }, ["#f8d7da", "#fde2c8", "#d8e8d0", "#d6e4f0"]],
+  [{ vi: "Trắng – be", en: "White – beige" }, ["#ffffff", "#f5efe2", "#e6d5b8", "#c8b08a"]],
+  [{ vi: "Xanh rêu", en: "Moss green" }, ["#f5efe2", "#a8c2a5", "#6d7650", "#3f4a2f"]],
+  [{ vi: "Đỏ – vàng", en: "Red – gold" }, ["#b3122e", "#e8b04a", "#f6e7c1", "#7a0f1f"]],
+  [{ vi: "Đen – trắng", en: "Black – white" }, ["#111111", "#ffffff", "#9ca3af"]],
 ];
 
 /** Chọn tối đa 6 màu trang phục; gửi lên dạng "#111111,#a8c2a5" */
 function DressColors({ defaultValue, onChange }: { defaultValue: string; onChange: () => void }) {
   const [colors, setColors] = useState(() => defaultValue.split(",").filter(Boolean));
+  const tr = useTr();
   const set = (next: string[]) => {
     setColors(next);
     onChange(); // debounce trong form cha: đọc input ẩn sau khi đã render giá trị mới
   };
   return (
     <div>
-      <span className="field-label">Bảng màu trang phục</span>
+      <span className="field-label">{tr("Bảng màu trang phục", "Dress colors")}</span>
       <input type="hidden" name="dressColors" value={colors.join(",")} />
       <div className="flex flex-wrap items-center gap-2">
         {colors.map((c, i) => (
@@ -826,13 +899,13 @@ function DressColors({ defaultValue, onChange }: { defaultValue: string; onChang
               value={c}
               onChange={(e) => set(colors.map((x, j) => (j === i ? e.target.value : x)))}
               className="h-10 w-10 cursor-pointer rounded-full border border-stone-300 p-0.5"
-              aria-label={`Màu ${i + 1}`}
+              aria-label={tr(`Màu ${i + 1}`, `Color ${i + 1}`)}
             />
             <button
               type="button"
               onClick={() => set(colors.filter((_, j) => j !== i))}
               className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-stone-700 text-[10px] leading-4 text-white"
-              aria-label="Bỏ màu"
+              aria-label={tr("Bỏ màu", "Remove color")}
             >
               ×
             </button>
@@ -844,15 +917,15 @@ function DressColors({ defaultValue, onChange }: { defaultValue: string; onChang
             onClick={() => set([...colors, "#a8c2a5"])}
             className="h-10 rounded-full border border-dashed border-stone-400 px-3 text-sm text-stone-600 hover:border-brand hover:text-brand"
           >
-            + Thêm màu
+            + {tr("Thêm màu", "Add color")}
           </button>
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs text-stone-500">Bảng màu gợi ý:</span>
+        <span className="text-xs text-stone-500">{tr("Bảng màu gợi ý:", "Suggested palettes:")}</span>
         {PALETTES.map(([name, list]) => (
           <button
-            key={name}
+            key={name.vi}
             type="button"
             onClick={() => set(list)}
             className="flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700 hover:bg-stone-200"
@@ -862,7 +935,7 @@ function DressColors({ defaultValue, onChange }: { defaultValue: string; onChang
                 <span key={c} className="h-3 w-3 rounded-full ring-1 ring-white" style={{ background: c }} />
               ))}
             </span>
-            {name}
+            {tr(name)}
           </button>
         ))}
       </div>
@@ -876,6 +949,7 @@ function DressColors({ defaultValue, onChange }: { defaultValue: string; onChang
  */
 function AiTranslate({ from, form, onDone }: { from: WeddingEnSource[]; form: RefObject<HTMLFormElement | null>; onDone: () => void }) {
   const on = useAiEnabled();
+  const tr = useTr();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!on) return null;
@@ -888,17 +962,17 @@ function AiTranslate({ from, form, onDone }: { from: WeddingEnSource[]; form: Re
 
   const run = async () => {
     const fields = Object.fromEntries(pairs.map(([vi]) => [vi, input(vi)?.value.trim() ?? ""]).filter(([, v]) => v));
-    if (!Object.keys(fields).length) return setMsg({ ok: false, text: "Điền chữ tiếng Việt trước đã" });
+    if (!Object.keys(fields).length) return setMsg({ ok: false, text: tr("Điền chữ tiếng Việt trước đã", "Fill in the Vietnamese text first") });
     const targets = pairs.filter(([vi]) => fields[vi]).map(([, en]) => en);
     const empty = targets.filter((en) => !input(en)?.value.trim());
     const overwrite = !empty.length;
-    if (overwrite && !window.confirm("Các ô tiếng Anh đã có chữ. Dịch lại và ghi đè?")) return;
+    if (overwrite && !window.confirm(tr("Các ô tiếng Anh đã có chữ. Dịch lại và ghi đè?", "The English fields already have text. Translate again and overwrite?"))) return;
     setBusy(true);
     setMsg(null);
     try {
       const r = await fetch("/api/ai/dich", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "wedding", fields }) });
       const j = (await r.json().catch(() => ({}))) as { fields?: Record<string, string>; error?: string };
-      if (!r.ok || !j.fields) throw new Error(j.error || "Không dịch được, thử lại sau");
+      if (!r.ok || !j.fields) throw new Error(j.error || tr("Không dịch được, thử lại sau", "Could not translate, try again later"));
       let n = 0;
       for (const en of overwrite ? targets : empty) {
         const el = input(en);
@@ -909,9 +983,9 @@ function AiTranslate({ from, form, onDone }: { from: WeddingEnSource[]; form: Re
         }
       }
       onDone();
-      setMsg({ ok: true, text: n ? `Đã điền ${n} ô tiếng Anh, bạn đọc lại và sửa nếu cần` : "Không có ô nào cần điền" });
+      setMsg({ ok: true, text: n ? tr(`Đã điền ${n} ô tiếng Anh, bạn đọc lại và sửa nếu cần`, `Filled ${n} English fields, read them over and edit if needed`) : tr("Không có ô nào cần điền", "Nothing to fill in") });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : "Không dịch được, thử lại sau" });
+      setMsg({ ok: false, text: e instanceof Error ? e.message : tr("Không dịch được, thử lại sau", "Could not translate, try again later") });
     } finally {
       setBusy(false);
     }
@@ -925,7 +999,7 @@ function AiTranslate({ from, form, onDone }: { from: WeddingEnSource[]; form: Re
         disabled={busy}
         className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
       >
-        <Icon name="translate" /> {busy ? "Đang dịch…" : "Dịch sang tiếng Anh bằng AI"}
+        <Icon name="translate" /> {busy ? tr("Đang dịch…", "Translating…") : tr("Dịch sang tiếng Anh bằng AI", "Translate to English with AI")}
       </button>
       {msg && <span className={msg.ok ? "text-emerald-700" : "text-red-600"}>{msg.text}</span>}
     </p>

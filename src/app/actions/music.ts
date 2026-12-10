@@ -1,5 +1,7 @@
 "use server";
 
+import { getSiteLang } from "@/lib/site-lang-server";
+import { stateIn } from "@/lib/site-messages";
 import { z } from "zod";
 import { refresh, updateTag } from "next/cache";
 import { db } from "@/lib/db";
@@ -66,6 +68,10 @@ async function myTrack(weddingId: string, trackId: string) {
 
 /** Đổi tên bài / ca sĩ của bài tự tải lên */
 export async function renameOwnTrack(weddingId: string, trackId: string, title: string, artist: string) {
+  return stateIn(await getSiteLang(), await renameOwnTrackIn(weddingId, trackId, title, artist));
+}
+
+async function renameOwnTrackIn(weddingId: string, trackId: string, title: string, artist: string) {
   const found = await myTrack(weddingId, trackId);
   if (!found) return { error: "Không tìm thấy bài" };
   const parsed = trackSchema.safeParse({ title, artist });

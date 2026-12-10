@@ -42,7 +42,7 @@ export async function savePhoto(weddingId: string, file: File) {
   const limit = PLANS[wedding.plan].maxPhotos;
   if (wedding._count.photos >= limit) {
     throw new UploadError(
-      limitMessage(wedding.plan, "maxPhotos", ""),
+      limitMessage(wedding.plan, "maxPhotos", "photos"),
     );
   }
   // Một số máy gửi ảnh không kèm loại file (type rỗng): để sharp tự nhận ra bên dưới
@@ -131,7 +131,7 @@ export async function saveOwnTrack(weddingId: string, file: File, meta: TrackMet
   ]);
   if (ownCount >= max) {
     throw new UploadError(
-      limitMessage(wedding.plan, "maxTracks", "tự tải lên"),
+      limitMessage(wedding.plan, "maxTracks", "uploads"),
     );
   }
 

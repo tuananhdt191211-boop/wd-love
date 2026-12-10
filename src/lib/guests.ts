@@ -68,6 +68,10 @@ export function guestLink(baseUrl: string, g: { name: string; side: string; toke
 export const DEFAULT_INVITE_MESSAGE =
   "Trân trọng kính mời {ten} đến chung vui trong ngày cưới của {cap_doi}.\nThiệp mời của bạn: {link}";
 
+/** Lời mời mặc định cho thiệp tiếng Anh (lời gửi khách theo ngôn ngữ thiệp, không theo giao diện) */
+export const DEFAULT_INVITE_MESSAGE_EN =
+  "Dear {ten}, we would love you to celebrate our wedding with us, {cap_doi}.\nYour invitation: {link}";
+
 export function inviteMessage(template: string, vars: { ten: string; link: string; cap_doi: string; ngay: string }) {
   const t = template.trim() || DEFAULT_INVITE_MESSAGE;
   const filled = t.replace(/\{(ten|link|cap_doi|ngay)\}/g, (_, k: keyof typeof vars) => vars[k]);
@@ -84,4 +88,12 @@ export const STATUS_LABEL: Record<GuestStatus, string> = {
   yes: "Sẽ đến",
   no: "Không đến",
   maybe: "Chưa chắc",
+};
+export const STATUS_LABEL_EN: Record<GuestStatus, string> = {
+  new: "Not sent",
+  sent: "Sent",
+  opened: "Opened",
+  yes: "Coming",
+  no: "Not coming",
+  maybe: "Not sure",
 };

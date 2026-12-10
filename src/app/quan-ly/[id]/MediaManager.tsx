@@ -9,12 +9,13 @@ import type { ShareStatus } from "@/generated/prisma/enums";
 import { prepareImage, uploadErrorText } from "@/lib/client-image";
 import { photoUrl } from "@/lib/media";
 import { Icon } from "@/components/MenuIcon";
+import { useTr } from "@/components/useSiteLang";
 
-const SHARE_BADGE: Record<ShareStatus, string | null> = {
+const SHARE_BADGE: Record<ShareStatus, { vi: string; en: string } | null> = {
   PRIVATE: null,
-  PENDING: "Chờ duyệt",
-  APPROVED: "Công khai",
-  REJECTED: "Không được duyệt",
+  PENDING: { vi: "Chờ duyệt", en: "Pending" },
+  APPROVED: { vi: "Công khai", en: "Public" },
+  REJECTED: { vi: "Không được duyệt", en: "Rejected" },
 };
 
 type Props = {
@@ -26,11 +27,18 @@ type Props = {
   upgradeHint?: string;
 };
 
-const SHARE_CONFIRM =
-  "Chia sẻ ảnh này lên trang Khoảnh khắc cưới?\n\n" +
-  "• Ảnh hiện công khai (kèm tên hai bạn) sau khi được duyệt.\n" +
-  "• Chỉ chia sẻ ảnh bạn có quyền đăng và mọi người trong ảnh đều đồng ý.\n" +
-  "• Bạn có thể gỡ bất cứ lúc nào.";
+const SHARE_CONFIRM = {
+  vi:
+    "Chia sẻ ảnh này lên trang Khoảnh khắc cưới?\n\n" +
+    "• Ảnh hiện công khai (kèm tên hai bạn) sau khi được duyệt.\n" +
+    "• Chỉ chia sẻ ảnh bạn có quyền đăng và mọi người trong ảnh đều đồng ý.\n" +
+    "• Bạn có thể gỡ bất cứ lúc nào.",
+  en:
+    "Share this photo on the Wedding moments wall?\n\n" +
+    "• It becomes public (with your names) once approved.\n" +
+    "• Only share photos you may publish and everyone in them agrees to.\n" +
+    "• You can remove it at any time.",
+};
 
 /** Gửi một ảnh; ảnh lớn/HEIC được thu nhỏ trên máy trước. Lỗi mạng hoặc máy chủ bận được thử lại một lần. */
 async function upload(url: string, file: File) {
@@ -43,7 +51,7 @@ async function upload(url: string, file: File) {
       res = await fetch(url, { method: "POST", body });
     } catch {
       if (attempt === 0) continue;
-      throw new Error("Mất kết nối mạng, kiểm tra mạng rồi thử lại");
+      throw new Error(document.documentElement.dataset.lang === "en" ? "Connection lost, check your network and try again" : "Mất kết nối mạng, kiểm tra mạng rồi thử lại");
     }
     if (res.ok) return;
     if (res.status >= 500 && attempt === 0) continue;
@@ -61,6 +69,7 @@ export function MediaManager({
   upgradeHint,
 }: Props) {
   const router = useRouter();
+  const tr = useTr();
   const photoInput = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -71,15 +80,15 @@ export function MediaManager({
     if (!files?.length) return;
     const list = [...files].slice(0, Math.max(0, remaining));
     const errs: string[] = [];
-    if (files.length > list.length) errs.push(`Chỉ còn chỗ cho ${remaining} ảnh, đã bỏ qua ${files.length - list.length} ảnh.`);
+    if (files.length > list.length) errs.push(tr(`Chỉ còn chỗ cho ${remaining} ảnh, đã bỏ qua ${files.length - list.length} ảnh.`, `Room for only ${remaining} more photos, skipped ${files.length - list.length}.`));
     // Gửi lần lượt từng ảnh: có tiến độ, và mỗi request nhỏ
     for (let i = 0; i < list.length; i++) {
-      setProgress(`Đang tải ảnh ${i + 1}/${list.length}…`);
+      setProgress(tr(`Đang tải ảnh ${i + 1}/${list.length}…`, `Uploading photo ${i + 1}/${list.length}…`));
       try {
         await upload(`/api/weddings/${weddingId}/photos`, list[i]);
       } catch (e) {
         errs.push(`${list[i].name}: ${(e as Error).message}`);
-        if ((e as Error).message.includes("tối đa")) break;
+        if (/tối đa|giới hạn|allows|limit/.test((e as Error).message)) break;
       }
     }
     setProgress(null);
@@ -95,10 +104,11 @@ export function MediaManager({
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-stone-600">
-            {photos.length}/{maxPhotos} ảnh · Ảnh đầu tiên là <b>ảnh bìa</b> · Chọn ảnh chân dung cô dâu, chú rể
+            {photos.length}/{maxPhotos} {tr("ảnh", "photos")} · {tr("Ảnh đầu tiên là", "The first photo is the")} <b>{tr("ảnh bìa", "cover")}</b> ·{" "}
+            {tr("Chọn ảnh chân dung cô dâu, chú rể", "Pick the bride and groom portraits")}
           </p>
           <label className={`btn-primary cursor-pointer ${busy || remaining <= 0 ? "pointer-events-none opacity-50" : ""}`}>
-            + Thêm ảnh
+            + {tr("Thêm ảnh", "Add photos")}
             <input
               ref={photoInput}
               type="file"
@@ -117,10 +127,10 @@ export function MediaManager({
               <li key={p.id} className="group relative aspect-square overflow-hidden rounded-lg bg-stone-100">
                 <img src={photoUrl(p.storageKey, "sm")} alt="" loading="lazy" className="h-full w-full object-cover" />
                 <div className="absolute left-1 top-1 flex flex-wrap gap-1">
-                  {i === 0 && <Badge>Ảnh bìa</Badge>}
-                  {p.id === groomPhotoId && <Badge>Chú rể</Badge>}
-                  {p.id === bridePhotoId && <Badge>Cô dâu</Badge>}
-                  {SHARE_BADGE[p.shareStatus] && <Badge>{SHARE_BADGE[p.shareStatus]}</Badge>}
+                  {i === 0 && <Badge>{tr("Ảnh bìa", "Cover")}</Badge>}
+                  {p.id === groomPhotoId && <Badge>{tr("Chú rể", "Groom")}</Badge>}
+                  {p.id === bridePhotoId && <Badge>{tr("Cô dâu", "Bride")}</Badge>}
+                  {SHARE_BADGE[p.shareStatus] && <Badge>{tr(SHARE_BADGE[p.shareStatus]!)}</Badge>}
                 </div>
                 <div className="absolute right-1 top-1 flex flex-col gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                   {(["groom", "bride"] as const).map((role) => (
@@ -130,9 +140,9 @@ export function MediaManager({
                       disabled={busy}
                       onClick={() => startTransition(() => setPortrait(weddingId, p.id, role))}
                       className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 hover:bg-white"
-                      title={role === "groom" ? "Dùng làm ảnh chân dung chú rể" : "Dùng làm ảnh chân dung cô dâu"}
+                      title={role === "groom" ? tr("Dùng làm ảnh chân dung chú rể", "Use as the groom's portrait") : tr("Dùng làm ảnh chân dung cô dâu", "Use as the bride's portrait")}
                     >
-                      {role === "groom" ? "Chú rể" : "Cô dâu"}
+                      {role === "groom" ? tr("Chú rể", "Groom") : tr("Cô dâu", "Bride")}
                     </button>
                   ))}
                   {p.shareStatus !== "REJECTED" && (
@@ -141,13 +151,13 @@ export function MediaManager({
                       disabled={busy}
                       onClick={() => {
                         const share = p.shareStatus === "PRIVATE";
-                        if (share && !confirm(SHARE_CONFIRM)) return;
+                        if (share && !confirm(tr(SHARE_CONFIRM))) return;
                         startTransition(() => setPhotoShared(weddingId, p.id, share));
                       }}
                       className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700 hover:bg-white"
-                      title="Trang Khoảnh khắc cưới: nơi mọi người xem ảnh cưới đẹp được chia sẻ công khai"
+                      title={tr("Trang Khoảnh khắc cưới: nơi mọi người xem ảnh cưới đẹp được chia sẻ công khai", "Wedding moments: a public wall of beautiful shared wedding photos")}
                     >
-                      {p.shareStatus === "PRIVATE" ? "Chia sẻ" : "Gỡ chia sẻ"}
+                      {p.shareStatus === "PRIVATE" ? tr("Chia sẻ", "Share") : tr("Gỡ chia sẻ", "Unshare")}
                     </button>
                   )}
                 </div>
@@ -158,7 +168,7 @@ export function MediaManager({
                       disabled={busy}
                       onClick={() => startTransition(() => setCoverPhoto(weddingId, p.id))}
                     >
-                      Đặt làm bìa
+                      {tr("Đặt làm bìa", "Make cover")}
                     </button>
                   ) : (
                     <span />
@@ -168,10 +178,10 @@ export function MediaManager({
                     disabled={busy}
                     className="text-red-300"
                     onClick={() => {
-                      if (confirm("Xóa ảnh này?")) startTransition(() => deletePhoto(weddingId, p.id));
+                      if (confirm(tr("Xóa ảnh này?", "Delete this photo?"))) startTransition(() => deletePhoto(weddingId, p.id));
                     }}
                   >
-                    Xóa
+                    {tr("Xóa", "Delete")}
                   </button>
                 </div>
               </li>
@@ -184,12 +194,12 @@ export function MediaManager({
             className="mt-4 flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 py-10 text-stone-500 hover:border-brand hover:text-brand"
           >
             <span className="text-3xl"><Icon name="camera" /></span>
-            <span className="mt-2 text-sm">Thêm ảnh cưới để thiệp sinh động hơn</span>
+            <span className="mt-2 text-sm">{tr("Thêm ảnh cưới để thiệp sinh động hơn", "Add wedding photos to bring the invitation to life")}</span>
           </button>
         )}
       </div>
 
-      {(progress || pending) && <p className="text-sm text-brand">{progress ?? "Đang cập nhật…"}</p>}
+      {(progress || pending) && <p className="text-sm text-brand">{progress ?? tr("Đang cập nhật…", "Updating…")}</p>}
       {errors.length > 0 && (
         <ul className="space-y-1 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {errors.map((e) => (

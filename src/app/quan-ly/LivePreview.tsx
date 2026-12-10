@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/MenuIcon";
+import { useTr } from "@/components/useSiteLang";
 
 /**
  * Khung điện thoại hiện thiệp thật (iframe /xem-truoc) cạnh form.
@@ -11,6 +12,7 @@ import { Icon } from "@/components/MenuIcon";
  */
 export function LivePreview({ src, section }: { src: string | null; section: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const tr = useTr();
   const scrollY = useRef(0);
   const shownSection = useRef<string | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function LivePreview({ src, section }: { src: string | null; section: str
         className="fixed right-4 z-30 rounded-full bg-stone-900/90 px-4 py-2.5 text-sm font-semibold text-white shadow-lg backdrop-blur lg:hidden"
         style={{ bottom: "calc(118px + env(safe-area-inset-bottom))" }}
       >
-        <Icon name="eye" /> Xem trước
+        <Icon name="eye" /> {tr("Xem trước", "Preview")}
       </button>
 
       <aside
@@ -59,24 +61,25 @@ export function LivePreview({ src, section }: { src: string | null; section: str
       >
         <div className="mb-2 flex w-full max-w-[400px] items-center justify-between text-sm text-white lg:text-stone-600">
           <span className="font-semibold">
-            Xem trước trực tiếp {loading && <span className="ml-1 animate-pulse font-normal">· đang cập nhật…</span>}
+            {tr("Xem trước trực tiếp", "Live preview")}{" "}
+            {loading && <span className="ml-1 animate-pulse font-normal">· {tr("đang cập nhật…", "updating…")}</span>}
           </span>
           <span className="flex items-center gap-3">
             {src && (
               <a href={src} target="_blank" rel="noopener" className="hover:underline">
-                Mở tab mới ↗
+                {tr("Mở tab mới", "Open in new tab")} ↗
               </a>
             )}
-            <button type="button" onClick={() => setOpen(false)} className="text-xl leading-none lg:hidden" aria-label="Đóng">
+            <button type="button" onClick={() => setOpen(false)} className="text-xl leading-none lg:hidden" aria-label={tr("Đóng", "Close")}>
               ×
             </button>
           </span>
         </div>
         <div className="w-full max-w-[400px] flex-1 overflow-hidden rounded-[2rem] border-[6px] border-stone-900 bg-white shadow-2xl">
           {src ? (
-            <iframe ref={frame} src={src} onLoad={onLoad} title="Xem trước thiệp" className="h-full w-full border-0" />
+            <iframe ref={frame} src={src} onLoad={onLoad} title={tr("Xem trước thiệp", "Invitation preview")} className="h-full w-full border-0" />
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-stone-400">Đang chuẩn bị…</div>
+            <div className="flex h-full items-center justify-center text-sm text-stone-400">{tr("Đang chuẩn bị…", "Preparing…")}</div>
           )}
         </div>
       </aside>

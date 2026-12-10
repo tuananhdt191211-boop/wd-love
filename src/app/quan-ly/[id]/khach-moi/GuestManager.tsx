@@ -2,9 +2,12 @@
 
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { addGuests, deleteGuests, markGuestsSent, updateGuest, type GuestActionState } from "@/app/actions/guests";
-import { SIDE_LABEL, isSide } from "@/lib/events";
+import { SIDE_LABEL, SIDE_LABEL_EN, isSide } from "@/lib/events";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 import {
   DEFAULT_INVITE_MESSAGE,
+  DEFAULT_INVITE_MESSAGE_EN,
+  STATUS_LABEL_EN,
   GUEST_LIMITS,
   STATUS_LABEL,
   guestLink,
@@ -37,6 +40,8 @@ type Props = {
   baseUrl: string;
   couple: string;
   dateText: string;
+  /** Ngôn ngữ của thiệp: chọn lời mời mặc định */
+  inviteLang: "vi" | "en";
   hasSides: boolean;
   guests: GuestRow[];
 };
@@ -50,14 +55,14 @@ const STATUS_CHIP: Record<GuestStatus, string> = {
   maybe: "bg-amber-50 text-amber-700",
 };
 
-const FILTERS: [string, string][] = [
-  ["all", "Tất cả"],
-  ["new", "Chưa gửi"],
-  ["waiting", "Đã gửi, chưa xem"],
-  ["opened", "Đã xem, chưa trả lời"],
-  ["yes", "Sẽ đến"],
-  ["maybe", "Chưa chắc"],
-  ["no", "Không đến"],
+const FILTERS: [string, string, string][] = [
+  ["all", "Tất cả", "All"],
+  ["new", "Chưa gửi", "Not sent"],
+  ["waiting", "Đã gửi, chưa xem", "Sent, not opened"],
+  ["opened", "Đã xem, chưa trả lời", "Opened, no reply"],
+  ["yes", "Sẽ đến", "Coming"],
+  ["maybe", "Chưa chắc", "Not sure"],
+  ["no", "Không đến", "Not coming"],
 ];
 
 function matches(g: GuestRow, f: string) {
@@ -66,11 +71,11 @@ function matches(g: GuestRow, f: string) {
   return g.status === f;
 }
 
-const ago = (iso: string) => {
+const ago = (iso: string, en: boolean) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (m < 60) return `${Math.max(1, m)} phút trước`;
-  if (m < 60 * 24) return `${Math.round(m / 60)} giờ trước`;
-  return `${Math.round(m / 60 / 24)} ngày trước`;
+  if (m < 60) return en ? `${Math.max(1, m)} min ago` : `${Math.max(1, m)} phút trước`;
+  if (m < 60 * 24) return en ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 60)} giờ trước`;
+  return en ? `${Math.round(m / 60 / 24)} days ago` : `${Math.round(m / 60 / 24)} ngày trước`;
 };
 
 function csvCell(v: string | number | null) {
@@ -86,7 +91,12 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, guests }: Props) {
+export function GuestManager({ weddingId, baseUrl, couple, dateText, inviteLang, hasSides, guests }: Props) {
+  const tr = useTr();
+  const en = useSiteLang() === "en";
+  const statusLabel = en ? STATUS_LABEL_EN : STATUS_LABEL;
+  const sideLabel = en ? SIDE_LABEL_EN : SIDE_LABEL;
+  const defaultMsg = inviteLang === "en" ? DEFAULT_INVITE_MESSAGE_EN : DEFAULT_INVITE_MESSAGE;
   const [, start] = useTransition();
   const [panel, setPanel] = useState<"add" | "msg" | null>(guests.length ? null : "add");
   const [filter, setFilter] = useState("all");
@@ -98,7 +108,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
   const [toast, setToast] = useState<string | null>(null);
   const storeKey = `guest-msg:${weddingId}`;
   const [template, setTemplate] = useState(() =>
-    typeof window === "undefined" ? DEFAULT_INVITE_MESSAGE : (localStorage.getItem(storeKey) ?? DEFAULT_INVITE_MESSAGE),
+    typeof window === "undefined" ? defaultMsg : (localStorage.getItem(storeKey) ?? defaultMsg),
   );
 
   const groups = useMemo(() => [...new Set(guests.map((g) => g.group).filter((x): x is string => !!x))].sort(), [guests]);
@@ -131,7 +141,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
     setTimeout(() => setToast(null), 2600);
   };
   const linkOf = (g: GuestRow) => guestLink(baseUrl, g);
-  const messageOf = (g: GuestRow) => inviteMessage(template, { ten: g.name, link: linkOf(g), cap_doi: couple, ngay: dateText });
+  const messageOf = (g: GuestRow) => inviteMessage(template.trim() ? template : defaultMsg, { ten: g.name, link: linkOf(g), cap_doi: couple, ngay: dateText });
 
   async function send(g: GuestRow) {
     const text = messageOf(g);
@@ -140,19 +150,19 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
         await navigator.share({ text });
       } else {
         await navigator.clipboard.writeText(text);
-        flash(`Đã sao chép lời mời cho ${g.name}: dán vào Zalo / Messenger`);
+        flash(tr(`Đã sao chép lời mời cho ${g.name}: dán vào Zalo / Messenger`, `Invitation for ${g.name} copied: paste it into Zalo / Messenger`));
       }
     } catch (e) {
       if ((e as Error).name === "AbortError") return; // người dùng đóng bảng chia sẻ
       await navigator.clipboard.writeText(text).catch(() => {});
-      flash("Đã sao chép lời mời");
+      flash(tr("Đã sao chép lời mời", "Invitation copied"));
     }
     if (!g.sent) start(() => markGuestsSent(weddingId, [g.id], true));
   }
 
   async function copyLink(g: GuestRow) {
     await navigator.clipboard.writeText(linkOf(g));
-    flash("Đã sao chép link riêng");
+    flash(tr("Đã sao chép link riêng", "Personal link copied"));
   }
 
   const selected = guests.filter((g) => picked.has(g.id));
@@ -161,39 +171,45 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
   async function copySelected() {
     await navigator.clipboard.writeText(selected.map(messageOf).join("\n\n———\n\n"));
     start(() => markGuestsSent(weddingId, selected.map((g) => g.id), true));
-    flash(`Đã sao chép ${selected.length} lời mời`);
+    flash(tr(`Đã sao chép ${selected.length} lời mời`, `${selected.length} invitations copied`));
   }
 
   function exportCsv() {
-    const head = ["Tên khách", "Nhóm", "Bên", "SĐT", "Trạng thái", "Số người đến", "Lượt xem", "Link riêng", "Ghi chú"];
+    const head = en
+      ? ["Guest", "Group", "Side", "Phone", "Status", "People coming", "Opens", "Personal link", "Note"]
+      : ["Tên khách", "Nhóm", "Bên", "SĐT", "Trạng thái", "Số người đến", "Lượt xem", "Link riêng", "Ghi chú"];
     const lines = shown.map((g) =>
-      [g.name, g.group, isSide(g.side) ? SIDE_LABEL[g.side] : "", g.phone, STATUS_LABEL[g.status], g.people || "", g.openCount, linkOf(g), g.note]
+      [g.name, g.group, isSide(g.side) ? sideLabel[g.side] : "", g.phone, statusLabel[g.status], g.people || "", g.openCount, linkOf(g), g.note]
         .map(csvCell)
         .join(","),
     );
-    download(`khach-moi-${new Date().toISOString().slice(0, 10)}.csv`, [head.join(","), ...lines].join("\n"));
+    download(`${en ? "guests" : "khach-moi"}-${new Date().toISOString().slice(0, 10)}.csv`, [head.join(","), ...lines].join("\n"));
   }
 
   return (
     <div className="space-y-5">
       {/* Tổng quan */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Khách mời" value={stats.total} />
-        <Stat label="Đã gửi thiệp" value={stats.sent} sub={stats.total ? `${Math.round((stats.sent / stats.total) * 100)}%` : undefined} />
-        <Stat label="Đã xem thiệp" value={stats.opened} />
-        <Stat label="Sẽ đến" value={stats.yes} sub={stats.people ? `${stats.people} người${stats.no ? ` · ${stats.no} từ chối` : ""}` : undefined} />
+        <Stat label={tr("Khách mời", "Guests")} value={stats.total} />
+        <Stat label={tr("Đã gửi thiệp", "Sent")} value={stats.sent} sub={stats.total ? `${Math.round((stats.sent / stats.total) * 100)}%` : undefined} />
+        <Stat label={tr("Đã xem thiệp", "Opened")} value={stats.opened} />
+        <Stat
+          label={tr("Sẽ đến", "Coming")}
+          value={stats.yes}
+          sub={stats.people ? tr(`${stats.people} người${stats.no ? ` · ${stats.no} từ chối` : ""}`, `${stats.people} people${stats.no ? ` · ${stats.no} declined` : ""}`) : undefined}
+        />
       </div>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setPanel(panel === "add" ? null : "add")} className="btn-primary px-4 py-2 text-sm">
-          ＋ Thêm khách
+          ＋ {tr("Thêm khách", "Add guests")}
         </button>
         <button type="button" onClick={() => setPanel(panel === "msg" ? null : "msg")} className="btn-secondary px-4 py-2 text-sm">
-          <Icon name="invite" /> Lời mời gửi kèm
+          <Icon name="invite" /> {tr("Lời mời gửi kèm", "Invitation message")}
         </button>
         {guests.length > 0 && (
           <button type="button" onClick={exportCsv} className="btn-secondary px-4 py-2 text-sm">
-            <Icon name="download" /> Xuất Excel (CSV)
+            <Icon name="download" /> {tr("Xuất Excel (CSV)", "Export to Excel (CSV)")}
           </button>
         )}
       </div>
@@ -203,7 +219,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
       {panel === "msg" && (
         <div className="card space-y-3">
           <label className="block">
-            <span className="field-label">Lời mời gửi kèm link (dùng cho nút Gửi)</span>
+            <span className="field-label">{tr("Lời mời gửi kèm link (dùng cho nút Gửi)", "Message sent with the link (used by Send)")}</span>
             <textarea
               value={template}
               onChange={(e) => {
@@ -215,17 +231,17 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
             />
           </label>
           <p className="text-xs text-stone-500">
-            Chèn <code>{"{ten}"}</code> tên khách, <code>{"{link}"}</code> link riêng, <code>{"{cap_doi}"}</code> tên cô dâu chú rể,{" "}
-            <code>{"{ngay}"}</code> ngày cưới.{" "}
+            {tr("Chèn", "Insert")} <code>{"{ten}"}</code> {tr("tên khách", "guest name")}, <code>{"{link}"}</code> {tr("link riêng", "personal link")},{" "}
+            <code>{"{cap_doi}"}</code> {tr("tên cô dâu chú rể", "couple names")}, <code>{"{ngay}"}</code> {tr("ngày cưới", "wedding date")}.{" "}
             <button
               type="button"
               className="font-semibold text-rose-600 hover:underline"
               onClick={() => {
-                setTemplate(DEFAULT_INVITE_MESSAGE);
+                setTemplate(defaultMsg);
                 localStorage.removeItem(storeKey);
               }}
             >
-              Dùng lời mặc định
+              {tr("Dùng lời mặc định", "Use the default message")}
             </button>
           </p>
           {guests[0] && (
@@ -242,29 +258,29 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Tìm tên, nhóm, SĐT…"
+                placeholder={tr("Tìm tên, nhóm, SĐT…", "Search name, group, phone…")}
                 className="field-input min-w-0 flex-1 !py-2 sm:max-w-xs"
               />
               {hasSides && (
                 <select value={side} onChange={(e) => setSide(e.target.value)} className="field-input w-auto !py-2">
-                  <option value="">Cả hai họ</option>
-                  <option value="groom">Nhà trai</option>
-                  <option value="bride">Nhà gái</option>
-                  <option value="both">Khách chung</option>
+                  <option value="">{tr("Cả hai họ", "Both families")}</option>
+                  <option value="groom">{tr("Nhà trai", "Groom's family")}</option>
+                  <option value="bride">{tr("Nhà gái", "Bride's family")}</option>
+                  <option value="both">{tr("Khách chung", "Shared guests")}</option>
                 </select>
               )}
               {groups.length > 0 && (
                 <select value={group} onChange={(e) => setGroup(e.target.value)} className="field-input w-auto !py-2">
-                  <option value="">Mọi nhóm</option>
+                  <option value="">{tr("Mọi nhóm", "All groups")}</option>
                   {groups.map((x) => (
                     <option key={x}>{x}</option>
                   ))}
-                  <option value="-">Chưa xếp nhóm</option>
+                  <option value="-">{tr("Chưa xếp nhóm", "No group")}</option>
                 </select>
               )}
             </div>
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-              {FILTERS.map(([v, label]) => {
+              {FILTERS.map(([v, vi, enLabel]) => {
                 const n = guests.filter((g) => matches(g, v)).length;
                 return (
                   <button
@@ -275,7 +291,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                       filter === v ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
                     }`}
                   >
-                    {label} <span className="opacity-60">{n}</span>
+                    {en ? enLabel : vi} <span className="opacity-60">{n}</span>
                   </button>
                 );
               })}
@@ -290,31 +306,39 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                 checked={allShownPicked}
                 onChange={() => setPicked(allShownPicked ? new Set() : new Set(shown.map((g) => g.id)))}
               />
-              Chọn {shown.length} khách đang hiện
+              {tr(`Chọn ${shown.length} khách đang hiện`, `Select the ${shown.length} guests shown`)}
             </label>
             {selected.length > 0 && (
               <>
                 <span className="text-stone-400">·</span>
                 <button type="button" onClick={copySelected} className="font-semibold text-rose-600 hover:underline">
-                  Sao chép {selected.length} lời mời
+                  {tr(`Sao chép ${selected.length} lời mời`, `Copy ${selected.length} invitations`)}
                 </button>
                 <button
                   type="button"
                   onClick={() => start(() => markGuestsSent(weddingId, selected.map((g) => g.id), true))}
                   className="text-stone-600 hover:underline"
                 >
-                  Đánh dấu đã gửi
+                  {tr("Đánh dấu đã gửi", "Mark as sent")}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    if (!confirm(`Xóa ${selected.length} khách khỏi danh sách? Link riêng của họ vẫn mở được thiệp nhưng không còn ghi tên.`)) return;
+                    if (
+                      !confirm(
+                        tr(
+                          `Xóa ${selected.length} khách khỏi danh sách? Link riêng của họ vẫn mở được thiệp nhưng không còn ghi tên.`,
+                          `Remove ${selected.length} guests from the list? Their links still open the invitation, without their names.`,
+                        ),
+                      )
+                    )
+                      return;
                     start(() => deleteGuests(weddingId, selected.map((g) => g.id)));
                     setPicked(new Set());
                   }}
                   className="text-red-600 hover:underline"
                 >
-                  Xóa
+                  {tr("Xóa", "Delete")}
                 </button>
               </>
             )}
@@ -337,27 +361,32 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                         else next.add(g.id);
                         setPicked(next);
                       }}
-                      aria-label={`Chọn ${g.name}`}
+                      aria-label={tr(`Chọn ${g.name}`, `Select ${g.name}`)}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <p className="font-semibold text-stone-900">{g.name}</p>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_CHIP[g.status]}`}>
-                          {STATUS_LABEL[g.status]}
-                          {g.people > 0 && ` · ${g.people} người`}
+                          {statusLabel[g.status]}
+                          {g.people > 0 && ` · ${g.people} ${tr("người", "people")}`}
                           {g.guessed && " (?)"}
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-stone-500">
                         {[
                           g.group,
-                          hasSides && isSide(g.side) && g.side !== "both" ? SIDE_LABEL[g.side] : null,
+                          hasSides && isSide(g.side) && g.side !== "both" ? sideLabel[g.side] : null,
                           g.phone,
-                          g.openCount > 0 && g.lastOpenAt ? `xem ${g.openCount} lần · ${ago(g.lastOpenAt)}` : null,
+                          g.openCount > 0 && g.lastOpenAt ? `${tr(`xem ${g.openCount} lần`, `opened ${g.openCount}×`)} · ${ago(g.lastOpenAt, en)}` : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
-                        {g.guessed && <span title="Khách trả lời từ link chung, khớp theo tên"> · trả lời từ link chung</span>}
+                        {g.guessed && (
+                          <span title={tr("Khách trả lời từ link chung, khớp theo tên", "Replied from the shared link, matched by name")}>
+                            {" "}
+                            · {tr("trả lời từ link chung", "replied from the shared link")}
+                          </span>
+                        )}
                       </p>
                       {g.note && <p className="mt-1 text-xs italic text-stone-500">{g.note}</p>}
                     </div>
@@ -367,12 +396,12 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                         onClick={() => send(g)}
                         className="rounded-full bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-600"
                       >
-                        {g.sent ? "Gửi lại" : "Gửi"}
+                        {g.sent ? tr("Gửi lại", "Resend") : tr("Gửi", "Send")}
                       </button>
                       <button
                         type="button"
                         onClick={() => copyLink(g)}
-                        title="Sao chép link riêng"
+                        title={tr("Sao chép link riêng", "Copy personal link")}
                         className="rounded-full border border-stone-200 px-2.5 py-1.5 text-xs text-stone-600 hover:bg-stone-50"
                       >
                         <Icon name="link" />
@@ -380,7 +409,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                       <button
                         type="button"
                         onClick={() => setEditing(g.id)}
-                        title="Sửa"
+                        title={tr("Sửa", "Edit")}
                         className="rounded-full border border-stone-200 px-2.5 py-1.5 text-xs text-stone-600 hover:bg-stone-50"
                       >
                         <Icon name="edit" />
@@ -390,7 +419,7 @@ export function GuestManager({ weddingId, baseUrl, couple, dateText, hasSides, g
                 )}
               </li>
             ))}
-            {shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-stone-500">Không có khách nào khớp bộ lọc.</li>}
+            {shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-stone-500">{tr("Không có khách nào khớp bộ lọc.", "No guests match the filters.")}</li>}
           </ul>
         </div>
       )}
@@ -408,26 +437,28 @@ function Stat({ label, value, sub }: { label: string; value: number; sub?: strin
   return (
     <div className="rounded-2xl border border-stone-200 bg-white/80 p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-stone-900">{value.toLocaleString("vi-VN")}</p>
+      <p className="mt-1 text-2xl font-bold text-stone-900">{value}</p>
       {sub && <p className="text-xs text-stone-500">{sub}</p>}
     </div>
   );
 }
 
 function SideSelect({ defaultValue = "both" }: { defaultValue?: string }) {
+  const tr = useTr();
   return (
     <label className="block">
-      <span className="field-label">Khách của</span>
+      <span className="field-label">{tr("Khách của", "Guest of")}</span>
       <select name="side" defaultValue={defaultValue} className="field-input">
-        <option value="both">Cả hai họ</option>
-        <option value="groom">Nhà trai</option>
-        <option value="bride">Nhà gái</option>
+        <option value="both">{tr("Cả hai họ", "Both families")}</option>
+        <option value="groom">{tr("Nhà trai", "Groom's family")}</option>
+        <option value="bride">{tr("Nhà gái", "Bride's family")}</option>
       </select>
     </label>
   );
 }
 
 function AddPanel({ weddingId, hasSides, groups, onDone }: { weddingId: string; hasSides: boolean; groups: string[]; onDone: (m: string) => void }) {
+  const tr = useTr();
   const [state, action, pending] = useActionState(async (prev: GuestActionState, fd: FormData) => {
     const res = await addGuests(weddingId, prev, fd);
     if (res.ok && res.message) onDone(res.message);
@@ -436,23 +467,27 @@ function AddPanel({ weddingId, hasSides, groups, onDone }: { weddingId: string; 
   return (
     <form action={action} className="card space-y-4">
       <label className="block">
-        <span className="field-label">Tên khách, mỗi dòng một khách</span>
+        <span className="field-label">{tr("Tên khách, mỗi dòng một khách", "Guest names, one per line")}</span>
         <textarea
           name="text"
           rows={7}
           required
           className="field-input font-mono text-sm"
-          placeholder={"Anh Nam và gia đình\nChị Lan + người thương | Đồng nghiệp | 0901234567\nBác Hùng | Họ hàng"}
+          placeholder={tr(
+            "Anh Nam và gia đình\nChị Lan + người thương | Đồng nghiệp | 0901234567\nBác Hùng | Họ hàng",
+            "Nam and family\nLan + partner | Colleagues | 0901234567\nUncle Hung | Relatives",
+          )}
         />
       </label>
       <p className="text-xs text-stone-500">
-        Dán thẳng từ Excel / Google Sheets được (cột Tên, Nhóm, SĐT), hoặc ngăn cột bằng dấu <code>|</code>. Tên trùng với danh sách sẽ được bỏ qua.
-        Tối đa {GUEST_LIMITS.perPaste} khách mỗi lần.
+        {tr("Dán thẳng từ Excel / Google Sheets được (cột Tên, Nhóm, SĐT), hoặc ngăn cột bằng dấu", "Paste straight from Excel / Google Sheets (Name, Group, Phone columns), or separate columns with")}{" "}
+        <code>|</code>. {tr("Tên trùng với danh sách sẽ được bỏ qua.", "Names already on the list are skipped.")}{" "}
+        {tr(`Tối đa ${GUEST_LIMITS.perPaste} khách mỗi lần.`, `Up to ${GUEST_LIMITS.perPaste} guests at a time.`)}
       </p>
       <div className={`grid gap-3 ${hasSides ? "sm:grid-cols-2" : ""}`}>
         <label className="block">
-          <span className="field-label">Nhóm cho cả danh sách (nếu dòng không ghi)</span>
-          <input name="group" list="guest-groups" maxLength={GUEST_LIMITS.group} placeholder="VD: Bạn đại học" className="field-input" />
+          <span className="field-label">{tr("Nhóm cho cả danh sách (nếu dòng không ghi)", "Group for the whole list (if a line has none)")}</span>
+          <input name="group" list="guest-groups" maxLength={GUEST_LIMITS.group} placeholder={tr("VD: Bạn đại học", "e.g. University friends")} className="field-input" />
           <datalist id="guest-groups">
             {groups.map((g) => (
               <option key={g} value={g} />
@@ -463,7 +498,7 @@ function AddPanel({ weddingId, hasSides, groups, onDone }: { weddingId: string; 
       </div>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button disabled={pending} className="btn-primary px-5 py-2 text-sm">
-        {pending ? "Đang thêm…" : "Thêm vào danh sách"}
+        {pending ? tr("Đang thêm…", "Adding…") : tr("Thêm vào danh sách", "Add to the list")}
       </button>
     </form>
   );
@@ -483,6 +518,7 @@ function EditGuest({
   onClose: () => void;
 }) {
   const [, start] = useTransition();
+  const tr = useTr();
   const [state, action, pending] = useActionState(async (prev: GuestActionState, fd: FormData) => {
     const res = await updateGuest(weddingId, guest.id, prev, fd);
     if (res.ok) onClose();
@@ -492,11 +528,11 @@ function EditGuest({
     <form action={action} className="space-y-3 rounded-2xl bg-stone-50 p-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="field-label">Tên trên thiệp</span>
+          <span className="field-label">{tr("Tên trên thiệp", "Name on the invitation")}</span>
           <input name="name" defaultValue={guest.name} required maxLength={GUEST_LIMITS.name} className="field-input" />
         </label>
         <label className="block">
-          <span className="field-label">Nhóm</span>
+          <span className="field-label">{tr("Nhóm", "Group")}</span>
           <input name="group" defaultValue={guest.group ?? ""} list="guest-groups-edit" maxLength={GUEST_LIMITS.group} className="field-input" />
           <datalist id="guest-groups-edit">
             {groups.map((g) => (
@@ -505,23 +541,23 @@ function EditGuest({
           </datalist>
         </label>
         <label className="block">
-          <span className="field-label">Số điện thoại</span>
+          <span className="field-label">{tr("Số điện thoại", "Phone number")}</span>
           <input name="phone" defaultValue={guest.phone ?? ""} inputMode="tel" maxLength={GUEST_LIMITS.phone} className="field-input" />
         </label>
         {hasSides ? <SideSelect defaultValue={guest.side} /> : <input type="hidden" name="side" value={guest.side} />}
         <label className="block sm:col-span-2">
-          <span className="field-label">Ghi chú (chỉ bạn thấy)</span>
+          <span className="field-label">{tr("Ghi chú (chỉ bạn thấy)", "Note (only you see it)")}</span>
           <input name="note" defaultValue={guest.note ?? ""} maxLength={GUEST_LIMITS.note} className="field-input" />
         </label>
       </div>
-      <p className="text-xs text-stone-500">Đổi tên thì link đã gửi vẫn hiện tên mới.</p>
+      <p className="text-xs text-stone-500">{tr("Đổi tên thì link đã gửi vẫn hiện tên mới.", "Links already sent will show the new name.")}</p>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={pending} className="btn-primary px-4 py-2 text-sm">
-          Lưu
+          {tr("Lưu", "Save")}
         </button>
         <button type="button" onClick={onClose} className="btn-secondary px-4 py-2 text-sm">
-          Hủy
+          {tr("Hủy", "Cancel")}
         </button>
         {guest.sent && (
           <button
@@ -529,17 +565,17 @@ function EditGuest({
             onClick={() => start(() => markGuestsSent(weddingId, [guest.id], false))}
             className="text-sm text-stone-600 hover:underline"
           >
-            Đánh dấu chưa gửi
+            {tr("Đánh dấu chưa gửi", "Mark as not sent")}
           </button>
         )}
         <button
           type="button"
           onClick={() => {
-            if (confirm(`Xóa ${guest.name} khỏi danh sách?`)) start(() => deleteGuests(weddingId, [guest.id]));
+            if (confirm(tr(`Xóa ${guest.name} khỏi danh sách?`, `Remove ${guest.name} from the list?`))) start(() => deleteGuests(weddingId, [guest.id]));
           }}
           className="ml-auto text-sm text-red-600 hover:underline"
         >
-          Xóa khách
+          {tr("Xóa khách", "Remove guest")}
         </button>
       </div>
     </form>

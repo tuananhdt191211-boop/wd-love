@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { Plan } from "@/generated/prisma/enums";
 import { FieldErrors } from "@/components/ui";
 import { PLANS } from "@/lib/plans";
-import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryOf, type Category } from "@/templates";
+import { CATEGORY_LABEL, OPENING_LABEL, TEMPLATES, categoryLabel, categoryOf, openingLabel, type Category } from "@/templates";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 import { TemplateThumb } from "@/templates/TemplateThumb";
 import { Icon } from "@/components/MenuIcon";
 
@@ -40,11 +41,13 @@ export function TemplatePicker({
   const [cat, setCat] = useState<Category | "all" | "free">("all");
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
+  const tr = useTr();
+  const ui = useSiteLang();
 
   const query = norm(q.trim());
   const matches = (t: (typeof TEMPLATES)[number]) =>
     (cat === "all" || (cat === "free" ? !t.premium : categoryOf(t) === cat)) &&
-    (!query || norm(`${t.name} ${t.description} ${OPENING_LABEL[t.opening]}`).includes(query));
+    (!query || norm(`${t.name} ${t.description} ${OPENING_LABEL[t.opening]} ${openingLabel(t.opening, "en")}`).includes(query));
 
   const matched = TEMPLATES.filter(matches);
   const total = matched.length;
@@ -77,13 +80,13 @@ export function TemplatePicker({
             setLimit(PAGE);
           }}
           // không có name: không lọt vào FormData của form thiệp
-          placeholder={`Tìm trong ${TEMPLATES.length} mẫu: hoa hồng, sen, tối giản…`}
+          placeholder={tr(`Tìm trong ${TEMPLATES.length} mẫu: hoa hồng, sen, tối giản…`, `Search ${TEMPLATES.length} templates: rose, lotus, minimal…`)}
           className="w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-brand"
         />
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-          {chip("all", "Tất cả")}
-          {chip("free", "Miễn phí")}
-          {CATEGORIES.map((c) => chip(c, CATEGORY_LABEL[c]))}
+          {chip("all", tr("Tất cả", "All"))}
+          {chip("free", tr("Miễn phí", "Free"))}
+          {CATEGORIES.map((c) => chip(c, categoryLabel(c, ui)))}
         </div>
       </div>
 
@@ -115,34 +118,34 @@ export function TemplatePicker({
               <div className="mt-1 flex items-center justify-between text-xs">
                 <span className="truncate font-semibold">{t.name}</span>
                 <a
-                  href={`/mau-thiep/${t.id}`}
+                  href={`${ui === "en" ? "/en" : ""}/mau-thiep/${t.id}`}
                   target="_blank"
                   rel="noopener"
                   className="shrink-0 text-brand hover:underline"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  Xem
+                  {tr("Xem", "View")}
                 </a>
               </div>
-              <p className="truncate text-[11px] text-stone-500">{OPENING_LABEL[t.opening]}</p>
+              <p className="truncate text-[11px] text-stone-500">{openingLabel(t.opening, ui)}</p>
             </label>
           );
         })}
       </div>
 
-      {total === 0 && <p className="py-6 text-center text-sm text-stone-500">Không tìm thấy mẫu phù hợp.</p>}
+      {total === 0 && <p className="py-6 text-center text-sm text-stone-500">{tr("Không tìm thấy mẫu phù hợp.", "No matching templates.")}</p>}
       {total > limit && (
         <button
           type="button"
           onClick={() => setLimit((l) => l + PAGE)}
           className="mt-4 w-full rounded-lg border border-stone-200 py-2 text-sm hover:border-brand hover:text-brand"
         >
-          Xem thêm mẫu ({total - limit})
+          {tr("Xem thêm mẫu", "More templates")} ({total - limit})
         </button>
       )}
       <FieldErrors errors={errors} />
       {!limits.premiumTemplates && (
-        <p className="mt-2 text-xs text-stone-500"><Icon name="lock" /> Mẫu Premium mở khóa khi nâng cấp gói {PLANS.PREMIUM.label}.</p>
+        <p className="mt-2 text-xs text-stone-500"><Icon name="lock" /> {tr(`Mẫu Premium mở khóa khi nâng cấp gói ${PLANS.PREMIUM.label}.`, `Premium templates unlock when you upgrade to ${PLANS.PREMIUM.label}.`)}</p>
       )}
     </div>
   );

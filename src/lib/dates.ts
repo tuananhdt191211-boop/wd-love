@@ -11,7 +11,8 @@ export function toVietnamInputValue(date: Date) {
   return new Date(date.getTime() + 7 * 3600_000).toISOString().slice(0, 16);
 }
 
-export function formatWeddingDate(date: Date) {
+export function formatWeddingDate(date: Date, lang: "vi" | "en" = "vi") {
+  if (lang === "en") return new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(date);
   return new Intl.DateTimeFormat("vi-VN", {
     timeZone: TIME_ZONE,
     weekday: "long",

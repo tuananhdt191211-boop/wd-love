@@ -14,6 +14,8 @@ export const SIDES: [Side, string][] = [
   ["bride", "Khách nhà gái"],
 ];
 export const SIDE_LABEL: Record<Side, string> = { both: "Hai họ", groom: "Nhà trai", bride: "Nhà gái" };
+export const SIDES_EN: Record<Side, string> = { both: "Both families", groom: "Groom's family guests", bride: "Bride's family guests" };
+export const SIDE_LABEL_EN: Record<Side, string> = { both: "Both families", groom: "Groom's family", bride: "Bride's family" };
 
 /** Giá trị ?ben= trên link mời */
 export const SIDE_PARAM: Record<Exclude<Side, "both">, string> = { groom: "nha-trai", bride: "nha-gai" };

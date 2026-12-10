@@ -10,10 +10,10 @@ import { TIME_ZONE } from "@/lib/site";
 export type InvLang = "vi" | "en";
 /** Cài đặt ngôn ngữ của một thiệp: chỉ tiếng Việt, chỉ tiếng Anh, hoặc song ngữ (khách bấm VI / EN, mặc định tiếng Việt) */
 export type WeddingLang = "vi" | "en" | "both";
-export const WEDDING_LANGS: { value: WeddingLang; label: string; hint: string }[] = [
-  { value: "vi", label: "Tiếng Việt", hint: "Thiệp chỉ có tiếng Việt" },
-  { value: "en", label: "English", hint: "Toàn bộ thiệp bằng tiếng Anh, cho khách nước ngoài" },
-  { value: "both", label: "Song ngữ", hint: "Khách bấm VI / EN trên thiệp, mặc định tiếng Việt" },
+export const WEDDING_LANGS: { value: WeddingLang; label: string; hint: string; labelEn: string; hintEn: string }[] = [
+  { value: "vi", label: "Tiếng Việt", hint: "Thiệp chỉ có tiếng Việt", labelEn: "Vietnamese", hintEn: "The invitation is in Vietnamese only" },
+  { value: "en", label: "English", hint: "Toàn bộ thiệp bằng tiếng Anh, cho khách nước ngoài", labelEn: "English", hintEn: "The whole invitation in English, for international guests" },
+  { value: "both", label: "Song ngữ", hint: "Khách bấm VI / EN trên thiệp, mặc định tiếng Việt", labelEn: "Bilingual", hintEn: "Guests tap VI / EN on the invitation, Vietnamese by default" },
 ];
 
 export const isWeddingLang = (v: unknown): v is WeddingLang => v === "vi" || v === "en" || v === "both";

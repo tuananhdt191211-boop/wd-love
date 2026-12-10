@@ -15,6 +15,8 @@ import { MOMENTS_TAG } from "@/lib/moments";
 import { GUEST_TOKEN_RE } from "@/lib/guests";
 import { deleteFolder } from "@/lib/storage";
 import { GUEST_MSG, formLang, guestErrors } from "@/templates/i18n";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { stateIn } from "@/lib/site-messages";
 
 function checkTemplateAllowed(
   templateId: string,
@@ -27,7 +29,12 @@ function checkTemplateAllowed(
   return null;
 }
 
-export async function createWedding(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Câu báo theo nút VI / EN của chủ thiệp (redirect vẫn ném ra như thường) */
+export async function createWedding(prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await createWeddingIn(prev, formData));
+}
+
+async function createWeddingIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const raw = formToObject(formData);
   const parsed = weddingSchema.safeParse(raw);
@@ -56,11 +63,11 @@ export async function createWedding(_prev: FormState, formData: FormData): Promi
   redirect(`/quan-ly/${wedding.id}`);
 }
 
-export async function updateWedding(
-  weddingId: string,
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
+export async function updateWedding(weddingId: string, prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await updateWeddingIn(weddingId, prev, formData));
+}
+
+async function updateWeddingIn(weddingId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const wedding = await getMyWedding(weddingId); // kiểm tra quyền sở hữu
   const raw = formToObject(formData);
   const parsed = weddingSchema.safeParse(raw);

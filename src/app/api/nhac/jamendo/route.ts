@@ -1,3 +1,5 @@
+import { msgIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 import { revalidateTag } from "next/cache";
 import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
@@ -18,7 +20,11 @@ import { UploadError, requireOwnedWedding } from "@/lib/uploads";
  * Trả JSON (401/403 thay vì chuyển hướng như requireUser/requireAdmin).
  */
 
-const json = (data: unknown, status = 200) => Response.json(data, { status });
+/** Câu lỗi theo nút VI / EN của người đang dùng */
+const json = async (data: unknown, status = 200) => {
+  const d = data as { error?: string } | null;
+  return Response.json(d?.error ? { ...d, error: msgIn(await getSiteLang(), d.error) } : data, { status });
+};
 const LIMIT = 30;
 const WINDOW = 60_000;
 
@@ -90,7 +96,7 @@ export async function POST(req: Request) {
     });
     if (!row) {
       const ownCount = await db.track.count({ where: { weddingId: wedding.id } });
-      if (ownCount >= max) throw new UploadError(limitMessage(wedding.plan, "maxTracks", "trong nhạc của bạn"));
+      if (ownCount >= max) throw new UploadError(limitMessage(wedding.plan, "maxTracks", "ownMusic"));
       const info = await getJamendoTrack(jamendoId);
       if (!info) return json({ error: "Không tìm thấy bài này trên Jamendo" }, 404);
       row = await db.track.create({

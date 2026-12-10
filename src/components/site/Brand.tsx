@@ -97,7 +97,7 @@ export function SiteHeader({ active }: { active?: Section }) {
           <AppBack />
           <Logo />
         </div>
-        <nav className="ui-nav hidden items-center gap-7 text-sm font-semibold md:flex">
+        <nav className="ui-nav hidden items-center gap-5 whitespace-nowrap text-sm font-semibold xl:flex 2xl:gap-7">
           {links.map(([href, label, key]) => (
             <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false}>
               <S k={label} />
@@ -105,12 +105,12 @@ export function SiteHeader({ active }: { active?: Section }) {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <SiteLangSwitch className="max-md:hidden" />
+          <SiteLangSwitch className="max-xl:hidden" />
           <HeaderAccount />
         </div>
       </div>
-      {/* Điện thoại: menu thành một hàng cuộn ngang dưới logo, nút VI / EN đứng đầu */}
-      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-200/70 bg-white/85 px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] md:hidden">
+      {/* Điện thoại, máy tính bảng: menu thành một hàng cuộn ngang dưới logo, nút VI / EN đứng đầu */}
+      <nav className="ui-nav flex items-center gap-6 overflow-x-auto border-t border-stone-200/70 bg-white/85 px-5 py-2.5 text-[13px] font-semibold [scrollbar-width:none] xl:hidden">
         <SiteLangSwitch />
         {links.map(([href, label, key]) => (
           <Link key={href} href={href} aria-current={key && key === active ? "page" : undefined} prefetch={false} className="shrink-0">

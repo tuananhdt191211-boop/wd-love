@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { T } from "@/components/T";
 
 /**
  * Hỏi trạng thái đơn mỗi vài giây trong lúc khách chuyển khoản; tiền về (webhook SePay hoặc admin xác nhận)
@@ -61,9 +62,14 @@ export function PaymentWatcher({
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
         <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
       </span>
-      {partial
-        ? `Đã nhận ${partial.toLocaleString("vi-VN")}đ, chưa đủ số tiền của đơn. Vui lòng chuyển nốt phần còn lại với cùng nội dung.`
-        : "Đang chờ tiền về… trang tự cập nhật sau khi bạn chuyển khoản."}
+      {partial ? (
+        <T
+          vi={`Đã nhận ${partial.toLocaleString("vi-VN")}đ, chưa đủ số tiền của đơn. Vui lòng chuyển nốt phần còn lại với cùng nội dung.`}
+          en={`Received ${partial.toLocaleString("en-US")} VND, less than the order total. Please transfer the rest with the same description.`}
+        />
+      ) : (
+        <T vi="Đang chờ tiền về… trang tự cập nhật sau khi bạn chuyển khoản." en="Waiting for your transfer… this page updates by itself once it arrives." />
+      )}
     </div>
   );
 }

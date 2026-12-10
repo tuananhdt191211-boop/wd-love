@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { getMyWedding } from "@/lib/dal";
 import { isSide } from "@/lib/events";
 import { GUEST_LIMITS, nameKey, parseGuestText } from "@/lib/guests";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { both, stateIn } from "@/lib/site-messages";
 
 export type GuestActionState = { ok?: boolean; message?: string; error?: string };
 
@@ -15,18 +17,22 @@ const newToken = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHAB
 const text = (v: FormDataEntryValue | null, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "") || null;
 
 /** Dán nhiều khách một lần (mỗi dòng một khách). Bỏ qua tên đã có trong danh sách. */
-export async function addGuests(weddingId: string, _prev: GuestActionState, formData: FormData): Promise<GuestActionState> {
+export async function addGuests(weddingId: string, prev: GuestActionState, formData: FormData): Promise<GuestActionState> {
+  return stateIn(await getSiteLang(), await addGuestsIn(weddingId, prev, formData));
+}
+
+async function addGuestsIn(weddingId: string, _prev: GuestActionState, formData: FormData): Promise<GuestActionState> {
   const wedding = await getMyWedding(weddingId);
   const parsed = parseGuestText(String(formData.get("text") ?? ""));
   if (!parsed.length) return { error: "Hãy nhập ít nhất một tên khách (mỗi dòng một khách)" };
-  if (parsed.length > GUEST_LIMITS.perPaste) return { error: `Mỗi lần thêm tối đa ${GUEST_LIMITS.perPaste} khách, hãy chia nhỏ danh sách` };
+  if (parsed.length > GUEST_LIMITS.perPaste) return { error: both(`Mỗi lần thêm tối đa ${GUEST_LIMITS.perPaste} khách, hãy chia nhỏ danh sách`, `You can add at most ${GUEST_LIMITS.perPaste} guests at a time, split the list`) };
 
   const sideRaw = formData.get("side");
   const side = isSide(sideRaw) ? sideRaw : "both";
   const group = text(formData.get("group"), GUEST_LIMITS.group);
 
   const existing = await db.guest.findMany({ where: { weddingId: wedding.id }, select: { name: true } });
-  if (existing.length >= GUEST_LIMITS.perWedding) return { error: `Danh sách đã đủ ${GUEST_LIMITS.perWedding} khách` };
+  if (existing.length >= GUEST_LIMITS.perWedding) return { error: both(`Danh sách đã đủ ${GUEST_LIMITS.perWedding} khách`, `The list already has ${GUEST_LIMITS.perWedding} guests`) };
   const seen = new Set(existing.map((g) => nameKey(g.name)));
   const fresh = parsed.filter((g) => {
     const k = nameKey(g.name);
@@ -50,11 +56,18 @@ export async function addGuests(weddingId: string, _prev: GuestActionState, form
   refresh();
   return {
     ok: true,
-    message: `Đã thêm ${count} khách${skipped ? ` · bỏ qua ${skipped} tên trùng${fresh.length > room ? " hoặc vượt giới hạn" : ""}` : ""}`,
+    message: both(
+      `Đã thêm ${count} khách${skipped ? ` · bỏ qua ${skipped} tên trùng${fresh.length > room ? " hoặc vượt giới hạn" : ""}` : ""}`,
+      `Added ${count} guest${count === 1 ? "" : "s"}${skipped ? ` · skipped ${skipped} duplicate${fresh.length > room ? " or over-limit" : ""} name${skipped === 1 ? "" : "s"}` : ""}`,
+    ),
   };
 }
 
-export async function updateGuest(weddingId: string, guestId: string, _prev: GuestActionState, formData: FormData): Promise<GuestActionState> {
+export async function updateGuest(weddingId: string, guestId: string, prev: GuestActionState, formData: FormData): Promise<GuestActionState> {
+  return stateIn(await getSiteLang(), await updateGuestIn(weddingId, guestId, prev, formData));
+}
+
+async function updateGuestIn(weddingId: string, guestId: string, _prev: GuestActionState, formData: FormData): Promise<GuestActionState> {
   const wedding = await getMyWedding(weddingId);
   const name = text(formData.get("name"), GUEST_LIMITS.name);
   if (!name) return { error: "Tên khách không được để trống" };

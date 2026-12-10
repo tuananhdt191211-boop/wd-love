@@ -98,18 +98,19 @@ export const shiftMonth = (month: string, n: number) => {
 };
 export const monthLabel = (month: string) => `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
 
-export function formatDay(key: string) {
+export function formatDay(key: string, lang: "vi" | "en" = "vi") {
+  if (lang === "en") return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(dayStart(key));
   return new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(dayStart(key));
 }
 
 export const formatVnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 
 /** Khoảng giờ để hiện: "08:00 – 12:00", "Cả ngày", hoặc kèm ngày nếu kéo dài nhiều ngày */
-export function rangeLabel(b: { startAt: Date; endAt: Date; allDay: boolean }) {
+export function rangeLabel(b: { startAt: Date; endAt: Date; allDay: boolean }, lang: "vi" | "en" = "vi") {
   const days = daysOf(b.startAt, b.endAt);
   const short = (k: string) => `${k.slice(8)}/${k.slice(5, 7)}`;
   if (days.length > 1) return b.allDay ? `${short(days[0])} → ${short(days.at(-1)!)}` : `${short(days[0])} ${timeOf(b.startAt)} → ${short(days.at(-1)!)} ${timeOf(b.endAt)}`;
-  return b.allDay ? "Cả ngày" : `${timeOf(b.startAt)} – ${timeOf(b.endAt)}`;
+  return b.allDay ? (lang === "en" ? "All day" : "Cả ngày") : `${timeOf(b.startAt)} – ${timeOf(b.endAt)}`;
 }
 
 /** Link "Thêm vào Google Calendar" (không cần API) */

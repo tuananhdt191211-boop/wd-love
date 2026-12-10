@@ -1,3 +1,5 @@
+import { both, msgIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 import { AiError, aiEnabled } from "@/lib/ai";
 import { getCurrentUser } from "@/lib/dal";
 import { clientIp, hit } from "@/lib/rate-limit";
@@ -7,7 +9,8 @@ import { cachedTranslation, sourceFields, translateAndStore, translateFields, ty
 // Bài blog dài có thể mất cả phút với model miễn phí
 export const maxDuration = 120;
 
-const fail = (error: string, status: number) => Response.json({ error }, { status });
+/** Câu lỗi theo nút VI / EN của người đang dùng */
+const fail = async (error: string, status: number) => Response.json({ error: msgIn(await getSiteLang(), error) }, { status });
 const aiFail = (err: unknown) => fail(err instanceof AiError ? err.message : "Trợ lý AI đang lỗi, thử lại sau", 502);
 
 /** Nút Dịch hỏi trước xem Trợ lý AI có bật không (không bật thì nút ẩn) */
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
     }
     if (!Object.keys(fields).length) return fail("Chưa có chữ tiếng Việt để dịch", 400);
     if (!hit(`ai-dich-thiep:${user.id}`, TRANSLATE_LIMITS.formPerDay, 86_400_000)) {
-      return fail(`Bạn đã dịch ${TRANSLATE_LIMITS.formPerDay} lần hôm nay, mai dịch tiếp nhé`, 429);
+      return fail(both(`Bạn đã dịch ${TRANSLATE_LIMITS.formPerDay} lần hôm nay, mai dịch tiếp nhé`, `You have translated ${TRANSLATE_LIMITS.formPerDay} times today, try again tomorrow`), 429);
     }
     try {
       const out = await translateFields(fields, "en");

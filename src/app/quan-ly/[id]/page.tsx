@@ -19,21 +19,30 @@ import { WeddingForm } from "../WeddingForm";
 import { GuestLink } from "./GuestLink";
 import { MediaManager } from "./MediaManager";
 import { Icon } from "@/components/MenuIcon";
+import { getTr } from "@/lib/site-lang-server";
+import { planLabel } from "@/lib/plan-features";
+import { moneyIn } from "@/lib/site-lang";
 
-export const metadata = { title: "Sửa thiệp" };
+export const metadata = { title: "Sửa thiệp · Edit invitation" };
 
-const ATTENDANCE_LABEL = { ATTENDING: "Sẽ tham dự", DECLINED: "Không tham dự", MAYBE: "Chưa chắc" } as const;
+const ATTENDANCE_LABEL = {
+  vi: { ATTENDING: "Sẽ tham dự", DECLINED: "Không tham dự", MAYBE: "Chưa chắc" },
+  en: { ATTENDING: "Attending", DECLINED: "Not attending", MAYBE: "Not sure" },
+} as const;
 
 export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[id]">) {
   const { id } = await params;
-  const [wedding, rsvps, wishes, photos, songRequests, library] = await Promise.all([
+  const [wedding, rsvps, wishes, photos, songRequests, library, t] = await Promise.all([
     getMyWedding(id),
     getMyWeddingRsvps(id),
     getMyWeddingWishes(id),
     getMyWeddingPhotos(id),
     getMyWeddingSongRequests(id),
     getLibraryTracks(),
+    getTr(),
   ]);
+  const L = t.lang;
+  const num = (n: number) => n.toLocaleString(L === "en" ? "en-US" : "vi-VN");
   // Sau getMyWedding (đã kiểm tra quyền sở hữu)
   const [ownTracks, playlistIds, guestCount] = await Promise.all([
     getOwnTracks(wedding.id),
@@ -59,33 +68,36 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           <h1 className="text-2xl font-bold">
             {wedding.groomName} &amp; {wedding.brideName}
           </h1>
-          <p className="mt-1 text-sm text-stone-500">Gói {plan.label}</p>
+          <p className="mt-1 text-sm text-stone-500">{t("Gói", "Plan:")} {planLabel(wedding.plan, L)}</p>
         </div>
         <Link href={`/thiep/${wedding.slug}`} target="_blank" className="btn-secondary">
-          Xem thiệp ↗
+          {t("Xem thiệp", "View invitation")} ↗
         </Link>
       </div>
 
       <section className="card grid gap-6 sm:grid-cols-[1fr_auto]">
         <div>
-          <h2 className="text-lg font-semibold">Gửi thiệp</h2>
+          <h2 className="text-lg font-semibold">{t("Gửi thiệp", "Send the invitation")}</h2>
           <p className="mb-4 mt-1 text-sm text-stone-500">
-            Gửi link chung qua Zalo/Facebook, hoặc tạo link ghi riêng tên từng khách
-            {sides.length > 0 ? " và link riêng cho khách nhà trai / nhà gái" : ""}.
+            {t("Gửi link chung qua Zalo/Facebook, hoặc tạo link ghi riêng tên từng khách", "Share one link on Zalo/Facebook, or make a link with each guest's name")}
+            {sides.length > 0 ? t(" và link riêng cho khách nhà trai / nhà gái", " and separate links for the groom's / bride's guests") : ""}.
           </p>
           <Link
             href={`/quan-ly/${wedding.id}/khach-moi`}
             className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 transition hover:bg-rose-50"
           >
             <span>
-              <span className="block font-semibold text-stone-900"><Icon name="users" /> Danh sách khách mời{guestCount ? ` (${guestCount})` : ""}</span>
+              <span className="block font-semibold text-stone-900"><Icon name="users" /> {t("Danh sách khách mời", "Guest list")}{guestCount ? ` (${guestCount})` : ""}</span>
               <span className="block text-sm text-stone-600">
-                Dán cả danh sách tên, gửi link riêng cho từng người, xem ai đã mở thiệp và ai sẽ đến.
+                {t(
+                  "Dán cả danh sách tên, gửi link riêng cho từng người, xem ai đã mở thiệp và ai sẽ đến.",
+                  "Paste your whole list, send each guest a personal link, see who opened it and who is coming.",
+                )}
               </span>
             </span>
             <span className="shrink-0 text-rose-600">→</span>
           </Link>
-          <p className="mb-2 text-sm font-semibold text-stone-700">Hoặc tạo nhanh một link</p>
+          <p className="mb-2 text-sm font-semibold text-stone-700">{t("Hoặc tạo nhanh một link", "Or make a quick link")}</p>
           <GuestLink baseUrl={inviteUrl} sides={sides} />
         </div>
         <div className="text-center">
@@ -94,7 +106,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
             // SVG do thư viện qrcode sinh từ link thiệp
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
-          <p className="mt-2 text-xs text-stone-500">Mã QR để in lên thiệp giấy</p>
+          <p className="mt-2 text-xs text-stone-500">{t("Mã QR để in lên thiệp giấy", "QR code for printed invitations")}</p>
         </div>
       </section>
 
@@ -102,24 +114,33 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
         <div className="card flex flex-wrap items-center justify-between gap-4 border-amber-200 bg-amber-50">
           <div>
             <p className="font-semibold">
-              Nâng cấp {PLANS[next].label} chỉ {formatVnd(upgradePrice(wedding.plan, next))}
+              {t(`Nâng cấp ${PLANS[next].label} chỉ`, `Upgrade to ${planLabel(next, "en")} for only`)} {moneyIn(L, upgradePrice(wedding.plan, next))}
             </p>
             <p className="text-sm text-stone-600">
               {wedding.plan === "FREE"
-                ? `Mở khóa mẫu Premium, hộp quà mừng QR, album ${PLANS.PREMIUM.maxPhotos} ảnh, slide chiếu tiệc cưới, bỏ dòng thương hiệu.`
-                : `Album ${PLANS.VIP.maxPhotos.toLocaleString("vi-VN")} ảnh, ${PLANS.VIP.maxTracks} bài nhạc và hỗ trợ chỉnh thiệp 1-1.`}
+                ? t(
+                    `Mở khóa mẫu Premium, hộp quà mừng QR, album ${PLANS.PREMIUM.maxPhotos} ảnh, slide chiếu tiệc cưới, bỏ dòng thương hiệu.`,
+                    `Unlock Premium templates, the QR gift box, a ${PLANS.PREMIUM.maxPhotos}-photo album, the reception slideshow, no branding line.`,
+                  )
+                : t(
+                    `Album ${num(PLANS.VIP.maxPhotos)} ảnh, ${PLANS.VIP.maxTracks} bài nhạc và hỗ trợ chỉnh thiệp 1-1.`,
+                    `A ${num(PLANS.VIP.maxPhotos)}-photo album, ${PLANS.VIP.maxTracks} tracks and 1-on-1 help with your invitation.`,
+                  )}
             </p>
           </div>
           <Link href={`/quan-ly/${wedding.id}/nang-cap`} className="btn-primary">
-            Nâng cấp
+            {t("Nâng cấp", "Upgrade")}
           </Link>
         </div>
       )}
 
       <section className="card">
-        <h2 className="text-lg font-semibold">Ảnh cưới</h2>
+        <h2 className="text-lg font-semibold">{t("Ảnh cưới", "Wedding photos")}</h2>
         <p className="mb-6 mt-1 text-sm text-stone-500">
-          Ảnh dùng cho ảnh bìa, phong bì và album trên thiệp. Ảnh được tự động nén để thiệp tải nhanh.
+          {t(
+            "Ảnh dùng cho ảnh bìa, phong bì và album trên thiệp. Ảnh được tự động nén để thiệp tải nhanh.",
+            "Used for the cover, the envelope and the album. Photos are compressed automatically so the invitation loads fast.",
+          )}
         </p>
         <MediaManager
           weddingId={wedding.id}
@@ -129,18 +150,21 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
           bridePhotoId={wedding.bridePhotoId}
           upgradeHint={
             photoPlan
-              ? `Nâng cấp ${PLANS[photoPlan].label} ${formatVnd(upgradePrice(wedding.plan, photoPlan))} để tải tới ${PLANS[photoPlan].maxPhotos.toLocaleString("vi-VN")} ảnh.`
+              ? t(
+                  `Nâng cấp ${PLANS[photoPlan].label} ${formatVnd(upgradePrice(wedding.plan, photoPlan))} để tải tới ${num(PLANS[photoPlan].maxPhotos)} ảnh.`,
+                  `Upgrade to ${planLabel(photoPlan, "en")} for ${moneyIn("en", upgradePrice(wedding.plan, photoPlan))} to upload up to ${num(PLANS[photoPlan].maxPhotos)} photos.`,
+                )
               : undefined
           }
         />
       </section>
 
       <section className="card">
-        <h2 className="mb-6 text-lg font-semibold">Thông tin thiệp, nhạc &amp; quà mừng</h2>
+        <h2 className="mb-6 text-lg font-semibold">{t("Thông tin thiệp, nhạc & quà mừng", "Details, music & gifts")}</h2>
         <WeddingForm
           action={updateWedding.bind(null, wedding.id)}
           plan={wedding.plan}
-          submitLabel="Lưu thay đổi"
+          submitLabel={t("Lưu thay đổi", "Save changes")}
           defaults={weddingToForm(wedding, playlistIds)}
           weddingId={wedding.id}
           library={library}
@@ -151,18 +175,18 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
 
       <section className="card">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold"><Icon name="music" /> Yêu cầu bài hát ({songRequests.length})</h2>
+          <h2 className="text-lg font-semibold"><Icon name="music" /> {t("Yêu cầu bài hát", "Song requests")} ({songRequests.length})</h2>
           {songRequests.length > 0 && (
             <p className="text-sm text-stone-600">
-              Chưa phát: <b>{songRequests.filter((r) => !r.played).length}</b>
+              {t("Chưa phát:", "Not played:")} <b>{songRequests.filter((r) => !r.played).length}</b>
             </p>
           )}
         </div>
         {!wedding.songRequests && (
-          <p className="mb-3 text-sm text-stone-500">Đang tắt nhận yêu cầu (bật lại ở bước Nhạc trong form trên).</p>
+          <p className="mb-3 text-sm text-stone-500">{t("Đang tắt nhận yêu cầu (bật lại ở bước Nhạc trong form trên).", "Requests are off (turn them on in the Music step of the form above).")}</p>
         )}
         {songRequests.length === 0 ? (
-          <p className="text-sm text-stone-500">Chưa có yêu cầu nào. Khách gửi ở mục Trạm phát nhạc trên thiệp.</p>
+          <p className="text-sm text-stone-500">{t("Chưa có yêu cầu nào. Khách gửi ở mục Trạm phát nhạc trên thiệp.", "No requests yet. Guests send them from the music station on the invitation.")}</p>
         ) : (
           <ul className="divide-y divide-stone-100">
             {songRequests.map((r) => (
@@ -179,10 +203,10 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
                 </div>
                 <div className="flex shrink-0 gap-3 text-sm">
                   <form action={toggleSongPlayed.bind(null, wedding.id, r.id)}>
-                    <button className="text-stone-600 hover:text-stone-900">{r.played ? "Chưa phát" : "Đã phát"}</button>
+                    <button className="text-stone-600 hover:text-stone-900">{r.played ? t("Chưa phát", "Mark unplayed") : t("Đã phát", "Mark played")}</button>
                   </form>
                   <form action={deleteSongRequest.bind(null, wedding.id, r.id)}>
-                    <button className="text-red-600 hover:underline">Xóa</button>
+                    <button className="text-red-600 hover:underline">{t("Xóa", "Delete")}</button>
                   </form>
                 </div>
               </li>
@@ -193,13 +217,13 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
 
       <section className="card">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">Khách xác nhận ({rsvps.length})</h2>
+          <h2 className="text-lg font-semibold">{t("Khách xác nhận", "RSVPs")} ({rsvps.length})</h2>
           <p className="text-sm text-stone-600">
-            {attending.length} phản hồi sẽ tham dự · tổng <b>{totalGuests}</b> khách
+            {attending.length} {t("phản hồi sẽ tham dự · tổng", "attending · total")} <b>{totalGuests}</b> {t("khách", "guests")}
           </p>
         </div>
         {rsvps.length === 0 ? (
-          <p className="text-sm text-stone-500">Chưa có khách nào phản hồi.</p>
+          <p className="text-sm text-stone-500">{t("Chưa có khách nào phản hồi.", "No replies yet.")}</p>
         ) : (
           <>
           {/* Điện thoại: mỗi khách một dòng thẻ, bảng 5 cột quá hẹp (chữ rớt từng từ) */}
@@ -209,7 +233,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="min-w-0 break-words font-medium">{r.name}</p>
                   <span className="shrink-0 text-xs font-semibold text-stone-600">
-                    {ATTENDANCE_LABEL[r.attendance]} · {r.guestCount} người
+                    {ATTENDANCE_LABEL[L][r.attendance]} · {r.guestCount} {t("người", r.guestCount === 1 ? "person" : "people")}
                   </span>
                 </div>
                 {r.phone && <p className="text-xs text-stone-500">{r.phone}</p>}
@@ -221,18 +245,18 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
             <table className="w-full text-left text-sm">
               <thead className="text-stone-500">
                 <tr>
-                  <th className="py-2 pr-4">Tên</th>
-                  <th className="py-2 pr-4">Trả lời</th>
-                  <th className="py-2 pr-4">Số người</th>
-                  <th className="py-2 pr-4">SĐT</th>
-                  <th className="py-2">Ghi chú</th>
+                  <th className="py-2 pr-4">{t("Tên", "Name")}</th>
+                  <th className="py-2 pr-4">{t("Trả lời", "Reply")}</th>
+                  <th className="py-2 pr-4">{t("Số người", "Guests")}</th>
+                  <th className="py-2 pr-4">{t("SĐT", "Phone")}</th>
+                  <th className="py-2">{t("Ghi chú", "Note")}</th>
                 </tr>
               </thead>
               <tbody>
                 {rsvps.map((r) => (
                   <tr key={r.id} className="border-t border-stone-100">
                     <td className="py-2 pr-4 font-medium">{r.name}</td>
-                    <td className="py-2 pr-4">{ATTENDANCE_LABEL[r.attendance]}</td>
+                    <td className="py-2 pr-4">{ATTENDANCE_LABEL[L][r.attendance]}</td>
                     <td className="py-2 pr-4">{r.guestCount}</td>
                     <td className="py-2 pr-4">{r.phone ?? "–"}</td>
                     <td className="py-2 text-stone-600">{r.note ?? ""}</td>
@@ -246,9 +270,9 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
       </section>
 
       <section className="card">
-        <h2 className="mb-4 text-lg font-semibold">Sổ lưu bút ({wishes.length})</h2>
+        <h2 className="mb-4 text-lg font-semibold">{t("Sổ lưu bút", "Guestbook")} ({wishes.length})</h2>
         {wishes.length === 0 ? (
-          <p className="text-sm text-stone-500">Chưa có lời chúc nào.</p>
+          <p className="text-sm text-stone-500">{t("Chưa có lời chúc nào.", "No wishes yet.")}</p>
         ) : (
           <ul className="divide-y divide-stone-100">
             {wishes.map((w) => (
@@ -259,7 +283,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
                 </div>
                 <form action={toggleWishHidden.bind(null, wedding.id, w.id)}>
                   <button className="shrink-0 text-sm text-stone-500 hover:text-stone-900">
-                    {w.hidden ? "Hiện lại" : "Ẩn"}
+                    {w.hidden ? t("Hiện lại", "Show") : t("Ẩn", "Hide")}
                   </button>
                 </form>
               </li>
@@ -269,7 +293,7 @@ export default async function EditWeddingPage({ params }: PageProps<"/quan-ly/[i
       </section>
 
       <form action={deleteWedding.bind(null, wedding.id)} className="text-right">
-        <button className="text-sm text-red-600 hover:underline">Xóa thiệp này</button>
+        <button className="text-sm text-red-600 hover:underline">{t("Xóa thiệp này", "Delete this invitation")}</button>
       </form>
     </div>
   );

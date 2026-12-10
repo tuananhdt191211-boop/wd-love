@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { SITE_LANG_COOKIE, hasEnglish, switchHref, type SiteLang } from "@/lib/site-lang";
 import { useSiteLang } from "@/components/useSiteLang";
@@ -18,13 +18,17 @@ export function applySiteLang(to: SiteLang) {
  */
 export function SiteLangSwitch({ lang: fixed, className = "" }: { lang?: SiteLang; className?: string }) {
   const path = usePathname();
+  const router = useRouter();
   const live = useSiteLang();
   const lang = fixed ?? live;
   const twin = path === "/en" || path.startsWith("/en/") || hasEnglish(path);
   const go = (to: SiteLang) => (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     applySiteLang(to);
-    if (twin && to !== lang) window.location.assign(switchHref(path, to) + window.location.search + window.location.hash);
+    if (to === lang) return;
+    if (twin) window.location.assign(switchHref(path, to) + window.location.search + window.location.hash);
+    // Trang động (khu quản lý…) đọc ngôn ngữ trên server: tải lại phần dữ liệu, chữ <T> đã đổi ngay
+    else router.refresh();
   };
   const item = (to: SiteLang, label: string, title: string) => (
     <a

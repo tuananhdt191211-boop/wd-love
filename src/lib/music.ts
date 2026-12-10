@@ -80,7 +80,7 @@ export async function resolvePlaylist(
   const max = PLANS[plan].maxTracks;
   if (ids.length > max) {
     return {
-      error: limitMessage(plan, "maxTracks", "trong danh sách phát"),
+      error: limitMessage(plan, "maxTracks", "playlist"),
     };
   }
   const allowed = await db.track.findMany({

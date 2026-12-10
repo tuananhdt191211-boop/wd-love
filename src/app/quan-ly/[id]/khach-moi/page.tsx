@@ -6,14 +6,17 @@ import { readExtraEvents } from "@/lib/events";
 import { nameKey, type GuestStatus } from "@/lib/guests";
 import { siteUrl } from "@/lib/site";
 import { GuestManager, type GuestRow } from "./GuestManager";
+import { getTr } from "@/lib/site-lang-server";
 
-export const metadata = { title: "Danh sách khách mời" };
+export const metadata = { title: "Danh sách khách mời · Guest list" };
 
 const ANSWER: Record<string, GuestStatus> = { ATTENDING: "yes", DECLINED: "no", MAYBE: "maybe" };
 
 export default async function GuestListPage({ params }: PageProps<"/quan-ly/[id]/khach-moi">) {
   const { id } = await params;
-  const wedding = await getMyWedding(id);
+  const [wedding, t] = await Promise.all([getMyWedding(id), getTr()]);
+  // Lời mời gửi khách theo ngôn ngữ thiệp (song ngữ = tiếng Việt)
+  const inviteLang = wedding.lang === "en" ? "en" : "vi";
   const [guests, loose] = await Promise.all([
     db.guest.findMany({
       where: { weddingId: wedding.id },
@@ -60,16 +63,20 @@ export default async function GuestListPage({ params }: PageProps<"/quan-ly/[id]
         <Link href={`/quan-ly/${wedding.id}`} className="text-sm text-stone-500 hover:text-stone-800">
           ← {wedding.groomName} &amp; {wedding.brideName}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">Danh sách khách mời</h1>
+        <h1 className="mt-2 text-2xl font-bold">{t("Danh sách khách mời", "Guest list")}</h1>
         <p className="mt-1 text-sm text-stone-500">
-          Mỗi khách một link riêng: bìa thiệp ghi đúng tên, bạn biết ai đã xem thiệp và ai đã trả lời.
+          {t(
+            "Mỗi khách một link riêng: bìa thiệp ghi đúng tên, bạn biết ai đã xem thiệp và ai đã trả lời.",
+            "Each guest gets a personal link: the cover shows their name, and you see who opened it and who replied.",
+          )}
         </p>
       </div>
       <GuestManager
         weddingId={wedding.id}
         baseUrl={`${siteUrl()}/thiep/${wedding.slug}`}
         couple={`${wedding.groomName} & ${wedding.brideName}`}
-        dateText={formatWeddingDate(wedding.eventDate)}
+        dateText={formatWeddingDate(wedding.eventDate, inviteLang)}
+        inviteLang={inviteLang}
         hasSides={hasSides}
         guests={rows}
       />

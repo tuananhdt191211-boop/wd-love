@@ -1,4 +1,5 @@
 import type { Plan, Role } from "@/generated/prisma/enums";
+import { both } from "./site-messages";
 
 export type PlanLimits = {
   label: string;
@@ -97,11 +98,29 @@ export function nextPlanFor(plan: Plan, key: "maxPhotos" | "maxTracks"): Plan | 
  * Câu báo khi chạm giới hạn ảnh/bài nhạc, kèm gợi ý gói kế tiếp nếu có.
  * VD: "Gói Miễn phí được 10 ảnh. Nâng cấp Premium 89.000đ để có tới 500 ảnh."
  */
-export function limitMessage(plan: Plan, key: "maxPhotos" | "maxTracks", what: string) {
+/** Phần "ở đâu" của câu giới hạn, theo ngôn ngữ (vd "trong danh sách phát" / "in the playlist") */
+export const LIMIT_WHERE = {
+  photos: { vi: "", en: "" },
+  playlist: { vi: "trong danh sách phát", en: "in the playlist" },
+  ownMusic: { vi: "trong nhạc của bạn", en: "in your music" },
+  uploads: { vi: "tự tải lên", en: "uploaded" },
+} as const;
+
+/** Bản tiếng Việt và tiếng Anh; lang = "vi" trả tiếng Việt và nhớ bản tiếng Anh (both) để server action đổi theo nút VI / EN */
+export function limitMessage(plan: Plan, key: "maxPhotos" | "maxTracks", where: keyof typeof LIMIT_WHERE, lang: "vi" | "en" = "vi") {
   const max = PLANS[plan][key];
-  const unit = key === "maxPhotos" ? "ảnh" : "bài";
   const next = nextPlanFor(plan, key);
-  return next
+  const unitEn = key === "maxPhotos" ? "photos" : "tracks";
+  const wEn = LIMIT_WHERE[where].en ? ` ${LIMIT_WHERE[where].en}` : "";
+  const name = (p: Plan) => (p === "FREE" ? "Free" : PLANS[p].label);
+  const en = next
+    ? `The ${name(plan)} plan allows ${max} ${unitEn}${wEn}. Upgrade to ${name(next)} for ${upgradePrice(plan, next).toLocaleString("en-US")} VND to get up to ${PLANS[next][key].toLocaleString("en-US")} ${unitEn}.`
+    : `You have reached the limit of ${max.toLocaleString("en-US")} ${unitEn}${wEn}.`;
+  if (lang === "en") return en;
+  const what = LIMIT_WHERE[where].vi;
+  const unit = key === "maxPhotos" ? "ảnh" : "bài";
+  const vi = next
     ? `Gói ${PLANS[plan].label} được ${max} ${unit}${what ? ` ${what}` : ""}. Nâng cấp ${PLANS[next].label} ${formatVnd(upgradePrice(plan, next))} để có tới ${PLANS[next][key].toLocaleString("vi-VN")} ${unit}.`
     : `Đã đạt giới hạn ${max.toLocaleString("vi-VN")} ${unit}${what ? ` ${what}` : ""}.`;
+  return both(vi, en);
 }
