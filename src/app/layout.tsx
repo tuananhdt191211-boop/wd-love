@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { AppTabBar } from "@/components/app/AppTabBar";
 import { APP_MODE_SCRIPT } from "@/components/app/app-mode";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, siteUrl } from "@/lib/site";
 import { beVietnam } from "./landing-fonts";
 import "./globals.css";
 import "./site.css";
@@ -10,6 +10,8 @@ import "./bright-theme.css";
 import "./app-shell.css";
 
 export const metadata: Metadata = {
+  // Link tuyệt đối cho hreflang / canonical (bản tiếng Anh /en, src/lib/site-lang.ts)
+  metadataBase: new URL(siteUrl()),
   title: { default: `${SITE_NAME} – Tạo thiệp cưới online`, template: `%s | ${SITE_NAME}` },
   description: "Tạo thiệp cưới online đẹp từ mẫu có sẵn, lưu album ảnh cưới và chiếu slide tại tiệc cưới.",
   applicationName: SITE_NAME,
@@ -30,6 +32,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="vi" className={`${beVietnam.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
+        {/* Bản tiếng Anh của website (/en/**): đúng lang cho trình đọc màn hình và Google ngay từ lần tải đầu */}
+        <script dangerouslySetInnerHTML={{ __html: `if(/^\\/en(\\/|$)/.test(location.pathname))document.documentElement.lang="en"` }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}

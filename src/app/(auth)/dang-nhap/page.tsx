@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RedirectIfSignedIn } from "@/components/RedirectIfSignedIn";
 import { SocialLogin } from "@/components/SocialLogin";
+import { langAlternates } from "@/lib/site-lang";
 import { LoginForm } from "./LoginForm";
 
-export const metadata: Metadata = { title: "Đăng nhập" };
+export const metadata: Metadata = { title: "Đăng nhập", alternates: langAlternates("/dang-nhap", "vi") };
 
 export default function Page({ searchParams }: PageProps<"/dang-nhap">) {
   return (

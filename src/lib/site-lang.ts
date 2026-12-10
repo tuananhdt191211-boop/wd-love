@@ -1,0 +1,94 @@
+/**
+ * Website song ngữ (giao diện site, không phải thiệp cưới: thiệp có i18n riêng trong src/templates/i18n.ts).
+ * Bản tiếng Anh nằm dưới tiền tố /en (src/app/en/**): cùng component với bản tiếng Việt, nhận `lang`, nên vẫn là trang tĩnh
+ * và được Google lập chỉ mục riêng. Trang chưa dịch thì link tiếng Anh trỏ về bản tiếng Việt.
+ * Lựa chọn của khách lưu ở cookie SITE_LANG_COOKIE (nút VI / EN, `SiteLangSwitch`); src/proxy.ts đưa khách đã chọn English
+ * từ trang tiếng Việt sang bản /en tương ứng.
+ */
+
+export type SiteLang = "vi" | "en";
+export const SITE_LANG_COOKIE = "site_lang";
+
+/** Các trang đã có bản tiếng Anh (đường dẫn tiếng Việt). Thêm trang mới: tạo src/app/en/<đường dẫn> rồi thêm vào đây. */
+export const EN_PATHS = ["/", "/mau-thiep", "/dang-nhap", "/dang-ky"] as const;
+const EN_SET = new Set<string>(EN_PATHS);
+
+/** "/gioi-thieu" là trang chủ giới thiệu (cho người đã đăng nhập) */
+const ALIAS: Record<string, string> = { "/gioi-thieu": "/" };
+
+/** Đường dẫn tiếng Việt có bản tiếng Anh không */
+export const hasEnglish = (path: string) => EN_SET.has(ALIAS[path] ?? path);
+
+/** Link nội bộ theo ngôn ngữ: trang đã dịch thì thêm /en (giữ ?query và #hash), trang chưa dịch giữ nguyên */
+export function hrefIn(lang: SiteLang, href: string): string {
+  if (lang === "vi" || !href.startsWith("/") || href.startsWith("/en/") || href === "/en") return href;
+  const m = /^([^?#]*)(.*)$/.exec(href)!;
+  const path = ALIAS[m[1]] ?? m[1];
+  if (!EN_SET.has(path)) return href;
+  return (path === "/" ? "/en" : `/en${path}`) + m[2];
+}
+
+/** Đường dẫn tiếng Việt của một trang /en/... */
+export function viPath(path: string) {
+  if (path === "/en") return "/";
+  return path.startsWith("/en/") ? path.slice(3) : path;
+}
+
+/** Bản ngôn ngữ kia của trang hiện tại (cho nút VI / EN) */
+export function switchHref(path: string, to: SiteLang) {
+  const vi = viPath(path);
+  return to === "vi" ? vi : hrefIn("en", vi);
+}
+
+/** Thẻ hreflang cho metadata của một trang có hai bản */
+export function langAlternates(viHref: string, lang: SiteLang) {
+  const en = hrefIn("en", viHref);
+  return { canonical: lang === "en" ? en : viHref, languages: { vi: viHref, en, "x-default": viHref } };
+}
+
+/** Tiền: tiếng Việt "89.000đ", tiếng Anh "89,000 VND" */
+export function moneyIn(lang: SiteLang, vnd: number) {
+  return lang === "en" ? `${vnd.toLocaleString("en-US")} VND` : `${vnd.toLocaleString("vi-VN")}đ`;
+}
+
+/** Chữ dùng chung trên các trang công khai */
+export const SITE_TEXT = {
+  vi: {
+    login: "Đăng nhập",
+    signup: "Đăng ký",
+    create: "Tạo thiệp",
+    createFree: "Tạo thiệp miễn phí",
+    myInvitations: "Thiệp của tôi",
+    templates: "Mẫu thiệp",
+    vendors: "Studio cưới",
+    moments: "Khoảnh khắc",
+    explore: "Khám phá",
+    community: "Cộng đồng",
+    blog: "Blog",
+    pricing: "Bảng giá",
+    privacy: "Chính sách quyền riêng tư",
+    privacyShort: "Quyền riêng tư",
+    preview: "Xem thử",
+    free: "Miễn phí",
+    language: "Ngôn ngữ",
+  },
+  en: {
+    login: "Log in",
+    signup: "Sign up",
+    create: "Get started",
+    createFree: "Create a free invitation",
+    myInvitations: "My invitations",
+    templates: "Templates",
+    vendors: "Wedding studios",
+    moments: "Moments",
+    explore: "Explore",
+    community: "Community",
+    blog: "Blog",
+    pricing: "Pricing",
+    privacy: "Privacy policy",
+    privacyShort: "Privacy",
+    preview: "Preview",
+    free: "Free",
+    language: "Language",
+  },
+} satisfies Record<SiteLang, Record<string, string>>;

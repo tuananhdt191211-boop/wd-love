@@ -2,6 +2,8 @@
 
 import type { Provider } from "@/lib/oauth";
 import { useNextParam } from "./useNextParam";
+import { AUTH_TEXT } from "@/lib/auth-text";
+import type { SiteLang } from "@/lib/site-lang";
 
 const LABEL: Record<Provider, string> = { google: "Google", facebook: "Facebook" };
 
@@ -26,8 +28,9 @@ function FacebookIcon() {
 }
 
 /** Nút đăng nhập bằng Google/Facebook (link thường tới route handler, không prefetch), giữ ?next= */
-export function SocialButtons({ providers, mode }: { providers: Provider[]; mode: "login" | "signup" }) {
+export function SocialButtons({ providers, mode, lang = "vi" }: { providers: Provider[]; mode: "login" | "signup"; lang?: SiteLang }) {
   const next = useNextParam();
+  const t = AUTH_TEXT[lang];
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
   return (
     <div className="space-y-2.5">
@@ -38,12 +41,12 @@ export function SocialButtons({ providers, mode }: { providers: Provider[]; mode
           className="flex w-full items-center justify-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 shadow-sm transition hover:border-stone-300 hover:bg-stone-50"
         >
           {p === "google" ? <GoogleIcon /> : <FacebookIcon />}
-          {mode === "signup" ? `Đăng ký bằng ${LABEL[p]}` : `Tiếp tục với ${LABEL[p]}`}
+          {mode === "signup" ? t.signupWith(LABEL[p]) : t.continueWith(LABEL[p])}
         </a>
       ))}
       <div className="flex items-center gap-3 pt-1 text-xs text-stone-400">
         <span className="h-px flex-1 bg-stone-200" />
-        hoặc dùng email
+        {t.orEmail}
         <span className="h-px flex-1 bg-stone-200" />
       </div>
     </div>

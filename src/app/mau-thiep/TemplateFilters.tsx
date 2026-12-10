@@ -10,7 +10,9 @@ type Option = { value: string; label: string; count: number };
  * component này chỉ sinh một luật CSS ẩn các thẻ không khớp, nên trang vẫn tĩnh và không phải gửi dữ liệu mẫu xuống client.
  * Tìm kiếm không phân biệt dấu: data-q và từ khóa đều qua searchKey.
  */
-export function TemplateFilters({ categories, openings, total }: { categories: Option[]; openings: Option[]; total: number }) {
+type Text = { all: string; search: string; searchLabel: string; openingLabel: string; anyOpening: string; free: string };
+
+export function TemplateFilters({ categories, openings, total, text }: { categories: Option[]; openings: Option[]; total: number; text: Text }) {
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState("");
   const [plan, setPlan] = useState("");
@@ -37,7 +39,7 @@ export function TemplateFilters({ categories, openings, total }: { categories: O
       {css && <style>{css}</style>}
       <div className="mx-auto max-w-7xl px-5">
         <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {chip(!cat, "Tất cả", total, () => setCat(""))}
+          {chip(!cat, text.all, total, () => setCat(""))}
           {categories.map((c) => chip(cat === c.value, c.label, c.count, () => setCat(c.value), c.value))}
         </div>
         {/* Điện thoại: một hàng cuộn ngang để thanh lọc không chiếm nửa màn hình */}
@@ -46,19 +48,19 @@ export function TemplateFilters({ categories, openings, total }: { categories: O
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm mẫu: hoa hồng, tạp chí, vé máy bay…"
-            aria-label="Tìm mẫu thiệp"
+            placeholder={text.search}
+            aria-label={text.searchLabel}
             className="lx-field w-[12.5rem] shrink-0 sm:w-72"
           />
-          <select value={open} onChange={(e) => setOpen(e.target.value)} aria-label="Màn mở đầu" className="lx-field max-w-[11rem] shrink-0 sm:max-w-none">
-            <option value="">Mọi màn mở đầu</option>
+          <select value={open} onChange={(e) => setOpen(e.target.value)} aria-label={text.openingLabel} className="lx-field max-w-[11rem] shrink-0 sm:max-w-none">
+            <option value="">{text.anyOpening}</option>
             {openings.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label} ({o.count})
               </option>
             ))}
           </select>
-          {chip(plan === "free", "Miễn phí", null, () => setPlan(plan === "free" ? "" : "free"))}
+          {chip(plan === "free", text.free, null, () => setPlan(plan === "free" ? "" : "free"))}
           {chip(plan === "premium", "✦ Premium", null, () => setPlan(plan === "premium" ? "" : "premium"))}
         </div>
       </div>

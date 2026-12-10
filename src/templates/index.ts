@@ -159,6 +159,40 @@ export const OPENING_LABEL: Record<Opening, string> = {
   gatefold: "Phong bì hai cánh",
 };
 
+/** Tên kiểu mở thiệp bằng tiếng Anh (website song ngữ, /en/mau-thiep) */
+const OPENING_LABEL_EN: Record<Opening, string> = {
+  envelope: "Envelope",
+  curtain: "Curtain",
+  book: "Book cover",
+  film: "Film projector",
+  doors: "Gates",
+  bloom: "Blooming flower",
+  scroll: "Scroll",
+  heart: "Heart",
+  polaroid: "Polaroid",
+  gift: "Gift box",
+  iris: "Camera lens",
+  fan: "Folding fan",
+  ticket: "Travel ticket",
+  clouds: "Clouds",
+  letter: "Folded letter",
+  seal: "Wax-sealed envelope",
+  vellum: "Vellum & ribbon",
+  ringbox: "Velvet ring box",
+  vinyl: "Love-song vinyl",
+  snowglobe: "Snow globe",
+  lanterns: "Sky lanterns",
+  silk: "Silk veil",
+  champagne: "Champagne toast",
+  balloons: "Balloons",
+  lacquer: "Lacquer box",
+  photos: "Photo stack",
+  foldcard: "Ribbon fold card",
+  emboss: "Embossed envelope",
+  gatefold: "Gatefold envelope",
+};
+export const openingLabel = (o: Opening, lang: "vi" | "en" = "vi") => (lang === "en" ? OPENING_LABEL_EN[o] : OPENING_LABEL[o]);
+
 /** Phong cách: để lọc mẫu ở trang /mau-thiep và khi chọn mẫu */
 export type Category =
   | "hoa-tuoi"
@@ -186,6 +220,21 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   "hien-dai": "Hiện đại",
   "vui-tuoi": "Vui tươi",
 };
+
+const CATEGORY_LABEL_EN: Record<Category, string> = {
+  "chau-au": "European",
+  "hoa-tuoi": "Floral",
+  "toi-gian": "Minimal",
+  "sang-trong": "Luxury",
+  "truyen-thong": "Traditional",
+  "han-quoc": "Korean",
+  "co-dien": "Classic",
+  "lang-man": "Romantic",
+  "thien-nhien": "Nature",
+  "hien-dai": "Modern",
+  "vui-tuoi": "Playful",
+};
+export const categoryLabel = (c: Category, lang: "vi" | "en" = "vi") => (lang === "en" ? CATEGORY_LABEL_EN[c] : CATEGORY_LABEL[c]);
 
 /**
  * Trang trí bằng ảnh hoa thật (public/hoa, Decor.tsx): đặt quanh phần mở đầu,

@@ -8,6 +8,7 @@ import { afterLogin } from "@/lib/auth-redirect";
 import { blocked, clientIp, hit, reset } from "@/lib/rate-limit";
 import { createSession, deleteSession } from "@/lib/session";
 import { formToObject, invalid, loginSchema, signupSchema, type FormState } from "@/lib/validation";
+import { authStateIn, formSiteLang } from "@/lib/auth-text";
 
 const NO_PASSWORD = ["password"];
 const LOGIN_LIMIT = 8; // lần thử sai
@@ -15,7 +16,12 @@ const LOGIN_WINDOW = 15 * 60_000; // trong 15 phút
 /** Hash giả để so sánh khi email không tồn tại: thời gian phản hồi như nhau, không dò được email nào đã đăng ký */
 const DUMMY_HASH = "$2b$10$KsnBEEPue7hupPoP5id8YuecHzg.K2gxuXvRMbMWVOuvG97OJparu";
 
-export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Form tiếng Anh (/en/dang-ky, input ẩn lang=en) nhận lỗi bằng tiếng Anh */
+export async function signup(prev: FormState, formData: FormData): Promise<FormState> {
+  return authStateIn(formSiteLang(formData), await signupForm(prev, formData));
+}
+
+async function signupForm(_prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw, NO_PASSWORD);
@@ -58,7 +64,11 @@ async function checkCredentials(email: string, password: string, scope: string) 
   return { user } as const;
 }
 
-export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function login(prev: FormState, formData: FormData): Promise<FormState> {
+  return authStateIn(formSiteLang(formData), await loginForm(prev, formData));
+}
+
+async function loginForm(_prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   const parsed = loginSchema.safeParse(raw);
   if (!parsed.success) return invalid(z.flattenError(parsed.error).fieldErrors, raw, NO_PASSWORD);

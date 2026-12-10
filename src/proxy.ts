@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isIP } from "node:net";
 import { SITE_PATHS, mainHost, usernameForHost } from "@/lib/custom-domain";
 import { siteUrl } from "@/lib/site";
+import { SITE_LANG_COOKIE, hasEnglish, hrefIn } from "@/lib/site-lang";
 
 /**
  * 1. Tên miền riêng của Studio (vd album.maystudio.vn, src/lib/custom-domain.ts): "/" là trang Studio, "/{album}" là album,
@@ -18,6 +19,10 @@ export async function proxy(request: NextRequest) {
   // Trang chủ: người đã đăng nhập thấy trang chủ cá nhân (/trang-chu), khách thấy trang giới thiệu tĩnh.
   // /gioi-thieu luôn là trang giới thiệu (link "Bảng giá" cho cả người đã đăng nhập).
   if (pathname === "/" && request.cookies.has("session")) return NextResponse.rewrite(new URL(`/trang-chu${request.nextUrl.search}`, request.url));
+  // Khách đã chọn English (nút VI / EN): trang tiếng Việt có bản dịch thì sang thẳng bản /en
+  if (request.cookies.get(SITE_LANG_COOKIE)?.value === "en" && hasEnglish(pathname)) {
+    return NextResponse.redirect(new URL(hrefIn("en", pathname) + request.nextUrl.search, request.url));
+  }
   if (pathname === "/trang-chu") return NextResponse.redirect(new URL(`/${request.nextUrl.search}`, request.url));
   if (pathname === "/gioi-thieu") return NextResponse.rewrite(new URL(`/${request.nextUrl.search}`, request.url));
   if (!/^\/(quan-ly|admin)(\/|$)|^\/xem-truoc$/.test(pathname)) return NextResponse.next();

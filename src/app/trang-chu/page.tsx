@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import Landing from "../page";
+import { Landing } from "../Landing";
 import { SiteFooter, SiteHeader } from "@/components/site/Brand";
 import { dayKey, formatDay, formatVnd, rangeLabel } from "@/lib/booking";
 import { getCurrentUser } from "@/lib/dal";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Trang chủ", robots: { index: false
  */
 export default async function PersonalHome() {
   const user = await getCurrentUser();
-  if (!user) return <Landing />;
+  if (!user) return <Landing lang="vi" />;
   const [wedding, studio] = await Promise.all([getWeddingHome(user.id), getStudioHome(user.id)]);
   // Tên người Việt gọi bằng chữ cuối ("Nguyễn Thu Trang" → Trang); tên ngắn (vd "Mây Studio") giữ nguyên
   const words = (user.name || user.email.split("@")[0]).trim().split(/\s+/);
