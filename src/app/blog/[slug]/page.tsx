@@ -7,6 +7,8 @@ import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { blogCategoryLabel, blogImageUrl, formatBlogDate, readingMinutes } from "@/lib/blog";
 import { BlogBody } from "@/lib/blog-markdown";
+import { Translatable } from "@/components/Translatable";
+import { translateTarget } from "@/lib/translate";
 import { getPublishedPost, getRelatedPosts } from "@/lib/blog-public";
 import { getBlogViewer } from "@/lib/blog-viewer";
 import { PostCard } from "../PostCard";
@@ -108,7 +110,9 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         )}
 
         <div className="mx-auto mt-12 max-w-2xl px-5">
-          <BlogBody body={post.body} />
+          <Translatable kind="blog" id={post.id} target={translateTarget(`${post.title} ${post.excerpt} ${post.body.slice(0, 2000)}`)} variant="blog">
+            <BlogBody body={post.body} />
+          </Translatable>
 
           <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-y border-stone-200 py-5">
             <p className="text-sm text-stone-500">Bài viết hữu ích? Thả tim cho tác giả nhé.</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Plan } from "@/generated/prisma/enums";
 import { Field, FieldErrors, FormMessage, SubmitButton, TextArea } from "@/components/ui";
@@ -22,6 +22,8 @@ import { MusicPicker } from "./MusicPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { Icon, type IconName } from "@/components/MenuIcon";
 import { WEDDING_LANGS, isWeddingLang, type WeddingLang } from "@/templates/i18n";
+import { useAiEnabled } from "@/components/Translatable";
+import { WEDDING_EN_PAIRS, type WeddingEnSource } from "@/lib/translate";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -426,6 +428,7 @@ function WeddingFormInner({
                   <Suggestions label="Gợi ý" items={STORY_SAMPLES} onPick={(t) => fill("coupleStory", t)} />
                 </div>
                 <div hidden={!en}>
+                  <AiTranslate from={["coupleStory"]} form={form} onDone={refresh} />
                   <TextArea
                     label="Đôi lời về hai bạn (tiếng Anh)"
                     placeholder="Our story in a few words…"
@@ -526,6 +529,7 @@ function WeddingFormInner({
                   <Suggestions label="Gợi ý" items={INVITE_SAMPLES} onPick={(t) => fill("message", t)} />
                 </div>
                 <div hidden={!en} className="space-y-4">
+                  <AiTranslate from={["message", "eventTitle"]} form={form} onDone={refresh} />
                   <TextArea
                     label="Lời mời (tiếng Anh)"
                     placeholder="We would be honoured by your presence as we celebrate our wedding."
@@ -673,6 +677,7 @@ function WeddingFormInner({
               <div className="space-y-5">
                 <Field label="Dress code" placeholder="VD: Tông màu pastel, trắng, kem" {...f("dressCode")} />
                 <div hidden={!en}>
+                  <AiTranslate from={["dressCode"]} form={form} onDone={refresh} />
                   <Field label="Dress code (tiếng Anh)" placeholder="E.g. Pastel tones, white, cream" maxLength={200} {...f("dressCodeEn")} />
                 </div>
                 <DressColors defaultValue={v.dressColors} onChange={refresh} />
@@ -862,5 +867,67 @@ function DressColors({ defaultValue, onChange }: { defaultValue: string; onChang
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * "Dịch bằng AI": đọc các ô tiếng Việt của bước này, điền bản dịch vào ô tiếng Anh tương ứng (/api/ai/dich, kind "wedding").
+ * Chỉ điền ô tiếng Anh còn trống; ô nào cũng đã có chữ thì hỏi trước khi ghi đè. Ẩn khi admin chưa bật Trợ lý AI.
+ */
+function AiTranslate({ from, form, onDone }: { from: WeddingEnSource[]; form: RefObject<HTMLFormElement | null>; onDone: () => void }) {
+  const on = useAiEnabled();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!on) return null;
+
+  const input = (name: string) => {
+    const el = form.current?.elements.namedItem(name);
+    return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
+  };
+  const pairs = WEDDING_EN_PAIRS.filter(([vi]) => from.includes(vi));
+
+  const run = async () => {
+    const fields = Object.fromEntries(pairs.map(([vi]) => [vi, input(vi)?.value.trim() ?? ""]).filter(([, v]) => v));
+    if (!Object.keys(fields).length) return setMsg({ ok: false, text: "Điền chữ tiếng Việt trước đã" });
+    const targets = pairs.filter(([vi]) => fields[vi]).map(([, en]) => en);
+    const empty = targets.filter((en) => !input(en)?.value.trim());
+    const overwrite = !empty.length;
+    if (overwrite && !window.confirm("Các ô tiếng Anh đã có chữ. Dịch lại và ghi đè?")) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/ai/dich", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "wedding", fields }) });
+      const j = (await r.json().catch(() => ({}))) as { fields?: Record<string, string>; error?: string };
+      if (!r.ok || !j.fields) throw new Error(j.error || "Không dịch được, thử lại sau");
+      let n = 0;
+      for (const en of overwrite ? targets : empty) {
+        const el = input(en);
+        const v = j.fields[en];
+        if (el && v) {
+          el.value = v.slice(0, el.maxLength > 0 ? el.maxLength : 1000);
+          n++;
+        }
+      }
+      onDone();
+      setMsg({ ok: true, text: n ? `Đã điền ${n} ô tiếng Anh, bạn đọc lại và sửa nếu cần` : "Không có ô nào cần điền" });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Không dịch được, thử lại sau" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <button
+        type="button"
+        onClick={run}
+        disabled={busy}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
+      >
+        <Icon name="translate" /> {busy ? "Đang dịch…" : "Dịch sang tiếng Anh bằng AI"}
+      </button>
+      {msg && <span className={msg.ok ? "text-emerald-700" : "text-red-600"}>{msg.text}</span>}
+    </p>
   );
 }

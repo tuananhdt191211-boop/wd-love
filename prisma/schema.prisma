@@ -1115,3 +1115,14 @@ model StudioPayment {
 
   @@index([contractId, sortOrder])
 }
+
+/// Bản dịch bằng AI (nút "Dịch" trên blog, Cộng đồng, hồ sơ Studio): khóa = loại + id + ngôn ngữ đích + băm nội dung,
+/// nên sửa bài thì dịch lại, còn người đọc sau dùng bản đã lưu (không tốn lượt AI). Xem src/lib/translate-server.ts
+model AiTranslation {
+  key       String   @id
+  fields    Json
+  model     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

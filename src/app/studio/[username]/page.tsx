@@ -14,6 +14,8 @@ import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
 import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, SPECIALTIES_BY_ROLE, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
+import { Translatable } from "@/components/Translatable";
+import { translateTarget } from "@/lib/translate";
 
 // Mỗi Studio có username riêng nên không prerender được; dữ liệu đã cache trong getPublicProfile.
 export const instant = false;
@@ -219,7 +221,11 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                 <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
                   <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> {creator ? "Giới thiệu" : "Nhu cầu"}
                 </h2>
-                {profile.bio && <p className="mt-4 whitespace-pre-line break-words leading-relaxed text-stone-700">{profile.bio}</p>}
+                {profile.bio && (
+                  <Translatable kind="studio" id={profile.id} target={translateTarget(profile.bio)} variant="bio">
+                    <p className="mt-4 whitespace-pre-line break-words leading-relaxed text-stone-700">{profile.bio}</p>
+                  </Translatable>
+                )}
                 {profile.specialties.length > 0 && (
                   <div className="mt-5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{creator ? "Chuyên môn" : "Đang cần"}</p>

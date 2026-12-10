@@ -6,6 +6,8 @@ import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, studioProfileImageUrl } from "@/lib/s
 import { Avatar } from "./Composer";
 import { ClampText, PostInteractive } from "./FeedClient";
 import { Icon } from "@/components/MenuIcon";
+import { Translatable } from "@/components/Translatable";
+import { translateTarget } from "@/lib/translate";
 
 export type CardViewer = { id: string; isAdmin: boolean; name: string | null; avatar?: string | null } | null;
 
@@ -114,22 +116,26 @@ export function PostCard({
             {!!trend.weekLikes && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-600">♥ +{trend.weekLikes} tuần này</span>}
           </p>
         )}
-        {post.title &&
-          (isWork || detail ? (
-            <TitleTag className={`mt-3 font-semibold leading-snug text-stone-900 ${isWork ? "text-base" : "text-xl"}`}>{post.title}</TitleTag>
-          ) : (
-            <h2 className="mt-3 text-lg font-semibold leading-snug text-stone-900">
-              <Link href={`/cong-dong/${post.id}`} className="hover:text-rose-600">
-                {post.title}
-              </Link>
-            </h2>
-          ))}
-        {post.body &&
-          (detail ? (
-            <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-800">{post.body}</p>
-          ) : (
-            <ClampText text={post.body} lines={isWork ? 3 : 5} className="mt-2 text-[15px] leading-relaxed text-stone-800" />
-          ))}
+        {post.title || post.body ? (
+          <Translatable kind="feed" id={post.id} target={translateTarget(`${post.title ?? ""} ${post.body ?? ""}`)} variant="post">
+            {post.title &&
+              (isWork || detail ? (
+                <TitleTag className={`mt-3 font-semibold leading-snug text-stone-900 ${isWork ? "text-base" : "text-xl"}`}>{post.title}</TitleTag>
+              ) : (
+                <h2 className="mt-3 text-lg font-semibold leading-snug text-stone-900">
+                  <Link href={`/cong-dong/${post.id}`} className="hover:text-rose-600">
+                    {post.title}
+                  </Link>
+                </h2>
+              ))}
+            {post.body &&
+              (detail ? (
+                <p className="mt-2 whitespace-pre-line break-words text-[15px] leading-relaxed text-stone-800">{post.body}</p>
+              ) : (
+                <ClampText text={post.body} lines={isWork ? 3 : 5} className="mt-2 text-[15px] leading-relaxed text-stone-800" />
+              ))}
+          </Translatable>
+        ) : null}
       </div>
 
       <PostInteractive

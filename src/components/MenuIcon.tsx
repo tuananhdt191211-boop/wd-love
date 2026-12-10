@@ -87,6 +87,8 @@ const PATHS = {
   inbox: ["M3 13l3-8h12l3 8", "M3 13v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6h-5l-1.5 2.5h-5L8 13z"],
   upload: ["M12 15V4", "M8 8l4-4 4 4", "M5 19h14"],
   edit: ["M12 20h8", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"],
+  /** Dịch: chữ A và ký tự 文 */
+  translate: ["M4 5h8", "M8 3v2", "M10.5 5c-.8 3.6-3.2 6.4-6.5 8", "M6 8.5c1 1.8 2.6 3.3 4.5 4.3", "M12.5 21l4-10 4 10", "M14 17.5h5"],
 } satisfies Record<string, string[]>;
 
 export type MenuIconName = keyof typeof PATHS;
