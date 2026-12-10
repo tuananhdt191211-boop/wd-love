@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import { UserAvatar } from "@/components/UserAvatar";
 import { InstallApp } from "@/components/pwa/InstallApp";
+import { MenuIcon, type MenuIconName } from "@/components/MenuIcon";
 
 import { menuGroups as groups, type MenuItem as Item, type MenuUser } from "./menu-items";
 
@@ -56,7 +57,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
         aria-expanded={open}
         aria-controls={id}
         aria-label="Menu tài khoản"
-        className={`group flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 transition hover:bg-stone-900/5 ${open ? "bg-stone-900/5" : ""}`}
+        className={`group flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 outline-none transition hover:bg-stone-900/5 focus-visible:ring-2 focus-visible:ring-rose-300 ${open ? "bg-stone-900/5" : ""}`}
       >
         <UserAvatar url={user.avatarUrl} name={user.name} size={36} className={`shadow-sm ring-2 ${inMenu || open ? "ring-rose-400" : "ring-white"}`} />
         <svg viewBox="0 0 20 20" className={`h-4 w-4 text-stone-500 transition ${open ? "rotate-180" : ""}`} aria-hidden>
@@ -67,67 +68,50 @@ export function AccountMenu({ user }: { user: MenuUser }) {
       {open && (
         <div
           id={id}
-          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(22rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl bg-white text-left shadow-2xl shadow-stone-900/15 ring-1 ring-stone-200/80 [animation:am-in_.18s_ease-out]"
+          className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(20.5rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl bg-white text-left shadow-[0_24px_60px_-20px_rgb(28_25_23/0.35)] ring-1 ring-stone-900/[0.07] [animation:am-in_.18s_ease-out]"
         >
-          <div className="max-h-[calc(100vh-6rem)] overflow-y-auto p-2">
-            {/* Thẻ hồ sơ như Facebook: bấm để vào trang tài khoản */}
-            <Link href="/quan-ly/tai-khoan" className="flex items-center gap-3 rounded-xl p-3 shadow-sm ring-1 ring-stone-100 transition hover:bg-stone-50">
-              <UserAvatar url={user.avatarUrl} name={user.name} size={48} />
+          <div className="max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain p-1.5">
+            {/* Hồ sơ: bấm để vào trang tài khoản */}
+            <Link href="/quan-ly/tai-khoan" className="group/p flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-stone-50">
+              <UserAvatar url={user.avatarUrl} name={user.name} size={44} />
               <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate font-semibold text-stone-900">{user.name}</span>
-                <span className="block truncate text-xs text-stone-500">{user.email}</span>
-                <span className="mt-1 block text-xs font-semibold text-rose-600">Tài khoản & ảnh đại diện</span>
+                <span className="block truncate text-[15px] font-semibold text-stone-900">{user.name}</span>
+                <span className="mt-0.5 block truncate text-[13px] text-stone-500">{user.email}</span>
               </span>
+              <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-stone-300 transition group-hover/p:translate-x-0.5 group-hover/p:text-stone-500" aria-hidden>
+                <path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </Link>
 
             {user.isAdmin && (
-              <Link href="/admin" className="mt-2 flex items-center gap-3 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 px-3 py-2.5 text-sm font-semibold text-rose-700 transition hover:from-rose-100 hover:to-orange-100">
-                <Icon>🛡️</Icon> Trang quản trị
-              </Link>
+              <Row href="/admin" icon="shield" label="Trang quản trị" badge="Admin" />
             )}
 
             {all.map((g) => (
-              <div key={g.title} className="mt-2 border-t border-stone-100 pt-2">
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{g.title}</p>
-                {g.items.map((it) => {
-                  const active = isActive(it);
-                  return (
-                    <Link
-                      key={it.href}
-                      href={it.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2 transition ${active ? "bg-rose-50 text-rose-700" : "text-stone-800 hover:bg-stone-100"}`}
-                    >
-                      <Icon active={active}>{it.icon}</Icon>
-                      <span className="min-w-0 leading-tight">
-                        <span className="block text-sm font-semibold">{it.label}</span>
-                        {it.note && <span className="block truncate text-xs text-stone-500">{it.note}</span>}
-                      </span>
-                    </Link>
-                  );
-                })}
+              <div key={g.title} className="mt-1.5 border-t border-stone-100 pt-1.5">
+                <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-[0.08em] text-stone-400">{g.title}</p>
+                {g.items.map((it) => (
+                  <Row key={it.href} href={it.href} icon={it.icon} label={it.label} note={it.note} active={isActive(it)} />
+                ))}
               </div>
             ))}
 
-            <div className="mt-2 border-t border-stone-100 pt-2">
+            <div className="mt-1.5 border-t border-stone-100 pt-1.5">
               <InstallApp
                 render={(install, label) => (
-                  <button
-                    type="button"
-                    onClick={install}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-stone-100"
-                  >
-                    <Icon>📲</Icon>
-                    <span className="leading-tight">
-                      <span className="block text-sm font-semibold text-stone-800">{label}</span>
-                      <span className="block text-xs text-stone-500">Miễn phí, mở nhanh từ màn hình chính</span>
+                  <button type="button" onClick={install} className={ROW}>
+                    <MenuIcon name="install" className={ICON} />
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-[14px] font-medium text-stone-800">{label}</span>
+                      <span className="mt-0.5 block truncate text-xs text-stone-500">Miễn phí, mở nhanh từ màn hình chính</span>
                     </span>
                   </button>
                 )}
               />
               <form action={logout}>
-                <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-stone-800 transition hover:bg-stone-100">
-                  <Icon>↩</Icon> Đăng xuất
+                <button className={`${ROW} group/out hover:!bg-rose-50`}>
+                  <MenuIcon name="logout" className={`${ICON} group-hover/out:text-rose-600`} />
+                  <span className="text-[14px] font-medium text-stone-800 group-hover/out:text-rose-700">Đăng xuất</span>
                 </button>
               </form>
             </div>
@@ -138,10 +122,18 @@ export function AccountMenu({ user }: { user: MenuUser }) {
   );
 }
 
-function Icon({ children, active = false }: { children: ReactNode; active?: boolean }) {
+const ROW = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-stone-100/80";
+const ICON = "h-[19px] w-[19px] shrink-0 text-stone-500 transition";
+
+function Row({ href, icon, label, note, active = false, badge }: { href: string; icon: MenuIconName; label: string; note?: string; active?: boolean; badge?: string }) {
   return (
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base ${active ? "bg-white shadow-sm" : "bg-stone-100"}`} aria-hidden>
-      {children}
-    </span>
+    <Link href={href} aria-current={active ? "page" : undefined} className={`${ROW} ${active ? "!bg-rose-50" : ""}`}>
+      <MenuIcon name={icon} className={`${ICON} ${active ? "!text-rose-600" : ""}`} />
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className={`block text-[14px] font-medium ${active ? "text-rose-700" : "text-stone-800"}`}>{label}</span>
+        {note && <span className="mt-0.5 block truncate text-xs text-stone-500">{note}</span>}
+      </span>
+      {badge && <span className="rounded-full bg-stone-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">{badge}</span>}
+    </Link>
   );
 }

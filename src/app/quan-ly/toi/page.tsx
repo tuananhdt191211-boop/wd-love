@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { menuGroups } from "@/components/menu-items";
+import { MenuIcon, type MenuIconName } from "@/components/MenuIcon";
 import { UserAvatar } from "@/components/UserAvatar";
 import { userAvatarUrl } from "@/lib/avatar";
 import { getMenuUser, requireUser } from "@/lib/dal";
@@ -33,9 +34,7 @@ export default async function MePage() {
 
       {user.isAdmin && (
         <Link href="/admin" className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-rose-50 to-orange-50 px-4 py-3 font-semibold text-rose-700 ring-1 ring-rose-100">
-          <span className="text-xl" aria-hidden>
-            🛡️
-          </span>
+          <MenuIcon name="shield" />
           Trang quản trị
         </Link>
       )}
@@ -47,8 +46,8 @@ export default async function MePage() {
             {g.items.map((it) => (
               <li key={it.href}>
                 <Link href={it.href} className="flex items-center gap-3 px-4 py-3 active:bg-stone-50">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-stone-100 text-lg" aria-hidden>
-                    {it.icon}
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600" aria-hidden>
+                    <MenuIcon name={it.icon} />
                   </span>
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block font-semibold text-stone-900">{it.label}</span>
@@ -67,16 +66,18 @@ export default async function MePage() {
       <section>
         <h2 className="px-1 pb-2 text-xs font-semibold uppercase tracking-wider text-stone-400">Khác</h2>
         <ul className="divide-y divide-stone-100 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-stone-200/70">
-          {[
-            ["/blog", "📖", "Blog cưới"],
-            ["/khoanh-khac", "📸", "Khoảnh khắc cưới"],
-            ["/gioi-thieu#bang-gia", "💎", "Bảng giá gói thiệp"],
-            ["/chinh-sach-quyen-rieng-tu", "🔒", "Chính sách quyền riêng tư"],
-          ].map(([href, icon, label]) => (
+          {(
+            [
+              ["/blog", "book", "Blog cưới"],
+              ["/khoanh-khac", "image", "Khoảnh khắc cưới"],
+              ["/gioi-thieu#bang-gia", "tag", "Bảng giá gói thiệp"],
+              ["/chinh-sach-quyen-rieng-tu", "lock", "Chính sách quyền riêng tư"],
+            ] as [string, MenuIconName, string][]
+          ).map(([href, icon, label]) => (
             <li key={href}>
               <Link href={href} className="flex items-center gap-3 px-4 py-3 active:bg-stone-50">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-stone-100 text-lg" aria-hidden>
-                  {icon}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600" aria-hidden>
+                  <MenuIcon name={icon} />
                 </span>
                 <span className="flex-1 font-semibold text-stone-900">{label}</span>
                 <span className="text-stone-300" aria-hidden>
