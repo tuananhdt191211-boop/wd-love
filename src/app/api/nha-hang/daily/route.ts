@@ -1,22 +1,93 @@
-import { popularityCap, vnDayStart } from "@/game/engine/rules";
-import { GameError, handle, limit, liveState, parseLayout, requireGameUser, withRestaurant } from "@/game/server/restaurant";
+import { z } from "zod";
+import { COMMON_INGREDIENTS, INGREDIENTS, RARE_INGREDIENTS } from "@/game/data/ingredients";
+import { QUIZ_PER_DAY } from "@/game/data/levels";
+import { quizFor, shuffledOrder } from "@/game/data/quiz";
+import type { DailyReward } from "@/game/data/types";
+import { addPantry, parsePantry, vnDayKey, vnDayStart } from "@/game/engine/rules";
+import { GameError, handle, json, limit, liveState, progress, quizLeft, readJson, requireGameUser, withRestaurant } from "@/game/server/restaurant";
 
-/** Hộp quà bí mật: 1 lần mỗi ngày (giờ Việt Nam), 80–200 vàng hoặc +5 độ nổi tiếng */
-export async function POST() {
+const schema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("gift") }),
+  z.object({ action: z.literal("quiz") }),
+  z.object({ action: z.literal("answer"), qid: z.string().max(20), choice: z.number().int().min(0).max(3) }),
+]);
+
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+
+const rewardList = (d: Record<string, number>) => Object.entries(d).map(([id, qty]) => ({ id, name: INGREDIENTS[id]?.name ?? id, qty }));
+
+/**
+ * Hộp quà mỗi ngày (giờ Việt Nam): 80–200 vàng + 1 nguyên liệu hiếm + 3 nguyên liệu thường.
+ * Đố vui ẩm thực: 3 câu mỗi ngày, câu hỏi cố định theo người chơi + ngày (server kiểm đáp án, không gửi đáp án xuống máy).
+ */
+export async function POST(req: Request) {
   return handle(async () => {
     const user = await requireGameUser();
-    limit(`daily:${user.id}`, 10);
+    limit(`daily:${user.id}`, 30);
+    const parsed = schema.safeParse(await readJson(req));
+    if (!parsed.success) throw new GameError("Dữ liệu không hợp lệ");
+    const body = parsed.data;
     const out = await withRestaurant(user.id, async (tx, r) => {
       const now = new Date();
-      if (r.lastDailyAt && r.lastDailyAt >= vnDayStart(now)) throw new GameError("Hôm nay đã mở quà rồi, mai quay lại nhé");
-      const cap = Math.max(r.popularity, popularityCap(r.level, parseLayout(r.layout)));
-      const star = Math.random() < 0.3 && r.popularity < cap;
-      const reward = star ? { kind: "popularity" as const, amount: Math.min(5, cap - r.popularity) } : { kind: "coins" as const, amount: 80 + Math.floor(Math.random() * 121) };
-      await tx.gameRestaurant.update({
+      const day = vnDayKey(now);
+      const done = r.dailyQuizDate === day ? r.dailyQuizCount : 0;
+
+      if (body.action === "gift") {
+        if (r.lastDailyAt && r.lastDailyAt >= vnDayStart(now)) throw new GameError("Hôm nay đã mở quà rồi, mai quay lại nhé");
+        const got: Record<string, number> = { [pick(RARE_INGREDIENTS)]: 1 };
+        const common = pick(COMMON_INGREDIENTS);
+        got[common] = (got[common] ?? 0) + 3;
+        const reward: DailyReward = { coins: 80 + Math.floor(Math.random() * 121), exp: 0, ingredients: rewardList(got) };
+        await tx.gameRestaurant.update({
+          where: { id: r.id },
+          data: { lastDailyAt: now, coins: { increment: reward.coins }, ingredients: json(addPantry(parsePantry(r.ingredients), got)) },
+        });
+        return { ...(await liveState(tx, r.id)), reward };
+      }
+
+      if (done >= QUIZ_PER_DAY) throw new GameError("Hết lượt đố vui hôm nay, mai quay lại nhé");
+      const q = quizFor(user.id, day, done);
+      const order = shuffledOrder(q, `${user.id}|${day}`);
+
+      if (body.action === "quiz") {
+        return {
+          question: { id: q.id, question: q.question, options: order.map((i) => q.options[i]), index: done + 1, total: QUIZ_PER_DAY },
+          quizLeft: QUIZ_PER_DAY - done,
+        };
+      }
+
+      // Câu đã đổi (hai tab trả lời cùng lúc): không tính
+      if (body.qid !== q.id) throw new GameError("Câu hỏi đã đổi, mở lại đố vui nhé");
+      const correct = order[body.choice] === q.answer;
+      const got: Record<string, number> = {};
+      let coins = 0;
+      let exp = 0;
+      if (correct) {
+        coins = 40;
+        exp = 10;
+        if (Math.random() < 0.35) got[pick(RARE_INGREDIENTS)] = 1;
+        else got[pick(COMMON_INGREDIENTS)] = 3;
+      }
+      const p = progress(r, exp, now);
+      const updated = await tx.gameRestaurant.update({
         where: { id: r.id },
-        data: { lastDailyAt: now, ...(reward.kind === "coins" ? { coins: { increment: reward.amount } } : { popularity: { increment: reward.amount } }) },
+        data: {
+          dailyQuizDate: day,
+          dailyQuizCount: done + 1,
+          coins: { increment: coins },
+          ingredients: json(addPantry(parsePantry(r.ingredients), got)),
+          ...p.data,
+        },
       });
-      return { ...(await liveState(tx, r.id)), reward };
+      const reward: DailyReward = { coins, exp, ingredients: rewardList(got) };
+      return {
+        ...(await liveState(tx, r.id)),
+        correct,
+        answer: order.indexOf(q.answer),
+        reward,
+        levelUp: p.levelUp,
+        quizLeft: quizLeft(updated, now),
+      };
     });
     return Response.json({ ...out, now: Date.now() });
   });

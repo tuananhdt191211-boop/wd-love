@@ -16,12 +16,15 @@ const DIRS: readonly Cell[] = [
 
 const defOf = (item: PlacedItem): FurnitureDef | undefined => FURNITURE[item.itemId];
 
-/** Ô đi được: trong sàn và không có đồ đặt sàn (cửa và tranh tường không chắn lối) */
+/** Đồ không chắn lối đi: cửa, thảm hoạt náo, tranh treo tường */
+export const isWalkThrough = (def: FurnitureDef) => def.kind === "door" || def.kind === "stage" || def.mount === "wall";
+
+/** Ô đi được: trong sàn và không có đồ chắn lối */
 export function buildGrid(n: number, layout: readonly PlacedItem[]): Grid {
   const blocked = new Set<number>();
   for (const item of layout) {
     const def = defOf(item);
-    if (!def || def.kind === "door" || def.mount === "wall") continue;
+    if (!def || isWalkThrough(def)) continue;
     for (const c of cellsOf(item, def)) blocked.add(cellKey(c.gx, c.gy));
   }
   return { n, blocked };

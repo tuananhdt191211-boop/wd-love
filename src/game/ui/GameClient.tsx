@@ -3,19 +3,20 @@
 import { Application } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FURNITURE } from "../data/furniture";
-import type { GameStateDTO, PlacedItem, StaffRole, VisitDTO } from "../data/types";
+import type { DailyReward, FriendsDTO, GameStateDTO, Outfit, PlacedItem, QuizView, StaffRole, TradeView, VisitAction, VisitDTO } from "../data/types";
 import { rotNext } from "../engine/iso";
 import { firstFreeSpot, placementOk, validateLayout } from "../engine/pathfinding";
-import { newUid, type Owned } from "../engine/rules";
+import { newUid, starsOf, type Owned } from "../engine/rules";
 import { GameRenderer, type RendererCallbacks, type TapInfo } from "../engine/renderer";
 import { Simulation, type SimDrain, type SimStatus } from "../engine/simulation";
 import { api, errText, fmt, type LiveRes } from "./api";
 import { GameSplash } from "./GameSplash";
 import { Dock, Hint, Toast, TopHud, VisitBanner, ZoomControls, type DockId } from "./Hud";
-import { BuildPanel, GiftModal, MenuPanel, NameModal, NeighborsPanel, StaffPanel, type Draft } from "./panels";
+import { BuildPanel, GiftModal, MenuPanel, StaffPanel, type Draft } from "./panels";
+import { PantryPanel, QuizModal, SocialPanel, type QuizResult } from "./social";
 
 type Mode = "play" | "build" | "visit";
-type Panel = "menu" | "staff" | "neighbors" | "name" | null;
+type Panel = "menu" | "pantry" | "staff" | "social" | null;
 type ToastState = { text: string; tone: "ok" | "err" | "info"; id: number };
 
 interface Hud {
@@ -32,7 +33,8 @@ const SYNC_MS = 10_000;
 
 /**
  * Màn chơi: khởi tạo PixiJS (an toàn với Strict Mode), tải trạng thái quán, chạy mô phỏng,
- * gửi kết quả theo lô mỗi 10 giây, và các bảng điều khiển (thực đơn, trang trí, nhân viên, hàng xóm).
+ * gửi kết quả theo lô mỗi 10 giây, và các bảng điều khiển (thực đơn, kho & chợ, trang trí, nhân viên, hàng xóm),
+ * hộp quà, đố vui và chế độ ghé quán bạn.
  */
 export default function GameClient() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -56,7 +58,10 @@ export default function GameClient() {
   const [visit, setVisit] = useState<VisitDTO | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [gift, setGift] = useState<{ kind: "coins" | "popularity"; amount: number } | null>(null);
+  const [gift, setGift] = useState<DailyReward | null>(null);
+  const [friends, setFriends] = useState<FriendsDTO | null>(null);
+  const [trades, setTrades] = useState<TradeView[] | null>(null);
+  const [quiz, setQuiz] = useState<{ question: QuizView | null; result: QuizResult | null } | null>(null);
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
 
   const clock = useCallback(() => Date.now() + offsetRef.current, []);
@@ -110,21 +115,6 @@ export default function GameClient() {
   }, []);
 
   /* ───────── Tải trạng thái ───────── */
-  const load = useCallback(
-    () =>
-      api<GameStateDTO>("state").then(
-        (s) => {
-          offsetRef.current = s.now - Date.now();
-          gameRef.current = s;
-          setGame(s);
-          setSceneKey((k) => k + 1);
-          if (s.offline) say(`Lúc bạn vắng ${s.offline.minutes} phút, quán bán ${s.offline.served} suất: +${fmt(s.offline.coins)} vàng, +${s.offline.exp} EXP`, "ok");
-        },
-        (e: unknown) => setLoadError(errText(e)),
-      ),
-    [say],
-  );
-
   useEffect(() => {
     let alive = true;
     api<GameStateDTO>("state").then(
@@ -152,6 +142,7 @@ export default function GameClient() {
       sim.setSlots(res.cookSlots);
       sim.setStaff(res.staff);
       sim.popularity = res.restaurant.popularity;
+      sim.mastery = { ...res.restaurant.dishMastery };
       sim.setMenu(res.restaurant.menuIds);
     }
     const r = res.restaurant;
@@ -160,6 +151,8 @@ export default function GameClient() {
       prev.restaurant.gridSize !== r.gridSize ||
       prev.restaurant.wallTheme !== r.wallTheme ||
       prev.restaurant.floorTheme !== r.floorTheme ||
+      prev.restaurant.name !== r.name ||
+      starsOf(prev.restaurant.popularity) !== starsOf(r.popularity) ||
       JSON.stringify(prev.restaurant.layout) !== JSON.stringify(r.layout);
     const next = prev ? { ...prev, restaurant: r, cookSlots: res.cookSlots, staff: res.staff } : prev;
     gameRef.current = next;
@@ -241,12 +234,13 @@ export default function GameClient() {
     r.setClock(clock);
     if (mode === "visit" && visit) {
       r.setHints(false);
-      r.setScene({ ...visit.restaurant }, true);
+      r.setScene({ ...visit.restaurant, stars: starsOf(visit.restaurant.popularity), litter: !visit.swept }, true);
       const sim = new Simulation({
         gridSize: visit.restaurant.gridSize,
         layout: visit.restaurant.layout,
         menuIds: visit.restaurant.menuIds,
         popularity: visit.restaurant.popularity,
+        mastery: visit.restaurant.dishMastery,
         slots: visit.cookSlots,
         staff: visit.staff,
         clock,
@@ -262,7 +256,15 @@ export default function GameClient() {
     if (mode === "build" && draft) {
       r.setHints(false);
       const layout = draft.dragging ? draft.layout.filter((i) => i.uid !== draft.dragging) : draft.layout;
-      r.setScene({ gridSize: g.restaurant.gridSize, layout, wallTheme: draft.wallTheme, floorTheme: draft.floorTheme });
+      r.setScene({
+        gridSize: g.restaurant.gridSize,
+        layout,
+        wallTheme: draft.wallTheme,
+        floorTheme: draft.floorTheme,
+        name: g.restaurant.name,
+        stars: starsOf(g.restaurant.popularity),
+        litter: false,
+      });
       if (simRef.current) {
         simRef.current = null;
         r.setSim(null);
@@ -279,12 +281,13 @@ export default function GameClient() {
     const carry = old && !old.readOnly ? old.drain() : null;
     r.setHints(true);
     r.setBuild(null);
-    r.setScene(g.restaurant);
+    r.setScene({ ...g.restaurant, stars: starsOf(g.restaurant.popularity), litter: !g.swept });
     const sim = new Simulation({
       gridSize: g.restaurant.gridSize,
       layout: g.restaurant.layout,
       menuIds: g.restaurant.menuIds,
       popularity: g.restaurant.popularity,
+      mastery: g.restaurant.dishMastery,
       slots: g.cookSlots,
       staff: g.staff,
       clock,
@@ -338,15 +341,7 @@ export default function GameClient() {
       (res) => (applyLive(res), "Đã lưu thực đơn"),
     );
 
-  const saveName = (name: string) =>
-    run(
-      () => api<LiveRes>("layout", { name }),
-      (res) => {
-        applyLive(res);
-        setPanel(null);
-        return "Đã đổi tên quán";
-      },
-    );
+  const saveName = (name: string) => run(() => api<LiveRes>("layout", { name }), (res) => (applyLive(res), "Đã đổi tên quán"));
 
   const staffAction = async (body: Record<string, unknown>, msg: string) => {
     await flush();
@@ -355,7 +350,7 @@ export default function GameClient() {
 
   const claimDaily = () =>
     run(
-      () => api<LiveRes & { reward: { kind: "coins" | "popularity"; amount: number } }>("daily", {}),
+      () => api<LiveRes & { reward: DailyReward }>("daily", { action: "gift" }),
       (res) => {
         applyLive(res);
         setGame((g) => (g ? { ...g, canClaimDaily: false } : g));
@@ -364,6 +359,64 @@ export default function GameClient() {
       },
     );
 
+  /* ───────── Đố vui ───────── */
+  const openQuiz = () => {
+    setQuiz({ question: null, result: null });
+    void api<{ question: QuizView }>("daily", { action: "quiz" }).then(
+      (res) => setQuiz({ question: res.question, result: null }),
+      (e: unknown) => {
+        setQuiz(null);
+        say(errText(e), "err");
+      },
+    );
+  };
+
+  const answerQuiz = (choice: number) => {
+    const q = quiz?.question;
+    if (!q) return;
+    void run(
+      () => api<LiveRes & { correct: boolean; answer: number; reward: DailyReward; levelUp: boolean; quizLeft: number }>("daily", { action: "answer", qid: q.id, choice }),
+      (res) => {
+        applyLive(res);
+        setGame((g) => (g ? { ...g, quizLeft: res.quizLeft } : g));
+        setQuiz({ question: q, result: { correct: res.correct, answer: res.answer, choice, reward: res.reward, quizLeft: res.quizLeft } });
+        return res.levelUp ? `Lên cấp ${res.restaurant.level}!` : null;
+      },
+    );
+  };
+
+  /* ───────── Bạn bè, chợ ───────── */
+  const loadFriends = useCallback(() => {
+    void api<FriendsDTO>("ban-be").then(setFriends, (e: unknown) => say(errText(e), "err"));
+  }, [say]);
+
+  const friendAction = (action: "request" | "accept" | "remove", userId: string) =>
+    run(
+      () => api<FriendsDTO>("ban-be", { action, userId }),
+      (res) => {
+        setFriends(res);
+        return action === "request" ? "Đã gửi lời mời kết bạn" : action === "accept" ? "Đã thành bạn bè" : null;
+      },
+    );
+
+  const loadTrades = useCallback(() => {
+    void api<{ trades: TradeView[] }>("cho").then(
+      (r) => setTrades(r.trades),
+      (e: unknown) => say(errText(e), "err"),
+    );
+  }, [say]);
+
+  const market = (body: Record<string, unknown>, msg: string) =>
+    run(
+      () => api<LiveRes & { trades: TradeView[] }>("cho", body),
+      (res) => {
+        applyLive(res);
+        setTrades(res.trades);
+        return msg;
+      },
+    );
+
+  /* ───────── Ghé quán ───────── */
   const visitNeighbor = async (id: string) => {
     await flush();
     await run(
@@ -384,17 +437,25 @@ export default function GameClient() {
     setSceneKey((k) => k + 1);
   };
 
-  const help = () => {
+  const visitAction = (action: VisitAction) => {
     if (!visit) return;
     void run(
-      () => api<LiveRes & { reward: number }>(`tham/${visit.restaurant.id}/giup`, {}),
+      () => api<LiveRes & { message: string; doneToday: VisitAction[] }>(`tham/${visit.restaurant.id}`, { action }),
       (res) => {
         applyLive(res);
-        setVisit((v) => (v ? { ...v, canHelp: false } : v));
-        setGame((g) => (g ? { ...g, neighbors: g.neighbors.map((n) => (n.id === visit.restaurant.id ? { ...n, helpedToday: true } : n)) } : g));
-        return `Đã phụ quán, dọn bàn giúp ${visit.owner}: +${res.reward} vàng`;
+        // Quét xong thì vỉa hè quán bạn sạch rác ngay
+        setVisit((v) => (v ? { ...v, doneToday: res.doneToday, swept: v.swept || action === "SWEEP" } : v));
+        setFriends(null);
+        return res.message;
       },
     );
+  };
+
+  const addVisitFriend = () => {
+    if (!visit) return;
+    void friendAction("request", visit.hostUserId).then((res) => {
+      if (res) setVisit((v) => (v ? { ...v, isFriend: res.friends.some((f) => f.userId === v.hostUserId) } : v));
+    });
   };
 
   /* ───────── Trang trí ───────── */
@@ -512,6 +573,11 @@ export default function GameClient() {
           setFocus(kind === "stove" ? item!.uid : null);
           setPanel("menu");
         }
+        if (kind === "rest") {
+          setFocus(null);
+          setPanel("staff");
+          if (!friends) loadFriends();
+        }
       },
       onDragStart: (t: TapInfo) => {
         if (mode !== "build" || !draft || !t.itemUid || t.itemUid !== draft.selected) return false;
@@ -548,7 +614,10 @@ export default function GameClient() {
     }
     if (mode === "build") return;
     setFocus(null);
-    setPanel(panel === id ? null : id);
+    const next = panel === id ? null : id;
+    setPanel(next);
+    if ((next === "staff" || next === "social") && (!friends || next === "social")) loadFriends();
+    if (next === "pantry") loadTrades();
   };
 
   const hint = useMemo(() => {
@@ -556,6 +625,7 @@ export default function GameClient() {
     const s = hud.status;
     if (!game.restaurant.menuIds.length) return "Mở Thực đơn & Bếp để chọn món bán hôm nay";
     if (s?.sleeping) return "Có nhân viên ngủ gật: bấm vào người đó để cho ăn hoặc cho nghỉ";
+    if (s && s.dirty >= 3) return "Nhiều đĩa bẩn chưa dọn: thuê tạp vụ để ghế đón khách nhanh hơn";
     if (s?.counterFull) return "Quầy đã đầy: món chín đang chờ chỗ trên quầy";
     const cooking = game.cookSlots.some((c) => !c.stoveUid.startsWith("ctr:"));
     if (!cooking && !hud.piles.length) return "Quán chưa có món nên khách chưa vào: bấm vào bếp (dấu +) để nấu";
@@ -578,7 +648,7 @@ export default function GameClient() {
   const coins = (game?.restaurant.coins ?? 0) + hud.unsyncedCoins;
   const exp = (game?.restaurant.exp ?? 0) + hud.unsyncedExp;
   const staffLive = (game?.staff ?? []).map((s) => ({ ...s, energy: hud.energies[s.id] ?? s.energy }));
-  const dockActive = mode === "build" ? "build" : panel === "menu" || panel === "staff" || panel === "neighbors" ? panel : null;
+  const dockActive = mode === "build" ? "build" : panel;
 
   return (
     <div className="absolute inset-0">
@@ -597,9 +667,11 @@ export default function GameClient() {
               owner={visit.owner}
               level={visit.restaurant.level}
               popularity={visit.restaurant.popularity}
-              canHelp={visit.canHelp}
+              done={visit.doneToday}
+              isFriend={visit.isFriend}
               busy={busy}
-              onHelp={help}
+              onAction={visitAction}
+              onAddFriend={addVisitFriend}
               onHome={goHome}
             />
           ) : (
@@ -609,8 +681,12 @@ export default function GameClient() {
               coins={coins}
               popularity={game.restaurant.popularity}
               canClaimDaily={game.canClaimDaily && mode === "play"}
-              onName={() => mode === "play" && setPanel("name")}
+              quizLeft={mode === "play" ? game.quizLeft : 0}
+              editable={mode === "play"}
+              busy={busy}
+              onRename={(n) => void saveName(n)}
               onDaily={() => void claimDaily()}
+              onQuiz={openQuiz}
             />
           )}
           <ZoomControls onIn={() => rendererRef.current?.zoomBy(1.2)} onOut={() => rendererRef.current?.zoomBy(1 / 1.2)} onFit={() => rendererRef.current?.fit()} />
@@ -622,6 +698,9 @@ export default function GameClient() {
               key={`menu-${focus ?? ""}`}
               level={game.restaurant.level}
               coins={coins}
+              pantry={game.restaurant.ingredients}
+              mastery={game.restaurant.dishMastery}
+              onGoPantry={() => onDock("pantry")}
               menuIds={game.restaurant.menuIds}
               layout={game.restaurant.layout}
               slots={game.cookSlots}
@@ -636,24 +715,40 @@ export default function GameClient() {
               onDiscard={(r) => void discard(r)}
             />
           )}
+          {mode === "play" && panel === "pantry" && (
+            <PantryPanel
+              pantry={game.restaurant.ingredients}
+              coins={coins}
+              trades={trades}
+              busy={busy}
+              onClose={() => setPanel(null)}
+              onBuy={(ingredientId, qty) => void market({ action: "buy", ingredientId, qty }, `Đã mua ${qty} phần`)}
+              onCreate={(t) => void market({ action: "create", ...t }, "Đã đăng lời rao")}
+              onAccept={(tradeId) => void market({ action: "accept", tradeId }, "Đổi thành công")}
+              onCancel={(tradeId) => void market({ action: "cancel", tradeId }, "Đã huỷ lời rao, nguyên liệu về kho")}
+            />
+          )}
           {mode === "play" && panel === "staff" && (
             <StaffPanel
               staff={staffLive}
               level={game.restaurant.level}
               coins={coins}
-              friends={game.friends}
+              friends={friends?.friends ?? null}
               busy={busy}
               focus={focus}
               onClose={() => setPanel(null)}
               onToggle={(id) => void staffAction({ action: "toggle_rest", staffId: id }, "Đã đổi ca")}
               onFeed={(id) => void staffAction({ action: "feed", staffId: id }, "Nhân viên đã no và đầy năng lượng")}
-              onHire={(role: StaffRole, friendRestaurantId?: string) =>
-                void staffAction({ action: "hire", role, ...(friendRestaurantId ? { friendRestaurantId } : {}) }, role === "CHEF" ? "Đã thuê đầu bếp mới" : "Đã thuê phục vụ mới").then(() => load())
-              }
+              onFire={(id) => void staffAction({ action: "fire", staffId: id }, "Đã cho nghỉ việc")}
+              onRole={(id, role: StaffRole) => void staffAction({ action: "set_role", staffId: id, role }, "Đã đổi vai")}
+              onOutfit={(id, outfit: Outfit) => void staffAction({ action: "set_outfit", staffId: id, outfit }, "Đã thay đồng phục")}
+              onHire={(role: StaffRole, friendUserId?: string) => void staffAction({ action: "hire", role, ...(friendUserId ? { friendUserId } : {}) }, "Đã thuê người mới")}
+              onFindFriends={() => onDock("social")}
             />
           )}
-          {mode === "play" && panel === "neighbors" && <NeighborsPanel list={game.neighbors} busy={busy} onClose={() => setPanel(null)} onVisit={(id) => void visitNeighbor(id)} />}
-          {mode === "play" && panel === "name" && <NameModal name={game.restaurant.name} busy={busy} onClose={() => setPanel(null)} onSave={(n) => void saveName(n)} />}
+          {mode === "play" && panel === "social" && (
+            <SocialPanel data={friends} busy={busy} onClose={() => setPanel(null)} onVisit={(id) => void visitNeighbor(id)} onFriend={(a, id) => void friendAction(a, id)} />
+          )}
           {mode === "build" && draft && prevOwned && (
             <BuildPanel
               draft={draft}
@@ -664,7 +759,9 @@ export default function GameClient() {
               busy={busy}
               onBuy={buy}
               onPlace={placeFromInventory}
-              onTheme={(kind, id) => setDraft((d) => (d ? { ...d, ...(kind === "floor" ? { floorTheme: id } : { wallTheme: id }) } : d))}
+              onTheme={(kind, id) =>
+                setDraft((d) => (d ? { ...d, ...(kind === "floor" ? { floorTheme: id } : kind === "wall" ? { wallTheme: id } : { wallTheme: id, floorTheme: id }) } : d))
+              }
               onRotate={rotateSel}
               onStore={storeSel}
               onSell={sellSel}
@@ -674,6 +771,7 @@ export default function GameClient() {
             />
           )}
           {gift && <GiftModal reward={gift} onClose={() => setGift(null)} />}
+          {quiz && <QuizModal question={quiz.question} result={quiz.result} busy={busy} onAnswer={answerQuiz} onNext={openQuiz} onClose={() => setQuiz(null)} />}
         </>
       )}
       {toast && <Toast key={toast.id} text={toast.text} tone={toast.tone} />}

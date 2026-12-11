@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { levelProgress } from "../data/levels";
+import type { VisitAction } from "../data/types";
+import { starsOf } from "../engine/rules";
 import { fmt } from "./api";
-import { BackIcon, ChairIcon, CloseIcon, CoinIcon, FitIcon, GiftIcon, HomeIcon, MinusIcon, PeopleIcon, PlusIcon, PotIcon, StarIcon, StreetIcon } from "./icons";
+import { BackIcon, BasketIcon, ChairIcon, CloseIcon, CoinIcon, FitIcon, GiftIcon, HomeIcon, MinusIcon, PenIcon, PeopleIcon, PlusIcon, PotIcon, QuizIcon, StarIcon, StreetIcon } from "./icons";
 
 const pill = "flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-sm font-extrabold text-stone-800 shadow-md ring-1 ring-amber-900/10";
 
@@ -12,33 +15,82 @@ export function TopHud(props: {
   coins: number;
   popularity: number;
   canClaimDaily: boolean;
-  onName: () => void;
+  quizLeft: number;
+  editable: boolean;
+  busy: boolean;
+  onRename: (name: string) => void;
   onDaily: () => void;
+  onQuiz: () => void;
 }) {
   const p = levelProgress(props.exp);
   const pct = p.need ? Math.min(100, (p.into / p.need) * 100) : 100;
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState(props.name);
+  const stars = starsOf(props.popularity);
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-start gap-2 px-2 pt-[max(env(safe-area-inset-top),0.5rem)] sm:px-4">
-      <button type="button" onClick={props.onName} className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-2xl bg-white/90 py-1 pl-1 pr-3 shadow-md ring-1 ring-amber-900/10">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-rose-500 to-orange-400 text-lg font-black text-white">{p.level}</span>
+      <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-2xl bg-white/90 py-1 pl-1 pr-3 shadow-md ring-1 ring-amber-900/10">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-rose-500 to-orange-400 text-lg font-black text-white" title="Cấp quán">
+          {p.level}
+        </span>
         <span className="min-w-0 text-left">
-          <span className="block max-w-[9.5rem] truncate text-sm font-black text-stone-800 sm:max-w-[14rem]">{props.name}</span>
+          {editing ? (
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (v.trim().length >= 2 && v.trim() !== props.name) props.onRename(v.trim());
+                setEditing(false);
+              }}
+            >
+              <input
+                autoFocus
+                value={v}
+                maxLength={40}
+                onChange={(e) => setV(e.target.value)}
+                onBlur={() => setEditing(false)}
+                onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
+                aria-label="Tên quán"
+                className="w-36 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-base font-black text-stone-800 outline-none focus:border-rose-400 sm:w-48 sm:text-sm"
+              />
+            </form>
+          ) : (
+            <button
+              type="button"
+              disabled={!props.editable || props.busy}
+              onClick={() => {
+                setV(props.name);
+                setEditing(true);
+              }}
+              className="block max-w-[9.5rem] truncate text-left text-sm font-black text-stone-800 disabled:cursor-default sm:max-w-[14rem]"
+              title={props.editable ? "Bấm để đổi tên quán" : undefined}
+            >
+              {props.name}
+              {props.editable && <PenIcon className="ml-1 inline size-3 text-stone-400" />}
+            </button>
+          )}
           <span className="mt-0.5 block h-1.5 w-28 overflow-hidden rounded-full bg-stone-200 sm:w-36">
             <span className="block h-full rounded-full bg-violet-500" style={{ width: `${pct}%` }} />
           </span>
           <span className="block text-[10px] font-bold text-stone-500">{p.need ? `EXP ${fmt(p.into)}/${fmt(p.need)}` : "Cấp tối đa"}</span>
         </span>
-      </button>
+      </div>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <span className={pill}>
           <CoinIcon />
           {fmt(props.coins)}
         </span>
-        <span className={pill} title="Độ nổi tiếng">
-          <StarIcon />
-          {props.popularity}
-          <span className="text-[10px] font-bold text-stone-400">/100</span>
+        <span className={pill} title={`Độ nổi tiếng ${props.popularity}/100`} aria-label={`${stars} trên 5 sao`}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <StarIcon key={i} className="size-4" fill={i < stars ? "#facc15" : "#e7e5e4"} />
+          ))}
         </span>
+        {props.quizLeft > 0 && (
+          <button type="button" onClick={props.onQuiz} className="pointer-events-auto relative grid size-10 place-items-center rounded-full bg-white text-violet-600 shadow-md ring-2 ring-violet-200" aria-label="Đố vui ẩm thực">
+            <QuizIcon className="size-6" />
+            <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-violet-600 text-[10px] font-black text-white">{props.quizLeft}</span>
+          </button>
+        )}
         {props.canClaimDaily && (
           <button type="button" onClick={props.onDaily} className="pointer-events-auto grid size-10 place-items-center rounded-full bg-white shadow-md ring-2 ring-rose-300" aria-label="Hộp quà hằng ngày">
             <GiftIcon className="size-7 animate-bounce" />
@@ -51,9 +103,10 @@ export function TopHud(props: {
 
 const DOCK = [
   { id: "menu", label: "Thực đơn & Bếp", short: "Bếp", Icon: PotIcon },
-  { id: "build", label: "Trang trí & Kho", short: "Trang trí", Icon: ChairIcon },
-  { id: "staff", label: "Nhân viên", short: "Nhân viên", Icon: PeopleIcon },
-  { id: "neighbors", label: "Hàng xóm", short: "Hàng xóm", Icon: StreetIcon },
+  { id: "pantry", label: "Kho nguyên liệu & Chợ đổi", short: "Kho & Chợ", Icon: BasketIcon },
+  { id: "build", label: "Trang trí & Chủ đề", short: "Trang trí", Icon: ChairIcon },
+  { id: "staff", label: "Nhân viên & Bạn bè", short: "Nhân viên", Icon: PeopleIcon },
+  { id: "social", label: "Hàng xóm & Bảng xếp hạng", short: "Hàng xóm", Icon: StreetIcon },
 ] as const;
 
 export type DockId = (typeof DOCK)[number]["id"];
@@ -61,18 +114,19 @@ export type DockId = (typeof DOCK)[number]["id"];
 export function Dock({ active, onPick, badge }: { active: string | null; onPick: (id: DockId) => void; badge: Partial<Record<DockId, boolean>> }) {
   return (
     <nav className="absolute inset-x-0 bottom-0 z-20 flex justify-center px-2 pb-[max(env(safe-area-inset-bottom),0.6rem)]">
-      <div className="flex w-full max-w-md justify-between gap-1 rounded-3xl bg-white/95 p-1.5 shadow-xl ring-1 ring-amber-900/10">
+      <div className="flex w-full max-w-lg justify-between gap-0.5 rounded-3xl bg-white/95 p-1.5 shadow-xl ring-1 ring-amber-900/10">
         {DOCK.map(({ id, label, short, Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => onPick(id)}
-            className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-bold transition ${active === id ? "bg-rose-500 text-white" : "text-stone-600 hover:bg-amber-50"}`}
+            className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[10.5px] font-bold transition sm:text-[11px] ${active === id ? "bg-rose-500 text-white" : "text-stone-600 hover:bg-amber-50"}`}
             aria-label={label}
+            title={label}
           >
             <Icon />
             <span className="whitespace-nowrap">{short}</span>
-            {badge[id] && <span className="absolute right-3 top-1 size-2.5 rounded-full bg-rose-500 ring-2 ring-white" />}
+            {badge[id] && <span className="absolute right-2 top-1 size-2.5 rounded-full bg-rose-500 ring-2 ring-white" />}
           </button>
         ))}
       </div>
@@ -117,36 +171,73 @@ export function Toast({ text, tone }: { text: string; tone: "ok" | "err" | "info
   );
 }
 
-export function VisitBanner(props: { name: string; owner: string; level: number; popularity: number; canHelp: boolean; busy: boolean; onHelp: () => void; onHome: () => void }) {
+const VISIT_ACTIONS = [
+  { id: "CLEAN", label: "Dọn bàn", reward: "+35" },
+  { id: "SWEEP", label: "Quét vỉa hè", reward: "+20" },
+  { id: "EAT", label: "Ăn thử", reward: "EXP" },
+] as const;
+
+export function VisitBanner(props: {
+  name: string;
+  owner: string;
+  level: number;
+  popularity: number;
+  done: readonly VisitAction[];
+  isFriend: boolean;
+  busy: boolean;
+  onAction: (a: VisitAction) => void;
+  onAddFriend: () => void;
+  onHome: () => void;
+}) {
   return (
     <div className="absolute inset-x-0 top-0 z-20 flex justify-center px-2 pt-[max(env(safe-area-inset-top),0.5rem)]">
-      <div className="flex w-full max-w-xl flex-wrap items-center gap-2 rounded-3xl bg-white/95 p-2 shadow-xl ring-1 ring-amber-900/10">
-        <button type="button" onClick={props.onHome} className="grid size-10 place-items-center rounded-full bg-stone-100 text-stone-700" aria-label="Về quán mình">
-          <BackIcon />
-        </button>
-        <div className="min-w-[10rem] flex-1">
-          <p className="truncate text-sm font-black text-stone-800">{props.name}</p>
-          <p className="flex items-center gap-1 text-xs font-semibold text-stone-500">
-            Quán của {props.owner} · Cấp {props.level} · <StarIcon className="size-3.5" /> {props.popularity}
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={!props.canHelp || props.busy}
-          onClick={props.onHelp}
-          className="flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-4 py-2 text-sm font-black text-white shadow disabled:from-stone-300 disabled:to-stone-300"
-        >
-          {props.canHelp ? (
-            <>
-              Phụ quán (+35 <CoinIcon className="size-4" />)
-            </>
-          ) : (
-            "Đã phụ hôm nay"
+      <div className="w-full max-w-xl rounded-3xl bg-white/95 p-2 shadow-xl ring-1 ring-amber-900/10">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={props.onHome} className="grid size-10 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-700" aria-label="Về quán mình">
+            <BackIcon />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-black text-stone-800">{props.name}</p>
+            <p className="flex items-center gap-1 text-xs font-semibold text-stone-500">
+              Quán của {props.owner} · Cấp {props.level} · <StarIcon className="size-3.5" fill="#facc15" /> {starsOf(props.popularity)}/5
+            </p>
+          </div>
+          {!props.isFriend && (
+            <button type="button" disabled={props.busy} onClick={props.onAddFriend} className="whitespace-nowrap rounded-full bg-violet-100 px-3 py-2 text-xs font-black text-violet-700 disabled:opacity-50">
+              Kết bạn
+            </button>
           )}
-        </button>
-        <button type="button" onClick={props.onHome} className="flex items-center gap-1 whitespace-nowrap rounded-full bg-stone-800 px-4 py-2 text-sm font-bold text-white">
-          <HomeIcon className="size-4" /> Về quán mình
-        </button>
+          <button type="button" onClick={props.onHome} className="hidden items-center gap-1 whitespace-nowrap rounded-full bg-stone-800 px-4 py-2 text-sm font-bold text-white sm:flex">
+            <HomeIcon className="size-4" /> Về quán
+          </button>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {VISIT_ACTIONS.map((a) => {
+            const done = props.done.includes(a.id);
+            return (
+              <button
+                key={a.id}
+                type="button"
+                disabled={done || props.busy}
+                onClick={() => props.onAction(a.id)}
+                className="flex min-w-0 flex-col items-center rounded-2xl bg-gradient-to-r from-rose-500 to-orange-400 px-1 py-1.5 text-xs font-black text-white shadow disabled:from-stone-200 disabled:to-stone-200 disabled:text-stone-500"
+              >
+                <span className="whitespace-nowrap">{a.label}</span>
+                <span className="flex items-center gap-0.5 text-[10px] font-bold opacity-90">
+                  {done ? (
+                    "Đã làm hôm nay"
+                  ) : a.reward === "EXP" ? (
+                    "+EXP, nguyên liệu"
+                  ) : (
+                    <>
+                      {a.reward} <CoinIcon className="size-3" />
+                    </>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

@@ -4,10 +4,24 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { hit } from "@/lib/rate-limit";
 import { FURNITURE } from "../data/furniture";
-import { levelDef, levelForExp, OFFLINE_MAX_HOURS } from "../data/levels";
-import { RECIPES } from "../data/recipes";
-import type { CookSlotView, GameStateDTO, InventoryItem, NeighborView, OfflineReport, PlacedItem, RestaurantView, Rot, StaffView } from "../data/types";
-import { DEFAULT_MENU, counterCapacity, defaultLayout, growLayout, isPile, pileUid, vnDayStart } from "../engine/rules";
+import { STARTER_INGREDIENTS } from "../data/ingredients";
+import { levelDef, levelForExp, OFFLINE_MAX_HOURS, QUIZ_PER_DAY } from "../data/levels";
+import { RECIPES, dishExp, sellPrice } from "../data/recipes";
+import type {
+  CookSlotView,
+  GameStateDTO,
+  HatStyle,
+  InventoryItem,
+  OfflineReport,
+  Outfit,
+  PlacedItem,
+  RestaurantView,
+  Rot,
+  ShirtStyle,
+  StaffRole,
+  StaffView,
+} from "../data/types";
+import { DEFAULT_MENU, counterCapacity, defaultLayout, growLayout, isPile, parseMastery, parsePantry, pileUid, vnDayKey, vnDayStart, vnWeekKey } from "../engine/rules";
 
 /**
  * Phần server của mini game: tạo quán, khoá hàng khi ghi, tính thu nhập lúc vắng mặt, lên cấp.
@@ -98,6 +112,40 @@ export function restaurantView(r: RestaurantRow): RestaurantView {
     menuIds: r.menuIds.filter((id) => RECIPES[id]),
     layout: parseLayout(r.layout),
     inventory: parseInventory(r.inventory),
+    ingredients: parsePantry(r.ingredients),
+    dishMastery: parseMastery(r.dishMastery),
+    weekExp: r.weekKey === vnWeekKey(new Date()) ? r.weekExp : 0,
+  };
+}
+
+export const ROLES: readonly StaffRole[] = ["CHEF", "WAITER", "CLEANER", "ENTERTAINER"];
+export const HATS: readonly HatStyle[] = ["none", "chef", "cap", "bandana", "beret", "nonla"];
+export const SHIRTS: readonly ShirtStyle[] = ["tee", "apron", "vest", "aodai"];
+export const OUTFIT_COLORS = ["#f43f5e", "#f97316", "#0ea5e9", "#22c55e", "#a855f7", "#eab308", "#14b8a6", "#1e293b"];
+
+export const roleOf = (v: string): StaffRole => (ROLES as readonly string[]).includes(v) ? (v as StaffRole) : "WAITER";
+
+/** Đồng phục mặc định theo vai */
+export function defaultOutfit(role: StaffRole, color = OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)]): Outfit {
+  switch (role) {
+    case "CHEF":
+      return { hat: "chef", shirt: "apron", color };
+    case "WAITER":
+      return { hat: "none", shirt: "vest", color };
+    case "CLEANER":
+      return { hat: "bandana", shirt: "tee", color };
+    case "ENTERTAINER":
+      return { hat: "beret", shirt: "tee", color };
+  }
+}
+
+export function parseOutfit(v: unknown, role: StaffRole): Outfit {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const base = defaultOutfit(role, OUTFIT_COLORS[0]);
+  return {
+    hat: HATS.includes(o.hat as HatStyle) ? (o.hat as HatStyle) : base.hat,
+    shirt: SHIRTS.includes(o.shirt as ShirtStyle) ? (o.shirt as ShirtStyle) : base.shirt,
+    color: typeof o.color === "string" && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : base.color,
   };
 }
 
@@ -110,16 +158,20 @@ export const slotView = (s: SlotRow): CookSlotView => ({
   servingsLeft: s.servingsLeft,
 });
 
-export const staffView = (s: StaffRow): StaffView => ({
-  id: s.id,
-  role: s.role === "CHEF" ? "CHEF" : "WAITER",
-  name: s.name,
-  outfitColor: s.outfitColor,
-  energy: s.energy,
-  status: s.status === "RESTING" ? "RESTING" : "WORKING",
-  speedLevel: s.speedLevel,
-  friend: !!s.friendUserId,
-});
+/** `own`: quán của người đang xem, kèm id bạn được thuê */
+export function staffView(s: StaffRow, own = false): StaffView {
+  const role = roleOf(s.role);
+  return {
+    ...(own && s.friendUserId ? { friendUserId: s.friendUserId } : {}),
+    id: s.id,
+    role,
+    name: s.name,
+    outfit: parseOutfit(s.outfit, role),
+    energy: s.energy,
+    status: s.status === "RESTING" ? "RESTING" : "WORKING",
+    friend: !!s.friendUserId,
+  };
+}
 
 /** Tên gọi ngắn (tên riêng, chữ cuối) để hiện cho người chơi khác */
 export function shortName(name: string | null | undefined) {
@@ -131,9 +183,8 @@ export function shortName(name: string | null | undefined) {
 
 const STAFF_NAMES = ["Tèo", "Bống", "Su", "Mít", "Na", "Cốm", "Bơ", "Tũn", "Xoài", "Khoai", "Ổi", "Gạo"];
 export const randomStaffName = () => STAFF_NAMES[Math.floor(Math.random() * STAFF_NAMES.length)];
-export const OUTFITS = ["#f43f5e", "#f97316", "#0ea5e9", "#22c55e", "#a855f7", "#eab308", "#14b8a6"];
 
-/** Quán của người chơi; lần đầu thì dựng quán mặc định (1 đầu bếp + 1 phục vụ, 2 món cấp 1) */
+/** Quán của người chơi; lần đầu thì dựng quán mặc định (1 đầu bếp + 1 phục vụ, 2 món cấp 1, WC, 10 loại nguyên liệu) */
 export async function ensureRestaurant(userId: string) {
   const found = await db.gameRestaurant.findUnique({ where: { userId } });
   if (found) return found;
@@ -144,10 +195,11 @@ export async function ensureRestaurant(userId: string) {
         menuIds: DEFAULT_MENU,
         layout: json(defaultLayout()),
         inventory: json([]),
+        ingredients: json(STARTER_INGREDIENTS),
         staff: {
           create: [
-            { role: "CHEF", name: "Tèo", outfitColor: "#f43f5e" },
-            { role: "WAITER", name: "Bống", outfitColor: "#0ea5e9" },
+            { role: "CHEF", name: "Tèo", outfit: json(defaultOutfit("CHEF", "#f43f5e")) },
+            { role: "WAITER", name: "Bống", outfit: json(defaultOutfit("WAITER", "#0ea5e9")) },
           ],
         },
       },
@@ -170,6 +222,19 @@ export async function withRestaurant<T>(userId: string, fn: (tx: Tx, r: Restaura
   });
 }
 
+/** Khoá hai quán theo thứ tự id (tránh deadlock khi hai người đổi đồ với nhau cùng lúc) */
+export async function withTwoRestaurants<T>(userA: string, userB: string, fn: (tx: Tx, a: RestaurantRow, b: RestaurantRow) => Promise<T>): Promise<T> {
+  const [ba, bb] = await Promise.all([ensureRestaurant(userA), ensureRestaurant(userB)]);
+  return db.$transaction(async (tx) => {
+    for (const id of [ba.id, bb.id].sort()) await tx.$queryRaw`SELECT id FROM "GameRestaurant" WHERE id = ${id} FOR UPDATE`;
+    const [a, b] = await Promise.all([
+      tx.gameRestaurant.findUniqueOrThrow({ where: { id: ba.id } }),
+      tx.gameRestaurant.findUniqueOrThrow({ where: { id: bb.id } }),
+    ]);
+    return fn(tx, a, b);
+  });
+}
+
 /* ───────── Cập nhật theo thời gian ───────── */
 
 const REST_MS_PER_POINT = 18_000;
@@ -183,18 +248,27 @@ async function recoverResting(tx: Tx, restaurantId: string, now: Date) {
   }
 }
 
-/** Cộng EXP, lên cấp và nới sàn nếu tới mốc */
-export function progress(r: Pick<RestaurantRow, "exp" | "level" | "gridSize" | "layout">, addExp: number) {
+/**
+ * Cộng EXP, lên cấp và nới sàn nếu tới mốc; EXP tuần (bảng xếp hạng) reset khi sang tuần mới.
+ * `data` dùng thẳng trong gameRestaurant.update.
+ */
+export function progress(r: Pick<RestaurantRow, "exp" | "level" | "gridSize" | "layout" | "weekExp" | "weekKey">, addExp: number, now = new Date()) {
   const exp = r.exp + addExp;
   const level = Math.max(r.level, levelForExp(exp));
   const gridSize = Math.max(r.gridSize, levelDef(level).gridSize);
   const layout = gridSize !== r.gridSize ? growLayout(parseLayout(r.layout), gridSize) : null;
-  return { exp, level, gridSize, layout, levelUp: level > r.level };
+  const week = vnWeekKey(now);
+  const weekExp = (r.weekKey === week ? r.weekExp : 0) + addExp;
+  return {
+    levelUp: level > r.level,
+    level,
+    data: { exp, level, gridSize, weekExp, weekKey: week, ...(layout ? { layout: json(layout) } : {}) },
+  };
 }
 
 /**
  * Đồng bộ khi mở game: mẻ đã tới giờ → READY, nhân viên nghỉ hồi sức,
- * và nếu vắng hơn 2 phút thì tính thu nhập thụ động (tối đa 4 giờ) từ số suất đang có trên quầy.
+ * và nếu vắng hơn 2 phút thì tính thu nhập thụ động (tối đa 8 giờ) từ số suất đang có trên quầy.
  */
 export async function settle(tx: Tx, r: RestaurantRow, now: Date): Promise<{ r: RestaurantRow; offline: OfflineReport | null }> {
   await tx.gameCookSlot.updateMany({ where: { restaurantId: r.id, status: "COOKING", finishAt: { lte: now } }, data: { status: "READY" } });
@@ -238,6 +312,7 @@ export async function settle(tx: Tx, r: RestaurantRow, now: Date): Promise<{ r: 
   let served = 0;
   let coins = 0;
   let exp = 0;
+  const mastery = parseMastery(r.dishMastery);
   for (const p of piles) {
     if (capacity <= 0) break;
     const recipe = RECIPES[p.recipeId];
@@ -246,8 +321,8 @@ export async function settle(tx: Tx, r: RestaurantRow, now: Date): Promise<{ r: 
     if (take <= 0) continue;
     capacity -= take;
     served += take;
-    coins += take * recipe.sellCoins;
-    exp += take * recipe.expReward;
+    coins += take * sellPrice(recipe, mastery[recipe.id] ?? 0);
+    exp += take * dishExp(recipe, mastery[recipe.id] ?? 0);
     if (take >= p.servingsLeft) await tx.gameCookSlot.delete({ where: { id: p.id } });
     else await tx.gameCookSlot.update({ where: { id: p.id }, data: { servingsLeft: p.servingsLeft - take } });
   }
@@ -259,50 +334,38 @@ export async function settle(tx: Tx, r: RestaurantRow, now: Date): Promise<{ r: 
     cost -= use;
     await tx.gameStaff.update({ where: { id: w.id }, data: { energy: w.energy - use } });
   }
-  const p = progress(r, exp);
+  const p = progress(r, exp, now);
   const updated = await tx.gameRestaurant.update({
     where: { id: r.id },
-    data: { coins: { increment: coins }, exp: p.exp, level: p.level, gridSize: p.gridSize, ...(p.layout ? { layout: json(p.layout) } : {}), lastTickAt: now },
+    data: { coins: { increment: coins }, ...p.data, lastTickAt: now },
   });
   return { r: updated, offline: served ? { minutes: Math.round(elapsedSec / 60), served, coins, exp } : null };
 }
 
 /* ───────── Toàn bộ trạng thái cho client ───────── */
 
-export async function neighborsFor(r: Pick<RestaurantRow, "id">, now: Date): Promise<NeighborView[]> {
-  const list = await db.gameRestaurant.findMany({
-    where: { id: { not: r.id }, user: { blockedAt: null } },
-    orderBy: { updatedAt: "desc" },
-    take: 24,
-    select: { id: true, name: true, level: true, popularity: true, user: { select: { name: true } } },
-  });
-  const helped = await db.gameVisitLog.findMany({
-    where: { visitorRestaurantId: r.id, createdAt: { gte: vnDayStart(now) }, hostRestaurantId: { in: list.map((x) => x.id) } },
-    select: { hostRestaurantId: true },
-  });
-  const done = new Set(helped.map((h) => h.hostRestaurantId));
-  return list.map((x) => ({ id: x.id, name: x.name, owner: shortName(x.user.name), level: x.level, popularity: x.popularity, helpedToday: done.has(x.id) }));
+/** Vỉa hè của quán `hostUserId` đã được ai quét hôm nay chưa */
+export async function sweptToday(hostUserId: string, now: Date) {
+  return !!(await db.gameVisitLog.findFirst({ where: { hostId: hostUserId, action: "SWEEP", dayKey: vnDayKey(now) }, select: { id: true } }));
 }
 
+export const quizLeft = (r: Pick<RestaurantRow, "dailyQuizCount" | "dailyQuizDate">, now: Date) =>
+  Math.max(0, QUIZ_PER_DAY - (r.dailyQuizDate === vnDayKey(now) ? r.dailyQuizCount : 0));
+
 export async function stateFor(r: RestaurantRow, now: Date, offline: OfflineReport | null): Promise<GameStateDTO> {
-  const [slots, staff, neighbors] = await Promise.all([
+  const [slots, staff, swept] = await Promise.all([
     db.gameCookSlot.findMany({ where: { restaurantId: r.id } }),
     db.gameStaff.findMany({ where: { restaurantId: r.id }, orderBy: { id: "asc" } }),
-    neighborsFor(r, now),
+    sweptToday(r.userId, now),
   ]);
-  const hiredFriends = new Set(staff.map((s) => s.friendUserId).filter(Boolean));
-  const friendRows = await db.gameRestaurant.findMany({
-    where: { id: { in: neighbors.map((n) => n.id) } },
-    select: { id: true, userId: true, name: true, user: { select: { name: true } } },
-  });
   return {
     now: now.getTime(),
     restaurant: restaurantView(r),
     cookSlots: slots.map(slotView),
-    staff: staff.map(staffView),
-    neighbors,
-    friends: friendRows.filter((f) => !hiredFriends.has(f.userId)).map((f) => ({ restaurantId: f.id, name: shortName(f.user.name), restaurant: f.name })),
+    staff: staff.map((x) => staffView(x, true)),
     canClaimDaily: !r.lastDailyAt || r.lastDailyAt < vnDayStart(now),
+    quizLeft: quizLeft(r, now),
+    swept,
     offline,
   };
 }
@@ -314,5 +377,5 @@ export async function liveState(tx: Tx, restaurantId: string) {
     tx.gameCookSlot.findMany({ where: { restaurantId } }),
     tx.gameStaff.findMany({ where: { restaurantId }, orderBy: { id: "asc" } }),
   ]);
-  return { restaurant: restaurantView(r), cookSlots: slots.map(slotView), staff: staff.map(staffView) };
+  return { restaurant: restaurantView(r), cookSlots: slots.map(slotView), staff: staff.map((x) => staffView(x, true)) };
 }

@@ -2,6 +2,7 @@ import { FURNITURE, SELL_RATE } from "../data/furniture";
 import { levelDef } from "../data/levels";
 import { RECIPES } from "../data/recipes";
 import { THEMES } from "../data/themes";
+import { INGREDIENTS } from "../data/ingredients";
 import type { CookSlotView, InventoryItem, PlacedItem } from "../data/types";
 
 /**
@@ -96,22 +97,23 @@ export function layoutCost(prev: Owned, next: Owned, level: number): CostResult 
     refund += Math.floor((def?.price ?? 0) * SELL_RATE);
     sold.push(uid);
   }
-  let themes = 0;
+  // Bộ chủ đề trả tiền một lần khi bắt đầu dùng (cho tường hoặc sàn); phối sang phần kia thì miễn phí
+  const newSets = new Set<string>();
   for (const [key, label] of [
     ["wallTheme", "tường"],
-    ["floorTheme", "nền"],
+    ["floorTheme", "sàn"],
   ] as const) {
     if (next[key] === prev[key]) continue;
     const t = THEMES[next[key]];
-    const kind = key === "wallTheme" ? "wall" : "floor";
-    if (!t || t.kind !== kind) errors.push(`Mẫu ${label} không tồn tại.`);
+    if (!t) errors.push(`Chủ đề ${label} không tồn tại.`);
     else if (t.unlockLevel > level) errors.push(`${t.name} mở ở cấp ${t.unlockLevel}.`);
-    else themes += t.price;
+    else if (t.id !== prev.wallTheme && t.id !== prev.floorTheme) newSets.add(t.id);
   }
+  const themes = [...newSets].reduce((sum, id) => sum + (THEMES[id]?.price ?? 0), 0);
   return { ok: errors.length === 0, errors: [...new Set(errors)], buy, refund, themes, delta: refund - buy - themes, bought, sold };
 }
 
-/** Quán mới: 1 cửa, 1 bếp, 1 quầy, 2 bàn, 2 ghế, 1 bồn rửa, 1 chậu cây (sàn 8×8) */
+/** Quán mới: 1 cửa, 1 bếp, 1 quầy, 2 bàn, 2 ghế, 1 bồn rửa, 1 WC, 1 chậu cây (sàn 8×8) */
 export function defaultLayout(): PlacedItem[] {
   return [
     { uid: "door0", itemId: "door", gx: 3, gy: 7, rot: 0 },
@@ -123,6 +125,7 @@ export function defaultLayout(): PlacedItem[] {
     { uid: "table1", itemId: "table_wood", gx: 5, gy: 4, rot: 0 },
     { uid: "chair1", itemId: "chair_wood", gx: 6, gy: 4, rot: 0 },
     { uid: "plant0", itemId: "plant_pot", gx: 0, gy: 6, rot: 0 },
+    { uid: "wc0", itemId: "toilet_stall", gx: 0, gy: 2, rot: 0 },
   ];
 }
 
@@ -136,3 +139,60 @@ export function growLayout(layout: readonly PlacedItem[], newSize: number): Plac
 const VN_OFFSET = 7 * 3600_000;
 /** Mốc 0 giờ (giờ Việt Nam) của ngày chứa `d` */
 export const vnDayStart = (d: Date) => new Date(Math.floor((d.getTime() + VN_OFFSET) / 86_400_000) * 86_400_000 - VN_OFFSET);
+
+/** "YYYY-MM-DD" theo giờ Việt Nam */
+export const vnDayKey = (d: Date) => new Date(d.getTime() + VN_OFFSET).toISOString().slice(0, 10);
+
+/** Khoá tuần theo giờ Việt Nam (tuần bắt đầu thứ Hai): ngày thứ Hai đầu tuần, "YYYY-MM-DD" */
+export function vnWeekKey(d: Date) {
+  const local = new Date(d.getTime() + VN_OFFSET);
+  const dow = (local.getUTCDay() + 6) % 7;
+  return new Date(local.getTime() - dow * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Giây kiên nhẫn khách được cộng thêm nhờ đồ trang trí (tối đa 15) */
+export const patienceBonus = (layout: readonly PlacedItem[]) => Math.min(15, layout.reduce((s, i) => s + (FURNITURE[i.itemId]?.patienceBonus ?? 0), 0));
+
+export const hasRestArea = (layout: readonly PlacedItem[]) => layout.some((i) => FURNITURE[i.itemId]?.kind === "rest");
+
+/* ───────── Nguyên liệu ───────── */
+
+export type Pantry = Record<string, number>;
+
+/** Đọc kho nguyên liệu từ JSON (bỏ khoá lạ, số âm) */
+export function parsePantry(v: unknown): Pantry {
+  const out: Pantry = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+    const q = Math.floor(Number(n));
+    if (INGREDIENTS[k] && q > 0) out[k] = Math.min(q, 99_999);
+  }
+  return out;
+}
+
+export const missingFor = (pantry: Pantry, req: Record<string, number>) =>
+  Object.entries(req).filter(([id, q]) => (pantry[id] ?? 0) < q).map(([id, q]) => ({ id, need: q, have: pantry[id] ?? 0 }));
+
+export function addPantry(pantry: Pantry, delta: Record<string, number>): Pantry {
+  const out = { ...pantry };
+  for (const [id, q] of Object.entries(delta)) {
+    const v = (out[id] ?? 0) + q;
+    if (v > 0) out[id] = v;
+    else delete out[id];
+  }
+  return out;
+}
+
+/** Đọc số mẻ đã nấu theo món */
+export function parseMastery(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+    const q = Math.floor(Number(n));
+    if (q > 0) out[k] = q;
+  }
+  return out;
+}
+
+/** Sao hiển thị trên biển hiệu (0–5) theo độ nổi tiếng */
+export const starsOf = (popularity: number) => Math.max(0, Math.min(5, Math.round(popularity / 20)));

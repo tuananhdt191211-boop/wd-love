@@ -134,6 +134,38 @@ export function BackIcon({ className = "size-5" }: P) {
   );
 }
 
+export function BasketIcon({ className = "size-6" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...line} d="M3 10h18l-2 9a2 2 0 0 1-2 1.6H7A2 2 0 0 1 5 19z" />
+      <path {...line} d="M8 10l3-6M16 10l-3-6M9 14v3M12 14v3M15 14v3" />
+    </svg>
+  );
+}
+
+export function PenIcon({ className = "size-4" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...line} d="M4 20l1-4L16 5l3 3L8 19z" />
+    </svg>
+  );
+}
+
+export function QuizIcon({ className = "size-6" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <circle {...line} cx="12" cy="12" r="9.5" />
+      <path {...line} d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.4" />
+      <circle cx="12" cy="17.2" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Nguyên liệu: chấm màu tròn */
+export function IngDot({ color, className = "size-3" }: { color: string; className?: string }) {
+  return <span className={`inline-block shrink-0 rounded-full ring-1 ring-black/15 ${className}`} style={{ background: color }} aria-hidden />;
+}
+
 /** Món ăn vẽ nhỏ cho danh sách (cùng màu với hình trong game) */
 export function DishIcon({ color, accent, shape, className = "size-9" }: { color: string; accent: string; shape: string; className?: string }) {
   return (

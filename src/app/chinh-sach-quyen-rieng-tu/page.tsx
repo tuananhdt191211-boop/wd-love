@@ -229,16 +229,18 @@ export default function PrivacyPage() {
             <P
               vi={
                 <>
-                  <b>Mini game Quán Nhỏ Phố Mình:</b> tên quán, vàng, cấp, cách bày quán, nhân viên và lượt bạn ghé phụ quán người khác. Người chơi
-                  khác thấy tên quán, cấp, độ nổi tiếng và tên gọi ngắn của bạn (chữ cuối trong tên tài khoản); không thấy email hay thông tin khác.
-                  Xóa tài khoản thì quán bị xóa theo.
+                  <b>Mini game Quán Nhỏ Phố Mình:</b> tên quán, vàng, cấp, EXP tuần, cách bày quán, nhân viên, kho nguyên liệu, danh sách bạn
+                  bè trong game, lời rao đổi nguyên liệu và lượt bạn ghé giúp quán người khác. Người chơi khác thấy tên quán, cấp, độ nổi tiếng, EXP
+                  tuần (bảng xếp hạng), lời rao ở chợ và tên gọi ngắn của bạn (chữ cuối trong tên tài khoản); không thấy email hay thông tin khác.
+                  Xóa tài khoản thì quán và mọi dữ liệu game bị xóa theo.
                 </>
               }
               en={
                 <>
-                  <b>Quán Nhỏ Phố Mình mini game:</b> your restaurant name, coins, level, layout, staff and the visits where you helped other players.
-                  Other players see your restaurant name, level, popularity and your short name (the last word of your account name), never your
-                  email or anything else. Deleting your account deletes the restaurant too.
+                  <b>Quán Nhỏ Phố Mình mini game:</b> your restaurant name, coins, level, weekly EXP, layout, staff, ingredient pantry, in-game
+                  friends, ingredient trade offers and the visits where you helped other players. Other players see your restaurant name, level,
+                  popularity, weekly EXP (leaderboard), your market offers and your short name (the last word of your account name), never your
+                  email or anything else. Deleting your account deletes the restaurant and all game data too.
                 </>
               }
             />

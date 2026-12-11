@@ -1,16 +1,17 @@
 import { FURNITURE } from "../data/furniture";
-import { RECIPES } from "../data/recipes";
+import { RECIPES, dishExp, sellPrice } from "../data/recipes";
 import type { CookSlotView, FloatingText, PlacedItem, SimCustomer, SimStaff, StaffView, Vec } from "../data/types";
 import { cellsOf, type Cell } from "./iso";
 import { adjacentCells, astar, buildGrid, findAvailableSeat, seatsOf, walkable, type Grid, type Seat } from "./pathfinding";
-import { counterCapacity, isPile } from "./rules";
+import { counterCapacity, isPile, patienceBonus } from "./rules";
 
 /**
  * Mô phỏng quán (TypeScript thuần, không phụ thuộc PixiJS/React):
- * khách đi ngang vỉa hè → rẽ vào cửa → ngồi ghế, gọi món, chờ (kiên nhẫn) →
- * đầu bếp mang mẻ chín từ bếp ra quầy → phục vụ lấy món ở quầy bưng ra bàn →
- * khách ăn 4 giây, trả tiền, để lại đĩa bẩn → phục vụ dọn đĩa đổ vào bồn rửa thì ghế mới nhận khách.
- * Kết quả (suất đã bán, khách bỏ về, năng lượng đã dùng) được gom lại để gửi server theo lô (drain()).
+ * khách đi hai chiều trên vỉa hè → (hoạt náo viên vẫy thì rẽ vào nhiều hơn) → ngồi ghế sạch, gọi món, chờ →
+ * đầu bếp mang mẻ chín ra quầy → phục vụ bưng món ra bàn → khách ăn, trả tiền, để lại đĩa bẩn →
+ * tạp vụ (hoặc phục vụ khi không có tạp vụ) dọn đĩa đổ vào bồn rửa thì ghế mới đón khách.
+ * Nhân viên mệt (< 20) tự vào WC / ghế nghỉ hồi +35; hết sạch thì ngủ gật tại chỗ.
+ * Kết quả được gom lại (drain()) để gửi server theo lô; server kiểm lại mọi con số.
  */
 
 export interface SimInit {
@@ -20,9 +21,11 @@ export interface SimInit {
   popularity: number;
   slots: readonly CookSlotView[];
   staff: readonly StaffView[];
+  /** Số mẻ đã nấu theo món (cấp món → giá bán) */
+  mastery: Readonly<Record<string, number>>;
   /** Giờ đã căn theo server (ms) */
   clock: () => number;
-  /** Chế độ tham quan: không gọi server, chỉ diễn cho vui */
+  /** Chế độ tham quan: không gọi server, chỉ diễn */
   readOnly?: boolean;
   /** Đầu bếp bưng mẻ chín ra quầy: gọi server, true nếu thành công */
   collect?: (stoveUid: string) => Promise<boolean>;
@@ -32,6 +35,7 @@ export interface SimDrain {
   served: { recipeId: string; count: number }[];
   angryCount: number;
   energy: { staffId: string; spent: number }[];
+  rested: { staffId: string; count: number }[];
 }
 
 export interface SimStatus {
@@ -39,12 +43,14 @@ export interface SimStatus {
   counterFull: boolean;
   waitingNoFood: number;
   sleeping: number;
+  dirty: number;
   customers: number;
   seats: number;
 }
 
 const EAT_SECONDS = 4;
 const PATIENCE = 40;
+const REST_SECONDS = 6;
 const COST = { collect: 3, serve: 2, clean: 1 } as const;
 
 const SHIRTS = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316", "#14b8a6", "#ec4899", "#eab308", "#6366f1", "#0ea5e9"];
@@ -55,6 +61,7 @@ const SKIN = ["#fcd9b6", "#f1c29b", "#e0a878", "#c98d5b", "#ffe1c4"];
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const center = (c: Cell): Vec => ({ x: c.gx + 0.5, y: c.gy + 0.5 });
 const cellAt = (v: Vec): Cell => ({ gx: Math.floor(v.x), gy: Math.floor(v.y) });
+const key = (c: Cell) => c.gx * 64 + c.gy;
 
 type Mover = { pos: Vec; path: Vec[]; step: number; facing: 1 | -1 };
 
@@ -92,22 +99,24 @@ export class Simulation {
   private counters: PlacedItem[];
   private trashes: PlacedItem[];
   private stoves: PlacedItem[];
+  private rests: PlacedItem[];
+  private mats: PlacedItem[];
   private capacity: number;
+  private patienceExtra: number;
   private clock: () => number;
   private collectHook?: (stoveUid: string) => Promise<boolean>;
 
   menu: string[];
   popularity: number;
-  /** Mẻ đang ở trên bếp (theo uid bếp) */
+  mastery: Record<string, number>;
   stoveSlots = new Map<string, CookSlotView>();
-  /** Suất còn trên quầy theo món (đã trừ suất đã bưng nhưng chưa đồng bộ) */
   piles = new Map<string, number>();
   private reserved = new Map<string, number>();
   private collecting = new Set<string>();
+  private restBusy = new Set<string>();
 
   customers: SimCustomer[] = [];
   staff: SimStaff[] = [];
-  /** Ghế còn đĩa bẩn */
   dirty = new Set<string>();
   private occupied = new Map<string, number>();
   private cleaning = new Set<string>();
@@ -116,13 +125,13 @@ export class Simulation {
   private pendingServed = new Map<string, number>();
   private pendingAngry = 0;
   private pendingEnergy = new Map<string, number>();
-  /** Vàng/EXP đã kiếm mà server chưa ghi nhận (để HUD hiện ngay) */
+  private pendingRested = new Map<string, number>();
+  private entertainDebt = new Map<string, number>();
   unsyncedCoins = 0;
   unsyncedExp = 0;
 
   private nextId = 1;
   private spawnIn = 0.5;
-  private time = 0;
 
   constructor(init: SimInit) {
     this.n = init.gridSize;
@@ -132,6 +141,7 @@ export class Simulation {
     this.collectHook = init.collect;
     this.menu = [...init.menuIds];
     this.popularity = init.popularity;
+    this.mastery = { ...init.mastery };
     this.grid = buildGrid(this.n, this.layout);
     this.seats = seatsOf(this.layout);
     this.seatByChair = new Map(this.seats.map((s) => [s.chairUid, s]));
@@ -141,7 +151,10 @@ export class Simulation {
     this.counters = ofKind("counter");
     this.trashes = ofKind("trash");
     this.stoves = ofKind("stove");
+    this.rests = ofKind("rest");
+    this.mats = ofKind("stage");
     this.capacity = counterCapacity(this.layout);
+    this.patienceExtra = patienceBonus(this.layout);
     this.setSlots(init.slots);
     this.setStaff(init.staff);
   }
@@ -162,35 +175,38 @@ export class Simulation {
 
   setStaff(views: readonly StaffView[]) {
     const byId = new Map(this.staff.map((s) => [s.id, s]));
-    const chefs = views.filter((v) => v.role === "CHEF");
-    const waiters = views.filter((v) => v.role === "WAITER");
     this.staff = views.map((v) => {
       const old = byId.get(v.id);
       if (old) {
-        old.energy = v.energy;
-        old.status = v.status;
-        old.speedLevel = v.speedLevel;
-        old.outfit = v.outfitColor;
-        old.name = v.name;
+        if (old.role !== v.role) {
+          this.release(old);
+          old.task = { type: "idle" };
+          old.path = [];
+          old.carry = null;
+        }
+        Object.assign(old, { energy: v.energy, status: v.status, outfit: v.outfit, name: v.name, role: v.role });
+        if (v.status === "RESTING") old.hidden = false;
         return old;
       }
-      const home = v.role === "CHEF" ? this.chefHome(chefs.indexOf(v)) : this.waiterHome(waiters.indexOf(v));
-      return {
+      const sameRole = views.filter((x) => x.role === v.role);
+      const s: SimStaff = {
         id: v.id,
         role: v.role,
         name: v.name,
-        outfit: v.outfitColor,
+        outfit: v.outfit,
         energy: v.energy,
         status: v.status,
-        speedLevel: v.speedLevel,
-        pos: center(home),
+        pos: { x: 0, y: 0 },
         path: [],
         task: { type: "idle" },
         carry: null,
         step: 0,
         facing: 1,
         asleep: false,
-      } satisfies SimStaff;
+        hidden: false,
+      };
+      s.pos = center(this.homeOf(s, sameRole.indexOf(v)));
+      return s;
     });
   }
 
@@ -198,36 +214,37 @@ export class Simulation {
     this.menu = [...menu];
   }
 
-  /** Lấy kết quả chưa gửi server rồi xoá */
   drain(): SimDrain {
     const out: SimDrain = {
       served: [...this.pendingServed].map(([recipeId, count]) => ({ recipeId, count })),
       angryCount: this.pendingAngry,
-      energy: [...this.pendingEnergy].map(([staffId, spent]) => ({ staffId, spent })),
+      energy: [...this.pendingEnergy].map(([staffId, spent]) => ({ staffId, spent: Math.round(spent) })).filter((e) => e.spent > 0),
+      rested: [...this.pendingRested].map(([staffId, count]) => ({ staffId, count })),
     };
     this.pendingServed.clear();
     this.pendingEnergy.clear();
+    this.pendingRested.clear();
     this.pendingAngry = 0;
     this.unsyncedCoins = 0;
     this.unsyncedExp = 0;
     return out;
   }
 
-  /** Trả lại phần chưa gửi được (lỗi mạng) để lần sau gửi tiếp */
   restore(d: SimDrain) {
     for (const s of d.served) this.pendingServed.set(s.recipeId, (this.pendingServed.get(s.recipeId) ?? 0) + s.count);
     for (const e of d.energy) this.pendingEnergy.set(e.staffId, (this.pendingEnergy.get(e.staffId) ?? 0) + e.spent);
+    for (const r of d.rested) this.pendingRested.set(r.staffId, (this.pendingRested.get(r.staffId) ?? 0) + r.count);
     this.pendingAngry += d.angryCount;
     for (const s of d.served) {
       const r = RECIPES[s.recipeId];
       if (!r) continue;
-      this.unsyncedCoins += r.sellCoins * s.count;
-      this.unsyncedExp += r.expReward * s.count;
+      this.unsyncedCoins += sellPrice(r, this.mastery[r.id] ?? 0) * s.count;
+      this.unsyncedExp += dishExp(r, this.mastery[r.id] ?? 0) * s.count;
     }
   }
 
   hasPending() {
-    return this.pendingServed.size > 0 || this.pendingAngry > 0 || this.pendingEnergy.size > 0;
+    return this.pendingServed.size > 0 || this.pendingAngry > 0 || this.pendingEnergy.size > 0 || this.pendingRested.size > 0;
   }
 
   /* ───────── Truy vấn cho renderer / HUD ───────── */
@@ -236,7 +253,6 @@ export class Simulation {
     return [...this.piles].map(([recipeId, left]) => ({ recipeId, left }));
   }
 
-  /** Đĩa trên bàn: món đang ăn hoặc đĩa bẩn, theo ô bàn */
   tablePlates(): { cell: Cell; recipeId: string | null; dirty: boolean }[] {
     const out: { cell: Cell; recipeId: string | null; dirty: boolean }[] = [];
     for (const c of this.customers)
@@ -252,10 +268,6 @@ export class Simulation {
     return out;
   }
 
-  seatOf(chairUid: string) {
-    return this.seatByChair.get(chairUid);
-  }
-
   stoveReady(uid: string) {
     const s = this.stoveSlots.get(uid);
     return !!s && (s.status === "READY" || s.finishAt <= this.clock());
@@ -268,6 +280,7 @@ export class Simulation {
       counterFull: ready.some((s) => !this.canPile(this.stoveSlots.get(s.uid)!.recipeId)),
       waitingNoFood: this.customers.filter((c) => c.state === "seated" && !c.waiterId && c.order && !this.piles.get(c.order)).length,
       sleeping: this.staff.filter((s) => s.asleep).length,
+      dirty: this.dirty.size,
       customers: this.customers.filter((c) => c.state !== "passing").length,
       seats: this.seats.length,
     };
@@ -277,7 +290,6 @@ export class Simulation {
 
   update(dtRaw: number) {
     const dt = Math.min(dtRaw, 0.1);
-    this.time += dt;
     this.spawn(dt);
     for (const c of [...this.customers]) this.updateCustomer(c, dt);
     for (const s of this.staff) this.updateStaff(s, dt);
@@ -297,18 +309,30 @@ export class Simulation {
     return s;
   }
 
+  /** Quán "mở cửa" khi có món trong thực đơn đang bày trên quầy hoặc đang nấu */
+  private isOpen() {
+    return this.menu.some((id) => (this.piles.get(id) ?? 0) > 0 || [...this.stoveSlots.values()].some((s) => s.recipeId === id));
+  }
+
+  /** Hoạt náo viên đang đứng vẫy (còn sức) */
+  private entertainers() {
+    return this.staff.filter((s) => s.role === "ENTERTAINER" && s.status === "WORKING" && !s.asleep && !s.hidden && s.task.type === "entertain" && !s.path.length).length;
+  }
+
   private spawn(dt: number) {
     this.spawnIn -= dt;
     if (this.spawnIn > 0) return;
-    this.spawnIn = 1.2 + Math.random() * 1.6;
-    if (this.customers.filter((c) => c.state === "passing").length >= 10) return;
+    const hype = this.entertainers();
+    this.spawnIn = (1.2 + Math.random() * 1.6) / (1 + 0.3 * Math.min(hype, 2));
+    if (this.customers.filter((c) => c.state === "passing").length >= 12) return;
     const fromLeft = Math.random() < 0.5;
-    const y = this.n + 0.55 + (Math.random() - 0.5) * 0.4;
+    const y = this.n + 0.55 + (Math.random() - 0.5) * 0.45;
     const startX = fromLeft ? -5 : this.n + 5;
     const endX = fromLeft ? this.n + 5 : -5;
-    const chance = this.door && this.isOpen() ? 0.15 + (this.popularity / 100) * 0.55 : 0;
+    const base = 0.15 + (this.popularity / 100) * 0.55;
+    const chance = this.door && this.isOpen() ? Math.min(0.95, base + 0.12 * Math.min(hype, 2)) : 0;
     const wantsIn = Math.random() < chance;
-    const c: SimCustomer = {
+    this.customers.push({
       id: this.nextId++,
       pos: { x: startX, y },
       path: wantsIn && this.door ? [{ x: this.door.gx + 0.5, y }] : [{ x: endX, y }],
@@ -327,13 +351,11 @@ export class Simulation {
       angry: false,
       step: Math.random() * 10,
       facing: fromLeft ? 1 : -1,
-    };
-    this.customers.push(c);
+    });
   }
 
   private walkOff(c: SimCustomer) {
-    const y = this.n + 0.55;
-    c.path.push({ x: Math.random() < 0.5 ? -5 : this.n + 5, y });
+    c.path.push({ x: Math.random() < 0.5 ? -5 : this.n + 5, y: this.n + 0.55 });
   }
 
   private updateCustomer(c: SimCustomer, dt: number) {
@@ -343,8 +365,7 @@ export class Simulation {
         if (c.wantsIn && this.door) {
           c.wantsIn = false;
           const seat = findAvailableSeat(this.n, this.layout, this.takenChairs());
-          const doorCell = { gx: this.door.gx, gy: this.door.gy };
-          const route = seat ? astar(this.grid, doorCell, [seat.chair]) : null;
+          const route = seat ? astar(this.grid, { gx: this.door.gx, gy: this.door.gy }, [seat.chair]) : null;
           if (seat && route) {
             this.occupied.set(seat.chairUid, c.id);
             c.chairUid = seat.chairUid;
@@ -364,7 +385,7 @@ export class Simulation {
         if (seat) c.facing = seat.dir.gx - seat.dir.gy >= 0 ? 1 : -1;
         c.state = "seated";
         c.order = this.chooseOrder();
-        c.patience = c.maxPatience = PATIENCE + Math.round(this.popularity / 10);
+        c.patience = c.maxPatience = PATIENCE + Math.round(this.popularity / 10) + this.patienceExtra;
         return;
       }
       case "seated": {
@@ -382,8 +403,9 @@ export class Simulation {
         if (c.timer > 0) return;
         const r = c.order ? RECIPES[c.order] : null;
         if (r) {
-          this.float({ x: c.pos.x, y: c.pos.y - 0.2 }, `+${r.sellCoins}`, "#b45309", "coin");
-          this.float({ x: c.pos.x + 0.35, y: c.pos.y + 0.35 }, `+${r.expReward} EXP`, "#7c3aed", "none");
+          const m = this.mastery[r.id] ?? 0;
+          this.float({ x: c.pos.x, y: c.pos.y - 0.2 }, `+${sellPrice(r, m)}`, "#b45309", "coin");
+          this.float({ x: c.pos.x + 0.35, y: c.pos.y + 0.35 }, `+${dishExp(r, m)} EXP`, "#7c3aed", "none");
         }
         this.leave(c, true);
         return;
@@ -393,11 +415,6 @@ export class Simulation {
         this.customers = this.customers.filter((x) => x !== c);
       }
     }
-  }
-
-  /** Quán "mở cửa" khi có món trong thực đơn đang bày trên quầy hoặc đang nấu */
-  private isOpen() {
-    return this.menu.some((id) => (this.piles.get(id) ?? 0) > 0 || [...this.stoveSlots.values()].some((s) => s.recipeId === id));
   }
 
   private chooseOrder() {
@@ -432,17 +449,27 @@ export class Simulation {
     return adjacentCells(this.grid, cellsOf(item, FURNITURE[item.itemId]!)).sort((a, b) => b.gx + b.gy - (a.gx + a.gy));
   }
 
-  private chefHome(i: number): Cell {
-    const k = Math.max(0, i);
-    const adj = this.frontCells(this.stoves[k % Math.max(1, this.stoves.length)]);
-    return adj[Math.floor(k / Math.max(1, this.stoves.length)) % Math.max(1, adj.length)] ?? this.anyFree(k);
-  }
-
-  private waiterHome(i: number): Cell {
-    const k = Math.max(0, i);
-    const chefSpots = new Set(this.stoves.map((_, j) => this.chefHome(j)).map((c) => c.gx * 64 + c.gy));
-    const adj = this.frontCells(this.counters[k % Math.max(1, this.counters.length)]).filter((c) => !chefSpots.has(c.gx * 64 + c.gy));
-    return adj[Math.floor(k / Math.max(1, this.counters.length)) % Math.max(1, adj.length)] ?? this.anyFree(k + 3);
+  private homeOf(s: Pick<SimStaff, "role">, iRaw: number): Cell {
+    const i = Math.max(0, iRaw);
+    const nth = (list: PlacedItem[], avoid: Set<number>) => {
+      const item = list[i % Math.max(1, list.length)];
+      const adj = this.frontCells(item).filter((c) => !avoid.has(key(c)));
+      return adj[Math.floor(i / Math.max(1, list.length)) % Math.max(1, adj.length)];
+    };
+    const chefSpots = new Set(this.stoves.map((st) => this.frontCells(st)[0]).filter(Boolean).map(key));
+    switch (s.role) {
+      case "CHEF":
+        return nth(this.stoves, new Set()) ?? this.anyFree(i);
+      case "WAITER":
+        return nth(this.counters, chefSpots) ?? this.anyFree(i + 3);
+      case "CLEANER":
+        return nth(this.trashes, chefSpots) ?? this.anyFree(i + 5);
+      case "ENTERTAINER": {
+        const mat = this.mats[i % Math.max(1, this.mats.length)];
+        if (mat) return { gx: mat.gx, gy: mat.gy };
+        return this.door ? { gx: this.door.gx, gy: this.door.gy } : this.anyFree(i + 7);
+      }
+    }
   }
 
   private anyFree(seed: number): Cell {
@@ -484,29 +511,92 @@ export class Simulation {
   }
 
   private speed(s: SimStaff) {
-    return 2.3 * (1 + 0.15 * (s.speedLevel - 1)) * (s.energy < 20 ? 0.55 : 1);
+    return 2.3 * (s.energy < 20 ? 0.55 : 1);
+  }
+
+  private cleanerWorking() {
+    return this.staff.some((s) => s.role === "CLEANER" && s.status === "WORKING" && s.energy > 0);
+  }
+
+  private release(s: SimStaff) {
+    const t = s.task;
+    if (t.type === "clean") this.cleaning.delete(t.chairUid);
+    if (t.type === "rest") this.restBusy.delete(t.itemUid);
+    if (t.type === "collect") this.collecting.delete(t.stoveUid);
+    if (t.type === "serve") {
+      const c = this.customers.find((x) => x.id === t.customerId);
+      if (c && t.phase === "toCounter") {
+        c.waiterId = null;
+        this.reserved.set(t.recipeId, Math.max(0, (this.reserved.get(t.recipeId) ?? 0) - 1));
+      }
+    }
   }
 
   private updateStaff(s: SimStaff, dt: number) {
     if (s.status === "RESTING") {
       s.asleep = false;
+      s.hidden = false;
       s.energy = Math.min(100, s.energy + dt / 18);
       return;
+    }
+    const t = s.task;
+    if (t.type === "rest" && t.phase === "inside") {
+      t.timer -= dt;
+      if (t.timer > 0) return;
+      const item = this.items.get(t.itemUid);
+      const gain = FURNITURE[item?.itemId ?? ""]?.restEnergy ?? 35;
+      s.energy = Math.min(100, s.energy + gain);
+      s.hidden = false;
+      this.restBusy.delete(t.itemUid);
+      this.pendingRested.set(s.id, (this.pendingRested.get(s.id) ?? 0) + 1);
+      this.float(s.pos, `+${gain}`, "#0284c7", "none");
+      return this.done(s);
+    }
+    if (t.type === "entertain") {
+      // Đứng vẫy khách: mất 1 năng lượng mỗi 10 giây
+      if (!s.path.length) {
+        const debt = (this.entertainDebt.get(s.id) ?? 0) + dt / 10;
+        if (debt >= 1) {
+          this.spend(s, 1);
+          this.entertainDebt.set(s.id, debt - 1);
+        } else this.entertainDebt.set(s.id, debt);
+        if (s.energy < 20 && this.rests.length) this.done(s);
+        else if (s.energy <= 0) {
+          s.asleep = true;
+          this.done(s);
+        }
+      }
     }
     if (s.task.type === "idle") {
       s.asleep = s.energy <= 0;
       if (s.asleep) return;
       this.assign(s);
     }
-    const arrived = moveAlong(s, this.speed(s), dt);
-    if (arrived) this.arrive(s);
+    if (moveAlong(s, this.speed(s), dt)) this.arrive(s);
+  }
+
+  /** Nhân viên mệt tự tìm WC / ghế nghỉ còn trống */
+  private tryRest(s: SimStaff) {
+    if (s.energy >= 20) return false;
+    for (const item of this.rests) {
+      if (this.restBusy.has(item.uid)) continue;
+      const route = this.routeToItem(s, item);
+      if (!route) continue;
+      this.restBusy.add(item.uid);
+      s.task = { type: "rest", itemUid: item.uid, phase: "go", timer: REST_SECONDS };
+      s.path = route;
+      return true;
+    }
+    return false;
   }
 
   private assign(s: SimStaff) {
     if (this.readOnly) {
+      if (s.role === "ENTERTAINER") return this.goEntertain(s);
       if (!s.path.length && Math.random() < 0.004) this.wander(s);
       return;
     }
+    if (this.tryRest(s)) return;
     if (s.role === "CHEF") {
       for (const stove of this.stoves) {
         const slot = this.stoveSlots.get(stove.uid);
@@ -518,37 +608,66 @@ export class Simulation {
         s.path = route;
         return;
       }
-      this.goHome(s, this.chefHome(this.staff.filter((x) => x.role === "CHEF").indexOf(s)));
-      return;
+      return this.goHome(s);
     }
-    // Phục vụ: ưu tiên khách đang chờ món có sẵn trên quầy (khách sắp hết kiên nhẫn trước)
-    const waiting = this.customers
-      .filter((c) => c.state === "seated" && !c.waiterId && c.order && (this.piles.get(c.order) ?? 0) - (this.reserved.get(c.order) ?? 0) > 0)
-      .sort((a, b) => a.patience - b.patience);
-    for (const c of waiting) {
-      const route = this.routeToItem(s, this.nearest(s, this.counters));
-      if (!route) break;
-      c.waiterId = s.id;
-      this.reserved.set(c.order!, (this.reserved.get(c.order!) ?? 0) + 1);
-      s.task = { type: "serve", customerId: c.id, recipeId: c.order!, phase: "toCounter" };
-      s.path = route;
-      return;
+    if (s.role === "ENTERTAINER") return this.goEntertain(s);
+    if (s.role === "WAITER") {
+      const waiting = this.customers
+        .filter((c) => c.state === "seated" && !c.waiterId && c.order && (this.piles.get(c.order) ?? 0) - (this.reserved.get(c.order) ?? 0) > 0)
+        .sort((a, b) => a.patience - b.patience);
+      for (const c of waiting) {
+        const route = this.routeToItem(s, this.nearest(s, this.counters));
+        if (!route) break;
+        c.waiterId = s.id;
+        this.reserved.set(c.order!, (this.reserved.get(c.order!) ?? 0) + 1);
+        s.task = { type: "serve", customerId: c.id, recipeId: c.order!, phase: "toCounter" };
+        s.path = route;
+        return;
+      }
     }
-    for (const chairUid of this.dirty) {
-      if (this.cleaning.has(chairUid)) continue;
-      const seat = this.seatByChair.get(chairUid);
-      const route = seat ? this.routeToItem(s, this.items.get(seat.tableUid), seat.tableCell) : null;
-      if (!route) continue;
-      this.cleaning.add(chairUid);
-      s.task = { type: "clean", chairUid, phase: "toTable" };
-      s.path = route;
-      return;
+    // Dọn đĩa: tạp vụ, hoặc phục vụ khi quán không có tạp vụ đang làm
+    if (s.role === "CLEANER" || (s.role === "WAITER" && !this.cleanerWorking())) {
+      for (const chairUid of this.dirty) {
+        if (this.cleaning.has(chairUid)) continue;
+        const seat = this.seatByChair.get(chairUid);
+        const route = seat ? this.routeToItem(s, this.items.get(seat.tableUid), seat.tableCell) : null;
+        if (!route) continue;
+        this.cleaning.add(chairUid);
+        s.task = { type: "clean", chairUid, phase: "toTable" };
+        s.path = route;
+        return;
+      }
     }
-    this.goHome(s, this.waiterHome(this.staff.filter((x) => x.role === "WAITER").indexOf(s)));
+    this.goHome(s);
   }
 
-  private goHome(s: SimStaff, home: Cell) {
+  private goEntertain(s: SimStaff) {
+    const idx = this.staff.filter((x) => x.role === "ENTERTAINER").indexOf(s);
+    const mat = this.mats[Math.max(0, idx) % Math.max(1, this.mats.length)];
+    const here = cellAt(s.pos);
+    s.task = { type: "entertain" };
+    if (mat) {
+      if (here.gx === mat.gx && here.gy === mat.gy) return;
+      const route = astar(this.grid, here, [{ gx: mat.gx, gy: mat.gy }]);
+      s.path = route ? route.slice(1).map(center) : [];
+      return;
+    }
+    // Không có thảm: đứng trên vỉa hè cạnh cửa
+    if (!this.door) return;
+    const spot = { x: this.door.gx + 1.5 + idx * 0.8, y: this.n + 0.25 };
+    if (Math.hypot(s.pos.x - spot.x, s.pos.y - spot.y) < 0.1) return;
+    if (s.pos.y > this.n) {
+      s.path = [spot];
+      return;
+    }
+    const route = astar(this.grid, here, [{ gx: this.door.gx, gy: this.door.gy }]);
+    s.path = [...(route ? route.slice(1).map(center) : []), { x: this.door.gx + 0.5, y: this.n + 0.25 }, spot];
+  }
+
+  private goHome(s: SimStaff) {
     if (s.path.length) return;
+    const sameRole = this.staff.filter((x) => x.role === s.role);
+    const home = this.homeOf(s, sameRole.indexOf(s));
     const here = cellAt(s.pos);
     if (here.gx === home.gx && here.gy === home.gy) {
       if (Math.random() < 0.002) this.wander(s);
@@ -559,13 +678,19 @@ export class Simulation {
   }
 
   private wander(s: SimStaff) {
-    const here = cellAt(s.pos);
-    const opts = adjacentCells(this.grid, [here]);
+    const opts = adjacentCells(this.grid, [cellAt(s.pos)]);
     if (opts.length) s.path = [center(pick(opts))];
   }
 
   private arrive(s: SimStaff) {
     const t = s.task;
+    if (t.type === "rest") {
+      if (t.phase === "go") {
+        s.task = { ...t, phase: "inside", timer: REST_SECONDS };
+        s.hidden = true;
+      }
+      return;
+    }
     if (t.type === "collect") {
       const stove = this.items.get(t.stoveUid);
       const slot = this.stoveSlots.get(t.stoveUid);
@@ -610,8 +735,8 @@ export class Simulation {
         this.pendingServed.set(t.recipeId, (this.pendingServed.get(t.recipeId) ?? 0) + 1);
         const r = RECIPES[t.recipeId];
         if (r) {
-          this.unsyncedCoins += r.sellCoins;
-          this.unsyncedExp += r.expReward;
+          this.unsyncedCoins += sellPrice(r, this.mastery[r.id] ?? 0);
+          this.unsyncedExp += dishExp(r, this.mastery[r.id] ?? 0);
         }
         s.carry = { kind: "dish", recipeId: t.recipeId };
         const seat = c.chairUid ? this.seatByChair.get(c.chairUid) : undefined;

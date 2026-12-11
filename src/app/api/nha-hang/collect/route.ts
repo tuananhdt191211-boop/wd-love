@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RECIPES } from "@/game/data/recipes";
-import { counterCapacity, isPile, pileUid } from "@/game/engine/rules";
-import { GameError, handle, limit, liveState, parseLayout, readJson, requireGameUser, withRestaurant } from "@/game/server/restaurant";
+import { counterCapacity, isPile, parseMastery, pileUid } from "@/game/engine/rules";
+import { GameError, handle, json, limit, liveState, parseLayout, readJson, requireGameUser, withRestaurant } from "@/game/server/restaurant";
 
 const schema = z.union([
   z.object({ stoveUid: z.string().min(1).max(40) }),
@@ -10,7 +10,8 @@ const schema = z.union([
 
 /**
  * Bưng mẻ đã chín từ bếp ra quầy (thành các suất `servingsLeft`); bếp được trả lại để nấu tiếp.
- * Quầy bày được `capacity` loại món; cùng món thì cộng dồn. `discard` bỏ một món trên quầy cho trống chỗ.
+ * Quầy bày được `capacity` loại món; cùng món thì cộng dồn. Mỗi mẻ bưng ra +1 kinh nghiệm món (cấp món → giá bán).
+ * `discard` bỏ một món trên quầy cho trống chỗ.
  */
 export async function POST(req: Request) {
   return handle(async () => {
@@ -41,6 +42,9 @@ export async function POST(req: Request) {
         if (piles.length >= counterCapacity(parseLayout(r.layout))) throw new GameError("Quầy đã đầy: bán bớt hoặc bỏ một món, hay mua thêm quầy");
         await tx.gameCookSlot.update({ where: { id: slot.id }, data: { stoveUid: pileUid(slot.recipeId), status: "READY", servingsLeft: recipe.servings } });
       }
+      const mastery = parseMastery(r.dishMastery);
+      mastery[recipe.id] = (mastery[recipe.id] ?? 0) + 1;
+      await tx.gameRestaurant.update({ where: { id: r.id }, data: { dishMastery: json(mastery) } });
       return liveState(tx, r.id);
     });
     return Response.json({ ...out, now: Date.now() });

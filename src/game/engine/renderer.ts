@@ -1,8 +1,8 @@
 import { Application, Container, Graphics, Text, type TextStyleOptions } from "pixi.js";
 import { FURNITURE } from "../data/furniture";
 import { RECIPES } from "../data/recipes";
-import { THEMES, DEFAULT_FLOOR, DEFAULT_WALL } from "../data/themes";
-import type { FurnitureDef, PlacedItem, RecipeDef, SimCustomer, SimStaff, ThemeDef } from "../data/types";
+import { themeDef } from "../data/themes";
+import type { FurnitureDef, Outfit, PlacedItem, RecipeDef, SimCustomer, SimStaff, StaffRole, ThemeDef } from "../data/types";
 import { cellKey, cellsOf, footprint, gridToScreen, screenToGrid, zOf, type Cell } from "./iso";
 import { seatsOf } from "./pathfinding";
 import type { Simulation } from "./simulation";
@@ -18,6 +18,12 @@ export interface SceneSpec {
   layout: readonly PlacedItem[];
   wallTheme: string;
   floorTheme: string;
+  /** Tên quán trên biển hiệu */
+  name: string;
+  /** 0–5 sao */
+  stars: number;
+  /** Rác trên vỉa hè (chưa ai quét hôm nay) */
+  litter: boolean;
 }
 
 export interface BuildOverlay {
@@ -142,6 +148,12 @@ const HEIGHT: Record<FurnitureDef["style"], number> = {
   plant: 44,
   lamp: 60,
   painting: 0,
+  toilet: 70,
+  lounge: 30,
+  mat: 4,
+  jukebox: 52,
+  lantern: 58,
+  aquarium: 46,
 };
 
 /* ───────── Món ăn ───────── */
@@ -378,9 +390,186 @@ function drawDoor(g: Graphics, def: FurnitureDef, pc: Piece) {
   g.poly(flat(a, b, c, d)).stroke({ width: 2, color: hex(def.colors.top) });
 }
 
+/** WC: buồng nhỏ có cửa ở mặt trước, biển "WC" */
+function drawToilet(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.06);
+  prism(g, b, 0, 64, def.colors.top, def.colors.main);
+  // Cửa ở mặt trái (hướng người xem)
+  const d = (u: number, z: number) => P(b.x + b.w * u, b.y + b.h, z);
+  g.poly(flat(d(0.22, 52), d(0.78, 52), d(0.78, 2), d(0.22, 2))).fill(hex(def.colors.top));
+  g.poly(flat(d(0.22, 52), d(0.78, 52), d(0.78, 2), d(0.22, 2))).stroke({ width: 1.5, color: hex(def.colors.accent) });
+  const k = d(0.7, 26);
+  g.circle(k.x, k.y, 1.8).fill(0xfde047);
+  // Biển WC trên mặt phải
+  const s = (v: number, z: number) => P(b.x + b.w, b.y + b.h * v, z);
+  g.poly(flat(s(0.25, 58), s(0.75, 58), s(0.75, 44), s(0.25, 44))).fill(0xffffff);
+  const m = s(0.5, 51);
+  g.circle(m.x - 3, m.y - 1, 2).fill(hex(def.colors.accent));
+  g.circle(m.x + 3, m.y - 1, 2).fill(0xf43f5e);
+}
+
+/** Ghế nghỉ dài cho nhân viên, có gối và ly nước */
+function drawLounge(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.12);
+  prism(g, b, 0, 14, shade(def.colors.main, 0.8), def.colors.accent);
+  prism(g, b, 14, 20, def.colors.top, def.colors.main);
+  if (pc.edge.x0 || pc.edge.y0) {
+    const back: Box = pc.edge.x0 && !pc.edge.x1 ? { x: b.x, y: b.y, w: 0.14, h: b.h } : { x: b.x, y: b.y, w: b.w, h: 0.14 };
+    prism(g, back, 20, 36, def.colors.top, def.colors.main);
+  }
+  if (pc.edge.x1 && pc.edge.y1) {
+    const p = P(b.x + b.w * 0.6, b.y + b.h * 0.5, 22);
+    g.ellipse(p.x, p.y, 8, 4).fill(0xffffff);
+  }
+}
+
+/** Thảm biểu diễn cho hoạt náo viên */
+function drawMat(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.05);
+  rhombus(g, b, 0.6, def.colors.main);
+  rhombus(g, { x: b.x + 0.1, y: b.y + 0.1, w: b.w - 0.2, h: b.h - 0.2 }, 0.7, def.colors.accent);
+  const c = P(b.x + b.w / 2, b.y + b.h / 2, 1);
+  drawStar(g, c.x, c.y, 8, hex(def.colors.top));
+}
+
+function drawJukebox(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.18);
+  prism(g, b, 0, 40, def.colors.top, def.colors.main);
+  const f = (u: number, z: number) => P(b.x + b.w * u, b.y + b.h, z);
+  // Mái vòm và loa
+  const top = f(0.5, 46);
+  g.ellipse(top.x, top.y, 15, 9).fill(hex(def.colors.top));
+  g.ellipse(top.x, top.y, 11, 6).fill(hex(def.colors.accent));
+  g.poly(flat(f(0.15, 30), f(0.85, 30), f(0.85, 18), f(0.15, 18))).fill(0x1c1917);
+  for (const u of [0.3, 0.5, 0.7]) {
+    const p = f(u, 24);
+    g.circle(p.x, p.y, 2.4).fill(hex(def.colors.top));
+  }
+  const s = f(0.5, 10);
+  g.circle(s.x, s.y, 4).fill(0x44403c).stroke({ width: 1, color: hex(def.colors.top) });
+}
+
+function drawLantern(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const c = { x: pc.cell.gx + 0.5, y: pc.cell.gy + 0.5 };
+  ellipseAt(g, c.x, c.y, 0, 9, 4.5, hex(def.colors.main));
+  const bot = P(c.x, c.y, 2);
+  const top = P(c.x, c.y, 52);
+  g.moveTo(bot.x, bot.y).lineTo(top.x, top.y).stroke({ width: 2.5, color: hex(def.colors.main) });
+  g.moveTo(top.x, top.y).lineTo(top.x + 10, top.y).stroke({ width: 2, color: hex(def.colors.main) });
+  const l = { x: top.x + 10, y: top.y + 14 };
+  g.circle(l.x, l.y, 16).fill({ color: hex(def.colors.accent), alpha: 0.15 });
+  g.ellipse(l.x, l.y, 9, 11).fill(hex(def.colors.top));
+  for (const dx of [-4, 0, 4]) g.moveTo(l.x + dx, l.y - 10).lineTo(l.x + dx, l.y + 10).stroke({ width: 0.8, color: 0x7f1d1d, alpha: 0.6 });
+  g.rect(l.x - 4, l.y - 13, 8, 3).fill(hex(def.colors.accent));
+  g.rect(l.x - 4, l.y + 10, 8, 3).fill(hex(def.colors.accent));
+  g.moveTo(l.x, l.y + 13).lineTo(l.x, l.y + 19).stroke({ width: 1.5, color: hex(def.colors.accent) });
+}
+
+function drawAquarium(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.1);
+  prism(g, b, 0, 18, def.colors.main, def.colors.main);
+  prism(g, b, 18, 44, def.colors.top, def.colors.top, 0.55);
+  rhombus(g, b, 44, 0x0ea5e9, 0.5);
+  const w = P(b.x + b.w * 0.3, b.y + b.h, 20);
+  g.moveTo(w.x, w.y).quadraticCurveTo(w.x + 3, w.y - 8, w.x - 1, w.y - 14).stroke({ width: 2, color: 0x16a34a });
+}
+
+/** Cá bơi trong bể (vẽ lại theo thời gian) */
+function drawFish(g: Graphics, def: FurnitureDef, pc: Piece, t: number) {
+  const b = pc.box(0.1);
+  const seed = pc.cell.gx * 3 + pc.cell.gy;
+  for (let i = 0; i < 2; i++) {
+    const u = (Math.sin(t * 0.8 + seed + i * 2) + 1) / 2;
+    const p = P(b.x + b.w * (0.2 + u * 0.6), b.y + b.h, 26 + i * 9);
+    const dir = Math.cos(t * 0.8 + seed + i * 2) > 0 ? 1 : -1;
+    const color = hex(i ? "#fde047" : def.colors.accent);
+    g.ellipse(p.x, p.y, 4, 2.4).fill(color);
+    g.poly([p.x - dir * 4, p.y, p.x - dir * 7, p.y - 2.5, p.x - dir * 7, p.y + 2.5]).fill(color);
+  }
+}
+
+/* ───────── Tiểu cảnh vỉa hè theo chủ đề ───────── */
+
+function drawStreetProp(g: Graphics, style: ThemeDef["street"]["style"], accent: string, gx: number, gy: number, variant: number) {
+  const c = P(gx, gy);
+  switch (style) {
+    case "viet": {
+      if (variant === 0) {
+        // Xe đẩy bánh mì
+        prism(g, { x: gx - 0.4, y: gy - 0.25, w: 0.8, h: 0.5 }, 10, 34, 0xfef3c7, accent);
+        prism(g, { x: gx - 0.4, y: gy - 0.25, w: 0.8, h: 0.5 }, 34, 52, 0xffffff, 0xbae6fd, 0.55);
+        for (const dx of [-0.3, 0.3]) {
+          const w = P(gx + dx, gy + 0.25, 6);
+          g.circle(w.x, w.y, 6).fill(0x292524);
+          g.circle(w.x, w.y, 2).fill(0xa8a29e);
+        }
+      } else {
+        // Ghế nhựa đỏ
+        for (const [dx, dy] of [
+          [-0.2, 0],
+          [0.25, 0.1],
+        ]) {
+          prism(g, { x: gx + dx - 0.12, y: gy + dy - 0.12, w: 0.24, h: 0.24 }, 0, 14, accent, accent);
+        }
+      }
+      return;
+    }
+    case "milktea": {
+      // Ô che nắng sọc + bàn tròn
+      ellipseAt(g, gx, gy, 0, 16, 8, 0x000000, 0.12);
+      prism(g, { x: gx - 0.04, y: gy - 0.04, w: 0.08, h: 0.08 }, 0, 62, 0xffffff, 0xe7e5e4);
+      ellipseAt(g, gx, gy, 20, 15, 7.5, 0xffffff);
+      const top = P(gx, gy, 66);
+      for (let i = 0; i < 8; i++) {
+        const a0 = (i / 8) * Math.PI * 2;
+        const a1 = ((i + 1) / 8) * Math.PI * 2;
+        g.poly([top.x, top.y - 8, top.x + Math.round(Math.cos(a0) * 34), top.y + Math.round(Math.sin(a0) * 17), top.x + Math.round(Math.cos(a1) * 34), top.y + Math.round(Math.sin(a1) * 17)]).fill(i % 2 ? 0xffffff : hex(accent));
+      }
+      return;
+    }
+    case "japanese": {
+      if (variant === 0) {
+        // Đèn đá
+        prism(g, { x: gx - 0.18, y: gy - 0.18, w: 0.36, h: 0.36 }, 0, 8, 0xa8a29e, 0x78716c);
+        prism(g, { x: gx - 0.06, y: gy - 0.06, w: 0.12, h: 0.12 }, 8, 26, 0xa8a29e, 0x78716c);
+        prism(g, { x: gx - 0.15, y: gy - 0.15, w: 0.3, h: 0.3 }, 26, 38, 0xfef9c3, 0xd6d3d1);
+        prism(g, { x: gx - 0.24, y: gy - 0.24, w: 0.48, h: 0.48 }, 38, 44, 0x78716c, 0x57534e);
+      } else {
+        // Bụi tre
+        for (let i = 0; i < 5; i++) {
+          const p = P(gx + (i - 2) * 0.12, gy + ((i * 7) % 3) * 0.08);
+          g.moveTo(p.x, p.y).lineTo(p.x + (i - 2), p.y - 60 - i * 6).stroke({ width: 3, color: i % 2 ? 0x65a30d : 0x4d7c0f });
+          g.ellipse(p.x + (i - 2) + 6, p.y - 54 - i * 6, 7, 2.5).fill(0x84cc16);
+        }
+      }
+      return;
+    }
+    case "european": {
+      if (variant === 0) {
+        // Đèn đường
+        ellipseAt(g, gx, gy, 0, 7, 3.5, 0x1f2937);
+        g.moveTo(c.x, c.y).lineTo(c.x, c.y - 84).stroke({ width: 3, color: 0x1f2937 });
+        g.circle(c.x, c.y - 88, 22).fill({ color: 0xfde68a, alpha: 0.18 });
+        g.poly([c.x - 7, c.y - 82, c.x + 7, c.y - 82, c.x + 5, c.y - 96, c.x - 5, c.y - 96]).fill(0xfef3c7).stroke({ width: 1.5, color: 0x1f2937 });
+        g.poly([c.x - 8, c.y - 96, c.x + 8, c.y - 96, c.x, c.y - 103]).fill(0x1f2937);
+      } else {
+        // Hộp hoa
+        prism(g, { x: gx - 0.4, y: gy - 0.14, w: 0.8, h: 0.28 }, 0, 12, 0x166534, hex(accent));
+        for (let i = 0; i < 6; i++) {
+          const p = P(gx - 0.32 + i * 0.13, gy, 15);
+          g.circle(p.x, p.y, 3.4).fill([0xf43f5e, 0xfde047, 0xffffff][i % 3]);
+        }
+      }
+      return;
+    }
+  }
+}
+
 /* ───────── Nhân vật ───────── */
 
-type Look = { kind: "customer" | "chef" | "waiter"; shirt: string; pants: string; skin: string; hair: string };
+type Look = { role: StaffRole | null; outfit: Outfit; pants: string; skin: string; hair: string };
+
+const outfitKey = (role: StaffRole, o: Outfit) => `${role}:${o.hat}:${o.shirt}:${o.color}`;
 
 class AgentSprite {
   root = new Container();
@@ -389,45 +578,91 @@ class AgentSprite {
   legL = new Graphics();
   legR = new Graphics();
   torso = new Graphics();
+  /** Tay phải (vẫy khách) */
+  arm = new Graphics();
+  tool = new Graphics();
   carry = new Graphics();
-  tag: Container | null = null;
+  key: string;
   private carryKey = "";
 
-  constructor(look: Look) {
+  constructor(look: Look, key = "") {
+    this.key = key;
+    const { outfit } = look;
+    const c = outfit.color;
     this.shadow.ellipse(0, 0, 10, 4.5).fill({ color: 0x000000, alpha: 0.22 });
     this.legL.rect(-5, -10, 4, 10).fill(hex(look.pants));
     this.legR.rect(1, -10, 4, 10).fill(hex(look.pants));
     const t = this.torso;
-    const chef = look.kind === "chef";
-    const shirt = chef ? "#fafaf9" : look.shirt;
-    t.roundRect(-8, -25, 16, 17, 6).fill(hex(shirt));
+    const long = outfit.shirt === "aodai";
+    const shirt = outfit.shirt === "apron" ? "#fafaf9" : outfit.shirt === "vest" ? "#ffffff" : c;
+    t.roundRect(-8, -25, 16, long ? 21 : 17, 6).fill(hex(shirt));
     t.roundRect(-10, -23, 4, 11, 2).fill(shade(shirt, 0.9));
-    t.roundRect(6, -23, 4, 11, 2).fill(shade(shirt, 0.9));
     t.circle(-8, -12, 2.2).fill(hex(look.skin));
-    t.circle(8, -12, 2.2).fill(hex(look.skin));
-    if (look.kind === "waiter") {
-      t.roundRect(-6, -17, 12, 11, 2).fill(0xffffff);
-      t.poly([-4, -25, 0, -23, -4, -21]).fill(hex(look.shirt === "#ffffff" ? "#111827" : "#111827"));
-      t.poly([4, -25, 0, -23, 4, -21]).fill(0x111827);
+    switch (outfit.shirt) {
+      case "apron":
+        t.roundRect(-6, -21, 12, 15, 2).fill(hex(c));
+        t.circle(0, -19, 1).fill(0xa8a29e);
+        break;
+      case "vest":
+        t.poly([-8, -24, -2, -24, -1, -9, -8, -9]).fill(hex(c));
+        t.poly([8, -24, 2, -24, 1, -9, 8, -9]).fill(hex(c));
+        t.poly([-3, -25, 0, -23, -3, -21]).fill(0x111827);
+        t.poly([3, -25, 0, -23, 3, -21]).fill(0x111827);
+        break;
+      case "aodai":
+        t.poly([-7, -12, 7, -12, 9, -4, -9, -4]).fill(shade(c, 0.85));
+        t.roundRect(-2, -25, 4, 3, 1).fill(0xfde047);
+        break;
+      case "tee":
+        t.roundRect(-3, -22, 6, 3, 1.5).fill({ color: 0xffffff, alpha: 0.7 });
+        break;
     }
-    if (chef) {
-      t.poly([-6, -25, 6, -25, 0, -20]).fill(hex(look.shirt));
-      t.circle(0, -19, 1).fill(0xa8a29e);
-      t.circle(0, -15, 1).fill(0xa8a29e);
-    }
+    // Tay phải riêng để vẫy
+    this.arm.roundRect(-2, -1, 4, 11, 2).fill(shade(shirt, 0.9));
+    this.arm.circle(0, 11, 2.2).fill(hex(look.skin));
+    this.arm.position.set(8, -23);
+    // Đầu
     t.circle(0, -32, 7.5).fill(hex(look.skin));
     t.ellipse(0, -36, 8, 4.5).fill(hex(look.hair));
     t.rect(-7.5, -36, 3, 6).fill(hex(look.hair));
     t.circle(3.2, -32, 1.1).fill(0x1c1917);
     t.circle(6, -32, 1.1).fill(0x1c1917);
     t.ellipse(5, -28.6, 1.6, 0.8).fill(0xf43f5e);
-    if (chef) {
-      t.roundRect(-7, -42, 14, 6, 2).fill(0xf5f5f4);
-      t.circle(-4, -45, 4.5).fill(0xffffff);
-      t.circle(1, -47, 5.5).fill(0xffffff);
-      t.circle(5, -44.5, 4).fill(0xffffff);
+    switch (outfit.hat) {
+      case "chef":
+        t.roundRect(-7, -42, 14, 6, 2).fill(0xf5f5f4);
+        t.circle(-4, -45, 4.5).fill(0xffffff);
+        t.circle(1, -47, 5.5).fill(0xffffff);
+        t.circle(5, -44.5, 4).fill(0xffffff);
+        break;
+      case "cap":
+        t.ellipse(0, -38, 8, 4.5).fill(hex(c));
+        t.ellipse(6, -37, 6, 2).fill(shade(c, 0.8));
+        break;
+      case "bandana":
+        t.roundRect(-8, -40, 16, 5, 2).fill(hex(c));
+        t.poly([-8, -38, -12, -34, -10, -33]).fill(hex(c));
+        t.circle(-2, -38, 0.9).fill(0xffffff);
+        t.circle(3, -38, 0.9).fill(0xffffff);
+        break;
+      case "beret":
+        t.ellipse(-1, -39, 9, 4).fill(hex(c));
+        t.circle(-1, -43, 1.2).fill(shade(c, 0.7));
+        break;
+      case "nonla":
+        t.poly([-14, -36, 14, -36, 0, -50]).fill(0xfef3c7);
+        t.poly([-14, -36, 14, -36, 0, -50]).stroke({ width: 1, color: 0xd6b26b });
+        t.moveTo(-9, -39).lineTo(9, -39).stroke({ width: 1, color: 0xd6b26b, alpha: 0.7 });
+        break;
+      case "none":
+        break;
     }
-    this.body.addChild(this.legL, this.legR, this.torso, this.carry);
+    if (look.role === "CLEANER") {
+      // Chổi tựa vai trái
+      this.tool.moveTo(-11, -4).lineTo(-15, -30).stroke({ width: 2, color: 0x92400e });
+      this.tool.poly([-14, -3, -8, -3, -6, 4, -16, 4]).fill(0xfacc15);
+    }
+    this.body.addChild(this.tool, this.legL, this.legR, this.torso, this.arm, this.carry);
     this.root.addChild(this.shadow, this.body);
   }
 
@@ -542,9 +777,9 @@ export class GameRenderer {
     const sizeChanged = !this.scene || this.scene.gridSize !== spec.gridSize;
     this.scene = spec;
     const n = spec.gridSize;
-    const floor = THEMES[spec.floorTheme] ?? THEMES[DEFAULT_FLOOR];
-    const wall = THEMES[spec.wallTheme] ?? THEMES[DEFAULT_WALL];
-    this.drawGround(n, floor);
+    const floor = themeDef(spec.floorTheme);
+    const wall = themeDef(spec.wallTheme);
+    this.drawGround(n, floor, spec.litter);
     this.drawWalls(n, wall);
 
     for (const it of this.items.values()) for (const p of it.pieces) {
@@ -583,6 +818,8 @@ export class GameRenderer {
       this.items.set(item.uid, sprites);
     }
     this.drawFrontWalls(n, spec.layout, wall);
+    this.drawStreet(n, spec.layout, wall);
+    this.drawSign(n, spec, wall);
     this.objects.addChild(this.ghost);
     this.ghost.zIndex = 100000;
     this.redrawDynamic();
@@ -622,10 +859,107 @@ export class GameRenderer {
         return drawDoor(g, def, pc);
       case "painting":
         return drawPainting(g, def, item);
+      case "toilet":
+        return drawToilet(g, def, pc);
+      case "lounge":
+        return drawLounge(g, def, pc);
+      case "mat":
+        return drawMat(g, def, pc);
+      case "jukebox":
+        return drawJukebox(g, def, pc);
+      case "lantern":
+        return drawLantern(g, def, pc);
+      case "aquarium":
+        return drawAquarium(g, def, pc);
     }
   }
 
-  private drawGround(n: number, floor: ThemeDef) {
+  /** Tiểu cảnh vỉa hè theo chủ đề tường: bên phải trên bãi cỏ và hai đầu vỉa hè */
+  private drawStreet(n: number, layout: readonly PlacedItem[], wall: ThemeDef) {
+    const door = layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
+    const spots: [number, number, number][] = [
+      [n + 1.6, n - 0.9, 0],
+      [n + 3.6, n - 2.2, 1],
+      [-2.5, n + 1.05, 1],
+      [n + 2.5, n + 1.05, 0],
+    ];
+    spots.forEach(([gx, gy, v]) => {
+      const g = new Graphics();
+      drawStreetProp(g, wall.street.style, wall.street.accent, gx, gy, v);
+      g.zIndex = zOf(gx + gy, 3);
+      this.objects.addChild(g);
+      this.extras.push(g);
+    });
+    if (!door) return;
+    // Rèm / mái hiên trên cửa theo chủ đề
+    const g = new Graphics();
+    const x0 = door.gx;
+    const y = n;
+    const a = P(x0 - 0.1, y, 70);
+    const b = P(x0 + 1.1, y, 70);
+    const accent = hex(wall.street.accent);
+    switch (wall.street.style) {
+      case "japanese":
+        for (let k = 0; k < 3; k++) {
+          const p0 = P(x0 + k / 3 + 0.02, y, 70);
+          const p1 = P(x0 + (k + 1) / 3 - 0.02, y, 70);
+          g.poly(flat(p0, p1, { x: p1.x, y: p1.y + 22 }, { x: p0.x, y: p0.y + 22 })).fill(accent);
+        }
+        break;
+      default: {
+        // Mái hiên sọc
+        const c = { x: b.x, y: b.y + 12 };
+        const d = { x: a.x, y: a.y + 12 };
+        g.poly(flat(a, b, c, d)).fill(accent);
+        for (let k = 1; k < 6; k += 2) {
+          const p0 = P(x0 - 0.1 + (k * 1.2) / 6, y, 70);
+          const p1 = P(x0 - 0.1 + ((k + 1) * 1.2) / 6, y, 70);
+          g.poly(flat(p0, p1, { x: p1.x, y: p1.y + 12 }, { x: p0.x, y: p0.y + 12 })).fill(0xffffff);
+        }
+      }
+    }
+    g.zIndex = zOf(door.gx + n, 8);
+    this.objects.addChild(g);
+    this.extras.push(g);
+  }
+
+  /** Biển hiệu tên quán + sao, dựng trên mép tường phải */
+  private drawSign(n: number, spec: SceneSpec, wall: ThemeDef) {
+    const box = new Container();
+    const g = new Graphics();
+    const t0 = Math.max(0.5, n / 2 - 2.6);
+    const t1 = Math.min(n - 0.5, n / 2 + 2.6);
+    const pt = (t: number, z: number) => P(t, 0, z);
+    const sign = hex(wall.street.sign);
+    for (const t of [t0 + 0.4, t1 - 0.4]) {
+      const a = pt(t, WALL_H);
+      const b = pt(t, WALL_H + 10);
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 3, color: 0x44403c });
+    }
+    g.poly(flat(pt(t0, WALL_H + 48), pt(t1, WALL_H + 48), pt(t1, WALL_H + 8), pt(t0, WALL_H + 8))).fill(sign);
+    g.poly(flat(pt(t0, WALL_H + 48), pt(t1, WALL_H + 48), pt(t1, WALL_H + 8), pt(t0, WALL_H + 8))).stroke({ width: 3, color: 0xfde68a });
+    box.addChild(g);
+    const skew = Math.atan2(16, 32);
+    const mid = pt((t0 + t1) / 2, WALL_H + 34);
+    const name = new Text({ text: spec.name, style: textStyle(17, "#fffbeb", "#00000055", 2) });
+    name.anchor.set(0.5);
+    const maxW = (t1 - t0) * 32 * 0.9;
+    if (name.width > maxW) name.scale.set(maxW / name.width);
+    name.skew.set(0, skew);
+    name.position.set(mid.x, mid.y);
+    const stars = new Graphics();
+    for (let i = 0; i < 5; i++) {
+      const p = pt((t0 + t1) / 2 + (i - 2) * 0.42, WALL_H + 17);
+      drawStar(stars, p.x, p.y, 5, i < spec.stars ? 0xfacc15 : shade(sign, 0.6));
+    }
+    box.addChild(name, stars);
+    box.zIndex = -2000;
+    this.objects.addChild(box);
+    this.extras.push(box);
+  }
+
+  private drawGround(n: number, floorTheme: ThemeDef, litter: boolean) {
+    const floor = floorTheme.floor;
     const g = this.ground;
     g.clear();
     // Bãi cỏ bên phải và phía trước
@@ -650,8 +984,28 @@ export class GameRenderer {
       const b = P(x + 0.7, n + 2.8);
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 3, color: 0xfde68a });
     }
+    // Rác trên vỉa hè (bạn bè quét giúp mỗi ngày)
+    if (litter) {
+      for (let i = 0; i < 9; i++) {
+        const x = -4 + ((i * 37) % 100) / 100 * (n + 8);
+        const y = n + 0.2 + ((i * 53) % 100) / 100;
+        const p = P(x, y);
+        switch (i % 3) {
+          case 0:
+            g.poly([p.x - 4, p.y - 2, p.x + 3, p.y - 3, p.x + 5, p.y + 2, p.x - 3, p.y + 3]).fill(0xf5f5f4).stroke({ width: 1, color: 0xa8a29e });
+            break;
+          case 1:
+            g.ellipse(p.x, p.y, 3, 5).fill(0x0ea5e9);
+            g.rect(p.x - 1, p.y - 7, 2, 2).fill(0xffffff);
+            break;
+          default:
+            g.ellipse(p.x, p.y, 5, 2).fill(0x84cc16);
+            g.ellipse(p.x + 3, p.y - 1, 3, 1.5).fill(0xa16207);
+        }
+      }
+    }
     // Sàn quán
-    const { a, b, line } = floor.colors;
+    const { a, b, line } = floor;
     for (let x = 0; x < n; x++)
       for (let y = 0; y < n; y++) {
         const cell = { x, y, w: 1, h: 1 };
@@ -667,6 +1021,21 @@ export class GameRenderer {
             rhombus(g, cell, 0, a);
             rhombus(g, { x: x + 0.25, y: y + 0.25, w: 0.5, h: 0.5 }, 0, b);
             break;
+          case "tatami": {
+            rhombus(g, cell, 0, (x + y) % 2 ? a : b);
+            // Viền chiếu
+            if ((x + y) % 2) {
+              const s0 = P(x, y + 0.5);
+              const s1 = P(x + 1, y + 0.5);
+              g.moveTo(s0.x, s0.y).lineTo(s1.x, s1.y).stroke({ width: 1, color: hex(line), alpha: 0.5 });
+            } else {
+              const s0 = P(x + 0.5, y);
+              const s1 = P(x + 0.5, y + 1);
+              g.moveTo(s0.x, s0.y).lineTo(s1.x, s1.y).stroke({ width: 1, color: hex(line), alpha: 0.5 });
+            }
+            g.poly(flat(P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1))).stroke({ width: 1.5, color: 0x3f6212, alpha: 0.6 });
+            break;
+          }
           case "plank": {
             rhombus(g, cell, 0, y % 2 ? a : b);
             const s0 = P(x + ((y * 3) % 4) / 4, y);
@@ -679,10 +1048,11 @@ export class GameRenderer {
     g.poly(flat(P(0, 0), P(n, 0), P(n, n), P(0, n))).stroke({ width: 2, color: hex(line) });
   }
 
-  private drawWalls(n: number, wall: ThemeDef) {
+  private drawWalls(n: number, theme: ThemeDef) {
     const g = this.walls;
     g.clear();
-    const { a, b, line } = wall.colors;
+    const wall = theme.wall;
+    const { a, b, line } = wall;
     const face = (side: "left" | "right", t0: number, t1: number, z0: number, z1: number, color: string | number, alpha = 1) => {
       const pt = (t: number, z: number) => (side === "right" ? P(t, 0, z) : P(0, t, z));
       g.poly(flat(pt(t0, z0), pt(t1, z0), pt(t1, z1), pt(t0, z1))).fill({ color: side === "left" ? shade(color, 0.9) : color, alpha });
@@ -713,6 +1083,14 @@ export class GameRenderer {
           line2(0, 42, n, 42, 3, line, 1);
           for (let t = 0.5; t < n; t += 1) line2(t, 4, t, 38, 1, line, 0.5);
           break;
+        case "shoji":
+          // Khung gỗ đậm + lưới giấy
+          face(side, 0, n, 0, 20, b);
+          for (let t = 0; t <= n; t += 1) line2(t, 20, t, WALL_H, 3, b, 1);
+          for (let t = 0.5; t < n; t += 1) line2(t, 20, t, WALL_H, 1, line, 0.5);
+          for (let z = 40; z < WALL_H; z += 20) line2(0, z, n, z, 1, line, 0.5);
+          line2(0, 20, n, 20, 3, b, 1);
+          break;
       }
       // Chân tường và mép trên
       face(side, 0, n, 0, 6, shade(line, 0.8));
@@ -742,14 +1120,14 @@ export class GameRenderer {
     for (let x = 0; x < n; x++) {
       if (doorX.has(x)) continue;
       const g = new Graphics();
-      prism(g, { x, y: n - 0.08, w: 1, h: 0.08 }, 0, 14, wall.colors.b, wall.colors.line);
+      prism(g, { x, y: n - 0.08, w: 1, h: 0.08 }, 0, 14, wall.wall.b, wall.wall.line);
       g.zIndex = zOf(x + n - 1, 9);
       this.objects.addChild(g);
       this.extras.push(g);
     }
     for (let y = 0; y < n; y++) {
       const g = new Graphics();
-      prism(g, { x: n - 0.08, y, w: 0.08, h: 1 }, 0, 14, wall.colors.b, wall.colors.line);
+      prism(g, { x: n - 0.08, y, w: 0.08, h: 1 }, 0, 14, wall.wall.b, wall.wall.line);
       g.zIndex = zOf(n - 1 + y, 9);
       this.objects.addChild(g);
       this.extras.push(g);
@@ -839,6 +1217,8 @@ export class GameRenderer {
           if (p.dirty) drawDirtyPlate(dyn, s.x, s.y - 2);
           else drawDish(dyn, s.x, s.y - 3, p.recipeId ? RECIPES[p.recipeId] : undefined);
         }
+      } else if (def.style === "aquarium") {
+        for (const { dyn, piece } of it.pieces) drawFish(dyn, def, piece, this.time);
       }
     }
     for (let i = labelIdx; i < this.pileLabels.length; i++) this.pileLabels[i].visible = false;
@@ -913,7 +1293,7 @@ export class GameRenderer {
       seen.add(key);
       let a = this.agents.get(key);
       if (!a) {
-        a = new AgentSprite({ kind: "customer", shirt: c.shirt, pants: c.pants, skin: c.skin, hair: c.hair });
+        a = new AgentSprite({ role: null, outfit: { hat: "none", shirt: "tee", color: c.shirt }, pants: c.pants, skin: c.skin, hair: c.hair });
         this.agents.set(key, a);
         this.objects.addChild(a.root);
       }
@@ -925,14 +1305,27 @@ export class GameRenderer {
       const key = `s${s.id}`;
       seen.add(key);
       let a = this.agents.get(key);
+      const look = outfitKey(s.role, s.outfit);
+      if (a && a.key !== look) {
+        a.root.destroy({ children: true });
+        a = undefined;
+      }
       if (!a) {
-        a = new AgentSprite({ kind: s.role === "CHEF" ? "chef" : "waiter", shirt: s.outfit, pants: "#292524", skin: "#f1c29b", hair: "#1c1917" });
+        a = new AgentSprite({ role: s.role, outfit: s.outfit, pants: "#292524", skin: "#f1c29b", hair: "#1c1917" }, look);
         this.agents.set(key, a);
         this.objects.addChild(a.root);
       }
-      this.placeAgent(a, s.pos.x, s.pos.y, s.facing, false, s.step, !!s.path.length);
+      a.root.visible = !s.hidden;
+      const walking = !!s.path.length;
+      this.placeAgent(a, s.pos.x, s.pos.y, s.facing, false, s.step, walking);
+      // Hoạt náo viên vẫy tay, tạp vụ quét chổi
+      const waving = s.task.type === "entertain" && !walking && !s.asleep;
+      a.arm.rotation = waving ? -2.4 + Math.sin(this.time * 9) * 0.5 : 0;
+      a.tool.rotation = s.role === "CLEANER" && s.task.type === "clean" && !walking ? Math.sin(this.time * 10) * 0.25 : 0;
+      if (waving) a.body.y = -Math.abs(Math.sin(this.time * 4.5)) * 3;
       this.staffCarry(a, s);
-      this.staffBubble(key, s, a);
+      if (s.hidden) this.dropBubble(key);
+      else this.staffBubble(key, s, a);
     }
     for (const [key, a] of this.agents)
       if (!seen.has(key)) {

@@ -78,6 +78,11 @@ model User {
   vendorClaims   VendorClaim[]
   /// Quán ăn trong mini game /nha-hang (tách biệt hẳn với thiệp, Studio, thanh toán)
   gameRestaurant GameRestaurant?
+  gameFriends      GameFriend[]   @relation("GameFriendOwner")
+  gameFriendOf     GameFriend[]   @relation("GameFriendTarget")
+  gameTrades       GameTrade[]
+  gameVisitsMade   GameVisitLog[] @relation("GameVisitor")
+  gameVisitsHosted GameVisitLog[] @relation("GameHost")
 }
 
 /// Tài khoản Google/Facebook liên kết với một User (đăng nhập không cần mật khẩu). Một User có thể có nhiều.
@@ -1133,47 +1138,58 @@ model AiTranslation {
 // Chỉ dùng trong src/game và /api/nha-hang. Không liên quan tới thiệp, Studio hay thanh toán.
 
 model GameRestaurant {
-  id          String         @id @default(cuid())
-  userId      String         @unique
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String         @default("Quán Cơm Nhà Mình")
-  coins       Int            @default(800)
-  exp         Int            @default(0)
-  level       Int            @default(1)
+  id             String         @id @default(cuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String         @default("Quán Nhỏ Vui Vẻ")
+  coins          Int            @default(1000)
+  exp            Int            @default(0)
+  level          Int            @default(1)
   /// 0–100 (= 0.0–5.0 sao)
-  popularity  Int            @default(65)
-  /// Cạnh sàn: 8, 10, 12, 14 theo cấp (src/game/data/levels.ts)
-  gridSize    Int            @default(8)
-  wallTheme   String         @default("cream_brick")
-  floorTheme  String         @default("wood_checker")
+  popularity     Int            @default(65)
+  /// Cạnh sàn: 8 → 10 → 12 → 14 → 16 theo cấp (src/game/data/levels.ts)
+  gridSize       Int            @default(8)
+  /// Id bộ chủ đề (src/game/data/themes.ts); tường và tiểu cảnh vỉa hè theo wallTheme, sàn theo floorTheme
+  wallTheme      String         @default("viet_classic")
+  floorTheme     String         @default("viet_classic")
   /// Món đang bán (id trong src/game/data/recipes.ts)
-  menuIds     String[]
+  menuIds        String[]
   /// [{ uid, itemId, gx, gy, rot }]
-  layout      Json
+  layout         Json
   /// [{ uid, itemId }]: đồ đã mua đang cất trong kho
-  inventory   Json
-  lastTickAt  DateTime       @default(now())
-  lastDailyAt DateTime?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  cookSlots   GameCookSlot[]
-  staff       GameStaff[]
+  inventory      Json
+  /// { [ingredientId]: số lượng }
+  ingredients    Json           @default("{}")
+  /// { [recipeId]: số mẻ đã nấu xong } → cấp món 1–10
+  dishMastery    Json           @default("{}")
+  lastTickAt     DateTime       @default(now())
+  lastDailyAt    DateTime?
+  /// Số câu đố đã trả lời trong ngày dailyQuizDate (YYYY-MM-DD giờ Việt Nam)
+  dailyQuizCount Int            @default(0)
+  dailyQuizDate  String?
+  /// EXP kiếm được trong tuần weekKey (bảng xếp hạng tuần)
+  weekExp        Int            @default(0)
+  weekKey        String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  cookSlots      GameCookSlot[]
+  staff          GameStaff[]
 
   @@index([level])
+  @@index([weekKey, weekExp])
 }
 
 model GameCookSlot {
   id           String         @id @default(cuid())
   restaurantId String
   restaurant   GameRestaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  /// uid của bếp trong layout
+  /// uid của bếp trong layout; sau khi bưng ra quầy thành "ctr:{recipeId}" (chồng món trên quầy)
   stoveUid     String
   recipeId     String
   /// COOKING | READY
   status       String         @default("COOKING")
   startedAt    DateTime       @default(now())
   finishAt     DateTime
-  /// Số suất còn trên quầy (sau khi bưng món ra)
   servingsLeft Int            @default(0)
 
   @@unique([restaurantId, stoveUid])
@@ -1183,30 +1199,70 @@ model GameStaff {
   id           String         @id @default(cuid())
   restaurantId String
   restaurant   GameRestaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  /// CHEF | WAITER
+  /// CHEF | WAITER | CLEANER | ENTERTAINER
   role         String
   name         String
-  outfitColor  String         @default("#f43f5e")
-  /// Thuê "nhân vật" của một người chơi khác
+  /// { hat, shirt, color }
+  outfit       Json           @default("{}")
+  /// Nhân vật của một người bạn (GameFriend đã chấp nhận)
   friendUserId String?
   /// 0–100
   energy       Int            @default(100)
   /// WORKING | RESTING
   status       String         @default("WORKING")
-  speedLevel   Int            @default(1)
   updatedAt    DateTime       @updatedAt
 
   @@index([restaurantId])
 }
 
-model GameVisitLog {
-  id                  String   @id @default(cuid())
-  visitorRestaurantId String
-  hostRestaurantId    String
-  /// CLEAN | TIP
-  action              String
-  rewardCoins         Int
-  createdAt           DateTime @default(now())
+/// Quan hệ bạn bè trong game (userId của hai người). Đã chấp nhận thì có 2 hàng ACCEPTED (hai chiều).
+model GameFriend {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("GameFriendOwner", fields: [userId], references: [id], onDelete: Cascade)
+  friendId  String
+  friend    User     @relation("GameFriendTarget", fields: [friendId], references: [id], onDelete: Cascade)
+  /// PENDING | ACCEPTED
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
 
-  @@index([visitorRestaurantId, hostRestaurantId, createdAt])
+  @@unique([userId, friendId])
+  @@index([friendId, status])
+}
+
+/// Tin đổi nguyên liệu ở Chợ: người đăng đã gửi trước offerQty (giữ chỗ), người nhận đưa wantQty
+model GameTrade {
+  id        String   @id @default(cuid())
+  /// userId người đăng
+  creatorId String
+  creator   User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  offerIng  String
+  offerQty  Int      @default(1)
+  wantIng   String
+  wantQty   Int      @default(1)
+  /// OPEN | DONE | CANCELLED
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([creatorId, status])
+}
+
+/// Lượt ghé quán bạn (userId); mỗi hành động 1 lần/ngày/quán
+model GameVisitLog {
+  id        String   @id @default(cuid())
+  /// userId người ghé
+  visitorId String
+  visitor   User     @relation("GameVisitor", fields: [visitorId], references: [id], onDelete: Cascade)
+  /// userId chủ quán
+  hostId    String
+  host      User     @relation("GameHost", fields: [hostId], references: [id], onDelete: Cascade)
+  /// CLEAN | SWEEP | EAT
+  action    String
+  /// YYYY-MM-DD giờ Việt Nam
+  dayKey    String
+  createdAt DateTime @default(now())
+
+  @@unique([visitorId, hostId, action, dayKey])
+  @@index([hostId, dayKey])
 }
