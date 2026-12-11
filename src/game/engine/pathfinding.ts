@@ -1,3 +1,4 @@
+import { FLOOR_TILES } from "../data/exterior";
 import { FURNITURE } from "../data/furniture";
 import type { FurnitureDef, PlacedItem } from "../data/types";
 import { cellKey, cellsOf, type Cell } from "./iso";
@@ -20,8 +21,16 @@ const defOf = (item: PlacedItem): FurnitureDef | undefined => FURNITURE[item.ite
 export const isWalkThrough = (def: FurnitureDef) => def.kind === "door" || def.kind === "stage" || def.mount === "wall";
 
 /** Ô đi được: trong sàn và không có đồ chắn lối */
-export function buildGrid(n: number, layout: readonly PlacedItem[]): Grid {
+export function buildGrid(n: number, layout: readonly PlacedItem[], floorTiles?: Readonly<Record<string, string>>): Grid {
   const blocked = new Set<number>();
+  if (floorTiles) {
+    for (const [k, tileId] of Object.entries(floorTiles)) {
+      if (FLOOR_TILES[tileId]?.walkable === false) {
+        const [gx, gy] = k.split(",").map(Number);
+        if (Number.isInteger(gx) && Number.isInteger(gy)) blocked.add(cellKey(gx, gy));
+      }
+    }
+  }
   for (const item of layout) {
     const def = defOf(item);
     if (!def || isWalkThrough(def)) continue;
@@ -153,7 +162,7 @@ export interface LayoutCheck {
  * trong sàn, không đè nhau, đúng 1 cửa ở hàng mặt tiền, có bếp/quầy/bồn rửa/chỗ ngồi,
  * và từ cửa đi tới được quầy, bồn rửa, bếp và ít nhất một ghế.
  */
-export function validateLayout(gridSize: number, layout: readonly PlacedItem[]): LayoutCheck {
+export function validateLayout(gridSize: number, layout: readonly PlacedItem[], floorTiles?: Readonly<Record<string, string>>): LayoutCheck {
   const errors: string[] = [];
   const floorAt = new Map<number, string>();
   const wallAt = new Map<number, string>();
@@ -197,7 +206,7 @@ export function validateLayout(gridSize: number, layout: readonly PlacedItem[]):
   if (!seats.length) errors.push("Cần ít nhất 1 ghế đặt sát một bàn.");
   if (errors.length) return { ok: false, errors: [...new Set(errors)] };
 
-  const g = buildGrid(gridSize, layout);
+  const g = buildGrid(gridSize, layout, floorTiles);
   const door = layout.find((i) => defOf(i)?.kind === "door")!;
   const start = { gx: door.gx, gy: door.gy };
   const need = (kind: string, label: string) => {
@@ -214,6 +223,41 @@ export function validateLayout(gridSize: number, layout: readonly PlacedItem[]):
     if (!seats.some((s) => pathToItem(g, start, tables.get(s.tableUid)!))) errors.push("Phục vụ không tới được bàn nào.");
   }
   return { ok: errors.length === 0, errors };
+}
+
+export function validateFloor2Layout(gridSize: number, layout: readonly PlacedItem[]): LayoutCheck {
+  const errors: string[] = [];
+  const floorAt = new Map<number, string>();
+  const wallAt = new Map<number, string>();
+  const uids = new Set<string>();
+  for (const item of layout) {
+    const def = defOf(item);
+    if (!def) {
+      errors.push("Có món đồ tầng 2 không còn trong danh mục.");
+      continue;
+    }
+    if (def.kind === "door") errors.push("Cửa chính chỉ đặt ở tầng 1.");
+    if (uids.has(item.uid)) errors.push("Một món đồ bị đặt hai lần ở tầng 2.");
+    uids.add(item.uid);
+    const cells = cellsOf(item, def);
+    if (cells.some((c) => !inside(gridSize, c))) {
+      errors.push(`${def.name} nằm ngoài sàn tầng 2.`);
+      continue;
+    }
+    if (def.mount === "wall") {
+      if (item.gx !== 0 && item.gy !== 0) errors.push(`${def.name} phải treo ở ô sát tường sau.`);
+      const k = cellKey(item.gx, item.gy);
+      if (wallAt.has(k)) errors.push("Hai bức tranh tầng 2 treo cùng một chỗ.");
+      wallAt.set(k, item.uid);
+      continue;
+    }
+    for (const c of cells) {
+      const k = cellKey(c.gx, c.gy);
+      if (floorAt.has(k)) errors.push(`${def.name} đang đè lên món khác ở tầng 2.`);
+      floorAt.set(k, item.uid);
+    }
+  }
+  return { ok: errors.length === 0, errors: [...new Set(errors)] };
 }
 
 /** Đặt `item` vào layout (bỏ qua chính nó) có hợp lệ không: trong sàn, không đè, cửa ở mặt tiền, tranh sát tường */

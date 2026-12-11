@@ -576,6 +576,49 @@ export function furnitureSvg(def: FurnitureDef, size = 64) {
           .join("") +
         `<rect x="36" y="${oy - 14}" width="4" height="5" rx="1" fill="#dc2626" stroke="#facc15" stroke-width=".7"/>`;
       break;
+    case "stair":
+      body =
+        isoBox(ox, oy, A, B, 0, 6, top, main) +
+        isoBox(ox, oy, A * 0.72, B, 6, 6, top, main) +
+        isoBox(ox, oy, A * 0.44, B, 12, 6, top, main) +
+        isoBox(ox, oy, A * 0.2, B, 18, 6, top, main) +
+        `<path d="M18 38 L38 14" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>`;
+      break;
+    case "divider":
+      body = isoBox(ox + 2, oy + 6, 18, 4, 0, 26, top, main) + `<path d="M24 22 v16 M32 25 v16 M40 28 v16" stroke="${main}" stroke-width="1.2"/>`;
+      break;
+    case "fence":
+      body = isoBox(ox, oy + 6, 20, 4, 0, 12, top, main) + `<path d="M22 33 h20 M22 39 h20" stroke="${accent}" stroke-width="1.4"/>`;
+      break;
+    case "pillar":
+      body = isoBox(ox + 3, oy + 3, 14, 14, 0, 5, top, main) + isoBox(ox + 5, oy + 5, 10, 10, 5, 24, top, main) + isoBox(ox + 3, oy + 3, 14, 14, 29, 4, top, main);
+      break;
+    case "bookshelf":
+      body =
+        isoBox(ox, oy, A, B, 0, 28, top, main) +
+        `<rect x="20" y="24" width="4" height="8" fill="#ef4444"/><rect x="25" y="25" width="4" height="7" fill="#3b82f6"/><rect x="30" y="24" width="4" height="8" fill="#22c55e"/><rect x="35" y="26" width="4" height="6" fill="#facc15"/>`;
+      break;
+    case "fireplace":
+      body =
+        isoBox(ox, oy, A, B, 0, 24, top, main) +
+        `<path d="M26 42 a6 8 0 0 1 12 0 z" fill="#1c1917"/><path d="M29 42 q3 -8 6 0 q-3 -3 -6 0z" fill="${accent}"/>`;
+      break;
+    case "fridge":
+      body =
+        isoBox(ox + 1, oy + 1, 18, 18, 0, 28, top, main) +
+        `<rect x="24" y="20" width="12" height="16" rx="1.5" fill="${top}" stroke="${OUT}" stroke-opacity=".4"/><circle cx="28" cy="26" r="2" fill="#ef4444"/><circle cx="33" cy="28" r="2" fill="#22c55e"/><circle cx="29" cy="32" r="2" fill="#f59e0b"/>`;
+      break;
+    case "sofa_booth":
+      body = isoBox(ox + 1, oy + 1, 18, 18, 0, 12, top, main) + isoBox(ox + 1, oy + 1, 18, 5, 12, 16, top, main);
+      break;
+    case "hedge":
+      body = isoBox(ox + 1, oy + 1, 18, 18, 0, 18, top, main) + `<circle cx="26" cy="24" r="4" fill="${top}"/><circle cx="35" cy="22" r="4.5" fill="${top}"/><circle cx="31" cy="28" r="4" fill="${accent}"/>`;
+      break;
+    case "palm":
+      body =
+        isoBox(ox + 4, oy + 4, 12, 12, 0, 10, shadeHex(main, 0.7), main) +
+        `<path d="M32 34 V16" stroke="#78350f" stroke-width="3"/><path d="M32 16 Q20 10 14 20 M32 16 Q44 10 50 20 M32 16 Q22 4 18 10 M32 16 Q42 4 46 10" stroke="${top}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      break;
     case "stage_vip":
       body = `<ellipse cx="32" cy="${oy + 12}" rx="22" ry="11" fill="${shadeHex(main, 0.7)}"/><ellipse cx="32" cy="${oy + 9}" rx="22" ry="11" fill="${main}" stroke="${OUT}" stroke-opacity=".45"/><ellipse cx="32" cy="${oy + 8}" rx="18" ry="9" fill="${top}"/><path d="M32 ${oy + 2} l2 4 4.5 .6 -3.3 3 .8 4.4 -4 -2.2 -4 2.2 .8 -4.4 -3.3 -3 4.5 -.6z" fill="${accent}"/>`;
       break;

@@ -1,9 +1,10 @@
+import { EXTERIOR_ITEMS, EXTERIOR_SLOTS, FLOOR_TILES, exteriorDecorBonus, exteriorSlotKey } from "../data/exterior";
 import { FURNITURE, SELL_RATE } from "../data/furniture";
 import { levelDef } from "../data/levels";
 import { RECIPES } from "../data/recipes";
 import { THEMES } from "../data/themes";
 import { INGREDIENTS } from "../data/ingredients";
-import type { CookSlotView, InventoryItem, PlacedItem } from "../data/types";
+import type { CookSlotView, ExteriorState, InventoryItem, PlacedItem } from "../data/types";
 
 /**
  * Luật kinh tế dùng chung cho client (xem trước) và server (quyết định thật).
@@ -21,8 +22,11 @@ export function newUid(prefix = "i") {
   return `${prefix}${Date.now().toString(36)}${rnd}`;
 }
 
-/** Tổng điểm trang trí của layout */
-export const decorScore = (layout: readonly PlacedItem[]) => layout.reduce((s, i) => s + (FURNITURE[i.itemId]?.decorBonus ?? 0), 0);
+/** Tổng điểm trang trí của cả quán (tầng 1 + tầng 2 + mặt tiền) */
+export const decorScore = (layout: readonly PlacedItem[], layoutFloor2: readonly PlacedItem[] = [], exterior?: ExteriorState) =>
+  layout.reduce((s, i) => s + (FURNITURE[i.itemId]?.decorBonus ?? 0), 0) +
+  layoutFloor2.reduce((s, i) => s + (FURNITURE[i.itemId]?.decorBonus ?? 0), 0) +
+  (exterior ? exteriorDecorBonus(exterior) : 0);
 
 /** Trần độ nổi tiếng: trang trí và cấp càng cao thì quán càng "nổi" được */
 export const popularityCap = (level: number, layout: readonly PlacedItem[]) => Math.min(100, 55 + level * 2 + decorScore(layout));
@@ -111,6 +115,56 @@ export function layoutCost(prev: Owned, next: Owned, level: number): CostResult 
   }
   const themes = [...newSets].reduce((sum, id) => sum + (THEMES[id]?.price ?? 0), 0);
   return { ok: errors.length === 0, errors: [...new Set(errors)], buy, refund, themes, delta: refund - buy - themes, bought, sold };
+}
+
+export function exteriorCost(prev: ExteriorState, next: ExteriorState, level: number) {
+  const errors: string[] = [];
+  const owned = new Set(prev.owned);
+  const bought: string[] = [];
+  let cost = 0;
+  for (const slot of EXTERIOR_SLOTS) {
+    const id = next[exteriorSlotKey(slot)];
+    const def = EXTERIOR_ITEMS[id];
+    if (!def || def.slot !== slot) {
+      errors.push("Mẫu ngoại thất không hợp lệ.");
+      continue;
+    }
+    if (!owned.has(id)) {
+      if (def.unlockLevel > level) errors.push(`${def.name} mở ở cấp ${def.unlockLevel}.`);
+      else {
+        cost += def.price;
+        owned.add(id);
+        bought.push(id);
+      }
+    }
+  }
+  return { ok: errors.length === 0, errors: [...new Set(errors)], cost, bought, nextOwned: [...owned] };
+}
+
+export function floorTilesCost(
+  prev: Readonly<Record<string, string>>,
+  next: Readonly<Record<string, string>>,
+  level: number,
+  gridSize: number,
+) {
+  const errors: string[] = [];
+  let cost = 0;
+  for (const [k, tileId] of Object.entries(next)) {
+    if (prev[k] === tileId) continue;
+    const def = FLOOR_TILES[tileId];
+    if (!def) {
+      errors.push("Loại gạch lát không tồn tại.");
+      continue;
+    }
+    const [gx, gy] = k.split(",").map(Number);
+    if (!Number.isInteger(gx) || !Number.isInteger(gy) || gx < 0 || gy < 0 || gx >= gridSize || gy >= gridSize) {
+      errors.push("Ô gạch nằm ngoài sàn quán.");
+      continue;
+    }
+    if (def.unlockLevel > level) errors.push(`${def.name} mở ở cấp ${def.unlockLevel}.`);
+    else cost += def.price;
+  }
+  return { ok: errors.length === 0, errors: [...new Set(errors)], cost };
 }
 
 /** Quán mới: 1 cửa, 1 bếp, 1 quầy, 2 bàn, 2 ghế, 1 bồn rửa, 1 WC, 1 chậu cây (sàn 8×8) */

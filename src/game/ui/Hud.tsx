@@ -235,6 +235,52 @@ export function Dock({ active, onPick, badge }: { active: string | null; onPick:
   );
 }
 
+export function FloorNightControls(props: {
+  hasFloor2: boolean;
+  floorView: "1" | "2" | "both";
+  onFloorView: (v: "1" | "2" | "both") => void;
+  dayNight: "auto" | "day" | "night";
+  onDayNight: (v: "auto" | "day" | "night") => void;
+}) {
+  const pill = (on: boolean) =>
+    `grid size-9 place-items-center rounded-full border-b-[3px] text-[11px] font-black shadow-md transition-all active:translate-y-[2px] active:border-b-0 ${
+      on ? "border-amber-700 bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 ring-2 ring-white" : "border-[#d9c3a8] bg-[#fffbf5] text-amber-900 ring-1 ring-[#e7d5c0]"
+    }`;
+  const nextDn = props.dayNight === "auto" ? "night" : props.dayNight === "night" ? "day" : "auto";
+  const dnLabel = props.dayNight === "night" ? "Đêm" : props.dayNight === "day" ? "Ngày" : "Tự động";
+  return (
+    <div className="absolute right-2 top-[calc(50%+6.6rem)] z-10 flex flex-col items-center gap-1.5 sm:right-4">
+      {props.hasFloor2 && (
+        <div className="flex flex-col gap-1 rounded-full bg-stone-900/55 p-1 backdrop-blur-md">
+          {(["1", "2", "both"] as const).map((v) => (
+            <button key={v} type="button" onClick={() => props.onFloorView(v)} className={pill(props.floorView === v)} title={v === "both" ? "Xem cả 2 tầng" : `Xem Tầng ${v}`}>
+              {v === "both" ? "2T" : `T${v}`}
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => props.onDayNight(nextDn)}
+        className="flex items-center gap-1 rounded-full border-b-[3px] border-[#d9c3a8] bg-[#fffbf5] px-2.5 py-1.5 text-[10.5px] font-black text-amber-900 shadow-md ring-1 ring-[#e7d5c0] transition-all active:translate-y-[2px] active:border-b-0"
+        title="Đổi ánh sáng Ngày / Đêm"
+      >
+        {props.dayNight === "night" ? (
+          <svg viewBox="0 0 20 20" className="size-3.5 text-indigo-600" fill="currentColor" aria-hidden>
+            <path d="M14.5 13.2A6.5 6.5 0 0 1 6.8 5.5c0-.6.1-1.2.3-1.8A7.5 7.5 0 1 0 16.3 13c-.6.1-1.2.2-1.8.2z" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 20 20" className="size-3.5 text-amber-500" fill="currentColor" aria-hidden>
+            <circle cx="10" cy="10" r="4.5" />
+            <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M15.7 4.3l-1.4 1.4M5.7 14.3l-1.4 1.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        )}
+        <span>{dnLabel}</span>
+      </button>
+    </div>
+  );
+}
+
 export function ZoomControls({ onIn, onOut, onFit }: { onIn: () => void; onOut: () => void; onFit: () => void }) {
   const b = "grid size-10 place-items-center rounded-full border-b-[3px] border-[#d9c3a8] bg-[#fffbf5] text-amber-900 shadow-md ring-1 ring-[#e7d5c0] transition-all active:translate-y-[2px] active:border-b-0";
   return (

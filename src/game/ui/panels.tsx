@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EXTERIOR_ITEMS, EXTERIOR_SLOTS, EXTERIOR_SLOT_LABEL, FLOOR2_UNLOCK, FLOOR_TILE_LIST, exteriorSlotKey } from "../data/exterior";
 import { FURNITURE, FURNITURE_LIST, SELL_RATE } from "../data/furniture";
 import { INGREDIENTS } from "../data/ingredients";
 import { DISH_OF_DAY, MAX_PRESETS, STAFF_HIRE_COST, STAFF_ROLE_LABEL, levelDef, nextExpansion } from "../data/levels";
 import { MAX_DISH_LEVEL, RECIPES, RECIPE_LIST, dishLevel, dishNextIn, sellPrice } from "../data/recipes";
 import { THEME_LIST } from "../data/themes";
-import type { CookSlotView, DailyReward, EyeStyle, FurnitureKind, HairStyle, HatStyle, InventoryItem, LayoutPreset, Outfit, PlacedItem, PlayerView, RecipeDef, ShirtStyle, StaffRole, StaffView } from "../data/types";
+import type { CookSlotView, DailyReward, ExteriorSlot, ExteriorState, EyeStyle, FurnitureKind, HairStyle, HatStyle, InventoryItem, LayoutPreset, Outfit, PlacedItem, PlayerView, RecipeDef, ShirtStyle, StaffRole, StaffView } from "../data/types";
 import { HAIRS, defaultHairStyle, staffBase } from "../engine/look";
-import { layoutCost, menuLimit, missingFor, type Owned, type Pantry } from "../engine/rules";
+import { exteriorCost, floorTilesCost, layoutCost, menuLimit, missingFor, type Owned, type Pantry } from "../engine/rules";
 import { duration, fmt } from "./api";
 import { btnBig, btnBuy, btnCoral, btnGo, btnPlain, card, cardHot, chip, pastel, sectionTitle } from "./cozy";
 import { CoinIcon, DishIllustration, FurnitureIllustration, IngredientIllustration } from "./GameIcons";
@@ -312,11 +313,24 @@ function CrownBadge({ className = "size-5" }: { className?: string }) {
 
 export interface Draft extends Owned {
   layout: PlacedItem[];
+  layoutFloor2: PlacedItem[];
   inventory: InventoryItem[];
+  floorTiles: Record<string, string>;
+  floorTilesFloor2: Record<string, string>;
+  exterior: ExteriorState;
+  activeFloor: 1 | 2;
+  paintTileId: string | null;
   selected: string | null;
   ghost: PlacedItem | null;
   dragging: string | null;
 }
+
+export type PrevFull = Owned & {
+  layoutFloor2: PlacedItem[];
+  floorTiles: Record<string, string>;
+  floorTilesFloor2: Record<string, string>;
+  exterior: ExteriorState;
+};
 
 const KIND_LABEL: Record<FurnitureKind, string> = {
   door: "Cửa",
@@ -327,10 +341,9 @@ const KIND_LABEL: Record<FurnitureKind, string> = {
   trash: "Bồn rửa",
   rest: "Chỗ nghỉ nhân viên",
   stage: "Hoạt náo",
-  decor: "Trang trí",
+  decor: "Trang trí & Chia khu",
 };
 
-/** Chip công dụng trên thẻ đồ: điểm đẹp, kiên nhẫn của khách, hồi sức, nấu nhanh, sức chứa quầy */
 function buffs(f: (typeof FURNITURE_LIST)[number]) {
   const out: string[] = [];
   if (f.decorBonus) out.push(`+${f.decorBonus} Điểm đẹp`);
@@ -343,20 +356,24 @@ function buffs(f: (typeof FURNITURE_LIST)[number]) {
 
 export function BuildPanel(props: {
   draft: Draft;
-  prev: Owned;
+  prev: PrevFull;
   level: number;
   coins: number;
+  floors: number;
   errors: string[];
   busy: boolean;
   onBuy: (itemId: string) => void;
   onPlace: (uid: string) => void;
   onTheme: (kind: "floor" | "wall" | "both", id: string) => void;
+  onExterior: (slot: ExteriorSlot, id: string) => void;
+  onPaintMode: (tileId: string | null) => void;
+  onSwitchFloor: (f: 1 | 2) => void;
+  onUnlockFloor2: () => void;
   onDeselect: () => void;
   onSave: () => void;
   onCancel: () => void;
   gridSize: number;
   presets: LayoutPreset[];
-  /** Số bạn bè (null = chưa tải) cho điều kiện mở rộng sàn */
   friendCount: number | null;
   onStoreAll: () => void;
   onApplyPreset: (slot: number) => void;
@@ -364,18 +381,49 @@ export function BuildPanel(props: {
   onDeletePreset: (slot: number) => void;
   onExpand: () => void;
 }) {
-  const [tab, setTab] = useState<"shop" | "inv" | "theme" | "plan">("shop");
+  const [tab, setTab] = useState<"shop" | "exterior" | "tiles" | "inv" | "theme" | "plan">("shop");
+  const [extSlot, setExtSlot] = useState<ExteriorSlot>("roof");
   const { draft } = props;
-  const cost = layoutCost(props.prev, draft, props.level);
-  const after = props.coins + cost.delta;
-  const sel = draft.selected ? draft.layout.find((i) => i.uid === draft.selected) : null;
+
+  const itemCost = layoutCost(
+    { layout: [...props.prev.layout, ...props.prev.layoutFloor2], inventory: props.prev.inventory, wallTheme: props.prev.wallTheme, floorTheme: props.prev.floorTheme },
+    { layout: [...draft.layout, ...draft.layoutFloor2], inventory: draft.inventory, wallTheme: draft.wallTheme, floorTheme: draft.floorTheme },
+    props.level,
+  );
+  const tCost1 = floorTilesCost(props.prev.floorTiles, draft.floorTiles, props.level, props.gridSize);
+  const tCost2 = props.floors >= 2 ? floorTilesCost(props.prev.floorTilesFloor2, draft.floorTilesFloor2, props.level, props.gridSize) : { ok: true, errors: [], cost: 0 };
+  const extCost = exteriorCost(props.prev.exterior, draft.exterior, props.level);
+  const totalDelta = itemCost.delta - tCost1.cost - tCost2.cost - extCost.cost;
+  const costOk = itemCost.ok && tCost1.ok && tCost2.ok && extCost.ok;
+  const firstCostErr = itemCost.errors[0] ?? tCost1.errors[0] ?? tCost2.errors[0] ?? extCost.errors[0];
+  const after = props.coins + totalDelta;
+
+  const activeLayout = draft.activeFloor === 2 ? draft.layoutFloor2 : draft.layout;
+  const sel = draft.selected ? activeLayout.find((i) => i.uid === draft.selected) : null;
   const selDef = sel ? FURNITURE[sel.itemId] : null;
   const kinds = Object.keys(KIND_LABEL) as FurnitureKind[];
 
+  const switchTab = (next: typeof tab) => {
+    setTab(next);
+    if (next !== "tiles" && draft.paintTileId !== null) props.onPaintMode(null);
+  };
+
   return (
-    <section className="gm-sheet absolute inset-x-0 bottom-0 z-30 flex max-h-[46dvh] flex-col rounded-t-3xl border-x border-t-[3px] border-[#e7d5c0] bg-[#fffbf5] shadow-[0_-10px_30px_rgba(63,46,33,.25)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-h-[calc(100dvh-7rem)] sm:w-[420px] sm:rounded-3xl sm:border-[3px]">
+    <section className="gm-sheet absolute inset-x-0 bottom-0 z-30 flex max-h-[48dvh] flex-col rounded-t-3xl border-x border-t-[3px] border-[#e7d5c0] bg-[#fffbf5] shadow-[0_-10px_30px_rgba(63,46,33,.25)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-h-[calc(100dvh-7rem)] sm:w-[430px] sm:rounded-3xl sm:border-[3px]">
+      {props.floors >= 2 && (
+        <div className="flex items-center justify-between gap-2 border-b border-[#e7d5c0] bg-amber-50/90 px-3 py-1.5 rounded-t-[1.3rem]">
+          <span className="text-[11px] font-black text-amber-900">Đang chỉnh sửa:</span>
+          <div className="flex gap-1">
+            {([1, 2] as const).map((f) => (
+              <button key={f} type="button" onClick={() => props.onSwitchFloor(f)} className={chip(draft.activeFloor === f)}>
+                Tầng {f}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {sel && selDef ? (
-        <div className="gm-wood-light flex flex-wrap items-center gap-1.5 rounded-t-[1.3rem] border-b-2 border-[#e7d5c0] px-3 py-2">
+        <div className="gm-wood-light flex flex-wrap items-center gap-1.5 border-b-2 border-[#e7d5c0] px-3 py-2">
           <FurnitureIllustration def={selDef} className="size-10" />
           <p className="min-w-0 flex-1 truncate text-sm font-black text-stone-800">
             {selDef.name}
@@ -386,16 +434,18 @@ export function BuildPanel(props: {
           </button>
         </div>
       ) : (
-        <div className="gm-wood-light flex gap-1 rounded-t-[1.3rem] border-b-2 border-[#e7d5c0] px-3 py-2">
+        <div className="gm-wood-light flex gap-1 overflow-x-auto border-b-2 border-[#e7d5c0] px-2.5 py-2">
           {(
             [
-              ["shop", "Cửa hàng"],
-              ["inv", `Kho đồ (${draft.inventory.length})`],
+              ["shop", "Nội thất"],
+              ["exterior", "Mặt tiền"],
+              ["tiles", "Lát sàn"],
+              ["inv", `Kho (${draft.inventory.length})`],
               ["theme", "Chủ đề"],
-              ["plan", "Bố cục"],
+              ["plan", "Tầng & Bố cục"],
             ] as const
           ).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={chip(tab === id)}>
+            <button key={id} type="button" onClick={() => switchTab(id)} className={`${chip(tab === id)} shrink-0`}>
               {label}
             </button>
           ))}
@@ -405,7 +455,7 @@ export function BuildPanel(props: {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
         {!sel && tab === "shop" &&
           kinds
-            .filter((k) => k !== "door")
+            .filter((k) => k !== "door" && (draft.activeFloor === 1 || (k !== "stove" && k !== "counter" && k !== "trash")))
             .map((k) => (
               <div key={k}>
                 <SectionTitle>{KIND_LABEL[k]}</SectionTitle>
@@ -445,6 +495,99 @@ export function BuildPanel(props: {
                 </ul>
               </div>
             ))}
+
+        {!sel && tab === "exterior" && (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-1">
+              {EXTERIOR_SLOTS.map((s) => (
+                <button key={s} type="button" onClick={() => setExtSlot(s)} className={chip(extSlot === s)}>
+                  {EXTERIOR_SLOT_LABEL[s]}
+                </button>
+              ))}
+            </div>
+            <ul className="space-y-2">
+              {Object.values(EXTERIOR_ITEMS)
+                .filter((x) => x.slot === extSlot)
+                .map((x) => {
+                  const locked = x.unlockLevel > props.level;
+                  const equipped = draft.exterior[exteriorSlotKey(extSlot)] === x.id;
+                  const owned = props.prev.exterior.owned.includes(x.id);
+                  return (
+                    <li key={x.id} className={`${equipped ? cardHot : card} flex items-center gap-2.5 p-2.5 ${locked ? "opacity-60" : ""}`}>
+                      <span className="grid size-12 shrink-0 grid-cols-3 overflow-hidden rounded-xl ring-1 ring-black/15" aria-hidden>
+                        <span style={{ background: x.colors.main }} />
+                        <span style={{ background: x.colors.top }} />
+                        <span style={{ background: x.colors.accent }} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-black text-stone-800">{x.name}</p>
+                        <p className="text-[11px] font-semibold text-stone-500">{x.description}</p>
+                        <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
+                          +{x.decorBonus} Điểm đẹp · {locked ? `Mở ở cấp ${x.unlockLevel}` : owned ? "Đã sở hữu" : <Price n={x.price} />}
+                        </p>
+                      </div>
+                      {!locked && (
+                        <button type="button" className={equipped ? primary : btnBuy} onClick={() => props.onExterior(extSlot, x.id)}>
+                          {equipped ? "Đang lắp" : owned ? "Lắp" : "Chọn mua"}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        )}
+
+        {!sel && tab === "tiles" && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-2.5 py-2 text-xs font-bold text-amber-900">
+              <span>{draft.paintTileId !== null ? "Chạm hoặc kéo trên sàn quán để lát gạch từng ô!" : "Chọn mẫu gạch bên dưới rồi chạm lên từng ô sàn."}</span>
+              {draft.paintTileId !== null && (
+                <button type="button" className={ghost} onClick={() => props.onPaintMode(null)}>
+                  Tắt cọ
+                </button>
+              )}
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className={draft.paintTileId === "" ? btnCoral : soft}
+                onClick={() => props.onPaintMode(draft.paintTileId === "" ? null : "")}
+              >
+                {draft.paintTileId === "" ? "Đang tẩy gạch (chạm ô để xóa)" : "Tẩy về gạch mặc định"}
+              </button>
+            </div>
+            <ul className="grid grid-cols-2 gap-2">
+              {FLOOR_TILE_LIST.map((t) => {
+                const locked = t.unlockLevel > props.level;
+                const active = draft.paintTileId === t.id;
+                return (
+                  <li key={t.id} className={`${active ? cardHot : card} flex flex-col gap-1.5 p-2 ${locked ? "opacity-60" : ""}`}>
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-9 shrink-0 grid-cols-2 overflow-hidden rounded-lg ring-1 ring-black/15">
+                        <span style={{ background: t.colors.a }} />
+                        <span style={{ background: t.colors.b }} />
+                        <span style={{ background: t.colors.b }} />
+                        <span style={{ background: t.colors.a }} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-black text-stone-800">{t.name}</p>
+                        <p className="text-[10.5px] font-bold text-amber-700">{locked ? `Cấp ${t.unlockLevel}` : <><Price n={t.price} />/ô</>}</p>
+                      </div>
+                    </div>
+                    <p className="text-[10px] font-semibold leading-snug text-stone-500">{t.description}</p>
+                    {!locked && (
+                      <button type="button" className={`${active ? primary : btnBuy} mt-auto w-full`} onClick={() => props.onPaintMode(active ? null : t.id)}>
+                        {active ? "Đang lát..." : "Chọn cọ lát"}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         {!sel && tab === "inv" &&
           (draft.inventory.length ? (
             <ul className="grid grid-cols-2 gap-2">
@@ -468,11 +611,19 @@ export function BuildPanel(props: {
           ) : (
             <p className="py-4 text-center text-sm text-stone-500">Kho trống. Chọn một món trong quán rồi bấm “Cất kho”.</p>
           ))}
+
         {!sel && tab === "plan" && (
           <LayoutTools
-            unsaved={JSON.stringify(draft.layout) !== JSON.stringify(props.prev.layout) || draft.wallTheme !== props.prev.wallTheme || draft.floorTheme !== props.prev.floorTheme}
+            unsaved={
+              JSON.stringify(draft.layout) !== JSON.stringify(props.prev.layout) ||
+              JSON.stringify(draft.layoutFloor2) !== JSON.stringify(props.prev.layoutFloor2) ||
+              draft.wallTheme !== props.prev.wallTheme ||
+              draft.floorTheme !== props.prev.floorTheme
+            }
             level={props.level}
             coins={props.coins}
+            floors={props.floors}
+            onUnlockFloor2={props.onUnlockFloor2}
             gridSize={props.gridSize}
             presets={props.presets}
             friendCount={props.friendCount}
@@ -484,6 +635,7 @@ export function BuildPanel(props: {
             onExpand={props.onExpand}
           />
         )}
+
         {!sel && tab === "theme" && (
           <>
             <p className="mb-2 text-[11px] font-semibold text-stone-500">Mỗi bộ trả tiền một lần khi bắt đầu dùng; tường quyết định tiểu cảnh vỉa hè, sàn có thể phối bộ khác.</p>
@@ -537,14 +689,14 @@ export function BuildPanel(props: {
 
       <footer className="space-y-2 border-t-2 border-[#e7d5c0] px-3 py-2 pb-[max(env(safe-area-inset-bottom),0.6rem)]">
         {props.errors.length > 0 && <p className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">{props.errors[0]}</p>}
-        {!cost.ok && <p className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">{cost.errors[0]}</p>}
+        {!costOk && firstCostErr && <p className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">{firstCostErr}</p>}
         <div className="flex items-center gap-2">
           <p className="flex-1 text-xs font-bold text-stone-600">
-            {cost.delta === 0 ? (
+            {totalDelta === 0 ? (
               "Không tốn vàng"
             ) : (
               <>
-                {cost.delta < 0 ? "Chi" : "Thu"} <Price n={Math.abs(cost.delta)} /> · còn{" "}
+                {totalDelta < 0 ? "Chi" : "Thu"} <Price n={Math.abs(totalDelta)} /> · còn{" "}
                 <span className={after < 0 ? "text-rose-600" : ""}>
                   <Price n={after} />
                 </span>
@@ -554,7 +706,7 @@ export function BuildPanel(props: {
           <button type="button" className={ghost} onClick={props.onCancel} disabled={props.busy}>
             Huỷ
           </button>
-          <button type="button" className={`${btnGo} ${btnBig}`} onClick={props.onSave} disabled={props.busy || after < 0 || !cost.ok || props.errors.length > 0}>
+          <button type="button" className={`${btnGo} ${btnBig}`} onClick={props.onSave} disabled={props.busy || after < 0 || !costOk || props.errors.length > 0}>
             Lưu quán
           </button>
         </div>
@@ -563,11 +715,12 @@ export function BuildPanel(props: {
   );
 }
 
-/** Tab Bố cục: cất hết vào kho, 3 mẫu bố cục, mở rộng sàn */
 function LayoutTools(props: {
   unsaved: boolean;
   level: number;
   coins: number;
+  floors: number;
+  onUnlockFloor2: () => void;
   gridSize: number;
   presets: LayoutPreset[];
   friendCount: number | null;
@@ -585,6 +738,33 @@ function LayoutTools(props: {
   const canEarly = !!ex && props.level >= ex.earlyLevel;
   return (
     <div>
+      <SectionTitle>Xây Tầng 2 (Không gian VIP & Ban công)</SectionTitle>
+      {props.floors >= 2 ? (
+        <div className={`${cardHot} p-2.5 text-xs font-bold text-emerald-800`}>
+          Quán đã có 2 tầng! Chọn nút <strong>Tầng 2</strong> ở thanh trên cùng của bảng Trang trí để bày bàn ghế VIP và lát sàn gỗ lên lầu.
+        </div>
+      ) : (
+        <div className={`${card} p-2.5`}>
+          <p className="text-sm font-black text-stone-800">Mở rộng thêm Tầng 2 + Tặng 1 Cầu thang gỗ</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-stone-600">
+            Yêu cầu đạt cấp {FLOOR2_UNLOCK.minLevel} (đang cấp {props.level}) và phí xây dựng <Price n={FLOOR2_UNLOCK.coins} />.
+          </p>
+          <div className="mt-2 flex justify-end">
+            <button
+              type="button"
+              className={btnBuy}
+              disabled={props.busy || props.unsaved || props.level < FLOOR2_UNLOCK.minLevel || props.coins < FLOOR2_UNLOCK.coins}
+              onClick={() => {
+                if (window.confirm(`Xây Tầng 2 với chi phí ${fmt(FLOOR2_UNLOCK.coins)} vàng?`)) props.onUnlockFloor2();
+              }}
+            >
+              Mở Tầng 2 <Price n={FLOOR2_UNLOCK.coins} sign="-" />
+            </button>
+          </div>
+          {props.unsaved && <p className="mt-1 text-right text-[11px] font-bold text-amber-700">Lưu quán trước khi xây tầng</p>}
+        </div>
+      )}
+
       <SectionTitle>Dọn nhanh</SectionTitle>
       <div className={`${card} flex items-center gap-2 p-2.5`}>
         <BoxIcon className="size-6 shrink-0 text-amber-800" />
@@ -638,7 +818,6 @@ function LayoutTools(props: {
           );
         })}
       </ul>
-      <p className="mt-1.5 text-[11px] font-semibold text-stone-500">Áp mẫu dùng đồ bạn đang có; đồ thiếu bỏ trống, đồ dư vào kho.</p>
 
       <SectionTitle>Mở rộng sàn</SectionTitle>
       {ex ? (
@@ -676,8 +855,7 @@ function LayoutTools(props: {
   );
 }
 
-/** Thanh công cụ nổi cạnh đồ đang chọn (Xoay · Cất kho · Bán), bám theo vị trí trên canvas mỗi khung hình */
-export function BuildToolbar(props: { draft: Draft; prev: Owned | null; anchor: () => { x: number; y: number } | null; onRotate: () => void; onStore: () => void; onSell: () => void }) {
+export function BuildToolbar(props: { draft: Draft; prev: PrevFull | null; anchor: () => { x: number; y: number } | null; onRotate: () => void; onStore: () => void; onSell: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const { anchor } = props;
   useEffect(() => {
@@ -697,10 +875,13 @@ export function BuildToolbar(props: { draft: Draft; prev: Owned | null; anchor: 
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [anchor]);
-  const sel = props.draft.layout.find((i) => i.uid === props.draft.selected);
+  const activeLayout = props.draft.activeFloor === 2 ? props.draft.layoutFloor2 : props.draft.layout;
+  const sel = activeLayout.find((i) => i.uid === props.draft.selected);
   const def = sel ? FURNITURE[sel.itemId] : null;
   if (!sel || !def) return null;
-  const isNew = props.prev ? !props.prev.layout.some((i) => i.uid === sel.uid) && !props.prev.inventory.some((i) => i.uid === sel.uid) : false;
+  const isNew = props.prev
+    ? !props.prev.layout.some((i) => i.uid === sel.uid) && !props.prev.layoutFloor2.some((i) => i.uid === sel.uid) && !props.prev.inventory.some((i) => i.uid === sel.uid)
+    : false;
   return (
     <div ref={ref} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-full" style={{ visibility: "hidden" }}>
       <div className="gm-toolbar pointer-events-auto flex items-center gap-1 rounded-2xl border-2 border-[#e7d5c0] bg-[#fffbf5]/95 p-1 shadow-[0_6px_16px_rgba(63,46,33,.3)]">

@@ -34,7 +34,17 @@ export type FurnitureStyle =
   | "trophy"
   | "fountain"
   | "peach_tree"
-  | "stage_vip";
+  | "stage_vip"
+  | "stair"
+  | "divider"
+  | "fence"
+  | "pillar"
+  | "bookshelf"
+  | "fireplace"
+  | "fridge"
+  | "sofa_booth"
+  | "hedge"
+  | "palm";
 
 export interface FurnitureDef {
   id: string;
@@ -108,6 +118,42 @@ export interface QuizQuestion {
 export type FloorPattern = "checker" | "plank" | "tile" | "diamond" | "tatami";
 export type WallPattern = "brick" | "stripe" | "plain" | "panel" | "shoji";
 export type StreetStyle = "viet" | "milktea" | "japanese" | "european";
+
+export type ExteriorSlot = "roof" | "wall" | "sign" | "door" | "awning" | "light";
+
+export interface ExteriorItemDef {
+  id: string;
+  slot: ExteriorSlot;
+  name: string;
+  description: string;
+  price: number;
+  unlockLevel: number;
+  colors: { main: string; top: string; accent: string };
+  decorBonus: number;
+}
+
+export interface ExteriorState {
+  roofId: string;
+  wallId: string;
+  signId: string;
+  doorId: string;
+  awningId: string;
+  lightId: string;
+  owned: string[];
+}
+
+export type FloorTilePattern = "flower" | "plank" | "checker" | "marble" | "terracotta" | "carpet" | "star" | "water";
+
+export interface FloorTileDef {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  unlockLevel: number;
+  pattern: FloorTilePattern;
+  colors: { a: string; b: string; line: string };
+  walkable: boolean;
+}
 
 export interface Palette {
   a: string;
@@ -218,6 +264,11 @@ export interface RestaurantView {
   tutorialStep: number;
   decorScore: number;
   layoutPresets: LayoutPreset[];
+  exterior: ExteriorState;
+  floors: number;
+  layoutFloor2: PlacedItem[];
+  floorTiles: Record<string, string>;
+  floorTilesFloor2: Record<string, string>;
 }
 
 export interface LayoutPreset {
@@ -336,7 +387,8 @@ export interface GameStateDTO {
 
 export interface VisitDTO {
   now: number;
-  restaurant: Omit<RestaurantView, "coins" | "exp" | "inventory" | "ingredients" | "weekExp" | "hireEarnings" | "tutorialStep" | "layoutPresets">;
+  restaurant: Omit<RestaurantView, "coins" | "exp" | "inventory" | "ingredients" | "weekExp" | "hireEarnings" | "tutorialStep" | "layoutPresets" | "exterior" | "floors" | "layoutFloor2" | "floorTiles" | "floorTilesFloor2"> &
+    Partial<Pick<RestaurantView, "exterior" | "floors" | "layoutFloor2" | "floorTiles" | "floorTilesFloor2">>;
   owner: string;
   hostUserId: string;
   cookSlots: CookSlotView[];

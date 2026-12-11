@@ -1193,7 +1193,17 @@ model GameRestaurant {
   /// Số liệu trọn đời và cờ hướng dẫn: { served, vip, pests, cleaned, achClaimed[], lastVipAt, tutReady, tutServe }
   stats          Json           @default("{}")
   /// Điểm trang trí của layout (bảng xếp hạng thẩm mỹ), cập nhật khi lưu quán / mở game
-  decorScore     Int            @default(0)
+  decorScore       Int            @default(0)
+  /// Ngoại thất mặt tiền: { roofId, wallId, signId, doorId, awningId, lightId, owned: string[] }
+  exterior         Json           @default("{}")
+  /// Số tầng hiện có (1 hoặc 2)
+  floors           Int            @default(1)
+  /// Nội thất đặt trên tầng 2: [{ uid, itemId, gx, gy, rot }]
+  layoutFloor2     Json           @default("[]")
+  /// Lát gạch theo từng ô tầng 1: { "x,y": floorTileId }
+  floorTiles       Json           @default("{}")
+  /// Lát gạch theo từng ô tầng 2: { "x,y": floorTileId }
+  floorTilesFloor2 Json           @default("{}")
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   cookSlots      GameCookSlot[]

@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { hit } from "@/lib/rate-limit";
+import { normalizeExterior, parseFloorTiles } from "../data/exterior";
 import { FURNITURE } from "../data/furniture";
 import { STARTER_INGREDIENTS } from "../data/ingredients";
 import { levelDef, levelForExp, OFFLINE_MAX_HOURS, QUIZ_PER_DAY } from "../data/levels";
@@ -145,6 +146,11 @@ export function restaurantView(r: RestaurantRow): RestaurantView {
     tutorialStep: r.tutorialStep,
     decorScore: r.decorScore,
     layoutPresets: parsePresets(r.layoutPresets),
+    exterior: normalizeExterior(r.exterior),
+    floors: Math.max(1, Math.min(2, r.floors || 1)),
+    layoutFloor2: parseLayout(r.layoutFloor2),
+    floorTiles: parseFloorTiles(r.floorTiles, r.gridSize),
+    floorTilesFloor2: parseFloorTiles(r.floorTilesFloor2, r.gridSize),
   };
 }
 
@@ -376,7 +382,7 @@ export async function settle(tx: Tx, rIn: RestaurantRow, now: Date): Promise<{ r
     patch.dishOfDayId = pool[h % pool.length]?.id ?? null;
     patch.dishOfDayDate = day;
   }
-  const decor = decorScore(parseLayout(r.layout));
+  const decor = decorScore(parseLayout(r.layout), parseLayout(r.layoutFloor2), normalizeExterior(r.exterior));
   if (decor !== r.decorScore) patch.decorScore = decor;
   if (r.tutorialStep < TUTORIAL_DONE && r.tutorialStep === 0 && !parseStats(r.stats).newbie && (r.level > 1 || r.exp > 0)) patch.tutorialStep = TUTORIAL_DONE;
   if (Object.keys(patch).length) r = await tx.gameRestaurant.update({ where: { id: r.id }, data: patch });

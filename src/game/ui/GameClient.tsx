@@ -6,16 +6,16 @@ import { FURNITURE } from "../data/furniture";
 import { ACHIEVEMENT_BY_ID, TUTORIAL_DONE, TUTORIAL_STEPS } from "../data/quests";
 import type { DailyReward, FriendsDTO, GameStateDTO, GuestbookEntry, Outfit, PlacedItem, QuizView, StaffRole, StallItem, TradeView, VisitAction, VisitDTO } from "../data/types";
 import { rotNext } from "../engine/iso";
-import { firstFreeSpot, placementOk, validateLayout } from "../engine/pathfinding";
-import { applyPreset, newUid, starsOf, storeAll, type Owned } from "../engine/rules";
-import { GameRenderer, type RendererCallbacks, type TapInfo } from "../engine/renderer";
+import { firstFreeSpot, placementOk, validateFloor2Layout, validateLayout } from "../engine/pathfinding";
+import { applyPreset, newUid, starsOf, storeAll } from "../engine/rules";
+import { GameRenderer, type DayNightMode, type FloorViewMode, type RendererCallbacks, type TapInfo } from "../engine/renderer";
 import { Simulation, type SimDrain, type SimEvent, type SimStatus } from "../engine/simulation";
 import { sound, type Sfx } from "../engine/sound";
 import { api, errText, fmt, type LiveRes } from "./api";
 import { GameSplash } from "./GameSplash";
-import { Dock, Hint, Modal, Toast, TopHud, TutorialBanner, VisitBanner, ZoomControls, type DockId } from "./Hud";
+import { Dock, FloorNightControls, Hint, Modal, Toast, TopHud, TutorialBanner, VisitBanner, ZoomControls, type DockId } from "./Hud";
 import { flyReward } from "./magnet";
-import { BuildPanel, BuildToolbar, MenuPanel, StaffPanel, type Draft } from "./panels";
+import { BuildPanel, BuildToolbar, MenuPanel, StaffPanel, type Draft, type PrevFull } from "./panels";
 import { FeedPopover, MysteryGiftModal, QuestsPanel, RewardModal } from "./quests";
 import { GuestbookList, PantryPanel, QuizModal, SocialPanel, type QuizResult } from "./social";
 
@@ -79,6 +79,8 @@ export default function GameClient() {
   const [friends, setFriends] = useState<FriendsDTO | null>(null);
   const [trades, setTrades] = useState<TradeView[] | null>(null);
   const [quiz, setQuiz] = useState<{ question: QuizView | null; result: QuizResult | null } | null>(null);
+  const [floorView, setFloorView] = useState<FloorViewMode>("both");
+  const [dayNight, setDayNight] = useState<DayNightMode>("auto");
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [coinBump, setCoinBump] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -136,6 +138,7 @@ export default function GameClient() {
           onDragStart: (t) => handlers.current.onDragStart?.(t) ?? false,
           onDragMove: (c) => handlers.current.onDragMove?.(c),
           onDragEnd: (c) => handlers.current.onDragEnd?.(c),
+          onPaintTile: (c) => handlers.current.onPaintTile?.(c),
           onReward: (kind, x, y) => handlers.current.onReward?.(kind, x, y),
         });
         setPixiReady(true);
@@ -193,7 +196,12 @@ export default function GameClient() {
       prev.restaurant.wallTheme !== r.wallTheme ||
       prev.restaurant.floorTheme !== r.floorTheme ||
       prev.restaurant.name !== r.name ||
+      prev.restaurant.floors !== r.floors ||
       starsOf(prev.restaurant.popularity) !== starsOf(r.popularity) ||
+      JSON.stringify(prev.restaurant.exterior) !== JSON.stringify(r.exterior) ||
+      JSON.stringify(prev.restaurant.floorTiles) !== JSON.stringify(r.floorTiles) ||
+      JSON.stringify(prev.restaurant.floorTilesFloor2) !== JSON.stringify(r.floorTilesFloor2) ||
+      JSON.stringify(prev.restaurant.layoutFloor2) !== JSON.stringify(r.layoutFloor2) ||
       JSON.stringify(prev.restaurant.layout) !== JSON.stringify(r.layout);
     const next = prev ? { ...prev, restaurant: r, cookSlots: res.cookSlots, staff: res.staff, quests: res.quests ?? prev.quests } : prev;
     gameRef.current = next;
@@ -303,12 +311,19 @@ export default function GameClient() {
     if (!g) return;
     if (mode === "build" && draft) {
       r.setHints(false);
-      const layout = draft.dragging ? draft.layout.filter((i) => i.uid !== draft.dragging) : draft.layout;
+      const layout = draft.activeFloor === 1 && draft.dragging ? draft.layout.filter((i) => i.uid !== draft.dragging) : draft.layout;
+      const layoutFloor2 = draft.activeFloor === 2 && draft.dragging ? draft.layoutFloor2.filter((i) => i.uid !== draft.dragging) : draft.layoutFloor2;
+      const activeList = draft.activeFloor === 2 ? draft.layoutFloor2 : draft.layout;
       r.setScene({
         gridSize: g.restaurant.gridSize,
         layout,
+        layoutFloor2,
         wallTheme: draft.wallTheme,
         floorTheme: draft.floorTheme,
+        floorTiles: draft.floorTiles,
+        floorTilesFloor2: draft.floorTilesFloor2,
+        exterior: draft.exterior,
+        floors: g.restaurant.floors,
         name: g.restaurant.name,
         stars: starsOf(g.restaurant.popularity),
         litter: false,
@@ -320,7 +335,9 @@ export default function GameClient() {
       r.setBuild({
         selectedUid: draft.selected,
         ghost: draft.ghost,
-        ghostValid: draft.ghost ? placementOk(g.restaurant.gridSize, draft.layout, draft.ghost) : false,
+        ghostValid: draft.ghost ? placementOk(g.restaurant.gridSize, activeList, draft.ghost) : false,
+        activeFloor: draft.activeFloor,
+        paintTileId: draft.paintTileId,
       });
       return;
     }
@@ -613,8 +630,20 @@ export default function GameClient() {
 
   /* ───────── Trang trí ───────── */
 
-  const prevOwned: Owned | null = useMemo(
-    () => (game ? { layout: game.restaurant.layout, inventory: game.restaurant.inventory, wallTheme: game.restaurant.wallTheme, floorTheme: game.restaurant.floorTheme } : null),
+  const prevOwned: PrevFull | null = useMemo(
+    () =>
+      game
+        ? {
+            layout: game.restaurant.layout,
+            layoutFloor2: game.restaurant.layoutFloor2,
+            inventory: game.restaurant.inventory,
+            wallTheme: game.restaurant.wallTheme,
+            floorTheme: game.restaurant.floorTheme,
+            floorTiles: game.restaurant.floorTiles,
+            floorTilesFloor2: game.restaurant.floorTilesFloor2,
+            exterior: game.restaurant.exterior,
+          }
+        : null,
     [game],
   );
 
@@ -624,9 +653,15 @@ export default function GameClient() {
     if (!g) return;
     setDraft({
       layout: g.restaurant.layout.map((i) => ({ ...i })),
+      layoutFloor2: g.restaurant.layoutFloor2.map((i) => ({ ...i })),
       inventory: g.restaurant.inventory.map((i) => ({ ...i })),
       wallTheme: g.restaurant.wallTheme,
       floorTheme: g.restaurant.floorTheme,
+      floorTiles: { ...g.restaurant.floorTiles },
+      floorTilesFloor2: { ...g.restaurant.floorTilesFloor2 },
+      exterior: { ...g.restaurant.exterior, owned: [...g.restaurant.exterior.owned] },
+      activeFloor: 1,
+      paintTileId: null,
       selected: null,
       ghost: null,
       dragging: null,
@@ -638,20 +673,37 @@ export default function GameClient() {
   const leaveBuild = () => {
     setDraft(null);
     setMode("play");
+    rendererRef.current?.setFloorView(floorView);
     setSceneKey((k) => k + 1);
   };
 
   const gridSize = game?.restaurant.gridSize ?? 8;
-  const buildErrors = useMemo(() => (draft ? validateLayout(gridSize, draft.layout).errors : []), [draft, gridSize]);
+  const buildErrors = useMemo(() => {
+    if (!draft) return [];
+    const e1 = validateLayout(gridSize, draft.layout, draft.floorTiles).errors;
+    const e2 = (game?.restaurant.floors ?? 1) >= 2 ? validateFloor2Layout(gridSize, draft.layoutFloor2).errors : [];
+    return [...e1, ...e2];
+  }, [draft, gridSize, game?.restaurant.floors]);
 
   const saveBuild = () => {
     if (!draft) return;
     void run(
-      () => api<LiveRes & { cost: { buy: number; refund: number; themes: number } }>("layout", { layout: draft.layout, inventory: draft.inventory, wallTheme: draft.wallTheme, floorTheme: draft.floorTheme }),
+      () =>
+        api<LiveRes & { cost: { buy: number; refund: number; themes: number } }>("layout", {
+          layout: draft.layout,
+          layoutFloor2: draft.layoutFloor2,
+          inventory: draft.inventory,
+          wallTheme: draft.wallTheme,
+          floorTheme: draft.floorTheme,
+          floorTiles: draft.floorTiles,
+          floorTilesFloor2: draft.floorTilesFloor2,
+          exterior: draft.exterior,
+        }),
       (res) => {
         applyLive(res);
         setDraft(null);
         setMode("play");
+        rendererRef.current?.setFloorView(floorView);
         setSceneKey((k) => k + 1);
         sound.play("place");
         return "Đã lưu quán";
@@ -659,16 +711,51 @@ export default function GameClient() {
     );
   };
 
+  const unlockFloor2 = () =>
+    run(
+      () => api<LiveRes>("layout", { action: "unlock_floor2" }),
+      (res) => {
+        applyLive(res);
+        sound.play("levelup");
+        const r = res.restaurant;
+        setFloorView("both");
+        setDraft({
+          layout: r.layout.map((i) => ({ ...i })),
+          layoutFloor2: r.layoutFloor2.map((i) => ({ ...i })),
+          inventory: r.inventory.map((i) => ({ ...i })),
+          wallTheme: r.wallTheme,
+          floorTheme: r.floorTheme,
+          floorTiles: { ...r.floorTiles },
+          floorTilesFloor2: { ...r.floorTilesFloor2 },
+          exterior: { ...r.exterior, owned: [...r.exterior.owned] },
+          activeFloor: 2,
+          paintTileId: null,
+          selected: null,
+          ghost: null,
+          dragging: null,
+        });
+        return "Đã mở khóa Tầng 2! Tặng kèm Cầu thang gỗ trong kho.";
+      },
+    );
+
   const storeAllDraft = () => {
     const busyStoves = new Set((gameRef.current?.cookSlots ?? []).filter((c) => !c.stoveUid.startsWith("ctr:")).map((c) => c.stoveUid));
-    setDraft((d) => (d ? { ...d, ...storeAll(d, busyStoves), selected: null, ghost: null, dragging: null } : d));
+    setDraft((d) => {
+      if (!d) return d;
+      const stored = storeAll({ layout: [...d.layout, ...d.layoutFloor2], inventory: d.inventory }, busyStoves);
+      return { ...d, layout: stored.layout, layoutFloor2: [], inventory: stored.inventory, selected: null, ghost: null, dragging: null };
+    });
     sound.play("place");
   };
 
   const applyPresetDraft = (slot: number) => {
     const p = gameRef.current?.restaurant.layoutPresets[slot];
     if (!p) return;
-    setDraft((d) => (d ? { ...d, ...applyPreset(d, p.layout, gridSize), wallTheme: p.wallTheme, floorTheme: p.floorTheme, selected: null, ghost: null, dragging: null } : d));
+    setDraft((d) => {
+      if (!d) return d;
+      const applied = applyPreset({ layout: [...d.layout, ...d.layoutFloor2], inventory: d.inventory }, p.layout, gridSize);
+      return { ...d, layout: applied.layout, layoutFloor2: [], inventory: applied.inventory, wallTheme: p.wallTheme, floorTheme: p.floorTheme, selected: null, ghost: null, dragging: null };
+    });
     sound.play("place");
     say(`Đã bày theo mẫu "${p.name}". Bấm Lưu quán để giữ.`, "info");
   };
@@ -682,7 +769,19 @@ export default function GameClient() {
         applyLive(res);
         sound.play("levelup");
         const r = res.restaurant;
-        setDraft({ layout: r.layout.map((i) => ({ ...i })), inventory: r.inventory.map((i) => ({ ...i })), wallTheme: r.wallTheme, floorTheme: r.floorTheme, selected: null, ghost: null, dragging: null });
+        setDraft((d) =>
+          d
+            ? {
+                ...d,
+                layout: r.layout.map((i) => ({ ...i })),
+                layoutFloor2: r.layoutFloor2.map((i) => ({ ...i })),
+                inventory: r.inventory.map((i) => ({ ...i })),
+                selected: null,
+                ghost: null,
+                dragging: null,
+              }
+            : d,
+        );
         return `Sàn đã mở rộng thành ${res.expanded}×${res.expanded}`;
       },
     );
@@ -691,12 +790,15 @@ export default function GameClient() {
     sound.play("place");
     setDraft((d) => {
       if (!d) return d;
-      const spot = firstFreeSpot(gridSize, d.layout, item);
+      const list = d.activeFloor === 2 ? d.layoutFloor2 : d.layout;
+      const spot = firstFreeSpot(gridSize, list, item);
       if (!spot) {
         say("Sàn hết chỗ, đã cất vào kho", "info");
         return { ...d, inventory: [...d.inventory, { uid: item.uid, itemId: item.itemId }] };
       }
-      return { ...d, layout: [...d.layout, spot], selected: spot.uid };
+      return d.activeFloor === 2
+        ? { ...d, layoutFloor2: [...d.layoutFloor2, spot], selected: spot.uid }
+        : { ...d, layout: [...d.layout, spot], selected: spot.uid };
     });
   };
 
@@ -712,27 +814,36 @@ export default function GameClient() {
   const rotateSel = () =>
     setDraft((d) => {
       if (!d?.selected) return d;
-      const it = d.layout.find((i) => i.uid === d.selected);
+      const list = d.activeFloor === 2 ? d.layoutFloor2 : d.layout;
+      const it = list.find((i) => i.uid === d.selected);
       if (!it) return d;
       const next = { ...it, rot: rotNext(it.rot) };
-      if (!placementOk(gridSize, d.layout, next)) {
+      if (!placementOk(gridSize, list, next)) {
         say("Không đủ chỗ để xoay ở đây", "err");
         return d;
       }
-      return { ...d, layout: d.layout.map((i) => (i.uid === it.uid ? next : i)) };
+      const mapped = list.map((i) => (i.uid === it.uid ? next : i));
+      return d.activeFloor === 2 ? { ...d, layoutFloor2: mapped } : { ...d, layout: mapped };
     });
 
   const storeSel = () =>
     setDraft((d) => {
-      const it = d?.layout.find((i) => i.uid === d.selected);
-      if (!d || !it) return d;
-      return { ...d, layout: d.layout.filter((i) => i.uid !== it.uid), inventory: [...d.inventory, { uid: it.uid, itemId: it.itemId }], selected: null };
+      if (!d?.selected) return d;
+      const list = d.activeFloor === 2 ? d.layoutFloor2 : d.layout;
+      const it = list.find((i) => i.uid === d.selected);
+      if (!it) return d;
+      const filtered = list.filter((i) => i.uid !== it.uid);
+      return d.activeFloor === 2
+        ? { ...d, layoutFloor2: filtered, inventory: [...d.inventory, { uid: it.uid, itemId: it.itemId }], selected: null }
+        : { ...d, layout: filtered, inventory: [...d.inventory, { uid: it.uid, itemId: it.itemId }], selected: null };
     });
 
   const sellSel = () =>
     setDraft((d) => {
       if (!d?.selected) return d;
-      return { ...d, layout: d.layout.filter((i) => i.uid !== d.selected), selected: null };
+      return d.activeFloor === 2
+        ? { ...d, layoutFloor2: d.layoutFloor2.filter((i) => i.uid !== d.selected), selected: null }
+        : { ...d, layout: d.layout.filter((i) => i.uid !== d.selected), selected: null };
     });
 
   /* ───────── Tay chạm vào canvas ───────── */
@@ -770,7 +881,8 @@ export default function GameClient() {
       },
       onDragStart: (t: TapInfo) => {
         if (mode !== "build" || !draft || !t.itemUid || t.itemUid !== draft.selected) return false;
-        const it = draft.layout.find((i) => i.uid === t.itemUid);
+        const list = draft.activeFloor === 2 ? draft.layoutFloor2 : draft.layout;
+        const it = list.find((i) => i.uid === t.itemUid);
         if (!it) return false;
         setDraft((d) => (d ? { ...d, dragging: it.uid, ghost: { ...it } } : d));
         return true;
@@ -787,9 +899,29 @@ export default function GameClient() {
         setDraft((d) => {
           if (!d?.dragging) return d;
           const gh = d.ghost;
-          const ok = !!gh && placementOk(gridSize, d.layout, gh);
+          const list = d.activeFloor === 2 ? d.layoutFloor2 : d.layout;
+          const ok = !!gh && placementOk(gridSize, list, gh);
           if (ok) sound.play("place");
-          return { ...d, layout: ok && gh ? d.layout.map((i) => (i.uid === d.dragging ? gh : i)) : d.layout, ghost: null, dragging: null };
+          const mapped = ok && gh ? list.map((i) => (i.uid === d.dragging ? gh : i)) : list;
+          return d.activeFloor === 2
+            ? { ...d, layoutFloor2: mapped, ghost: null, dragging: null }
+            : { ...d, layout: mapped, ghost: null, dragging: null };
+        }),
+      onPaintTile: (c) =>
+        setDraft((d) => {
+          if (!d || d.paintTileId === null) return d;
+          if (c.gx < 0 || c.gy < 0 || c.gx >= gridSize || c.gy >= gridSize) return d;
+          const k = `${c.gx},${c.gy}`;
+          const curTiles = d.activeFloor === 2 ? d.floorTilesFloor2 : d.floorTiles;
+          const nextTiles = { ...curTiles };
+          if (d.paintTileId === "") {
+            if (!(k in nextTiles)) return d;
+            delete nextTiles[k];
+          } else {
+            if (nextTiles[k] === d.paintTileId) return d;
+            nextTiles[k] = d.paintTileId;
+          }
+          return d.activeFloor === 2 ? { ...d, floorTilesFloor2: nextTiles } : { ...d, floorTiles: nextTiles };
         }),
       onReward: (kind, x, y) => {
         if (modeRef.current === "play") magnet(kind, x, y);
@@ -921,6 +1053,19 @@ export default function GameClient() {
             />
           )}
           <ZoomControls onIn={() => rendererRef.current?.zoomBy(1.2)} onOut={() => rendererRef.current?.zoomBy(1 / 1.2)} onFit={() => rendererRef.current?.fit()} />
+          <FloorNightControls
+            hasFloor2={(mode === "visit" ? (visit?.restaurant.floors ?? 1) : game.restaurant.floors) >= 2}
+            floorView={floorView}
+            onFloorView={(v) => {
+              setFloorView(v);
+              rendererRef.current?.setFloorView(v);
+            }}
+            dayNight={dayNight}
+            onDayNight={(v) => {
+              setDayNight(v);
+              rendererRef.current?.setDayNight(v);
+            }}
+          />
           {mode !== "visit" && !(mode === "build" && draft) && <Dock active={dockActive} onPick={onDock} badge={{ menu: (hud.status?.readyStoves ?? 0) > 0, staff: (hud.status?.sleeping ?? 0) > 0 }} />}
           <Hint text={hint} />
 
@@ -1001,6 +1146,7 @@ export default function GameClient() {
               prev={prevOwned}
               level={game.restaurant.level}
               coins={game.restaurant.coins}
+              floors={game.restaurant.floors}
               errors={buildErrors}
               busy={busy}
               onBuy={buy}
@@ -1008,6 +1154,22 @@ export default function GameClient() {
               onTheme={(kind, id) =>
                 setDraft((d) => (d ? { ...d, ...(kind === "floor" ? { floorTheme: id } : kind === "wall" ? { wallTheme: id } : { wallTheme: id, floorTheme: id }) } : d))
               }
+              onExterior={(slot, id) =>
+                setDraft((d) =>
+                  d
+                    ? {
+                        ...d,
+                        exterior: {
+                          ...d.exterior,
+                          ...(slot === "roof" ? { roofId: id } : slot === "wall" ? { wallId: id } : slot === "sign" ? { signId: id } : slot === "door" ? { doorId: id } : slot === "awning" ? { awningId: id } : { lightId: id }),
+                        },
+                      }
+                    : d,
+                )
+              }
+              onPaintMode={(paintTileId) => setDraft((d) => (d ? { ...d, paintTileId, selected: null } : d))}
+              onSwitchFloor={(activeFloor) => setDraft((d) => (d ? { ...d, activeFloor, selected: null, ghost: null, dragging: null } : d))}
+              onUnlockFloor2={() => void unlockFloor2()}
               onDeselect={() => setDraft((d) => (d ? { ...d, selected: null } : d))}
               onSave={saveBuild}
               onCancel={leaveBuild}
