@@ -4,6 +4,7 @@ import { RECIPES } from "../data/recipes";
 import { themeDef } from "../data/themes";
 import type { FurnitureDef, PlacedItem, RecipeDef, SimCustomer, SimStaff, ThemeDef } from "../data/types";
 import { Chibi, lookKey, type CharacterLook } from "./characterRenderer";
+import { staffBase } from "./look";
 import { cellKey, cellsOf, footprint, gridToScreen, screenToGrid, zOf, type Cell } from "./iso";
 import { seatsOf } from "./pathfinding";
 import type { Simulation } from "./simulation";
@@ -42,6 +43,8 @@ export interface TapInfo {
   gy: number;
   itemUid: string | null;
   staffId: string | null;
+  /** Chuột dưới điểm chạm (chạm để đuổi) */
+  pestId: number | null;
 }
 
 export interface RendererCallbacks {
@@ -56,7 +59,7 @@ export interface RendererCallbacks {
 
 /** Nguồn hạt hiệu ứng (tọa độ world) */
 interface Emitter {
-  kind: "smoke" | "glow" | "bubbles" | "notes" | "candle";
+  kind: "smoke" | "glow" | "bubbles" | "notes" | "candle" | "sparkle" | "spray" | "petals";
   x: number;
   y: number;
   seed: number;
@@ -175,6 +178,10 @@ const HEIGHT: Record<FurnitureDef["style"], number> = {
   jukebox: 52,
   lantern: 58,
   aquarium: 46,
+  trophy: 50,
+  fountain: 50,
+  peach_tree: 72,
+  stage_vip: 10,
 };
 
 /* ───────── Món ăn ───────── */
@@ -230,6 +237,17 @@ function drawDirtyPlate(g: Graphics, x: number, y: number) {
 function drawCoin(g: Graphics, x: number, y: number, r = 6) {
   g.circle(x, y, r).fill(0xfacc15).stroke({ width: 1.5, color: 0xb45309 });
   g.circle(x, y, r * 0.55).stroke({ width: 1, color: 0xca8a04 });
+}
+
+/** Tia lấp lánh bốn cánh */
+function drawSpark(g: Graphics, x: number, y: number, r: number, color: number, alpha = 1) {
+  g.poly([x, y - r, x + r * 0.28, y - r * 0.28, x + r, y, x + r * 0.28, y + r * 0.28, x, y + r, x - r * 0.28, y + r * 0.28, x - r, y, x - r * 0.28, y - r * 0.28]).fill({ color, alpha });
+}
+
+/** Vương miện nhỏ (món đặc biệt) */
+function drawCrown(g: Graphics, x: number, y: number, s = 1) {
+  g.poly([x - 7 * s, y + 4 * s, x - 8 * s, y - 4 * s, x - 3.5 * s, y, x, y - 6 * s, x + 3.5 * s, y, x + 8 * s, y - 4 * s, x + 7 * s, y + 4 * s]).fill(0xfacc15).stroke({ width: 1.2, color: 0xa16207 });
+  g.circle(x, y + 1.5 * s, 1.3 * s).fill(0xe11d48);
 }
 
 function drawStar(g: Graphics, x: number, y: number, r = 7, color = 0xe11d48) {
@@ -509,6 +527,87 @@ function drawFish(g: Graphics, def: FurnitureDef, pc: Piece, t: number) {
   }
 }
 
+/* ───────── Đồ thành tựu (chỉ nhận qua thành tựu) ───────── */
+
+/** Cúp vàng trên bục gỗ */
+function drawTrophy(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.26);
+  prism(g, b, 0, 16, shade(def.colors.main, 1.2), def.colors.main);
+  const c = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const base = P(c.x, c.y, 16);
+  const gold = hex(def.colors.top);
+  g.roundRect(base.x - 7, base.y - 5, 14, 5, 1.5).fill(shade(gold, 0.8)).stroke({ width: 1, color: OUTLINE, alpha: 0.5 });
+  g.rect(base.x - 1.6, base.y - 13, 3.2, 8).fill(shade(gold, 0.85));
+  const cup = { x: base.x, y: base.y - 22 };
+  g.poly([cup.x - 10, cup.y - 10, cup.x + 10, cup.y - 10, cup.x + 6, cup.y + 6, cup.x - 6, cup.y + 6]).fill(gold).stroke({ width: 1, color: OUTLINE, alpha: 0.55 });
+  for (const sx of [-1, 1]) g.moveTo(cup.x + sx * 9, cup.y - 7).quadraticCurveTo(cup.x + sx * 16, cup.y - 4, cup.x + sx * 7, cup.y + 3).stroke({ width: 2, color: shade(gold, 0.85) });
+  g.ellipse(cup.x, cup.y - 10, 10, 2.6).fill(shade(gold, 1.15));
+  g.poly([cup.x - 6, cup.y - 7, cup.x - 3, cup.y - 7, cup.x - 4, cup.y + 3, cup.x - 6, cup.y + 3]).fill({ color: 0xffffff, alpha: 0.45 });
+  drawStar(g, cup.x + 1, cup.y - 1, 4, 0xfef9c3);
+}
+
+/** Đài phun nước hai tầng, vẽ theo từng ô (bồn) + tháp giữa ở ô giáp tâm */
+function drawFountain(g: Graphics, def: FurnitureDef, pc: Piece, center: { x: number; y: number }) {
+  const b = pc.box(0.08);
+  prism(g, b, 0, 12, def.colors.main, def.colors.main);
+  const inner: Box = { x: b.x + (pc.edge.x0 ? 0.1 : 0), y: b.y + (pc.edge.y0 ? 0.1 : 0), w: b.w - (pc.edge.x0 ? 0.1 : 0) - (pc.edge.x1 ? 0.1 : 0), h: b.h - (pc.edge.y0 ? 0.1 : 0) - (pc.edge.y1 ? 0.1 : 0) };
+  rhombus(g, inner, 12.2, def.colors.accent, 0.85);
+  rhombus(g, { x: inner.x + 0.08, y: inner.y + 0.08, w: inner.w - 0.16, h: inner.h - 0.16 }, 12.3, def.colors.top, 0.45);
+  // Tháp giữa nằm ở góc trong của ô này; chỉ vẽ ở ô có góc (x1,y1) chạm tâm để không vẽ lặp
+  if (Math.abs(pc.cell.gx + 1 - center.x) < 0.01 && Math.abs(pc.cell.gy + 1 - center.y) < 0.01) {
+    prism(g, { x: center.x - 0.12, y: center.y - 0.12, w: 0.24, h: 0.24 }, 12, 34, def.colors.top, def.colors.main);
+    ellipseAt(g, center.x, center.y, 34, 18, 8, shade(def.colors.main, 0.9));
+    ellipseAt(g, center.x, center.y, 35, 15, 6.5, def.colors.accent);
+    prism(g, { x: center.x - 0.05, y: center.y - 0.05, w: 0.1, h: 0.1 }, 35, 46, def.colors.top, def.colors.main);
+    const t = P(center.x, center.y, 48);
+    g.circle(t.x, t.y, 3.6).fill(0xe0f2fe).stroke({ width: 1, color: OUTLINE, alpha: 0.4 });
+  }
+}
+
+/** Cây đào trong chậu, hoa hồng và bao lì xì đỏ */
+function drawPeachTree(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const b = pc.box(0.28);
+  prism(g, b, 0, 14, 0xfacc15, 0xb91c1c);
+  const c = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const root = P(c.x, c.y, 14);
+  const trunk = hex(def.colors.main);
+  g.moveTo(root.x, root.y).quadraticCurveTo(root.x - 6, root.y - 20, root.x - 2, root.y - 36).stroke({ width: 3.4, color: trunk });
+  g.moveTo(root.x - 3, root.y - 22).quadraticCurveTo(root.x + 8, root.y - 30, root.x + 12, root.y - 44).stroke({ width: 2.2, color: trunk });
+  g.moveTo(root.x - 2, root.y - 34).quadraticCurveTo(root.x - 12, root.y - 42, root.x - 14, root.y - 52).stroke({ width: 1.8, color: trunk });
+  const blossoms: [number, number, number][] = [
+    [-14, -52, 0], [-8, -46, 1], [-3, -40, 0], [4, -36, 1], [12, -44, 0], [8, -52, 1], [-2, -56, 0], [16, -38, 1], [-12, -40, 1], [2, -48, 0], [-18, -46, 0], [10, -30, 0],
+  ];
+  for (const [dx, dy, k] of blossoms) {
+    const col = k ? hex(def.colors.accent) : hex(def.colors.top);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.circle(root.x + dx + Math.round(Math.cos(a) * 25) / 10, root.y + dy + Math.round(Math.sin(a) * 25) / 10, 2).fill(col);
+    }
+    g.circle(root.x + dx, root.y + dy, 1.1).fill(0xfde047);
+  }
+  for (const [dx, dy] of [
+    [-6, -30],
+    [9, -40],
+  ]) {
+    g.moveTo(root.x + dx, root.y + dy - 4).lineTo(root.x + dx, root.y + dy).stroke({ width: 0.8, color: 0xb45309 });
+    g.roundRect(root.x + dx - 2.6, root.y + dy, 5.2, 7, 1).fill(0xdc2626).stroke({ width: 0.8, color: 0xfacc15 });
+  }
+}
+
+/** Sân khấu tròn thấp có đèn viền và ngôi sao (đi qua được như thảm) */
+function drawStageVip(g: Graphics, def: FurnitureDef, pc: Piece) {
+  const c = { x: pc.cell.gx + 0.5, y: pc.cell.gy + 0.5 };
+  ellipseAt(g, c.x, c.y, 0, 30, 15, shade(def.colors.main, 0.7));
+  ellipseAt(g, c.x, c.y, 4, 30, 15, def.colors.main);
+  ellipseAt(g, c.x, c.y, 5, 26, 13, def.colors.top);
+  const p = P(c.x, c.y, 5);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g.circle(p.x + Math.round(Math.cos(a) * 280) / 10, p.y + Math.round(Math.sin(a) * 140) / 10, 1.6).fill(i % 2 ? hex(def.colors.accent) : 0xffffff);
+  }
+  drawStar(g, p.x, p.y, 9, hex(def.colors.accent));
+}
+
 /* ───────── Vỉa hè chung: đèn đường, chậu hoa ───────── */
 
 function drawStreetLamp(g: Graphics, gx: number, gy: number) {
@@ -635,14 +734,6 @@ function drawStreetProp(g: Graphics, style: ThemeDef["street"]["style"], accent:
 
 /* ───────── Nhân vật (xem characterRenderer.ts) ───────── */
 
-const STAFF_SKINS = ["#f1c29b", "#e8b48a", "#f6d3b3", "#d39b72", "#fbe0c8"];
-const STAFF_HAIRS = ["#1c1917", "#3f2a1d", "#5b3a29", "#1e1b4b", "#7c2d12"];
-
-function seedOf(s: string) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
 
 /* ───────── Renderer ───────── */
 
@@ -663,6 +754,8 @@ export class GameRenderer {
   private sun = new Graphics();
   /** Hạt hiệu ứng vẽ lại mỗi khung hình */
   private fx = new Graphics();
+  /** Quầng VIP và chuột (vẽ lại mỗi khung hình, nằm trên sàn dưới hiệu ứng) */
+  private critters = new Graphics();
   /** Vòng sáng dưới đồ đang chọn ở chế độ trang trí */
   private selGlow = new Graphics();
   private emitters: Emitter[] = [];
@@ -698,7 +791,7 @@ export class GameRenderer {
     this.cb = cb;
     this.objects.sortableChildren = true;
     this.world.addChild(this.ground, this.walls, this.contact, this.grid, this.selGlow, this.objects, this.sun, this.overlay);
-    this.overlay.addChild(this.fx);
+    this.overlay.addChild(this.critters, this.fx);
     this.sun.eventMode = "none";
     preloadDishTextures(Object.keys(RECIPES));
     app.stage.addChild(this.world);
@@ -817,7 +910,7 @@ export class GameRenderer {
 
   /** Bóng mềm dưới chân đồ: vệt đậm sát đáy + quầng nhạt lệch về phải (nắng từ trái) */
   private contactShadow(def: FurnitureDef, pc: Piece) {
-    if (def.kind === "door" || def.style === "mat") return;
+    if (def.kind === "door" || def.style === "mat" || def.style === "stage_vip") return;
     const g = this.contact;
     const ins = def.kind === "chair" ? 0.2 : def.style === "lamp" || def.style === "lantern" ? 0.3 : 0.06;
     const b = pc.box(ins);
@@ -851,6 +944,18 @@ export class GameRenderer {
         break;
       case "table_long":
         if (def.id === "table_vip") this.emitters.push({ kind: "candle", ...at(35), seed, color: 0xfde68a });
+        break;
+      case "trophy":
+        this.emitters.push({ kind: "sparkle", ...at(40), seed, color: 0xfde68a });
+        break;
+      case "fountain":
+        this.emitters.push({ kind: "spray", ...at(48), seed, color: 0xe0f2fe });
+        break;
+      case "peach_tree":
+        this.emitters.push({ kind: "petals", ...at(56), seed, color: hex(def.colors.top) });
+        break;
+      case "stage_vip":
+        this.emitters.push({ kind: "notes", ...at(30), seed, color: hex(def.colors.accent) });
         break;
     }
   }
@@ -925,6 +1030,16 @@ export class GameRenderer {
         return drawLantern(g, def, pc);
       case "aquarium":
         return drawAquarium(g, def, pc);
+      case "trophy":
+        return drawTrophy(g, def, pc);
+      case "fountain": {
+        const { w, h } = footprint(def, item.rot);
+        return drawFountain(g, def, pc, { x: item.gx + w / 2, y: item.gy + h / 2 });
+      }
+      case "peach_tree":
+        return drawPeachTree(g, def, pc);
+      case "stage_vip":
+        return drawStageVip(g, def, pc);
     }
   }
 
@@ -1303,6 +1418,14 @@ export class GameRenderer {
             dyn.roundRect(bp.x - 20, bp.y - 4, 40, 8, 4).fill({ color: 0x1c1917, alpha: 0.6 });
             dyn.roundRect(bp.x - 19, bp.y - 3, 38 * prog, 6, 3).fill(0xf59e0b);
           }
+          if (slot.queuedRecipeId) {
+            // Món xếp hàng nấu tiếp: đĩa nhỏ trong vòng trắng
+            const q = P(c.x + 0.62, c.y - 0.1, 50);
+            dyn.circle(q.x, q.y, 9).fill(0xffffff).stroke({ width: 1.5, color: 0x0d9488 });
+            drawDish(dyn, q.x, q.y + 1, RECIPES[slot.queuedRecipeId], 0.55);
+            dyn.circle(q.x + 7, q.y - 7, 3.6).fill(0x0d9488);
+            dyn.moveTo(q.x + 5.4, q.y - 7).lineTo(q.x + 8.6, q.y - 7).moveTo(q.x + 7, q.y - 8.6).lineTo(q.x + 7, q.y - 5.4).stroke({ width: 1.2, color: 0xffffff });
+          }
         } else if (this.hints && sim && !sim.readOnly) {
           const bp = P(c.x + 0.2, c.y - 0.2, 56);
           const pulse = 1 + Math.sin(this.time * 4) * 0.08;
@@ -1326,6 +1449,13 @@ export class GameRenderer {
           label.text = `${pile.left}`;
           label.position.set(base.x + 11, base.y - 18);
           label.visible = true;
+          if (pile.left <= 2 && !sim?.readOnly) {
+            // Sắp hết món: chấm than đỏ nhấp nháy
+            const ex = { x: base.x - 13, y: base.y - 24 - Math.abs(Math.sin(this.time * 5)) * 3 };
+            target.dyn.circle(ex.x, ex.y, 6.5).fill(0xef4444).stroke({ width: 1.5, color: 0xffffff });
+            target.dyn.roundRect(ex.x - 1.1, ex.y - 4, 2.2, 5, 1).fill(0xffffff);
+            target.dyn.circle(ex.x, ex.y + 3, 1.1).fill(0xffffff);
+          }
         }
       } else if (def.kind === "table") {
         for (const { dyn, piece } of it.pieces) {
@@ -1412,6 +1542,7 @@ export class GameRenderer {
     const g = this.fx;
     g.clear();
     const T = this.time;
+    this.drawCritters(T);
     for (const e of [...this.emitters, ...this.stoveEmitters]) {
       switch (e.kind) {
         case "smoke":
@@ -1453,6 +1584,33 @@ export class GameRenderer {
             g.circle(x, y, 1.2 + t * 1.4).stroke({ width: 1, color: 0xffffff, alpha: 0.85 * (1 - t * 0.6) });
           }
           break;
+        case "sparkle":
+          for (let i = 0; i < 3; i++) {
+            const t = (T * 0.6 + i / 3 + e.seed * 0.09) % 1;
+            const a = Math.sin(t * Math.PI);
+            const x = e.x + Math.sin(i * 2.4 + e.seed) * 12;
+            const y = e.y - 6 + Math.cos(i * 1.7 + e.seed) * 10;
+            drawSpark(g, x, y, 2 + a * 3, e.color, a);
+          }
+          break;
+        case "spray":
+          for (let i = 0; i < 8; i++) {
+            const t = (T * 0.9 + i / 8 + e.seed * 0.05) % 1;
+            const dir = ((i % 4) - 1.5) * 9;
+            const x = e.x + dir * t;
+            const y = e.y - Math.sin(t * Math.PI) * 14 + t * 20;
+            g.circle(x, y, 1.6).fill({ color: e.color, alpha: 0.9 * (1 - t * 0.6) });
+          }
+          break;
+        case "petals":
+          for (let i = 0; i < 4; i++) {
+            const t = (T * 0.18 + i / 4 + e.seed * 0.07) % 1;
+            const x = e.x - 14 + ((i * 23 + e.seed) % 30) + Math.sin(t * 8 + i) * 5;
+            const y = e.y + t * 50;
+            const a = t < 0.1 ? t / 0.1 : 1 - t;
+            g.ellipse(x, y, 2.2, 1.3).fill({ color: e.color, alpha: a });
+          }
+          break;
         case "notes":
           for (let i = 0; i < 3; i++) {
             const t = (T * 0.3 + i / 3 + e.seed * 0.11) % 1;
@@ -1466,6 +1624,38 @@ export class GameRenderer {
           }
           break;
       }
+    }
+  }
+
+  /** Quầng vàng quanh khách VIP và chuột chạy trong quán */
+  private drawCritters(T: number) {
+    const g = this.critters;
+    g.clear();
+    const sim = this.sim;
+    if (!sim) return;
+    for (const c of sim.customers) {
+      if (!c.isVip || c.state === "passing") continue;
+      const p = P(c.pos.x, c.pos.y);
+      const pulse = 1 + Math.sin(T * 3 + c.id) * 0.08;
+      g.ellipse(p.x, p.y, 20 * pulse, 9 * pulse).fill({ color: 0xfacc15, alpha: 0.28 });
+      g.ellipse(p.x, p.y, 14 * pulse, 6 * pulse).fill({ color: 0xfde68a, alpha: 0.35 });
+      for (let i = 0; i < 3; i++) {
+        const t = (T * 0.7 + i / 3 + c.id * 0.13) % 1;
+        drawSpark(g, p.x + Math.sin(i * 2.1 + c.id) * 14, p.y - 12 - t * 36, 2.5, 0xfde047, Math.sin(t * Math.PI));
+      }
+    }
+    for (const m of sim.pests) {
+      const p = P(m.pos.x, m.pos.y);
+      const f = m.facing;
+      const bob = Math.abs(Math.sin(m.step * 2)) * 1.2;
+      g.ellipse(p.x, p.y + 1, 8, 3).fill({ color: 0x000000, alpha: 0.18 });
+      g.moveTo(p.x - f * 6, p.y - 3).quadraticCurveTo(p.x - f * 13, p.y - 2 + Math.sin(T * 12) * 2, p.x - f * 15, p.y - 8).stroke({ width: 1.3, color: 0xf9a8d4 });
+      g.ellipse(p.x, p.y - 4 - bob, 7.5, 4.8).fill(0x9ca3af).stroke({ width: 1, color: OUTLINE, alpha: 0.6 });
+      g.circle(p.x + f * 6, p.y - 6 - bob, 3.6).fill(0x9ca3af).stroke({ width: 1, color: OUTLINE, alpha: 0.6 });
+      g.circle(p.x + f * 4, p.y - 10 - bob, 2.6).fill(0xd1d5db).stroke({ width: 0.8, color: OUTLINE, alpha: 0.5 });
+      g.circle(p.x + f * 4, p.y - 10 - bob, 1.3).fill(0xf9a8d4);
+      g.circle(p.x + f * 7.4, p.y - 6.6 - bob, 0.9).fill(0x111827);
+      g.circle(p.x + f * 9.4, p.y - 5.4 - bob, 1).fill(0xf472b6);
     }
   }
 
@@ -1502,7 +1692,7 @@ export class GameRenderer {
       seen.add(key);
       let a = this.agents.get(key);
       if (!a) {
-        a = new Chibi({ role: null, outfit: { hat: "none", shirt: "tee", color: c.shirt }, pants: c.pants, skin: c.skin, hair: c.hair, seed: `c${c.id}` });
+        a = new Chibi({ role: null, outfit: c.isVip ? { hat: "none", shirt: "vest", color: "#7c2d12" } : { hat: "none", shirt: "tee", color: c.shirt }, pants: c.isVip ? "#1c1917" : c.pants, skin: c.skin, hair: c.hair, seed: `c${c.id}`, vip: c.isVip });
         this.agents.set(key, a);
         this.objects.addChild(a.root);
       }
@@ -1516,8 +1706,8 @@ export class GameRenderer {
       const key = `s${s.id}`;
       seen.add(key);
       let a = this.agents.get(key);
-      const h = seedOf(s.id);
-      const lookDef: CharacterLook = { role: s.role, outfit: s.outfit, pants: "#3f3a36", skin: STAFF_SKINS[h % STAFF_SKINS.length], hair: STAFF_HAIRS[(h >>> 3) % STAFF_HAIRS.length], seed: s.id };
+      const base = staffBase(s.id);
+      const lookDef: CharacterLook = { role: s.role, outfit: s.outfit, pants: "#3f3a36", skin: base.skin, hair: base.hair, seed: s.id };
       const look = lookKey(lookDef);
       if (a && a.key !== look) {
         a.root.destroy({ children: true });
@@ -1620,6 +1810,7 @@ export class GameRenderer {
   private customerBubble(key: string, c: SimCustomer, a: Chibi) {
     if (c.state === "seated" && c.order) {
       const tex = dishTexture(c.order);
+      const special = !!this.sim && c.order === this.sim.dishOfDay;
       const b = this.bubble(
         key,
         (box) => {
@@ -1643,8 +1834,21 @@ export class GameRenderer {
             drawDish(d, 0, -24, RECIPES[c.order!], 0.95);
             box.addChild(d);
           }
+          if (special) {
+            const k = new Graphics();
+            drawCrown(k, 15, -44, 0.9);
+            box.addChild(k);
+          }
+          if (c.isVip) {
+            const v = new Graphics();
+            v.roundRect(-14, -58, 28, 11, 5.5).fill(0xfacc15).stroke({ width: 1.2, color: 0xa16207 });
+            const t = new Text({ text: "VIP", style: textStyle(8, "#7c2d12") });
+            t.anchor.set(0.5);
+            t.position.set(0, -52.5);
+            box.addChild(v, t);
+          }
         },
-        `order:${c.order}:${tex ? 1 : 0}`,
+        `order:${c.order}:${tex ? 1 : 0}:${special ? 1 : 0}:${c.isVip ? 1 : 0}`,
       );
       const ring = b.getChildByLabel("ring") as Graphics | null;
       const f = Math.max(0, Math.min(1, c.patience / c.maxPatience));
@@ -1662,6 +1866,25 @@ export class GameRenderer {
       }
       const shake = !served && f <= 0.25 ? Math.sin(this.time * 38) * 1.6 : 0;
       b.position.set(a.root.x + shake, a.root.y - 50);
+      return;
+    }
+    if (c.state === "leaving" && (c.soldOut || c.scared)) {
+      const text = c.soldOut ? "Hết món rồi..." : "Á, chuột!";
+      const b = this.bubble(
+        key,
+        (box) => {
+          const t = new Text({ text, style: textStyle(10, c.soldOut ? "#9a3412" : "#be123c") });
+          t.anchor.set(0.5);
+          const w = Math.ceil(t.width) + 16;
+          const g = new Graphics();
+          g.roundRect(-w / 2, -26, w, 20, 10).fill(0xffffff).stroke({ width: 1.5, color: c.soldOut ? 0xf97316 : 0xf43f5e });
+          g.poly([-5, -7, 5, -7, 0, 0]).fill(0xffffff);
+          t.position.set(0, -16);
+          box.addChild(g, t);
+        },
+        c.soldOut ? "soldout" : "scared",
+      );
+      b.position.set(a.root.x, a.root.y - 46);
       return;
     }
     if (c.state === "leaving" && c.angry) {
@@ -1817,6 +2040,12 @@ export class GameRenderer {
         const p = P(s.pos.x, s.pos.y);
         if (Math.abs(w.x - p.x) < 13 && w.y < p.y + 4 && w.y > p.y - 50) staffId = s.id;
       }
+    let pestId: number | null = null;
+    if (this.sim && !this.sim.readOnly)
+      for (const m of this.sim.pests) {
+        const p = P(m.pos.x, m.pos.y);
+        if (Math.abs(w.x - p.x) < 18 && w.y < p.y + 8 && w.y > p.y - 22) pestId = m.id;
+      }
     let itemUid: string | null = null;
     let best = -Infinity;
     for (const it of this.items.values()) {
@@ -1839,7 +2068,7 @@ export class GameRenderer {
       const d = def.mount === "wall" ? -100 : item.gx + item.gy;
       if (d > best) [best, itemUid] = [d, item.uid];
     }
-    return { gx: cell.gx, gy: cell.gy, itemUid, staffId };
+    return { gx: cell.gx, gy: cell.gy, itemUid, staffId, pestId };
   }
 
   private onDown = (e: PointerEvent) => {

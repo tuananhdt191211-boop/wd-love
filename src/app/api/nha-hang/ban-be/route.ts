@@ -11,9 +11,9 @@ const schema = z.object({
   userId: z.string().min(1).max(40),
 });
 
-const PLAYER_SELECT = { id: true, userId: true, name: true, level: true, popularity: true, weekExp: true, weekKey: true, user: { select: { name: true } } } as const;
+const PLAYER_SELECT = { id: true, userId: true, name: true, level: true, popularity: true, weekExp: true, weekKey: true, decorScore: true, user: { select: { name: true } } } as const;
 
-type Row = { id: string; userId: string; name: string; level: number; popularity: number; weekExp: number; weekKey: string | null; user: { name: string | null } };
+type Row = { id: string; userId: string; name: string; level: number; popularity: number; weekExp: number; weekKey: string | null; decorScore: number; user: { name: string | null } };
 
 async function friendsFor(userId: string): Promise<FriendsDTO> {
   const now = new Date();
@@ -28,10 +28,12 @@ async function friendsFor(userId: string): Promise<FriendsDTO> {
   const known = new Set([userId, ...friendIds, ...outgoingIds, ...incomingIds]);
 
   const visible = { user: { blockedAt: null } };
-  const [rows, suggest, top, logs] = await Promise.all([
+  const [rows, suggest, top, topPop, topDecor, logs] = await Promise.all([
     db.gameRestaurant.findMany({ where: { userId: { in: [...friendIds, ...outgoingIds, ...incomingIds] }, ...visible }, select: PLAYER_SELECT }),
     db.gameRestaurant.findMany({ where: { userId: { notIn: [...known] }, ...visible }, orderBy: { updatedAt: "desc" }, take: 12, select: PLAYER_SELECT }),
     db.gameRestaurant.findMany({ where: { weekKey: week, weekExp: { gt: 0 }, ...visible }, orderBy: [{ weekExp: "desc" }, { exp: "desc" }], take: 20, select: PLAYER_SELECT }),
+    db.gameRestaurant.findMany({ where: visible, orderBy: [{ popularity: "desc" }, { exp: "desc" }], take: 20, select: PLAYER_SELECT }),
+    db.gameRestaurant.findMany({ where: { decorScore: { gt: 0 }, ...visible }, orderBy: [{ decorScore: "desc" }, { exp: "desc" }], take: 20, select: PLAYER_SELECT }),
     db.gameVisitLog.findMany({ where: { visitorId: userId, dayKey: vnDayKey(now) }, select: { hostId: true, action: true } }),
   ]);
   const done = new Map<string, VisitAction[]>();
@@ -44,6 +46,7 @@ async function friendsFor(userId: string): Promise<FriendsDTO> {
     level: r.level,
     popularity: r.popularity,
     weekExp: r.weekKey === week ? r.weekExp : 0,
+    decorScore: r.decorScore,
     doneToday: done.get(r.userId) ?? [],
   });
   const byUser = new Map(rows.map((r) => [r.userId, view(r)]));
@@ -54,10 +57,12 @@ async function friendsFor(userId: string): Promise<FriendsDTO> {
     outgoing: list(outgoingIds),
     suggestions: suggest.map(view),
     leaderboard: top.map((r) => ({ ...view(r), me: r.userId === userId })),
+    topPopularity: topPop.map((r) => ({ ...view(r), me: r.userId === userId })),
+    topDecor: topDecor.map((r) => ({ ...view(r), me: r.userId === userId })),
   };
 }
 
-/** Bạn bè, lời mời, gợi ý quán và bảng xếp hạng EXP tuần */
+/** Bạn bè, lời mời, gợi ý quán và 3 bảng xếp hạng: EXP tuần, độ nổi tiếng, điểm thẩm mỹ */
 export async function GET() {
   await connection();
   return handle(async () => {

@@ -1,5 +1,6 @@
 import { Container, Graphics } from "pixi.js";
-import type { Outfit, StaffRole } from "../data/types";
+import type { EyeStyle, HairStyle, Outfit, StaffRole } from "../data/types";
+import { defaultHairStyle, fnv } from "./look";
 
 /**
  * Nhân vật chibi vẽ bằng PixiJS Graphics: đầu to ~1.3 lần thân, má hồng, mắt chớp,
@@ -20,12 +21,7 @@ function shade(c: string | number, f: number) {
   return (r << 16) | (g << 8) | b;
 }
 
-/** Băm số nguyên ổn định cho đặc điểm ngẫu nhiên */
-function hash(s: string) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
+const hash = fnv;
 
 export interface CharacterLook {
   role: StaffRole | null;
@@ -35,13 +31,45 @@ export interface CharacterLook {
   hair: string;
   /** Mã để chọn kiểu tóc / phụ kiện ổn định */
   seed: string;
+  /** Khách VIP (nhà phê bình): vương miện vàng + sổ tay */
+  vip?: boolean;
 }
 
-type HairStyle = "short" | "bob" | "pony" | "spiky" | "bun" | "curly";
-const HAIRS: HairStyle[] = ["short", "bob", "pony", "spiky", "bun", "curly"];
 const BAGS = [0xf472b6, 0x60a5fa, 0xfbbf24, 0x34d399, 0xa78bfa];
 
-export const lookKey = (l: CharacterLook) => `${l.role}:${l.outfit.hat}:${l.outfit.shirt}:${l.outfit.color}:${l.seed}`;
+export const lookKey = (l: CharacterLook) => {
+  const o = l.outfit;
+  return `${l.role}:${o.hat}:${o.shirt}:${o.color}:${o.hairStyle ?? ""}:${o.hairColor ?? ""}:${o.eyeStyle ?? ""}:${o.apronColor ?? ""}:${o.skinTone ?? ""}:${l.vip ? 1 : 0}:${l.seed}`;
+};
+
+/** Kiểu mắt: chấm tròn, cười híp, nháy một bên, mi cong */
+function drawEyes(g: Graphics, style: EyeStyle) {
+  switch (style) {
+    case "happy":
+      for (const x of [0, 5]) g.moveTo(x - 1.6, 0.6).quadraticCurveTo(x, -1.6, x + 1.6, 0.6).stroke({ width: 1.3, color: 0x1c1917, cap: "round" });
+      return;
+    case "wink":
+      g.ellipse(0, 0, 1.4, 1.9).fill(0x1c1917);
+      g.circle(0.4, -0.7, 0.55).fill(0xffffff);
+      g.moveTo(3.4, 0).lineTo(6.6, 0).stroke({ width: 1.3, color: 0x1c1917, cap: "round" });
+      return;
+    case "lash":
+      for (const [x, rx] of [
+        [0, 1.4],
+        [5, 1.3],
+      ]) {
+        g.ellipse(x, 0, rx, 1.9).fill(0x1c1917);
+        g.circle(x + 0.4, -0.7, 0.5).fill(0xffffff);
+        g.moveTo(x + rx - 0.2, -1.2).lineTo(x + rx + 1.4, -2.4).stroke({ width: 0.9, color: 0x1c1917 });
+      }
+      return;
+    default:
+      g.ellipse(0, 0, 1.4, 1.9).fill(0x1c1917);
+      g.ellipse(5, 0, 1.3, 1.8).fill(0x1c1917);
+      g.circle(0.4, -0.7, 0.55).fill(0xffffff);
+      g.circle(5.4, -0.7, 0.5).fill(0xffffff);
+  }
+}
 
 export class Chibi {
   root = new Container();
@@ -69,10 +97,11 @@ export class Chibi {
     const h = hash(look.seed);
     this.phase = (h % 1000) / 160;
     this.blinkAt = 1 + (h % 400) / 100;
-    const hair: HairStyle = look.role === "CHEF" ? "short" : HAIRS[h % HAIRS.length];
     const { outfit } = look;
+    const hair: HairStyle = outfit.hairStyle ?? defaultHairStyle(look.seed, look.role);
     const c = outfit.color;
-    const skin = hex(look.skin);
+    const apron = outfit.apronColor ?? c;
+    const skin = hex(outfit.skinTone ?? look.skin);
 
     this.shadow.ellipse(0, 0, 11, 4.5).fill({ color: 0x000000, alpha: 0.22 });
 
@@ -96,8 +125,8 @@ export class Chibi {
     t.circle(-8.8, -10.6, 2.4).fill(skin).stroke(LINE);
     switch (outfit.shirt) {
       case "apron":
-        t.roundRect(-6, -18, 12, 14, 3).fill(hex(c)).stroke(LINE);
-        t.roundRect(-3, -12, 6, 4, 1).fill(shade(c, 0.85));
+        t.roundRect(-6, -18, 12, 14, 3).fill(hex(apron)).stroke(LINE);
+        t.roundRect(-3, -12, 6, 4, 1).fill(shade(apron, 0.85));
         break;
       case "vest":
         t.poly([-8, -21, -2, -21, -1, -8, -8, -8]).fill(hex(c));
@@ -119,7 +148,7 @@ export class Chibi {
       for (const y of [-15, -11]) t.circle(-2, y, 0.9).fill(0xa8a29e);
     } else if (look.role === "WAITER") {
       // Tạp dề dài + nơ
-      if (outfit.shirt !== "apron") t.roundRect(-6.5, -14, 13, 11, 2.5).fill(0xffffff).stroke(LINE);
+      if (outfit.shirt !== "apron") t.roundRect(-6.5, -14, 13, 11, 2.5).fill(hex(outfit.apronColor ?? "#ffffff")).stroke(LINE);
       t.poly([-4.5, -22.5, 0, -20.5, -4.5, -18.5]).fill(0x111827);
       t.poly([4.5, -22.5, 0, -20.5, 4.5, -18.5]).fill(0x111827);
       t.circle(0, -20.5, 1.2).fill(0x374151);
@@ -135,7 +164,7 @@ export class Chibi {
 
     // Đầu chibi
     const hd = new Graphics();
-    const hairC = hex(look.hair);
+    const hairC = hex(outfit.hairColor ?? look.hair);
     // Tóc phía sau
     if (hair === "bob" || hair === "curly") hd.roundRect(-12, -12, 24, 15, 7).fill(hairC);
     if (hair === "pony") hd.ellipse(-11, -2, 4, 7).fill(hairC).stroke(LINE);
@@ -175,10 +204,7 @@ export class Chibi {
     }
     hd.ellipse(-3, -8, 3.5, 1.4).fill({ color: 0xffffff, alpha: 0.25 });
     // Mắt (lớp riêng để chớp)
-    this.eyes.ellipse(0, 0, 1.4, 1.9).fill(0x1c1917);
-    this.eyes.ellipse(5, 0, 1.3, 1.8).fill(0x1c1917);
-    this.eyes.circle(0.4, -0.7, 0.55).fill(0xffffff);
-    this.eyes.circle(5.4, -0.7, 0.5).fill(0xffffff);
+    drawEyes(this.eyes, outfit.eyeStyle ?? "dot");
     this.eyes.position.set(3.4, 0.6);
     const acc = new Graphics();
     this.drawHeadwear(acc, look, h);
@@ -196,8 +222,14 @@ export class Chibi {
       this.tool.ellipse(0, -13.5, 3.4, 2.2).fill(0xd6d3d1).stroke(LINE);
       this.tool.position.set(9, -10);
     }
+    // Khách VIP cầm sổ tay ghi chép
+    if (look.vip) {
+      this.tool.roundRect(5, -16, 8, 10, 1.5).fill(0x7c2d12).stroke(LINE);
+      this.tool.rect(6.5, -14.5, 5, 7).fill(0xfef3c7);
+      for (const y of [-13, -11, -9]) this.tool.moveTo(7.2, y).lineTo(10.8, y).stroke({ width: 0.6, color: 0xa8a29e });
+    }
     // Túi xách của khách
-    if (!look.role && h % 10 < 3) {
+    if (!look.role && !look.vip && h % 10 < 3) {
       const bag = new Graphics();
       const bc = BAGS[(h >>> 4) % BAGS.length];
       bag.moveTo(-6, -21).lineTo(-10, -10).stroke({ width: 1.2, color: shade(bc, 0.6) });
@@ -212,6 +244,14 @@ export class Chibi {
   private drawHeadwear(g: Graphics, look: CharacterLook, h: number) {
     const c = hex(look.outfit.color);
     let hat = look.outfit.hat;
+    // Khách VIP đội vương miện vàng
+    if (look.vip) {
+      g.poly([-8, -9, -9, -19, -4.5, -13, 0, -21, 4.5, -13, 9, -19, 8, -9]).fill(0xfacc15).stroke({ width: 1.2, color: 0xa16207 });
+      g.rect(-8, -11, 16, 2.4).fill(0xeab308);
+      g.circle(0, -12.5, 1.6).fill(0xe11d48);
+      for (const x of [-9, 0, 9]) g.circle(x, x === 0 ? -21 : -19, 1.4).fill(0xfef9c3);
+      return;
+    }
     // Khách: 30% đội mũ, 20% kính râm
     if (!look.role) {
       const r = h % 10;

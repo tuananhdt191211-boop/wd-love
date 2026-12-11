@@ -1,6 +1,7 @@
 import { FURNITURE } from "../data/furniture";
+import { DISH_OF_DAY, GROUP_TIP, PEST, VIP } from "../data/levels";
 import { RECIPES, dishExp, sellPrice } from "../data/recipes";
-import type { CookSlotView, FloatingText, PlacedItem, SimCustomer, SimStaff, StaffView, Vec } from "../data/types";
+import type { CookSlotView, FloatingText, PlacedItem, SimCustomer, SimPest, SimStaff, StaffView, Vec } from "../data/types";
 import { cellsOf, type Cell } from "./iso";
 import { adjacentCells, astar, buildGrid, findAvailableSeat, seatsOf, walkable, type Grid, type Seat } from "./pathfinding";
 import { counterCapacity, isPile, patienceBonus } from "./rules";
@@ -11,8 +12,12 @@ import { counterCapacity, isPile, patienceBonus } from "./rules";
  * đầu bếp mang mẻ chín ra quầy → phục vụ bưng món ra bàn → khách ăn, trả tiền, để lại đĩa bẩn →
  * tạp vụ (hoặc phục vụ khi không có tạp vụ) dọn đĩa đổ vào bồn rửa thì ghế mới đón khách.
  * Nhân viên mệt (< 20) tự vào WC / ghế nghỉ hồi +35; hết sạch thì ngủ gật tại chỗ.
+ * Thêm: món đặc biệt trong ngày (x1.8 vàng), khách VIP ~12 phút một lần, khách đi cặp (tip +20%),
+ * món vừa hết thì khách bỏ về, chuột chạy khi quán có từ 2 đĩa bẩn (chạm để đuổi, tạp vụ đi ngang cũng đuổi).
  * Kết quả được gom lại (drain()) để gửi server theo lô; server kiểm lại mọi con số.
  */
+
+export type SimEvent = "serve" | "coin" | "vip" | "vipServed" | "pest" | "swat" | "soldOut" | "angry";
 
 export interface SimInit {
   gridSize: number;
@@ -29,6 +34,10 @@ export interface SimInit {
   readOnly?: boolean;
   /** Đầu bếp bưng mẻ chín ra quầy: gọi server, true nếu thành công */
   collect?: (stoveUid: string) => Promise<boolean>;
+  /** Món đặc biệt hôm nay */
+  dishOfDay?: string | null;
+  /** Âm thanh, rung… */
+  onEvent?: (e: SimEvent) => void;
 }
 
 export interface SimDrain {
@@ -36,6 +45,11 @@ export interface SimDrain {
   angryCount: number;
   energy: { staffId: string; spent: number }[];
   rested: { staffId: string; count: number }[];
+  vip: string[];
+  vipAngry: number;
+  pests: number;
+  cleaned: number;
+  tipped: { recipeId: string; count: number }[];
 }
 
 export interface SimStatus {
@@ -46,12 +60,18 @@ export interface SimStatus {
   dirty: number;
   customers: number;
   seats: number;
+  /** Món trong thực đơn sắp hết trên quầy (≤ 2 suất) */
+  lowStock: string[];
+  pests: number;
+  vipInside: boolean;
 }
 
 const EAT_SECONDS = 4;
 const PATIENCE = 40;
 const REST_SECONDS = 6;
 const COST = { collect: 3, serve: 2, clean: 1 } as const;
+const LOW_STOCK = 2;
+const GROUP_CHANCE = 0.18;
 
 const SHIRTS = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316", "#14b8a6", "#ec4899", "#eab308", "#6366f1", "#0ea5e9"];
 const PANTS = ["#1e3a8a", "#374151", "#78350f", "#0f172a", "#44403c", "#1f2937"];
@@ -105,6 +125,8 @@ export class Simulation {
   private patienceExtra: number;
   private clock: () => number;
   private collectHook?: (stoveUid: string) => Promise<boolean>;
+  private onEvent?: (e: SimEvent) => void;
+  dishOfDay: string | null;
 
   menu: string[];
   popularity: number;
@@ -118,6 +140,7 @@ export class Simulation {
   customers: SimCustomer[] = [];
   staff: SimStaff[] = [];
   dirty = new Set<string>();
+  pests: SimPest[] = [];
   private occupied = new Map<string, number>();
   private cleaning = new Set<string>();
   floats: FloatingText[] = [];
@@ -126,12 +149,19 @@ export class Simulation {
   private pendingAngry = 0;
   private pendingEnergy = new Map<string, number>();
   private pendingRested = new Map<string, number>();
+  private pendingVip: string[] = [];
+  private pendingVipAngry = 0;
+  private pendingPests = 0;
+  private pendingCleaned = 0;
+  private pendingTipped = new Map<string, number>();
   private entertainDebt = new Map<string, number>();
   unsyncedCoins = 0;
   unsyncedExp = 0;
 
   private nextId = 1;
   private spawnIn = 0.5;
+  private vipIn = VIP.everySec * (0.35 + Math.random() * 0.4);
+  private pestIn = 20;
 
   constructor(init: SimInit) {
     this.n = init.gridSize;
@@ -139,6 +169,8 @@ export class Simulation {
     this.readOnly = !!init.readOnly;
     this.clock = init.clock;
     this.collectHook = init.collect;
+    this.onEvent = init.onEvent;
+    this.dishOfDay = init.dishOfDay ?? null;
     this.menu = [...init.menuIds];
     this.popularity = init.popularity;
     this.mastery = { ...init.mastery };
@@ -220,10 +252,20 @@ export class Simulation {
       angryCount: this.pendingAngry,
       energy: [...this.pendingEnergy].map(([staffId, spent]) => ({ staffId, spent: Math.round(spent) })).filter((e) => e.spent > 0),
       rested: [...this.pendingRested].map(([staffId, count]) => ({ staffId, count })),
+      vip: [...this.pendingVip],
+      vipAngry: this.pendingVipAngry,
+      pests: this.pendingPests,
+      cleaned: this.pendingCleaned,
+      tipped: [...this.pendingTipped].map(([recipeId, count]) => ({ recipeId, count })),
     };
     this.pendingServed.clear();
     this.pendingEnergy.clear();
     this.pendingRested.clear();
+    this.pendingTipped.clear();
+    this.pendingVip = [];
+    this.pendingVipAngry = 0;
+    this.pendingPests = 0;
+    this.pendingCleaned = 0;
     this.pendingAngry = 0;
     this.unsyncedCoins = 0;
     this.unsyncedExp = 0;
@@ -235,6 +277,11 @@ export class Simulation {
     for (const e of d.energy) this.pendingEnergy.set(e.staffId, (this.pendingEnergy.get(e.staffId) ?? 0) + e.spent);
     for (const r of d.rested) this.pendingRested.set(r.staffId, (this.pendingRested.get(r.staffId) ?? 0) + r.count);
     this.pendingAngry += d.angryCount;
+    this.pendingVip.push(...d.vip);
+    this.pendingVipAngry += d.vipAngry;
+    this.pendingPests += d.pests;
+    this.pendingCleaned += d.cleaned;
+    for (const t of d.tipped) this.pendingTipped.set(t.recipeId, (this.pendingTipped.get(t.recipeId) ?? 0) + t.count);
     for (const s of d.served) {
       const r = RECIPES[s.recipeId];
       if (!r) continue;
@@ -244,7 +291,15 @@ export class Simulation {
   }
 
   hasPending() {
-    return this.pendingServed.size > 0 || this.pendingAngry > 0 || this.pendingEnergy.size > 0 || this.pendingRested.size > 0;
+    return (
+      this.pendingServed.size > 0 ||
+      this.pendingAngry > 0 ||
+      this.pendingEnergy.size > 0 ||
+      this.pendingRested.size > 0 ||
+      this.pendingVipAngry > 0 ||
+      this.pendingPests > 0 ||
+      this.pendingCleaned > 0
+    );
   }
 
   /* ───────── Truy vấn cho renderer / HUD ───────── */
@@ -283,7 +338,30 @@ export class Simulation {
       dirty: this.dirty.size,
       customers: this.customers.filter((c) => c.state !== "passing").length,
       seats: this.seats.length,
+      lowStock: this.menu.filter((id) => {
+        const left = this.piles.get(id) ?? 0;
+        return left > 0 && left <= LOW_STOCK;
+      }),
+      pests: this.pests.length,
+      vipInside: this.customers.some((c) => c.isVip && c.state !== "passing" && c.state !== "leaving"),
     };
+  }
+
+  /** Giá một suất kèm hệ số món đặc biệt (để hiện chữ bay; server tự tính lại) */
+  private priceOf(recipeId: string) {
+    const r = RECIPES[recipeId];
+    if (!r) return { coins: 0, exp: 0, base: 0 };
+    const base = sellPrice(r, this.mastery[r.id] ?? 0);
+    const exp = dishExp(r, this.mastery[r.id] ?? 0);
+    const special = recipeId === this.dishOfDay;
+    return { base, coins: special ? Math.round(base * DISH_OF_DAY.coins) : base, exp: special ? Math.round(exp * DISH_OF_DAY.exp) : exp };
+  }
+
+  /** Món còn bán được: có trên quầy, đang nấu / đã chín trên bếp, hoặc đang xếp hàng nấu */
+  available(recipeId: string) {
+    if ((this.piles.get(recipeId) ?? 0) > 0) return true;
+    for (const s of this.stoveSlots.values()) if (s.recipeId === recipeId || s.queuedRecipeId === recipeId) return true;
+    return false;
   }
 
   /* ───────── Vòng lặp ───────── */
@@ -293,6 +371,7 @@ export class Simulation {
     this.spawn(dt);
     for (const c of [...this.customers]) this.updateCustomer(c, dt);
     for (const s of this.staff) this.updateStaff(s, dt);
+    this.updatePests(dt);
     for (const f of this.floats) f.age += dt;
     if (this.floats.length) this.floats = this.floats.filter((f) => f.age < 1.6);
   }
@@ -311,7 +390,7 @@ export class Simulation {
 
   /** Quán "mở cửa" khi có món trong thực đơn đang bày trên quầy hoặc đang nấu */
   private isOpen() {
-    return this.menu.some((id) => (this.piles.get(id) ?? 0) > 0 || [...this.stoveSlots.values()].some((s) => s.recipeId === id));
+    return this.menu.some((id) => this.available(id));
   }
 
   /** Hoạt náo viên đang đứng vẫy (còn sức) */
@@ -321,6 +400,7 @@ export class Simulation {
 
   private spawn(dt: number) {
     this.spawnIn -= dt;
+    this.vipIn -= dt;
     if (this.spawnIn > 0) return;
     const hype = this.entertainers();
     this.spawnIn = (1.2 + Math.random() * 1.6) / (1 + 0.3 * Math.min(hype, 2));
@@ -330,12 +410,21 @@ export class Simulation {
     const startX = fromLeft ? -5 : this.n + 5;
     const endX = fromLeft ? this.n + 5 : -5;
     const base = 0.15 + (this.popularity / 100) * 0.55;
-    const chance = this.door && this.isOpen() ? Math.min(0.95, base + 0.12 * Math.min(hype, 2)) : 0;
-    const wantsIn = Math.random() < chance;
-    this.customers.push({
+    const open = !!this.door && this.isOpen();
+    const chance = open ? Math.min(0.95, base + 0.12 * Math.min(hype, 2)) : 0;
+    let wantsIn = Math.random() < chance;
+    // Khách VIP: khoảng 12 phút một lần khi quán đang mở
+    let vip = false;
+    if (!this.readOnly && open && this.vipIn <= 0 && !this.customers.some((c) => c.isVip)) {
+      vip = wantsIn = true;
+      this.vipIn = VIP.everySec * (0.85 + Math.random() * 0.3);
+      this.onEvent?.("vip");
+    }
+    const group = wantsIn && !vip && Math.random() < GROUP_CHANCE ? this.nextId + 1000 : null;
+    const make = (offset: number): SimCustomer => ({
       id: this.nextId++,
-      pos: { x: startX, y },
-      path: wantsIn && this.door ? [{ x: this.door.gx + 0.5, y }] : [{ x: endX, y }],
+      pos: { x: startX - (fromLeft ? offset : -offset), y: y + offset * 0.15 },
+      path: wantsIn && this.door ? [{ x: this.door.gx + 0.5, y: y + offset * 0.15 }] : [{ x: endX, y }],
       state: "passing",
       wantsIn,
       shirt: pick(SHIRTS),
@@ -351,7 +440,27 @@ export class Simulation {
       angry: false,
       step: Math.random() * 10,
       facing: fromLeft ? 1 : -1,
+      isVip: vip,
+      groupId: group,
+      soldOut: false,
+      scared: false,
+      waitingPartner: false,
     });
+    this.customers.push(make(0));
+    if (group) this.customers.push(make(0.8));
+  }
+
+  private partnerOf(c: SimCustomer) {
+    return c.groupId === null ? undefined : this.customers.find((x) => x.groupId === c.groupId && x.id !== c.id);
+  }
+
+  /** Hai ghế sạch cùng một bàn cho khách đi cặp */
+  private pairSeats() {
+    const taken = this.takenChairs();
+    const byTable = new Map<string, typeof this.seats>();
+    for (const s of this.seats) if (!taken.has(s.chairUid)) byTable.set(s.tableUid, [...(byTable.get(s.tableUid) ?? []), s]);
+    for (const list of byTable.values()) if (list.length >= 2) return [list[0], list[1]] as const;
+    return null;
   }
 
   private walkOff(c: SimCustomer) {
@@ -364,8 +473,44 @@ export class Simulation {
         if (!moveAlong(c, 1.5, dt)) return;
         if (c.wantsIn && this.door) {
           c.wantsIn = false;
+          const doorCell = { gx: this.door.gx, gy: this.door.gy };
+          const partner = this.partnerOf(c);
+          // Người đi sau của cặp: ghế đã được giữ sẵn
+          if (c.chairUid) {
+            const seat = this.seatByChair.get(c.chairUid);
+            const route = seat ? astar(this.grid, doorCell, [seat.chair]) : null;
+            if (seat && route) {
+              c.state = "walkIn";
+              c.path = route.map(center);
+              return;
+            }
+            this.occupied.delete(c.chairUid);
+            c.chairUid = null;
+            this.walkOff(c);
+            return;
+          }
+          if (partner && partner.state === "passing") {
+            const pair = this.pairSeats();
+            const route = pair ? astar(this.grid, doorCell, [pair[0].chair]) : null;
+            if (pair && route) {
+              this.occupied.set(pair[0].chairUid, c.id);
+              this.occupied.set(pair[1].chairUid, partner.id);
+              c.chairUid = pair[0].chairUid;
+              partner.chairUid = pair[1].chairUid;
+              c.state = "walkIn";
+              c.path = route.map(center);
+              return;
+            }
+            // Không có hai ghế cạnh nhau: cả cặp đi tiếp
+            partner.wantsIn = false;
+            partner.groupId = null;
+            partner.path = [{ x: c.facing > 0 ? this.n + 5 : -5, y: partner.pos.y }];
+            c.groupId = null;
+            this.walkOff(c);
+            return;
+          }
           const seat = findAvailableSeat(this.n, this.layout, this.takenChairs());
-          const route = seat ? astar(this.grid, { gx: this.door.gx, gy: this.door.gy }, [seat.chair]) : null;
+          const route = seat ? astar(this.grid, doorCell, [seat.chair]) : null;
           if (seat && route) {
             this.occupied.set(seat.chairUid, c.id);
             c.chairUid = seat.chairUid;
@@ -390,22 +535,44 @@ export class Simulation {
       }
       case "seated": {
         if (c.waiterId) return;
+        // Món vừa hết sạch (không còn trên quầy, không nấu): khách bỏ về
+        if (c.order && !this.available(c.order)) {
+          c.soldOut = true;
+          this.angryLeave(c, "-2");
+          this.onEvent?.("soldOut");
+          return;
+        }
         c.patience -= dt;
         if (c.patience > 0) return;
-        c.angry = true;
-        this.pendingAngry += 1;
-        this.float(c.pos, "-1", "#e11d48", "star");
-        this.leave(c, false);
+        this.angryLeave(c, c.isVip ? `-${VIP.angry}` : "-2");
         return;
       }
       case "eating": {
         c.timer -= dt;
         if (c.timer > 0) return;
-        const r = c.order ? RECIPES[c.order] : null;
-        if (r) {
-          const m = this.mastery[r.id] ?? 0;
-          this.float({ x: c.pos.x, y: c.pos.y - 0.2 }, `+${sellPrice(r, m)}`, "#b45309", "coin");
-          this.float({ x: c.pos.x + 0.35, y: c.pos.y + 0.35 }, `+${dishExp(r, m)} EXP`, "#7c3aed", "none");
+        if (!c.waitingPartner) {
+          c.waitingPartner = true;
+          if (c.order) {
+            const pr = this.priceOf(c.order);
+            const coins = pr.coins + (c.isVip ? (VIP.coins - 1) * pr.base : 0);
+            this.float({ x: c.pos.x, y: c.pos.y - 0.2 }, `+${coins}`, "#b45309", "coin");
+            this.float({ x: c.pos.x + 0.35, y: c.pos.y + 0.35 }, `+${pr.exp} EXP`, "#7c3aed", "none");
+            if (c.isVip) this.float({ x: c.pos.x - 0.3, y: c.pos.y - 0.5 }, `+${VIP.popularity}`, "#e11d48", "star");
+            this.onEvent?.("coin");
+          }
+        }
+        // Khách đi cặp đợi bạn ăn xong rồi cùng về, để lại tip
+        const p = this.partnerOf(c);
+        if (p && (p.state === "walkIn" || p.state === "seated" || (p.state === "eating" && !p.waitingPartner))) return;
+        if (p && p.state === "eating") {
+          for (const x of [c, p]) {
+            if (!x.order) continue;
+            const tip = Math.max(1, Math.round(this.priceOf(x.order).base * GROUP_TIP));
+            this.pendingTipped.set(x.order, (this.pendingTipped.get(x.order) ?? 0) + 1);
+            this.unsyncedCoins += tip;
+            this.float({ x: x.pos.x + 0.2, y: x.pos.y - 0.6 }, `Tip +${tip}`, "#0f766e", "coin");
+          }
+          this.leave(p, true);
         }
         this.leave(c, true);
         return;
@@ -421,8 +588,21 @@ export class Simulation {
     const menu = this.menu.filter((id) => RECIPES[id]);
     if (!menu.length) return null;
     const inStock = menu.filter((id) => (this.piles.get(id) ?? 0) - (this.reserved.get(id) ?? 0) > 0);
+    // Món đặc biệt hôm nay được gọi nhiều hơn
+    if (this.dishOfDay && inStock.includes(this.dishOfDay) && Math.random() < 0.35) return this.dishOfDay;
     if (inStock.length && Math.random() < 0.85) return pick(inStock);
-    return pick(menu);
+    const soon = menu.filter((id) => this.available(id));
+    return pick(soon.length ? soon : menu);
+  }
+
+  /** Khách bỏ về giận (hết kiên nhẫn, hết món, bị chuột doạ) */
+  private angryLeave(c: SimCustomer, label: string) {
+    c.angry = true;
+    if (c.isVip) this.pendingVipAngry += 1;
+    else this.pendingAngry += 1;
+    this.float(c.pos, label, "#e11d48", "star");
+    this.onEvent?.("angry");
+    this.leave(c, false);
   }
 
   private leave(c: SimCustomer, dirtyPlate: boolean) {
@@ -614,7 +794,7 @@ export class Simulation {
     if (s.role === "WAITER") {
       const waiting = this.customers
         .filter((c) => c.state === "seated" && !c.waiterId && c.order && (this.piles.get(c.order) ?? 0) - (this.reserved.get(c.order) ?? 0) > 0)
-        .sort((a, b) => a.patience - b.patience);
+        .sort((a, b) => Number(b.isVip) - Number(a.isVip) || a.patience - b.patience);
       for (const c of waiting) {
         const route = this.routeToItem(s, this.nearest(s, this.counters));
         if (!route) break;
@@ -733,11 +913,14 @@ export class Simulation {
         if (left <= 1) this.piles.delete(t.recipeId);
         else this.piles.set(t.recipeId, left - 1);
         this.pendingServed.set(t.recipeId, (this.pendingServed.get(t.recipeId) ?? 0) + 1);
-        const r = RECIPES[t.recipeId];
-        if (r) {
-          this.unsyncedCoins += sellPrice(r, this.mastery[r.id] ?? 0);
-          this.unsyncedExp += dishExp(r, this.mastery[r.id] ?? 0);
+        const pr = this.priceOf(t.recipeId);
+        this.unsyncedCoins += pr.coins + (c.isVip ? (VIP.coins - 1) * pr.base : 0);
+        this.unsyncedExp += pr.exp;
+        if (c.isVip) {
+          this.pendingVip.push(t.recipeId);
+          this.onEvent?.("vipServed");
         }
+        this.onEvent?.("serve");
         s.carry = { kind: "dish", recipeId: t.recipeId };
         const seat = c.chairUid ? this.seatByChair.get(c.chairUid) : undefined;
         const route = seat ? this.routeToItem(s, this.items.get(seat.tableUid), seat.tableCell) : null;
@@ -767,6 +950,7 @@ export class Simulation {
       this.dirty.delete(t.chairUid);
       this.cleaning.delete(t.chairUid);
       this.spend(s, COST.clean);
+      if (!this.readOnly) this.pendingCleaned += 1;
       return this.done(s);
     }
   }
@@ -775,5 +959,71 @@ export class Simulation {
     s.task = { type: "idle" };
     s.carry = null;
     s.path = [];
+  }
+
+  /* ───────── Chuột ───────── */
+
+  private updatePests(dt: number) {
+    if (!this.readOnly && this.dirty.size >= 2 && !this.pests.length) {
+      this.pestIn -= dt;
+      if (this.pestIn <= 0) {
+        this.pestIn = 25 + Math.random() * 35;
+        this.spawnPest();
+      }
+    }
+    for (const p of [...this.pests]) {
+      p.ttl -= dt;
+      if (p.ttl <= 0) {
+        this.pests = this.pests.filter((x) => x !== p);
+        continue;
+      }
+      if (moveAlong(p, 2.6, dt)) {
+        const target = this.anyFree(Math.floor(Math.random() * 997));
+        const route = astar(this.grid, cellAt(p.pos), [target]);
+        p.path = route ? route.slice(1).map(center) : [];
+        if (!p.path.length) p.ttl = Math.min(p.ttl, 0.5);
+      }
+      // Tạp vụ đi ngang thì đuổi luôn
+      const cleaner = this.staff.find((s) => s.role === "CLEANER" && s.status === "WORKING" && !s.asleep && !s.hidden && Math.hypot(s.pos.x - p.pos.x, s.pos.y - p.pos.y) < 0.7);
+      if (cleaner) {
+        this.swat(p.id);
+        continue;
+      }
+      // Chạy tới bàn có khách: khách giật mình bỏ chạy
+      const victim = this.customers.find(
+        (c) => (c.state === "seated" || (c.state === "eating" && !c.waitingPartner)) && !c.waiterId && Math.hypot(c.pos.x - p.pos.x, c.pos.y - p.pos.y) < 0.85,
+      );
+      if (victim) {
+        victim.scared = true;
+        this.angryLeave(victim, "-2");
+        this.pests = this.pests.filter((x) => x !== p);
+      }
+    }
+  }
+
+  private spawnPest() {
+    const edge: Cell[] = [];
+    for (let i = 0; i < this.n; i++)
+      for (const c of [
+        { gx: 0, gy: i },
+        { gx: i, gy: 0 },
+      ])
+        if (walkable(this.grid, c)) edge.push(c);
+    if (!edge.length) return;
+    const start = pick(edge);
+    this.pests.push({ id: this.nextId++, pos: center(start), path: [], step: 0, facing: 1, ttl: 22 + Math.random() * 10 });
+    this.onEvent?.("pest");
+  }
+
+  /** Người chơi chạm vào chuột (hoặc tạp vụ đuổi): +10 vàng, server quyết định rơi đồ */
+  swat(id: number) {
+    const p = this.pests.find((x) => x.id === id);
+    if (!p || this.readOnly) return false;
+    this.pests = this.pests.filter((x) => x !== p);
+    this.pendingPests += 1;
+    this.unsyncedCoins += PEST.coins;
+    this.float(p.pos, `+${PEST.coins}`, "#b45309", "coin");
+    this.onEvent?.("swat");
+    return true;
   }
 }

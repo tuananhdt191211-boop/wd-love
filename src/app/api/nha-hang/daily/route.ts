@@ -4,10 +4,11 @@ import { QUIZ_PER_DAY } from "@/game/data/levels";
 import { quizFor, shuffledOrder } from "@/game/data/quiz";
 import type { DailyReward } from "@/game/data/types";
 import { addPantry, parsePantry, vnDayKey, vnDayStart } from "@/game/engine/rules";
+import { recordEvents } from "@/game/server/quests";
 import { GameError, handle, json, limit, liveState, progress, quizLeft, readJson, requireGameUser, withRestaurant } from "@/game/server/restaurant";
 
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("gift") }),
+  z.object({ action: z.literal("gift"), boxIndex: z.union([z.literal(0), z.literal(1), z.literal(2)]).default(0) }),
   z.object({ action: z.literal("quiz") }),
   z.object({ action: z.literal("answer"), qid: z.string().max(20), choice: z.number().int().min(0).max(3) }),
 ]);
@@ -15,9 +16,33 @@ const schema = z.discriminatedUnion("action", [
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 
 const rewardList = (d: Record<string, number>) => Object.entries(d).map(([id, qty]) => ({ id, name: INGREDIENTS[id]?.name ?? id, qty }));
+const rand = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
+
+/** Ba hộp quà bí mật: nhiều vàng / nhiều đồ hiếm / cân bằng, xáo thứ tự */
+function mysteryBoxes(): { reward: DailyReward; got: Record<string, number> }[] {
+  const make = (coins: number, rare: number, common: number) => {
+    const got: Record<string, number> = {};
+    for (let i = 0; i < rare; i++) {
+      const id = pick(RARE_INGREDIENTS);
+      got[id] = (got[id] ?? 0) + 1;
+    }
+    if (common) {
+      const id = pick(COMMON_INGREDIENTS);
+      got[id] = (got[id] ?? 0) + common;
+    }
+    return { reward: { coins, exp: 0, ingredients: rewardList(got) }, got };
+  };
+  const boxes = [make(rand(180, 320), 0, 3), make(rand(50, 90), 2, 2), make(rand(80, 200), 1, 3)];
+  for (let i = boxes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [boxes[i], boxes[j]] = [boxes[j], boxes[i]];
+  }
+  return boxes;
+}
 
 /**
- * Hộp quà mỗi ngày (giờ Việt Nam): 80–200 vàng + 1 nguyên liệu hiếm + 3 nguyên liệu thường.
+ * Hộp quà bí mật mỗi ngày (giờ Việt Nam): chọn 1 trong 3 hộp (nhiều vàng, nhiều đồ hiếm, cân bằng);
+ * trả về hộp đã chọn và nội dung 2 hộp còn lại để lật mở.
  * Đố vui ẩm thực: 3 câu mỗi ngày, câu hỏi cố định theo người chơi + ngày (server kiểm đáp án, không gửi đáp án xuống máy).
  */
 export async function POST(req: Request) {
@@ -34,15 +59,14 @@ export async function POST(req: Request) {
 
       if (body.action === "gift") {
         if (r.lastDailyAt && r.lastDailyAt >= vnDayStart(now)) throw new GameError("Hôm nay đã mở quà rồi, mai quay lại nhé");
-        const got: Record<string, number> = { [pick(RARE_INGREDIENTS)]: 1 };
-        const common = pick(COMMON_INGREDIENTS);
-        got[common] = (got[common] ?? 0) + 3;
-        const reward: DailyReward = { coins: 80 + Math.floor(Math.random() * 121), exp: 0, ingredients: rewardList(got) };
+        const boxes = mysteryBoxes();
+        const { reward, got } = boxes[body.boxIndex];
         await tx.gameRestaurant.update({
           where: { id: r.id },
           data: { lastDailyAt: now, coins: { increment: reward.coins }, ingredients: json(addPantry(parsePantry(r.ingredients), got)) },
         });
-        return { ...(await liveState(tx, r.id)), reward };
+        await recordEvents(tx, r.id, { tut: "daily" }, now);
+        return { ...(await liveState(tx, r.id)), reward, boxes: boxes.map((b) => b.reward), picked: body.boxIndex };
       }
 
       if (done >= QUIZ_PER_DAY) throw new GameError("Hết lượt đố vui hôm nay, mai quay lại nhé");
@@ -79,6 +103,7 @@ export async function POST(req: Request) {
           ...p.data,
         },
       });
+      await recordEvents(tx, r.id, { tut: "daily" }, now);
       const reward: DailyReward = { coins, exp, ingredients: rewardList(got) };
       return {
         ...(await liveState(tx, r.id)),

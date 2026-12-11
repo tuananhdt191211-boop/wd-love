@@ -6,7 +6,7 @@ import type { VisitAction } from "../data/types";
 import { fmt } from "./api";
 import { btnCoral, btnPlain, darkPill } from "./cozy";
 import { CoinIcon, GiftBoxIcon, QuizScrollIcon, StarIcon } from "./GameIcons";
-import { BackIcon, BasketIcon, ChairIcon, CloseIcon, FitIcon, HomeIcon, MinusIcon, PenIcon, PeopleIcon, PlusIcon, PotIcon, StreetIcon } from "./icons";
+import { BackIcon, BasketIcon, ChairIcon, CloseIcon, FitIcon, HandCoinIcon, HomeIcon, MinusIcon, MusicIcon, PenIcon, PeopleIcon, PlusIcon, PotIcon, ScrollListIcon, SpeakerIcon, StreetIcon } from "./icons";
 
 /** Độ nổi tiếng 0–100 hiển thị thành điểm sao 0.0–5.0 */
 export const rating = (popularity: number) => (Math.max(0, Math.min(100, popularity)) / 20).toFixed(1);
@@ -49,6 +49,16 @@ export function TopHud(props: {
   onRename: (name: string) => void;
   onDaily: () => void;
   onQuiz: () => void;
+  bgmMuted: boolean;
+  sfxMuted: boolean;
+  onToggleBgm: () => void;
+  onToggleSfx: () => void;
+  /** Số phần thưởng nhiệm vụ / thành tựu chờ nhận */
+  questBadge: number;
+  onQuests: () => void;
+  /** Tiền công bạn bè trả khi nhân vật của mình làm ở quán họ */
+  hireEarnings: number;
+  onClaimHire: () => void;
 }) {
   const p = levelProgress(props.exp);
   const pct = p.need ? Math.min(100, (p.into / p.need) * 100) : 100;
@@ -118,16 +128,69 @@ export function TopHud(props: {
             <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border-2 border-white bg-violet-600 text-[10px] font-black text-white">{props.quizLeft}</span>
           </button>
         )}
+        {props.editable && (
+          <button type="button" onClick={props.onQuests} className={roundBtn} aria-label="Nhiệm vụ và thành tựu" title="Nhiệm vụ và thành tựu">
+            <ScrollListIcon className="size-6 text-amber-200" />
+            {props.questBadge > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full border-2 border-white bg-rose-500 px-1 text-[10px] font-black leading-4 text-white">{props.questBadge}</span>}
+          </button>
+        )}
+        {props.editable && props.hireEarnings > 0 && (
+          <button type="button" disabled={props.busy} onClick={props.onClaimHire} className={`${darkPill} pointer-events-auto ring-2 ring-emerald-300 transition active:scale-95`} title="Tiền công nhân viên làm thuê ở quán bạn bè">
+            <HandCoinIcon className="size-5 text-emerald-300" />+{fmt(props.hireEarnings)}
+          </button>
+        )}
         {props.canClaimDaily && (
           <button type="button" onClick={props.onDaily} className="pointer-events-auto relative grid size-11 place-items-center rounded-full bg-stone-900/75 shadow-lg ring-2 ring-pink-300 backdrop-blur-md transition active:scale-90" aria-label="Hộp quà hằng ngày">
             <GiftBoxIcon className="gm-gift-shake size-8" />
             <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-white bg-rose-500" />
           </button>
         )}
+        <span className="pointer-events-auto flex gap-1">
+          <button type="button" onClick={props.onToggleBgm} className={smallBtn} aria-pressed={!props.bgmMuted} aria-label={props.bgmMuted ? "Bật nhạc nền" : "Tắt nhạc nền"} title={props.bgmMuted ? "Bật nhạc nền" : "Tắt nhạc nền"}>
+            <MusicIcon className="size-4" off={props.bgmMuted} />
+          </button>
+          <button type="button" onClick={props.onToggleSfx} className={smallBtn} aria-pressed={!props.sfxMuted} aria-label={props.sfxMuted ? "Bật hiệu ứng âm thanh" : "Tắt hiệu ứng âm thanh"} title={props.sfxMuted ? "Bật hiệu ứng" : "Tắt hiệu ứng"}>
+            <SpeakerIcon className="size-4" off={props.sfxMuted} />
+          </button>
+        </span>
       </div>
     </div>
   );
 }
+
+const roundBtn = "pointer-events-auto relative grid size-11 place-items-center rounded-full bg-stone-900/75 shadow-lg ring-1 ring-white/10 backdrop-blur-md transition active:scale-90";
+const smallBtn = "grid size-8 place-items-center rounded-full bg-stone-900/70 text-amber-100 shadow-md ring-1 ring-white/10 backdrop-blur-md transition active:scale-90 aria-[pressed=false]:text-stone-400";
+
+/** Dải hướng dẫn tân thủ: bước hiện tại, tiến độ, nút nhận quà khi xong */
+export function TutorialBanner(props: { step: number; total: number; title: string; hint: string; ready: boolean; count?: string; coins: number; busy: boolean; onClaim: () => void; onSkip: () => void }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[calc(max(env(safe-area-inset-top),0.5rem)+7.2rem)] sm:top-[calc(max(env(safe-area-inset-top),0.5rem)+4.2rem)] z-10 flex justify-center px-3">
+      <div className={`gm-tut pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-2xl border-2 bg-[#fffbf5]/95 px-3 py-2 shadow-[0_6px_16px_rgba(63,46,33,.25)] ${props.ready ? "border-emerald-300" : "border-[#fde68a]"}`}>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-sm font-black text-amber-950 ring-2 ring-white">{props.step + 1}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] font-black uppercase tracking-wider text-amber-700">
+            Hướng dẫn {props.step + 1}/{props.total}
+            {props.count ? ` · ${props.count}` : ""}
+          </span>
+          <span className="block text-sm font-black leading-tight text-stone-800">{props.title}</span>
+          <span className="block text-xs font-semibold leading-snug text-stone-500">{props.hint}</span>
+        </span>
+        {props.ready ? (
+          <button type="button" disabled={props.busy} onClick={props.onClaim} className={`${btnGoSmall} gm-pulse`}>
+            Nhận +{props.coins}
+          </button>
+        ) : (
+          <button type="button" onClick={props.onSkip} className="shrink-0 rounded-full px-2 py-1 text-[11px] font-bold text-stone-400 underline-offset-2 hover:underline">
+            Bỏ qua
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const btnGoSmall =
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border-b-4 border-teal-700 bg-gradient-to-b from-emerald-400 to-teal-500 px-3 py-1.5 text-xs font-black text-white shadow-[0_2px_6px_rgba(13,148,136,.35)] transition-all active:translate-y-[3px] active:border-b-0 disabled:opacity-45";
 
 const DOCK = [
   { id: "menu", label: "Thực đơn & Bếp", short: "Bếp & Menu", Icon: PotIcon, gem: "from-orange-300 to-rose-500" },
@@ -208,7 +271,7 @@ const RIBBON = {
 export function Toast({ text, tone }: { text: string; tone: "ok" | "err" | "info" }) {
   const c = RIBBON[tone];
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[calc(max(env(safe-area-inset-top),0.5rem)+4.6rem)] z-40 flex justify-center px-8">
+    <div className="pointer-events-none absolute inset-x-0 top-[calc(max(env(safe-area-inset-top),0.5rem)+7.4rem)] sm:top-[calc(max(env(safe-area-inset-top),0.5rem)+4.6rem)] z-40 flex justify-center px-8">
       <div className="gm-ribbon isolate" role="status">
         <p
           className={`gm-ribbon-body max-w-md rounded-md border-b-[3px] bg-gradient-to-b px-5 py-2 text-center text-sm font-black shadow-[0_6px_14px_rgba(63,46,33,.3)] ${c.face} ${tone === "info" ? "text-amber-950" : "text-white [text-shadow:0_1px_0_rgba(0,0,0,.25)]"}`}
@@ -241,6 +304,8 @@ export function VisitBanner(props: {
   onAction: (a: VisitAction, el: HTMLElement) => void;
   onAddFriend: () => void;
   onHome: () => void;
+  guestbookCount: number;
+  onGuestbook: () => void;
 }) {
   return (
     <div className="absolute inset-x-0 top-0 z-20 flex flex-col items-center gap-2 px-2 pt-[max(env(safe-area-inset-top),0.5rem)]">
@@ -255,6 +320,9 @@ export function VisitBanner(props: {
               Quán của {props.owner} · Cấp {props.level} · <StarIcon className="size-3.5" /> {rating(props.popularity)}
             </p>
           </div>
+          <button type="button" onClick={props.onGuestbook} className={`${btnPlain} text-xs`} title="Sổ lưu bút">
+            Sổ lưu bút{props.guestbookCount ? ` (${props.guestbookCount})` : ""}
+          </button>
           {!props.isFriend && (
             <button type="button" disabled={props.busy} onClick={props.onAddFriend} className={btnCoral}>
               Kết bạn

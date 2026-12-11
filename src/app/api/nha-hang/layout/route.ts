@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { FURNITURE } from "@/game/data/furniture";
+import { MAX_PRESETS, nextExpansion } from "@/game/data/levels";
+import type { InventoryItem, PlacedItem } from "@/game/data/types";
 import { validateLayout } from "@/game/engine/pathfinding";
-import { isPile, isUnlockedRecipe, layoutCost, menuLimit } from "@/game/engine/rules";
-import { GameError, handle, json, limit, liveState, parseInventory, parseLayout, readJson, requireGameUser, withRestaurant } from "@/game/server/restaurant";
+import { applyPreset, decorScore, growLayout, isPile, isUnlockedRecipe, layoutCost, menuLimit, storeAll } from "@/game/engine/rules";
+import { friendCount, recordEvents } from "@/game/server/quests";
+import { GameError, handle, json, limit, liveState, parseInventory, parseLayout, parsePresets, readJson, requireGameUser, withRestaurant } from "@/game/server/restaurant";
 
 const item = z.object({
   uid: z.string().min(3).max(40),
@@ -13,6 +16,10 @@ const item = z.object({
 });
 
 const schema = z.object({
+  /** Không có = lưu trang trí / thực đơn / tên như trước */
+  action: z.enum(["store_all", "save_preset", "apply_preset", "delete_preset", "expand"]).optional(),
+  slot: z.number().int().min(0).max(MAX_PRESETS - 1).optional(),
+  presetName: z.string().max(40).optional(),
   layout: z.array(item).max(300).optional(),
   inventory: z.array(z.object({ uid: z.string().min(3).max(40), itemId: z.string().min(1).max(40) })).max(300).optional(),
   wallTheme: z.string().max(40).optional(),
@@ -24,6 +31,9 @@ const schema = z.object({
 /**
  * Lưu trang trí (layout + kho + nền/tường), thực đơn, tên quán trong một transaction.
  * Tiền tính lại trên server: đồ mới (uid chưa có) trừ giá, đồ biến mất hoàn 50%, đổi nền/tường trả giá mẫu mới.
+ * Thêm: `store_all` cất mọi đồ (trừ cửa, bếp đang nấu) vào kho; `save_preset` / `apply_preset` / `delete_preset`
+ * với tối đa 3 mẫu bố cục (áp mẫu bằng đồ đang có, thiếu thì bỏ trống, dư thì cất kho);
+ * `expand` mở rộng sàn sớm (đủ cấp + đủ bạn, hoặc trả vàng).
  */
 export async function POST(req: Request) {
   return handle(async () => {
@@ -34,20 +44,60 @@ export async function POST(req: Request) {
     const body = parsed.data;
     const out = await withRestaurant(user.id, async (tx, r) => {
       const prev = { layout: parseLayout(r.layout), inventory: parseInventory(r.inventory), wallTheme: r.wallTheme, floorTheme: r.floorTheme };
-      const next = {
-        layout: body.layout ?? prev.layout,
-        inventory: body.inventory ?? prev.inventory,
-        wallTheme: body.wallTheme ?? r.wallTheme,
-        floorTheme: body.floorTheme ?? r.floorTheme,
-      };
+      const slots = await tx.gameCookSlot.findMany({ where: { restaurantId: r.id } });
+      const busyStoves = new Set(slots.filter((s) => !isPile(s)).map((s) => s.stoveUid));
+      const presets = parsePresets(r.layoutPresets);
+
+      if (body.action === "expand") {
+        const next = nextExpansion(r.gridSize);
+        if (!next) throw new GameError("Sàn đã rộng tối đa");
+        if (r.level < next.earlyLevel) throw new GameError(`Cần cấp ${next.earlyLevel} để mở sớm sàn ${next.size}×${next.size}`);
+        const friends = await friendCount(tx, user.id);
+        const free = r.level >= next.level || friends >= next.friends;
+        if (!free && r.coins < next.coins) throw new GameError(`Cần ${next.friends} bạn bè hoặc ${next.coins} vàng`);
+        await tx.gameRestaurant.update({
+          where: { id: r.id },
+          data: { gridSize: next.size, layout: json(growLayout(prev.layout, next.size)), ...(free ? {} : { coins: { decrement: next.coins } }) },
+        });
+        return { ...(await liveState(tx, r.id)), expanded: next.size };
+      }
+
+      if (body.action === "save_preset" || body.action === "delete_preset") {
+        const slot = body.slot ?? 0;
+        const list = [...presets];
+        if (body.action === "delete_preset") list.splice(slot, 1);
+        else {
+          const name = (body.presetName ?? "").replace(/\s+/g, " ").trim().slice(0, 24) || `Bố cục ${slot + 1}`;
+          list[Math.min(slot, list.length)] = { name, layout: prev.layout, wallTheme: r.wallTheme, floorTheme: r.floorTheme };
+        }
+        await tx.gameRestaurant.update({ where: { id: r.id }, data: { layoutPresets: json(list.slice(0, MAX_PRESETS)) } });
+        return liveState(tx, r.id);
+      }
+
+      let next: { layout: PlacedItem[]; inventory: InventoryItem[]; wallTheme: string; floorTheme: string };
+      if (body.action === "store_all") next = { ...storeAll(prev, busyStoves), wallTheme: r.wallTheme, floorTheme: r.floorTheme };
+      else if (body.action === "apply_preset") {
+        const p = presets[body.slot ?? 0];
+        if (!p) throw new GameError("Chưa có mẫu bố cục ở ô này");
+        next = { ...applyPreset(prev, p.layout, r.gridSize), wallTheme: p.wallTheme, floorTheme: p.floorTheme };
+      } else
+        next = {
+          layout: body.layout ?? prev.layout,
+          inventory: body.inventory ?? prev.inventory,
+          wallTheme: body.wallTheme ?? r.wallTheme,
+          floorTheme: body.floorTheme ?? r.floorTheme,
+        };
       const cost = layoutCost(prev, next, r.level);
       if (!cost.ok) throw new GameError(cost.errors[0]);
-      if (body.layout) {
-        const check = validateLayout(r.gridSize, next.layout);
-        if (!check.ok) throw new GameError(check.errors[0]);
+      const layoutChanged = body.layout || body.action;
+      if (layoutChanged) {
+        // Cất hết là bước trung gian: chưa bắt buộc đủ bếp / quầy / ghế
+        if (body.action !== "store_all") {
+          const check = validateLayout(r.gridSize, next.layout);
+          if (!check.ok) throw new GameError(check.errors[0]);
+        }
         const stoves = new Set(next.layout.filter((i) => FURNITURE[i.itemId]?.kind === "stove").map((i) => i.uid));
-        const busy = (await tx.gameCookSlot.findMany({ where: { restaurantId: r.id } })).filter((s) => !isPile(s) && !stoves.has(s.stoveUid));
-        if (busy.length) throw new GameError("Có bếp đang nấu: đợi món chín rồi mới cất hoặc bán bếp đó");
+        if ([...busyStoves].some((uid) => !stoves.has(uid))) throw new GameError("Có bếp đang nấu: đợi món chín rồi mới cất hoặc bán bếp đó");
       }
       let menuIds = r.menuIds;
       if (body.menuIds) {
@@ -71,8 +121,13 @@ export async function POST(req: Request) {
           floorTheme: next.floorTheme,
           menuIds,
           name,
+          decorScore: decorScore(next.layout),
         },
       });
+      // Hướng dẫn bước 1: đã mua và đặt một món đồ mới
+      const placed = new Set(next.layout.map((i) => i.uid));
+      if (cost.bought.some((uid) => placed.has(uid))) await recordEvents(tx, r.id, { tut: "place" });
+      else await recordEvents(tx, r.id, {});
       return { ...(await liveState(tx, r.id)), cost: { buy: cost.buy, refund: cost.refund, themes: cost.themes } };
     });
     return Response.json({ ...out, now: Date.now() });

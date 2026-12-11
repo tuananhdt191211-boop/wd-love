@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { INGREDIENTS, INGREDIENT_LIST } from "../data/ingredients";
 import { MAX_OPEN_TRADES } from "../data/levels";
-import type { DailyReward, FriendsDTO, PlayerView, QuizView, TradeView } from "../data/types";
+import { GUESTBOOK } from "../data/levels";
+import type { DailyReward, FriendsDTO, GuestbookEntry, PlayerView, QuizView, StallItem, TradeView } from "../data/types";
 import { type Pantry } from "../engine/rules";
 import { fmt } from "./api";
+import { CloseIcon } from "./icons";
 import { btnBig, btnBuy, btnCoral, btnGo, btnPlain, card, cardHot, chip, sectionTitle } from "./cozy";
 import { CoinIcon, IngredientIllustration, QuizScrollIcon, StarIcon } from "./GameIcons";
 import { Modal, Sheet, rating } from "./Hud";
@@ -31,6 +33,10 @@ export function PantryPanel(props: {
   pantry: Pantry;
   coins: number;
   trades: TradeView[] | null;
+  /** Sạp nguyên liệu ngày (null = đang tải) */
+  stall: StallItem[] | null;
+  onLoadStall: () => void;
+  onStallBuy: (id: string, qty: number) => void;
   busy: boolean;
   onClose: () => void;
   onBuy: (id: string, qty: number) => void;
@@ -38,7 +44,7 @@ export function PantryPanel(props: {
   onAccept: (id: string) => void;
   onCancel: (id: string) => void;
 }) {
-  const [tab, setTab] = useState<"kho" | "cho">("kho");
+  const [tab, setTab] = useState<"kho" | "sap" | "cho">("kho");
   const owned = INGREDIENT_LIST.filter((i) => (props.pantry[i.id] ?? 0) > 0);
   const [offer, setOffer] = useState(owned[0]?.id ?? "");
   const [want, setWant] = useState(INGREDIENT_LIST.find((i) => i.rarity === "rare")?.id ?? "");
@@ -53,11 +59,23 @@ export function PantryPanel(props: {
         <button type="button" className={tabCls(tab === "kho")} onClick={() => setTab("kho")}>
           Kho & mua
         </button>
+        <button
+          type="button"
+          className={tabCls(tab === "sap")}
+          onClick={() => {
+            setTab("sap");
+            if (!props.stall) props.onLoadStall();
+          }}
+        >
+          Sạp Nguyên Liệu Ngày
+        </button>
         <button type="button" className={tabCls(tab === "cho")} onClick={() => setTab("cho")}>
           Chợ đổi {others.length ? `(${others.length})` : ""}
         </button>
       </div>
-      {tab === "kho" ? (
+      {tab === "sap" ? (
+        <StallList stall={props.stall} pantry={props.pantry} coins={props.coins} busy={props.busy} onBuy={props.onStallBuy} />
+      ) : tab === "kho" ? (
         <ul className="space-y-1.5">
           {INGREDIENT_LIST.map((i) => {
             const have = props.pantry[i.id] ?? 0;
@@ -188,11 +206,119 @@ export function PantryPanel(props: {
   );
 }
 
+/** Sạp ngày: 3 nguyên liệu thường giảm giá + 1 nguyên liệu hiếm, mỗi loại mua tối đa 3 phần mỗi ngày */
+function StallList(props: { stall: StallItem[] | null; pantry: Pantry; coins: number; busy: boolean; onBuy: (id: string, qty: number) => void }) {
+  if (!props.stall) return <p className="py-6 text-center text-sm text-stone-500">Đang dọn sạp…</p>;
+  return (
+    <>
+      <div className="mb-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+        Hàng đổi mỗi ngày lúc 0 giờ. Nguyên liệu thường giảm giá, có cả một món hiếm mua bằng vàng.
+      </div>
+      <ul className="grid grid-cols-2 gap-2">
+        {props.stall.map((it) => {
+          const d = INGREDIENTS[it.ingredientId];
+          const rare = d?.rarity === "rare";
+          const left = it.max - it.bought;
+          return (
+            <li key={it.ingredientId} className={`${rare ? "rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-50 to-yellow-100 shadow-[0_3px_0_#fcd34d]" : `${card}`} flex flex-col items-center gap-1 p-2.5 text-center`}>
+              <IngredientIllustration id={it.ingredientId} className="size-14" label={d?.name} />
+              <span className="text-xs font-black text-stone-800">{d?.name ?? it.ingredientId}</span>
+              <span className="flex items-center gap-1 text-[11px] font-bold text-stone-600">
+                {!rare && d && <span className="text-stone-400 line-through">{d.price}</span>}
+                {it.price} <CoinIcon className="size-3.5" /> / phần
+              </span>
+              <span className="text-[10px] font-semibold text-stone-500">
+                Có {props.pantry[it.ingredientId] ?? 0} · còn mua được {left}/{it.max}
+              </span>
+              <button type="button" className={`${btnBuy} mt-1 w-full`} disabled={props.busy || left <= 0 || props.coins < it.price} onClick={() => props.onBuy(it.ingredientId, 1)}>
+                {left <= 0 ? "Hết lượt hôm nay" : "Mua 1"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/* ───────── Sổ lưu bút ───────── */
+
+export function GuestbookList(props: {
+  entries: GuestbookEntry[];
+  canWrite: boolean;
+  /** Quán của mình: chủ quán xoá được mọi lời */
+  own: boolean;
+  busy: boolean;
+  onWrite?: (message: string) => void;
+  onDelete: (id: string) => void;
+  onVisit?: (restaurantId: string) => void;
+}) {
+  const [msg, setMsg] = useState("");
+  return (
+    <div>
+      {props.onWrite &&
+        (props.canWrite ? (
+          <form
+            className="mb-3 flex gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const m = msg.trim();
+              if (!m) return;
+              props.onWrite?.(m);
+              setMsg("");
+            }}
+          >
+            <input
+              value={msg}
+              maxLength={GUESTBOOK.maxLength}
+              onChange={(e) => setMsg(e.target.value)}
+              placeholder="Để lại lời nhắn cho chủ quán…"
+              aria-label="Lời nhắn sổ lưu bút"
+              className="min-w-0 flex-1 rounded-xl border border-[#e7d5c0] bg-white px-3 py-1.5 text-base font-semibold text-stone-800 outline-none focus:border-rose-300 sm:text-sm"
+            />
+            <button type="submit" className={btnCoral} disabled={props.busy || !msg.trim()}>
+              Viết
+            </button>
+          </form>
+        ) : (
+          <p className="mb-3 text-[11px] font-semibold text-stone-500">Hôm nay bạn đã viết đủ {GUESTBOOK.perDay} lời ở quán này.</p>
+        ))}
+      {props.entries.length ? (
+        <ul className="space-y-1.5">
+          {props.entries.map((e) => (
+            <li key={e.id} className={`${e.mine ? cardHot : card} p-2.5`}>
+              <div className="flex items-start gap-2">
+                <p className="min-w-0 flex-1 text-sm font-semibold leading-snug text-stone-700">
+                  <span className="font-black text-stone-800">{e.authorName}</span>
+                  <span className="ml-1.5 text-[10px] font-bold text-stone-400">{new Date(e.createdAt).toLocaleDateString("vi-VN")}</span>
+                  <span className="block break-words">{e.message}</span>
+                </p>
+                {props.onVisit && !e.mine && (
+                  <button type="button" className={btnPlain} disabled={props.busy} onClick={() => props.onVisit?.(e.authorRestaurantId)}>
+                    Ghé lại
+                  </button>
+                )}
+                {(props.own || e.mine) && (
+                  <button type="button" className="grid size-7 shrink-0 place-items-center rounded-full text-stone-400 hover:bg-stone-100" disabled={props.busy} onClick={() => props.onDelete(e.id)} aria-label="Xoá lời nhắn">
+                    <CloseIcon className="size-4" />
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="py-4 text-center text-sm text-stone-500">Sổ lưu bút còn trống.</p>
+      )}
+    </div>
+  );
+}
+
 /* ───────── Hàng xóm & Bảng xếp hạng ───────── */
 
 type FriendAction = "request" | "accept" | "remove";
 
-function PlayerRow({ p, children, rank, me }: { p: PlayerView; children?: React.ReactNode; rank?: number; me?: boolean }) {
+function PlayerRow({ p, children, rank, me, metric = "exp" }: { p: PlayerView; children?: React.ReactNode; rank?: number; me?: boolean; metric?: "exp" | "pop" | "decor" }) {
   return (
     <li className={`${me ? cardHot : card} flex items-center gap-2 p-2.5`}>
       <span
@@ -206,7 +332,8 @@ function PlayerRow({ p, children, rank, me }: { p: PlayerView; children?: React.
         <p className="truncate text-sm font-black text-stone-800">{p.name}</p>
         <p className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-stone-500">
           {me ? "Quán của bạn" : `của ${p.owner}`} · Cấp {p.level} · <StarIcon className="size-3.5" /> {rating(p.popularity)}
-          {rank !== undefined && <span className="font-black text-violet-700">· {fmt(p.weekExp)} EXP tuần</span>}
+          {rank !== undefined && metric === "exp" && <span className="font-black text-violet-700">· {fmt(p.weekExp)} EXP tuần</span>}
+          {rank !== undefined && metric === "decor" && <span className="font-black text-sky-700">· {fmt(p.decorScore)} điểm trang trí</span>}
           {p.doneToday.length > 0 && <span className="text-emerald-600">· đã giúp {p.doneToday.length}/3</span>}
         </p>
       </div>
@@ -221,9 +348,14 @@ export function SocialPanel(props: {
   onClose: () => void;
   onVisit: (restaurantId: string) => void;
   onFriend: (action: FriendAction, userId: string) => void;
+  /** Sổ lưu bút quán mình (null = chưa tải) */
+  guestbook: GuestbookEntry[] | null;
+  onLoadGuestbook: () => void;
+  onDeleteGuestbook: (id: string) => void;
 }) {
   const d = props.data;
-  const [tab, setTab] = useState<"ban" | "tim" | "moi" | "bxh">("ban");
+  const [tab, setTab] = useState<"ban" | "tim" | "moi" | "bxh" | "so">("ban");
+  const [board, setBoard] = useState<"exp" | "pop" | "decor">("exp");
   const visit = (p: PlayerView) => (
     <button type="button" className={btnCoral} disabled={props.busy} onClick={() => props.onVisit(p.restaurantId)}>
       Ghé
@@ -242,7 +374,17 @@ export function SocialPanel(props: {
           Lời mời {d && d.incoming.length ? <span className="rounded-full bg-rose-500 px-1.5 text-white">{d.incoming.length}</span> : null}
         </button>
         <button type="button" className={tabCls(tab === "bxh")} onClick={() => setTab("bxh")}>
-          BXH tuần
+          Bảng xếp hạng
+        </button>
+        <button
+          type="button"
+          className={tabCls(tab === "so")}
+          onClick={() => {
+            setTab("so");
+            props.onLoadGuestbook();
+          }}
+        >
+          Sổ lưu bút
         </button>
       </div>
       {!d ? (
@@ -311,19 +453,48 @@ export function SocialPanel(props: {
             <p className="text-sm text-stone-500">Không có lời mời đang chờ.</p>
           )}
         </>
-      ) : d.leaderboard.length ? (
-        <>
-          <p className="mb-2 text-[11px] font-semibold text-stone-500">EXP kiếm được từ thứ Hai tuần này (giờ Việt Nam).</p>
-          <ol className="space-y-2">
-            {d.leaderboard.map((p, i) => (
-              <PlayerRow key={p.userId} p={p} rank={i + 1} me={p.me}>
-                {!p.me && visit(p)}
-              </PlayerRow>
-            ))}
-          </ol>
-        </>
+      ) : tab === "so" ? (
+        props.guestbook === null ? (
+          <p className="py-6 text-center text-sm text-stone-500">Đang mở sổ…</p>
+        ) : (
+          <>
+            <p className="mb-2 text-[11px] font-semibold text-stone-500">Lời nhắn hàng xóm để lại khi ghé quán bạn.</p>
+            <GuestbookList entries={props.guestbook} canWrite={false} own busy={props.busy} onDelete={props.onDeleteGuestbook} onVisit={props.onVisit} />
+          </>
+        )
       ) : (
-        <p className="py-6 text-center text-sm text-stone-500">Tuần mới chưa ai ghi điểm. Bán món để lên bảng!</p>
+        <>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {(
+              [
+                ["exp", "EXP tuần"],
+                ["pop", "Nổi tiếng"],
+                ["decor", "Đẹp nhất phố"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" className={tabCls(board === id)} onClick={() => setBoard(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mb-2 text-[11px] font-semibold text-stone-500">
+            {board === "exp" ? "EXP kiếm được từ thứ Hai tuần này (giờ Việt Nam)." : board === "pop" ? "Độ nổi tiếng (sao) của quán." : "Tổng điểm trang trí của đồ đang bày trong quán."}
+          </p>
+          {(() => {
+            const list = board === "exp" ? d.leaderboard : board === "pop" ? d.topPopularity : d.topDecor;
+            return list.length ? (
+              <ol className="space-y-2">
+                {list.map((p, i) => (
+                  <PlayerRow key={p.userId} p={p} rank={i + 1} me={p.me} metric={board}>
+                    {!p.me && visit(p)}
+                  </PlayerRow>
+                ))}
+              </ol>
+            ) : (
+              <p className="py-6 text-center text-sm text-stone-500">Chưa ai ghi điểm. Bán món để lên bảng!</p>
+            );
+          })()}
+        </>
       )}
     </Sheet>
   );

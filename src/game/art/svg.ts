@@ -553,6 +553,44 @@ export function furnitureSvg(def: FurnitureDef, size = 64) {
     case "door":
       body = `<polygon points="20,54 44,46 44,12 20,20" fill="${main}" stroke="${OUT}" stroke-opacity=".5"/><polygon points="23,50 41,44 41,16 23,22" fill="${top}"/><circle cx="38" cy="32" r="1.6" fill="${accent}"/>`;
       break;
+    case "trophy":
+      body =
+        isoBox(ox + 4, oy + 4, 12, 12, 0, 9, shadeHex(main, 1.2), main) +
+        `<rect x="27" y="${oy - 10}" width="10" height="4" rx="1" fill="${shadeHex(top, 0.8)}" stroke="${OUT}" stroke-opacity=".45"/><rect x="31" y="${oy - 16}" width="2.4" height="6" fill="${shadeHex(top, 0.85)}"/>` +
+        `<path d="M24 ${oy - 30} h16 l-3 13 h-10z" fill="${top}" stroke="${OUT}" stroke-opacity=".5"/><path d="M24 ${oy - 28} q-6 2 1 9 M40 ${oy - 28} q6 2 -1 9" stroke="${shadeHex(top, 0.85)}" stroke-width="2" fill="none"/><ellipse cx="32" cy="${oy - 30}" rx="8" ry="2" fill="${accent}"/><path d="M32 ${oy - 27} l1.3 2.6 2.8 .4 -2 2 .5 2.8 -2.6 -1.4 -2.6 1.4 .5 -2.8 -2 -2 2.8 -.4z" fill="#fff" opacity=".85"/>`;
+      break;
+    case "fountain":
+      body =
+        isoBox(ox, oy, A, B, 0, 7, main, main) +
+        `<ellipse cx="32" cy="${oy + (A + B) / 4 - 7}" rx="${(A + B) * 0.42}" ry="${(A + B) * 0.18}" fill="${accent}" opacity=".85"/>` +
+        `<rect x="30" y="${oy - 16}" width="4" height="14" fill="${top}" stroke="${OUT}" stroke-opacity=".4"/><ellipse cx="32" cy="${oy - 16}" rx="10" ry="4" fill="${accent}" stroke="${OUT}" stroke-opacity=".4"/><path d="M32 ${oy - 18} v-8 M32 ${oy - 26} q-7 2 -9 9 M32 ${oy - 26} q7 2 9 9" stroke="${top}" stroke-width="1.6" fill="none"/>`;
+      break;
+    case "peach_tree":
+      body =
+        isoBox(ox + 4, oy + 4, 12, 12, 0, 9, "#facc15", "#b91c1c") +
+        `<path d="M32 ${oy - 4} q-4 -12 -1 -22 M31 ${oy - 14} q7 -5 10 -13 M31 ${oy - 22} q-7 -4 -9 -10" stroke="${main}" stroke-width="2.2" fill="none"/>` +
+        [
+          [22, 10], [28, 6], [36, 8], [42, 12], [26, 16], [40, 20], [33, 14], [21, 20],
+        ]
+          .map(([x, y], i) => `<circle cx="${x}" cy="${y + oy - 40}" r="3.2" fill="${i % 2 ? accent : top}"/>`)
+          .join("") +
+        `<rect x="36" y="${oy - 14}" width="4" height="5" rx="1" fill="#dc2626" stroke="#facc15" stroke-width=".7"/>`;
+      break;
+    case "stage_vip":
+      body = `<ellipse cx="32" cy="${oy + 12}" rx="22" ry="11" fill="${shadeHex(main, 0.7)}"/><ellipse cx="32" cy="${oy + 9}" rx="22" ry="11" fill="${main}" stroke="${OUT}" stroke-opacity=".45"/><ellipse cx="32" cy="${oy + 8}" rx="18" ry="9" fill="${top}"/><path d="M32 ${oy + 2} l2 4 4.5 .6 -3.3 3 .8 4.4 -4 -2.2 -4 2.2 .8 -4.4 -3.3 -3 4.5 -.6z" fill="${accent}"/>`;
+      break;
   }
   return svgDoc(ground + body, 64, size);
+}
+
+/** Đồ uống hồi sức cho nhân viên: ly cao, ống hút, màu theo đồ uống */
+export function drinkSvg(color: string, size = 48) {
+  const body =
+    `<ellipse cx="32" cy="56" rx="14" ry="3.5" fill="${OUT}" opacity=".14"/>` +
+    `<path d="M20 16 h24 l-3 38 a3 3 0 0 1 -3 2.6 h-12 a3 3 0 0 1 -3 -2.6z" fill="#fff" fill-opacity=".85" stroke="${OUT}" stroke-opacity=".5" stroke-width="1.4"/>` +
+    `<path d="M22 26 h20 l-2.3 27 a2 2 0 0 1 -2 1.8 h-11.4 a2 2 0 0 1 -2 -1.8z" fill="${color}"/>` +
+    `<rect x="25" y="30" width="5" height="5" rx="1" fill="#fff" opacity=".55"/><rect x="33" y="36" width="5" height="5" rx="1" fill="#fff" opacity=".45"/>` +
+    `<path d="M36 26 L42 6 h5" stroke="#f43f5e" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
+    `<path d="M23 18 v30" stroke="#fff" stroke-width="2" opacity=".7"/>`;
+  return svgDoc(body, 64, size);
 }

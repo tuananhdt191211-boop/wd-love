@@ -1,4 +1,4 @@
-import type { CookSlotView, RestaurantView, StaffView } from "../data/types";
+import type { CookSlotView, QuestsDTO, RestaurantView, StaffView } from "../data/types";
 
 export class ApiError extends Error {
   constructor(
@@ -32,6 +32,7 @@ export interface LiveRes {
   restaurant: RestaurantView;
   cookSlots: CookSlotView[];
   staff: StaffView[];
+  quests: QuestsDTO;
 }
 
 export const fmt = (n: number) => Math.round(n).toLocaleString("vi-VN");

@@ -2,10 +2,11 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { COMMON_INGREDIENTS, INGREDIENTS } from "@/game/data/ingredients";
-import { VISIT_REWARD } from "@/game/data/levels";
+import { GUESTBOOK, VISIT_REWARD } from "@/game/data/levels";
 import { RECIPES, dishExp, sellPrice } from "@/game/data/recipes";
-import type { VisitAction, VisitDTO } from "@/game/data/types";
-import { PILE_PREFIX, addPantry, parseMastery, parsePantry, vnDayKey } from "@/game/engine/rules";
+import type { GuestbookEntry, VisitAction, VisitDTO } from "@/game/data/types";
+import { PILE_PREFIX, addPantry, parseMastery, parsePantry, vnDayKey, vnDayStart } from "@/game/engine/rules";
+import { recordEvents } from "@/game/server/quests";
 import {
   GameError,
   handle,
@@ -19,9 +20,28 @@ import {
   shortName,
   slotView,
   staffView,
+  ensureRestaurant,
   sweptToday,
   withTwoRestaurants,
 } from "@/game/server/restaurant";
+
+async function guestbookOf(hostRestaurantId: string, viewerRestaurantId: string): Promise<GuestbookEntry[]> {
+  const rows = await db.gameGuestbook.findMany({ where: { hostRestaurantId }, orderBy: { createdAt: "desc" }, take: 30 });
+  return rows.map((g) => ({
+    id: g.id,
+    authorName: g.authorName,
+    authorRestaurantId: g.authorRestaurantId,
+    message: g.message,
+    createdAt: g.createdAt.getTime(),
+    mine: g.authorRestaurantId === viewerRestaurantId,
+  }));
+}
+
+/** Hôm nay người viết còn được ghi vào sổ của quán này không */
+async function canWrite(hostRestaurantId: string, authorRestaurantId: string, now: Date) {
+  const n = await db.gameGuestbook.count({ where: { hostRestaurantId, authorRestaurantId, createdAt: { gte: vnDayStart(now) } } });
+  return n < GUESTBOOK.perDay;
+}
 
 async function findHost(id: string) {
   const host = await db.gameRestaurant.findUnique({ where: { id }, include: { user: { select: { name: true, blockedAt: true } } } });
@@ -34,7 +54,7 @@ async function doneToday(visitorId: string, hostId: string, now: Date) {
   return logs.map((l) => l.action as VisitAction);
 }
 
-/** Xem quán khác (chế độ khách tham quan, chỉ đọc) */
+/** Xem quán khác (chế độ khách tham quan, chỉ đọc) kèm sổ lưu bút; xem quán mình thì chỉ để đọc sổ */
 export async function GET(_req: Request, ctx: RouteContext<"/api/nha-hang/tham/[id]">) {
   await connection();
   return handle(async () => {
@@ -43,12 +63,15 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/nha-hang/tham/[
     const { id } = await ctx.params;
     const host = await findHost(id);
     const now = new Date();
-    const [slots, staff, done, swept, friend] = await Promise.all([
+    const me = await ensureRestaurant(user.id);
+    const [slots, staff, done, swept, friend, guestbook, writable] = await Promise.all([
       db.gameCookSlot.findMany({ where: { restaurantId: host.id } }),
       db.gameStaff.findMany({ where: { restaurantId: host.id }, orderBy: { id: "asc" } }),
       doneToday(user.id, host.userId, now),
       sweptToday(host.userId, now),
       db.gameFriend.findUnique({ where: { userId_friendId: { userId: user.id, friendId: host.userId } }, select: { status: true } }),
+      guestbookOf(host.id, me.id),
+      canWrite(host.id, me.id, now),
     ]);
     const view = restaurantView(host);
     const dto: VisitDTO = {
@@ -64,6 +87,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/nha-hang/tham/[
         menuIds: view.menuIds,
         layout: view.layout,
         dishMastery: view.dishMastery,
+        dishOfDayId: view.dishOfDayId,
+        decorScore: view.decorScore,
       },
       owner: shortName(host.user.name),
       hostUserId: host.userId,
@@ -73,12 +98,18 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/nha-hang/tham/[
       doneToday: host.userId === user.id ? ["CLEAN", "SWEEP", "EAT"] : done,
       swept,
       isFriend: friend?.status === "ACCEPTED",
+      guestbook,
+      canWrite: host.userId !== user.id && writable,
     };
     return Response.json(dto, { headers: { "Cache-Control": "private, no-store" } });
   });
 }
 
-const schema = z.object({ action: z.enum(["CLEAN", "SWEEP", "EAT"]) });
+const schema = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["CLEAN", "SWEEP", "EAT"]) }),
+  z.object({ action: z.literal("GUESTBOOK"), message: z.string().max(400) }),
+  z.object({ action: z.literal("GUESTBOOK_DELETE"), entryId: z.string().min(1).max(40) }),
+]);
 
 /**
  * Giúp quán khác, mỗi việc 1 lần / quán / ngày:
@@ -91,10 +122,34 @@ export async function POST(req: Request, ctx: RouteContext<"/api/nha-hang/tham/[
     limit(`help:${user.id}`, 30);
     const parsed = schema.safeParse(await readJson(req));
     if (!parsed.success) throw new GameError("Dữ liệu không hợp lệ");
-    const { action } = parsed.data;
+    const body = parsed.data;
     const { id } = await ctx.params;
     const hostRow = await findHost(id);
+    const me = await ensureRestaurant(user.id);
+
+    // Sổ lưu bút: chủ quán xoá lời bất kỳ trong sổ mình, người viết xoá lời của mình
+    if (body.action === "GUESTBOOK_DELETE") {
+      const entry = await db.gameGuestbook.findUnique({ where: { id: body.entryId } });
+      if (!entry || entry.hostRestaurantId !== hostRow.id) throw new GameError("Không tìm thấy lời nhắn");
+      if (hostRow.userId !== user.id && entry.authorRestaurantId !== me.id) throw new GameError("Bạn không xoá được lời nhắn này", 403);
+      await db.gameGuestbook.delete({ where: { id: entry.id } });
+      return Response.json({ guestbook: await guestbookOf(hostRow.id, me.id), canWrite: hostRow.userId !== user.id && (await canWrite(hostRow.id, me.id, new Date())) });
+    }
     if (hostRow.userId === user.id) throw new GameError("Đây là quán của bạn");
+    if (body.action === "GUESTBOOK") {
+      limit(`guestbook:${user.id}`, 6);
+      const message = body.message.replace(/\s+/g, " ").trim();
+      if (message.length < 1 || message.length > GUESTBOOK.maxLength) throw new GameError(`Lời nhắn dài 1–${GUESTBOOK.maxLength} ký tự`);
+      const now = new Date();
+      if (!(await canWrite(hostRow.id, me.id, now))) throw new GameError(`Mỗi ngày viết tối đa ${GUESTBOOK.perDay} lời ở một quán`);
+      await db.$transaction(async (tx) => {
+        await tx.gameGuestbook.create({ data: { hostRestaurantId: hostRow.id, authorRestaurantId: me.id, authorName: shortName(user.name), message } });
+        const old = await tx.gameGuestbook.findMany({ where: { hostRestaurantId: hostRow.id }, orderBy: { createdAt: "desc" }, skip: GUESTBOOK.keep, select: { id: true } });
+        if (old.length) await tx.gameGuestbook.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
+      });
+      return Response.json({ guestbook: await guestbookOf(hostRow.id, me.id), canWrite: await canWrite(hostRow.id, me.id, now) });
+    }
+    const { action } = body;
 
     const out = await withTwoRestaurants(user.id, hostRow.userId, async (tx, me, host) => {
       const now = new Date();
@@ -129,6 +184,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/nha-hang/tham/[
       }
       await tx.gameVisitLog.create({ data: key });
       const done = await tx.gameVisitLog.findMany({ where: { visitorId: user.id, hostId: host.userId, dayKey }, select: { action: true } });
+      // Nhiệm vụ "Phụ quán 2 bạn bè": số quán khác nhau đã giúp hôm nay
+      const helped = await tx.gameVisitLog.findMany({ where: { visitorId: user.id, dayKey }, distinct: ["hostId"], select: { hostId: true } });
+      await recordEvents(tx, me.id, { set: { help: helped.length }, tut: "visit" }, now);
       return { ...(await liveState(tx, me.id)), message, doneToday: done.map((d) => d.action as VisitAction) };
     });
     return Response.json({ ...out, now: Date.now() });

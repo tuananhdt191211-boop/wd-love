@@ -30,7 +30,11 @@ export type FurnitureStyle =
   | "mat"
   | "jukebox"
   | "lantern"
-  | "aquarium";
+  | "aquarium"
+  | "trophy"
+  | "fountain"
+  | "peach_tree"
+  | "stage_vip";
 
 export interface FurnitureDef {
   id: string;
@@ -59,6 +63,8 @@ export interface FurnitureDef {
   cookSpeed?: number;
   /** Số loại món quầy bày được cùng lúc */
   capacity?: number;
+  /** Đồ độc quyền nhận từ thành tựu (không mua, không bán) */
+  exclusive?: boolean;
 }
 
 export type DishShape = "plate" | "bowl" | "glass" | "pot" | "roll";
@@ -153,16 +159,28 @@ export interface CookSlotView {
   startedAt: number;
   finishAt: number;
   servingsLeft: number;
+  /** Món xếp hàng nấu tiếp trên bếp này */
+  queuedRecipeId?: string | null;
 }
 
 export type StaffRole = "CHEF" | "WAITER" | "CLEANER" | "ENTERTAINER";
 export type HatStyle = "none" | "chef" | "cap" | "bandana" | "beret" | "nonla";
 export type ShirtStyle = "tee" | "apron" | "vest" | "aodai";
 
+export type HairStyle = "short" | "bob" | "pony" | "spiky" | "bun" | "curly";
+export type EyeStyle = "dot" | "happy" | "wink" | "lash";
+
+/** Diện mạo nhân viên; các trường tuỳ chọn thiếu thì lấy theo mã nhân viên (như trước) */
 export interface Outfit {
   hat: HatStyle;
   shirt: ShirtStyle;
+  /** Màu áo / đồng phục */
   color: string;
+  hairStyle?: HairStyle;
+  hairColor?: string;
+  eyeStyle?: EyeStyle;
+  apronColor?: string;
+  skinTone?: string;
 }
 export type StaffStatus = "WORKING" | "RESTING";
 
@@ -194,6 +212,19 @@ export interface RestaurantView {
   ingredients: Record<string, number>;
   dishMastery: Record<string, number>;
   weekExp: number;
+  /** Món đặc biệt hôm nay (x1.8 vàng, +50% EXP) */
+  dishOfDayId: string | null;
+  hireEarnings: number;
+  tutorialStep: number;
+  decorScore: number;
+  layoutPresets: LayoutPreset[];
+}
+
+export interface LayoutPreset {
+  name: string;
+  layout: PlacedItem[];
+  wallTheme: string;
+  floorTheme: string;
 }
 
 /** Một quán khác (bạn bè, gợi ý, bảng xếp hạng) */
@@ -205,6 +236,7 @@ export interface PlayerView {
   level: number;
   popularity: number;
   weekExp: number;
+  decorScore: number;
   /** Hành động đã làm hôm nay ở quán này */
   doneToday: VisitAction[];
 }
@@ -216,7 +248,44 @@ export interface FriendsDTO {
   incoming: PlayerView[];
   outgoing: PlayerView[];
   suggestions: PlayerView[];
+  /** BXH EXP tuần */
   leaderboard: (PlayerView & { me: boolean })[];
+  /** BXH độ nổi tiếng */
+  topPopularity: (PlayerView & { me: boolean })[];
+  /** BXH điểm thẩm mỹ (trang trí) */
+  topDecor: (PlayerView & { me: boolean })[];
+}
+
+export interface GuestbookEntry {
+  id: string;
+  authorName: string;
+  /** Quán người viết (để ghé lại) */
+  authorRestaurantId: string;
+  message: string;
+  createdAt: number;
+  mine: boolean;
+}
+
+/** Một mặt hàng ở Sạp nguyên liệu ngày */
+export interface StallItem {
+  ingredientId: string;
+  price: number;
+  bought: number;
+  max: number;
+}
+
+export interface QuestsDTO {
+  tutorialStep: number;
+  /** Bước hiện tại đã làm xong, chờ bấm nhận quà */
+  tutorialReady: boolean;
+  /** Tiến độ bước hiện tại (bước phục vụ 3 khách) */
+  tutorialCount: number;
+  daily: { id: string; progress: number; goal: number; claimed: boolean }[];
+  chestReady: boolean;
+  chestClaimed: boolean;
+  achievements: { id: string; progress: number; goal: number; unlocked: boolean; claimed: boolean }[];
+  /** Số phần thưởng đang chờ nhận (badge đỏ) */
+  unclaimed: number;
 }
 
 export interface TradeView {
@@ -262,11 +331,12 @@ export interface GameStateDTO {
   /** Vỉa hè trước quán đã được bạn quét hôm nay */
   swept: boolean;
   offline: OfflineReport | null;
+  quests: QuestsDTO;
 }
 
 export interface VisitDTO {
   now: number;
-  restaurant: Omit<RestaurantView, "coins" | "exp" | "inventory" | "ingredients" | "weekExp">;
+  restaurant: Omit<RestaurantView, "coins" | "exp" | "inventory" | "ingredients" | "weekExp" | "hireEarnings" | "tutorialStep" | "layoutPresets">;
   owner: string;
   hostUserId: string;
   cookSlots: CookSlotView[];
@@ -275,6 +345,9 @@ export interface VisitDTO {
   doneToday: VisitAction[];
   swept: boolean;
   isFriend: boolean;
+  guestbook: GuestbookEntry[];
+  /** Hôm nay mình còn viết được vào sổ lưu bút quán này không */
+  canWrite: boolean;
 }
 
 /* ───────── Mô phỏng (client) ───────── */
@@ -306,6 +379,27 @@ export interface SimCustomer {
   angry: boolean;
   step: number;
   facing: 1 | -1;
+  /** Khách VIP / nhà phê bình ẩm thực */
+  isVip: boolean;
+  /** Khách đi theo cặp (cùng groupId) */
+  groupId: number | null;
+  /** Bỏ về vì món vừa hết */
+  soldOut: boolean;
+  /** Bỏ chạy vì chuột */
+  scared: boolean;
+  /** Đã ăn xong, đợi bạn đi cùng */
+  waitingPartner: boolean;
+}
+
+/** Chuột chạy trên sàn khi quán bẩn */
+export interface SimPest {
+  id: number;
+  pos: Vec;
+  path: Vec[];
+  step: number;
+  facing: 1 | -1;
+  /** Giây còn lại trước khi tự chui đi */
+  ttl: number;
 }
 
 export type StaffTask =

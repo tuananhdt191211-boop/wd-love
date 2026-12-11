@@ -196,3 +196,41 @@ export function parseMastery(v: unknown): Record<string, number> {
 
 /** Sao hiển thị trên biển hiệu (0–5) theo độ nổi tiếng */
 export const starsOf = (popularity: number) => Math.max(0, Math.min(5, Math.round(popularity / 20)));
+
+/* ───────── Mẫu bố cục & cất kho ───────── */
+
+/**
+ * Cất mọi đồ trên sàn vào kho, trừ cửa và các bếp trong `keep` (bếp đang nấu không cất được).
+ */
+export function storeAll(cur: { layout: readonly PlacedItem[]; inventory: readonly InventoryItem[] }, keep: ReadonlySet<string> = new Set()) {
+  const stay = cur.layout.filter((i) => FURNITURE[i.itemId]?.kind === "door" || keep.has(i.uid));
+  const moved = cur.layout.filter((i) => !stay.includes(i)).map((i) => ({ uid: i.uid, itemId: i.itemId }));
+  return { layout: stay.map((i) => ({ ...i })), inventory: [...cur.inventory.map((i) => ({ ...i })), ...moved] };
+}
+
+/**
+ * Áp một mẫu bố cục bằng đồ đang có (sàn + kho): mỗi chỗ trong mẫu lấy một món cùng loại (ưu tiên đúng uid cũ),
+ * chỗ không đủ đồ thì bỏ trống, đồ dư cất kho. Cửa luôn giữ lại một cái.
+ */
+export function applyPreset(cur: { layout: readonly PlacedItem[]; inventory: readonly InventoryItem[] }, preset: readonly PlacedItem[], gridSize: number) {
+  const pool = new Map<string, string[]>();
+  for (const i of [...cur.layout, ...cur.inventory]) pool.set(i.itemId, [...(pool.get(i.itemId) ?? []), i.uid]);
+  const used = new Set<string>();
+  const layout: PlacedItem[] = [];
+  for (const p of growLayout(preset, gridSize)) {
+    const list = pool.get(p.itemId) ?? [];
+    const uid = list.includes(p.uid) && !used.has(p.uid) ? p.uid : list.find((u) => !used.has(u));
+    if (!uid) continue;
+    used.add(uid);
+    layout.push({ ...p, uid });
+  }
+  if (!layout.some((i) => FURNITURE[i.itemId]?.kind === "door")) {
+    const door = cur.layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
+    if (door && !used.has(door.uid)) {
+      used.add(door.uid);
+      layout.push({ ...door });
+    }
+  }
+  const inventory = [...cur.layout, ...cur.inventory].filter((i) => !used.has(i.uid)).map((i) => ({ uid: i.uid, itemId: i.itemId }));
+  return { layout, inventory };
+}

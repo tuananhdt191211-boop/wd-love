@@ -121,3 +121,50 @@ export function PenIcon({ className = "size-4" }: P) {
     </svg>
   );
 }
+
+export function MusicIcon({ className = "size-5", off = false }: P & { off?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...line} d="M9 18V6l10-2v12" />
+      <circle {...line} cx="6.5" cy="18" r="2.5" />
+      <circle {...line} cx="16.5" cy="16" r="2.5" />
+      {off && <path {...line} d="M3 3l18 18" />}
+    </svg>
+  );
+}
+
+export function SpeakerIcon({ className = "size-5", off = false }: P & { off?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...line} d="M4 9h4l5-4v14l-5-4H4z" />
+      {off ? <path {...line} d="M16 9l5 6M21 9l-5 6" /> : <path {...line} d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />}
+    </svg>
+  );
+}
+
+export function ScrollListIcon({ className = "size-6" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...line} d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z" />
+      <path {...line} d="M9 8h7M9 12h7M9 16h4" />
+      <path {...line} d="M6 3a2 2 0 0 0-2 2v2h2" />
+    </svg>
+  );
+}
+
+export function TrophyIcon({ className = "size-5" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path {...line} d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6" />
+    </svg>
+  );
+}
+
+export function HandCoinIcon({ className = "size-5" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <circle {...line} cx="15" cy="7" r="3.5" />
+      <path {...line} d="M3 14h3l4 2h4a1.5 1.5 0 0 1 0 3H9M6 14v6M14 17l5-2a1.5 1.5 0 0 1 1.5 2.5L14 21H6" />
+    </svg>
+  );
+}

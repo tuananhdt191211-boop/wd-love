@@ -48,3 +48,37 @@ export const OFFLINE_MAX_HOURS = 8;
 export const QUIZ_PER_DAY = 3;
 export const MAX_OPEN_TRADES = 5;
 export const MAX_FRIENDS = 100;
+
+/**
+ * Mở rộng sàn 8 → 10 → 12 → 14 → 16: tự mở khi đạt `level`; mở sớm từ `earlyLevel`
+ * nếu có đủ `friends` bạn, hoặc trả `coins` vàng.
+ */
+export interface ExpansionDef {
+  size: number;
+  level: number;
+  earlyLevel: number;
+  friends: number;
+  coins: number;
+}
+export const EXPANSIONS: readonly ExpansionDef[] = [
+  { size: 10, level: 3, earlyLevel: 2, friends: 1, coins: 1500 },
+  { size: 12, level: 5, earlyLevel: 4, friends: 3, coins: 4000 },
+  { size: 14, level: 7, earlyLevel: 6, friends: 6, coins: 9000 },
+  { size: 16, level: 9, earlyLevel: 8, friends: 10, coins: 16000 },
+];
+export const nextExpansion = (gridSize: number) => EXPANSIONS.find((e) => e.size > gridSize) ?? null;
+
+/** Món đặc biệt trong ngày */
+export const DISH_OF_DAY = { coins: 1.8, exp: 1.5 } as const;
+/** Khách VIP: ~12 phút một lần; phục vụ kịp x3 vàng, +5 nổi tiếng, 1 nguyên liệu hiếm; bỏ về -8 */
+export const VIP = { everySec: 720, minGapSec: 540, coins: 3, popularity: 5, angry: 8 } as const;
+/** Khách cặp đôi: +20% tiền tip mỗi suất */
+export const GROUP_TIP = 0.2;
+/** Đuổi chuột: +10 vàng, 25% rơi 1 nguyên liệu thường */
+export const PEST = { coins: 10, dropChance: 0.25 } as const;
+/** Nhân vật của bạn được thuê: bạn nhận 15% doanh thu cơ bản của quán thuê */
+export const HIRE_SHARE = 0.15;
+/** Sạp nguyên liệu ngày: 4 món (3 thường, 1 hiếm), mỗi loại tối đa 3 phần / ngày */
+export const STALL = { perType: 3, commonDiscount: 0.8, rarePrice: 45 } as const;
+export const MAX_PRESETS = 3;
+export const GUESTBOOK = { maxLength: 120, perDay: 3, keep: 40 } as const;

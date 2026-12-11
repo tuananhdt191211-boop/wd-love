@@ -1170,13 +1170,56 @@ model GameRestaurant {
   /// EXP kiếm được trong tuần weekKey (bảng xếp hạng tuần)
   weekExp        Int            @default(0)
   weekKey        String?
+  /// Món đặc biệt trong ngày dishOfDayDate (vnDayKey): bán x1.8 vàng, +50% EXP và thành thạo
+  dishOfDayId    String?
+  dishOfDayDate  String?
+  /// Bản sao hàng chờ nấu: { [stoveUid]: recipeId } (nguồn chính là GameCookSlot.queuedRecipeId)
+  queuedRecipes  Json           @default("{}")
+  /// Tối đa 3 mẫu bố cục: [{ name, layout, wallTheme, floorTheme }]
+  layoutPresets  Json           @default("[]")
+  /// Lương thụ động khi bạn bè thuê nhân vật của mình (15% doanh thu cơ bản của quán thuê)
+  hireEarnings   Int            @default(0)
+  /// Sạp nguyên liệu ngày: đã mua bao nhiêu mỗi loại trong ngày dailyStallDate
+  dailyStallDate   String?
+  dailyStallBought Json         @default("{}")
+  /// Hướng dẫn tân thủ 0–7 (7 = xong)
+  tutorialStep   Int            @default(0)
+  /// Nhiệm vụ ngày questDate: { cook, serve, earn, clean, help } và id đã nhận
+  questDate      String?
+  questProgress  Json           @default("{}")
+  questClaimed   String[]       @default([])
+  /// Id thành tựu đã mở khoá
+  achievements   String[]       @default([])
+  /// Số liệu trọn đời và cờ hướng dẫn: { served, vip, pests, cleaned, achClaimed[], lastVipAt, tutReady, tutServe }
+  stats          Json           @default("{}")
+  /// Điểm trang trí của layout (bảng xếp hạng thẩm mỹ), cập nhật khi lưu quán / mở game
+  decorScore     Int            @default(0)
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   cookSlots      GameCookSlot[]
   staff          GameStaff[]
+  guestbook      GameGuestbook[] @relation("GuestbookHost")
+  guestbookOut   GameGuestbook[] @relation("GuestbookAuthor")
 
   @@index([level])
   @@index([weekKey, weekExp])
+  @@index([popularity])
+  @@index([decorScore])
+}
+
+/// Sổ lưu bút: lời nhắn bạn bè để lại khi ghé quán (tối đa 120 ký tự)
+model GameGuestbook {
+  id                 String         @id @default(cuid())
+  hostRestaurantId   String
+  host               GameRestaurant @relation("GuestbookHost", fields: [hostRestaurantId], references: [id], onDelete: Cascade)
+  authorRestaurantId String
+  author             GameRestaurant @relation("GuestbookAuthor", fields: [authorRestaurantId], references: [id], onDelete: Cascade)
+  authorName         String
+  message            String
+  createdAt          DateTime       @default(now())
+
+  @@index([hostRestaurantId, createdAt])
+  @@index([authorRestaurantId, createdAt])
 }
 
 model GameCookSlot {
@@ -1191,6 +1234,8 @@ model GameCookSlot {
   startedAt    DateTime       @default(now())
   finishAt     DateTime
   servingsLeft Int            @default(0)
+  /// Món xếp hàng nấu tiếp trên bếp này (nguyên liệu và tiền đã trừ lúc xếp)
+  queuedRecipeId String?
 
   @@unique([restaurantId, stoveUid])
 }
@@ -1202,7 +1247,7 @@ model GameStaff {
   /// CHEF | WAITER | CLEANER | ENTERTAINER
   role         String
   name         String
-  /// { hat, shirt, color }
+  /// { hat, shirt, color, hairStyle?, hairColor?, eyeStyle?, apronColor?, skinTone? }
   outfit       Json           @default("{}")
   /// Nhân vật của một người bạn (GameFriend đã chấp nhận)
   friendUserId String?
