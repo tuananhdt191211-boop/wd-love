@@ -229,6 +229,22 @@ export default function PrivacyPage() {
             <P
               vi={
                 <>
+                  <b>Mini game Quán Nhỏ Phố Mình:</b> tên quán, vàng, cấp, cách bày quán, nhân viên và lượt bạn ghé phụ quán người khác. Người chơi
+                  khác thấy tên quán, cấp, độ nổi tiếng và tên gọi ngắn của bạn (chữ cuối trong tên tài khoản); không thấy email hay thông tin khác.
+                  Xóa tài khoản thì quán bị xóa theo.
+                </>
+              }
+              en={
+                <>
+                  <b>Quán Nhỏ Phố Mình mini game:</b> your restaurant name, coins, level, layout, staff and the visits where you helped other players.
+                  Other players see your restaurant name, level, popularity and your short name (the last word of your account name), never your
+                  email or anything else. Deleting your account deletes the restaurant too.
+                </>
+              }
+            />
+            <P
+              vi={
+                <>
                   <b>Đặt lịch với Studio:</b> khi bạn gửi yêu cầu đặt lịch, tên, số điện thoại, ngày giờ, địa điểm và lời nhắn của bạn được gửi tới
                   Studio đó để họ liên hệ xác nhận. Khách khác chỉ thấy ngày trống hoặc đã kín, không thấy thông tin của bạn.
                 </>

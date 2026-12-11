@@ -13,7 +13,7 @@ import { useTr } from "@/components/useSiteLang";
  * Web máy tính / trình duyệt điện thoại không thấy thanh này. Ẩn ở các màn cần tập trung (soạn thiệp,
  * thiệp khách mời, đăng nhập, quản trị).
  */
-const HIDE = /^\/(thiep|hop-dong|xem-truoc|admin|dang-nhap|dang-ky|offline)(\/|$)|^\/mau-thiep\/[^/]+|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
+const HIDE = /^\/(thiep|hop-dong|xem-truoc|admin|dang-nhap|dang-ky|offline|nha-hang)(\/|$)|^\/mau-thiep\/[^/]+|^\/quan-ly\/(tao-moi|(?!studio|blog|dich-vu|tai-khoan|toi)[^/]+)(\/|$)/;
 
 type Tab = { href: string; label: L; icon: ReactNode; match: (p: string) => boolean };
 
