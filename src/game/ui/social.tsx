@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { INGREDIENTS, INGREDIENT_LIST } from "../data/ingredients";
+import { INGREDIENT_GROUPS, INGREDIENTS, INGREDIENT_LIST } from "../data/ingredients";
 import { MAX_OPEN_TRADES } from "../data/levels";
 import { GUESTBOOK } from "../data/levels";
 import type { DailyReward, FriendsDTO, GuestbookEntry, PlayerView, QuizView, StallItem, TradeView } from "../data/types";

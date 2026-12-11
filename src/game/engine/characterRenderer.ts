@@ -230,11 +230,9 @@ export class Chibi {
     }
     // Túi xách của khách
     if (!look.role && !look.vip && h % 10 < 3) {
-      const bag = new Graphics();
       const bc = BAGS[(h >>> 4) % BAGS.length];
-      bag.moveTo(-6, -21).lineTo(-10, -10).stroke({ width: 1.2, color: shade(bc, 0.6) });
-      bag.roundRect(-13, -11, 7, 6, 2).fill(bc).stroke(LINE);
-      this.torso.addChild(bag);
+      this.torso.moveTo(-6, -21).lineTo(-10, -10).stroke({ width: 1.2, color: shade(bc, 0.6) });
+      this.torso.roundRect(-13, -11, 7, 6, 2).fill(bc).stroke(LINE);
     }
 
     this.body.addChild(this.legL, this.legR, this.torso, this.head, this.tool, this.arm, this.carry);

@@ -235,6 +235,66 @@ export function Dock({ active, onPick, badge }: { active: string | null; onPick:
   );
 }
 
+export function GemHudBadge({ gems, onTopUp }: { gems: number; onTopUp: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onTopUp}
+      className="absolute right-2 top-[4.35rem] z-20 flex items-center gap-1.5 rounded-full border-b-[3px] border-sky-700 bg-gradient-to-b from-sky-100 to-sky-200 px-2.5 py-1 text-xs font-black text-sky-950 shadow-md ring-2 ring-white/90 transition-all active:translate-y-[2px] active:border-b-0 sm:right-4 sm:top-[4.75rem]"
+      title="Kim Cương (Ngoại tệ cao cấp)"
+    >
+      <span aria-hidden>💎</span>
+      <span className="tabular-nums">{gems.toLocaleString("vi-VN")}</span>
+      <span className="grid size-4 place-items-center rounded-full bg-sky-600 text-[11px] leading-none text-white">+</span>
+    </button>
+  );
+}
+
+export function MapControlsRail(props: {
+  onIn: () => void;
+  onOut: () => void;
+  onFit: () => void;
+  hasFloor2: boolean;
+  floorView: "1" | "2" | "both";
+  onFloorView: (v: "1" | "2" | "both") => void;
+  dayNight: "auto" | "day" | "night";
+  onDayNight: (v: "auto" | "day" | "night") => void;
+}) {
+  const btn =
+    "grid size-8 place-items-center rounded-full border-b-2 border-[#d9c3a8] bg-[#fffbf5] text-xs font-black text-amber-900 shadow-sm ring-1 ring-[#e7d5c0] transition-all active:translate-y-[1px] active:border-b-0 sm:size-9";
+  const pill = (on: boolean) =>
+    `grid size-8 place-items-center rounded-full border-b-2 text-[10.5px] font-black shadow-sm transition-all active:translate-y-[1px] active:border-b-0 sm:size-9 ${
+      on
+        ? "border-amber-700 bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 ring-2 ring-white"
+        : "border-[#d9c3a8] bg-[#fffbf5] text-amber-900 ring-1 ring-[#e7d5c0]"
+    }`;
+  const nextDn = props.dayNight === "auto" ? "night" : props.dayNight === "night" ? "day" : "auto";
+  const dnIcon = props.dayNight === "night" ? "🌙" : props.dayNight === "day" ? "☀️" : "🌓";
+  const dnTitle = props.dayNight === "night" ? "Đang bật Đêm" : props.dayNight === "day" ? "Đang bật Ngày" : "Ánh sáng tự động";
+
+  return (
+    <div className="absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1.5 sm:right-4">
+      <div className="flex flex-col gap-1 rounded-full bg-stone-900/45 p-1 backdrop-blur-md">
+        <button type="button" onClick={props.onIn} className={btn} title="Phóng to">+</button>
+        <button type="button" onClick={props.onOut} className={btn} title="Thu nhỏ">−</button>
+        <button type="button" onClick={props.onFit} className={btn} title="Vừa khung">◎</button>
+      </div>
+      {props.hasFloor2 && (
+        <div className="flex flex-col gap-1 rounded-full bg-stone-900/45 p-1 backdrop-blur-md">
+          {(["1", "2", "both"] as const).map((v) => (
+            <button key={v} type="button" onClick={() => props.onFloorView(v)} className={pill(props.floorView === v)} title={v === "both" ? "Xem cả 2 tầng" : `Xem Tầng ${v}`}>
+              {v === "both" ? "2T" : `T${v}`}
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" onClick={() => props.onDayNight(nextDn)} className={btn} title={dnTitle}>
+        <span aria-hidden>{dnIcon}</span>
+      </button>
+    </div>
+  );
+}
+
 export function FloorNightControls(props: {
   hasFloor2: boolean;
   floorView: "1" | "2" | "both";

@@ -53,6 +53,12 @@ export interface FurnitureDef {
   style: FurnitureStyle;
   description: string;
   price: number;
+  /** Giá bằng tiền ngoại tệ (Kim Cương); nếu > 0 thì mua bằng Kim Cương */
+  gemPrice?: number;
+  /** Bộ sưu tập thế giới (viet, jp, kr, cn, eu, med, us, nordic, tropical, egypt, royal, fun) */
+  collection?: string;
+  /** Hạng chất lượng đồ trang trí */
+  tier?: QualityTier;
   unlockLevel: number;
   /** Kích thước chiếm ô khi rot = 0 (rot lẻ thì đổi chỗ w/h) */
   w: number;
@@ -78,6 +84,10 @@ export interface FurnitureDef {
 }
 
 export type DishShape = "plate" | "bowl" | "glass" | "pot" | "roll";
+export type CuisineRegion = "viet" | "jp" | "kr" | "cn" | "thai" | "eu" | "us" | "drink" | "dessert";
+export type QualityTier = "common" | "fine" | "luxury" | "royal";
+export type DishCategory = "main" | "drink" | "dessert" | "vip";
+export type IngredientGroup = "meat" | "starch" | "produce" | "dairy" | "rare";
 
 export interface RecipeDef {
   id: string;
@@ -94,6 +104,8 @@ export interface RecipeDef {
   /** EXP mỗi suất ở cấp món 1 (+10% mỗi cấp món) */
   baseExp: number;
   shape: DishShape;
+  cuisine?: CuisineRegion;
+  category?: DishCategory;
   color: string;
   accent: string;
 }
@@ -106,6 +118,7 @@ export interface IngredientDef {
   /** Giá mua ở chợ (common) */
   price: number;
   color: string;
+  group?: IngredientGroup;
 }
 
 export interface QuizQuestion {
@@ -246,6 +259,7 @@ export interface RestaurantView {
   id: string;
   name: string;
   coins: number;
+  gems: number;
   exp: number;
   level: number;
   popularity: number;
@@ -387,7 +401,7 @@ export interface GameStateDTO {
 
 export interface VisitDTO {
   now: number;
-  restaurant: Omit<RestaurantView, "coins" | "exp" | "inventory" | "ingredients" | "weekExp" | "hireEarnings" | "tutorialStep" | "layoutPresets" | "exterior" | "floors" | "layoutFloor2" | "floorTiles" | "floorTilesFloor2"> &
+  restaurant: Omit<RestaurantView, "coins" | "gems" | "exp" | "inventory" | "ingredients" | "weekExp" | "hireEarnings" | "tutorialStep" | "layoutPresets" | "exterior" | "floors" | "layoutFloor2" | "floorTiles" | "floorTilesFloor2"> &
     Partial<Pick<RestaurantView, "exterior" | "floors" | "layoutFloor2" | "floorTiles" | "floorTilesFloor2">>;
   owner: string;
   hostUserId: string;

@@ -13,7 +13,7 @@ import { Simulation, type SimDrain, type SimEvent, type SimStatus } from "../eng
 import { sound, type Sfx } from "../engine/sound";
 import { api, errText, fmt, type LiveRes } from "./api";
 import { GameSplash } from "./GameSplash";
-import { Dock, FloorNightControls, Hint, Modal, Toast, TopHud, TutorialBanner, VisitBanner, ZoomControls, type DockId } from "./Hud";
+import { Dock, GemHudBadge, Hint, MapControlsRail, Modal, Toast, TopHud, TutorialBanner, VisitBanner, type DockId } from "./Hud";
 import { flyReward } from "./magnet";
 import { BuildPanel, BuildToolbar, MenuPanel, StaffPanel, type Draft, type PrevFull } from "./panels";
 import { FeedPopover, MysteryGiftModal, QuestsPanel, RewardModal } from "./quests";
@@ -411,6 +411,26 @@ export default function GameClient() {
   const unqueueCook = (stoveUid: string) => run(() => api<LiveRes>("cook", { stoveUid, unqueue: true }), (res) => (applyLive(res), "Đã huỷ món xếp hàng, trả lại nguyên liệu và vàng"));
 
   const manualCollect = (stoveUid: string) => run(() => collect(stoveUid).then((ok) => (ok ? "Đã bưng món ra quầy" : null)), (m) => m);
+
+  const collectAllReady = () =>
+    run(async () => {
+      const sim = simRef.current;
+      const g = gameRef.current;
+      if (!sim || !g) return 0;
+      const ready = g.restaurant.layout
+        .filter((i) => FURNITURE[i.itemId]?.kind === "stove" && sim.stoveReady(i.uid))
+        .map((i) => i.uid);
+      let count = 0;
+      for (const uid of ready) if (await collect(uid)) count++;
+      return count;
+    }, (n) => (n > 0 ? `Đã bưng ${n} mẻ món ra quầy` : null));
+
+  const startRushHour = () => {
+    if (simRef.current?.triggerRushHour()) {
+      sound.play("vip");
+      say("Giờ Vàng bắt đầu! Khách đang kéo vào quán đông gấp đôi trong 60 giây!", "ok");
+    }
+  };
 
   const discard = (recipeId: string) => run(() => api<LiveRes>("collect", { discard: recipeId }), (res) => (applyLive(res), "Đã dọn món khỏi quầy"));
 
@@ -1052,8 +1072,10 @@ export default function GameClient() {
               }}
             />
           )}
-          <ZoomControls onIn={() => rendererRef.current?.zoomBy(1.2)} onOut={() => rendererRef.current?.zoomBy(1 / 1.2)} onFit={() => rendererRef.current?.fit()} />
-          <FloorNightControls
+          <MapControlsRail
+            onIn={() => rendererRef.current?.zoomBy(1.2)}
+            onOut={() => rendererRef.current?.zoomBy(1 / 1.2)}
+            onFit={() => rendererRef.current?.fit()}
             hasFloor2={(mode === "visit" ? (visit?.restaurant.floors ?? 1) : game.restaurant.floors) >= 2}
             floorView={floorView}
             onFloorView={(v) => {
@@ -1066,7 +1088,37 @@ export default function GameClient() {
               rendererRef.current?.setDayNight(v);
             }}
           />
+          {mode !== "visit" && (
+            <GemHudBadge
+              gems={game.restaurant.gems ?? 0}
+              onTopUp={() => say(`Bạn đang có ${game.restaurant.gems ?? 0} Kim Cương 💎. Cổng nạp & tặng ngoại tệ sẽ mở ở bản cập nhật tới!`, "info")}
+            />
+          )}
           {mode !== "visit" && !(mode === "build" && draft) && <Dock active={dockActive} onPick={onDock} badge={{ menu: (hud.status?.readyStoves ?? 0) > 0, staff: (hud.status?.sleeping ?? 0) > 0 }} />}
+          {mode === "play" && !panel && (
+            <button
+              type="button"
+              disabled={(hud.status?.rushLeft ?? 0) > 0 || (hud.status?.rushCooldown ?? 0) > 0}
+              onClick={startRushHour}
+              className={`absolute left-2.5 bottom-[calc(max(env(safe-area-inset-bottom),0.5rem)+5.8rem)] z-20 flex items-center gap-1.5 rounded-full border-b-[3px] px-3 py-1.5 text-xs font-black shadow-lg transition-all active:translate-y-[2px] active:border-b-0 sm:left-4 ${
+                (hud.status?.rushLeft ?? 0) > 0
+                  ? "border-rose-700 bg-gradient-to-b from-amber-300 to-rose-500 text-white animate-pulse"
+                  : (hud.status?.rushCooldown ?? 0) > 0
+                    ? "border-stone-400 bg-stone-200/90 text-stone-500"
+                    : "border-amber-700 bg-gradient-to-b from-yellow-300 to-amber-500 text-amber-950 ring-2 ring-white"
+              }`}
+              title="Hút khách kéo vào quán đông gấp đôi trong 60 giây"
+            >
+              <span>⚡</span>
+              <span>
+                {(hud.status?.rushLeft ?? 0) > 0
+                  ? `Giờ Vàng ${hud.status!.rushLeft}s`
+                  : (hud.status?.rushCooldown ?? 0) > 0
+                    ? `Hồi ${Math.floor(hud.status!.rushCooldown / 60)}:${String(hud.status!.rushCooldown % 60).padStart(2, "0")}`
+                    : "Giờ Vàng"}
+              </span>
+            </button>
+          )}
           <Hint text={hint} />
 
           {mode === "play" && panel === "menu" && (
@@ -1091,6 +1143,7 @@ export default function GameClient() {
               onUnqueue={(s) => void unqueueCook(s)}
               dishOfDay={game.restaurant.dishOfDayId}
               onCollect={(s) => void manualCollect(s)}
+              onCollectAll={() => void collectAllReady()}
               onDiscard={(r) => void discard(r)}
             />
           )}
@@ -1146,6 +1199,7 @@ export default function GameClient() {
               prev={prevOwned}
               level={game.restaurant.level}
               coins={game.restaurant.coins}
+              gems={game.restaurant.gems ?? 0}
               floors={game.restaurant.floors}
               errors={buildErrors}
               busy={busy}

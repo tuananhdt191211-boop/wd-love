@@ -1,4 +1,4 @@
-import type { FurnitureDef } from "./types";
+import type { FurnitureDef, FurnitureKind, FurnitureStyle, QualityTier } from "./types";
 
 /**
  * Danh mục nội thất. Thêm đồ mới: thêm một mục vào đây (kind quyết định vai trò trong mô phỏng,
@@ -472,6 +472,134 @@ const LIST: FurnitureDef[] = [
     sellable: true,
     decorBonus: 4,
   },
+  {
+    id: "stove_gold",
+    name: "Bếp từ siêu tốc",
+    kind: "stove",
+    style: "stove_pro",
+    description: "Nấu nhanh hơn 45%, viền vàng cao cấp.",
+    price: 1650,
+    unlockLevel: 7,
+    w: 1,
+    h: 1,
+    colors: { main: "#1e293b", top: "#0f172a", accent: "#facc15" },
+    buyable: true,
+    sellable: true,
+    cookSpeed: 0.55,
+    decorBonus: 4,
+  },
+  {
+    id: "counter_vip",
+    name: "Quầy buffet hoàng gia",
+    kind: "counter",
+    style: "counter",
+    description: "Bày được 4 món cùng lúc. +5 trang trí.",
+    price: 1200,
+    unlockLevel: 6,
+    w: 2,
+    h: 1,
+    colors: { main: "#581c87", top: "#fef3c7", accent: "#facc15" },
+    buyable: true,
+    sellable: true,
+    capacity: 4,
+    decorBonus: 5,
+  },
+  {
+    id: "table_marble",
+    name: "Bàn tròn cẩm thạch",
+    kind: "table",
+    style: "table_round",
+    description: "Mặt đá sáng sang trọng. +3 trang trí, +1s kiên nhẫn.",
+    price: 280,
+    unlockLevel: 4,
+    w: 1,
+    h: 1,
+    colors: { main: "#475569", top: "#f8fafc", accent: "#38bdf8" },
+    buyable: true,
+    sellable: true,
+    decorBonus: 3,
+    patienceBonus: 1,
+  },
+  {
+    id: "chair_velvet",
+    name: "Ghế nhung hoàng gia",
+    kind: "chair",
+    style: "chair_vip",
+    description: "Bọc nhung đỏ viền vàng. +3 trang trí.",
+    price: 260,
+    unlockLevel: 6,
+    w: 1,
+    h: 1,
+    colors: { main: "#78350f", top: "#be123c", accent: "#facc15" },
+    buyable: true,
+    sellable: true,
+    decorBonus: 3,
+  },
+  {
+    id: "staff_bed",
+    name: "Phòng nghỉ cao cấp",
+    kind: "rest",
+    style: "lounge",
+    description: "Nhân viên chợp mắt hồi ngay 60 năng lượng. +4 trang trí.",
+    price: 540,
+    unlockLevel: 5,
+    w: 2,
+    h: 1,
+    colors: { main: "#0f766e", top: "#5eead4", accent: "#134e4a" },
+    buyable: true,
+    sellable: true,
+    restEnergy: 60,
+    decorBonus: 4,
+  },
+  {
+    id: "decor_bonsai",
+    name: "Chậu bonsai cổ thụ",
+    kind: "decor",
+    style: "plant",
+    description: "+6 trang trí, khách kiên nhẫn thêm 2 giây.",
+    price: 320,
+    unlockLevel: 4,
+    w: 1,
+    h: 1,
+    colors: { main: "#7c2d12", top: "#15803d", accent: "#84cc16" },
+    buyable: true,
+    sellable: true,
+    decorBonus: 6,
+    patienceBonus: 2,
+  },
+  {
+    id: "decor_neon_sign",
+    name: "Tranh đèn neon ẩm thực",
+    kind: "decor",
+    style: "painting",
+    description: "Treo tường sau. +8 trang trí, khách kiên nhẫn thêm 2 giây.",
+    price: 420,
+    unlockLevel: 5,
+    w: 1,
+    h: 1,
+    colors: { main: "#312e81", top: "#f472b6", accent: "#38bdf8" },
+    buyable: true,
+    sellable: true,
+    mount: "wall",
+    decorBonus: 8,
+    patienceBonus: 2,
+  },
+  {
+    id: "decor_fountain_mini",
+    name: "Tiểu cảnh hòn non bộ",
+    kind: "decor",
+    style: "fountain",
+    description: "Hồ nước non bộ mát mắt. +12 trang trí, +4s kiên nhẫn.",
+    price: 980,
+    unlockLevel: 7,
+    w: 2,
+    h: 2,
+    colors: { main: "#64748b", top: "#bae6fd", accent: "#0ea5e9" },
+    buyable: true,
+    sellable: true,
+    decorBonus: 12,
+    patienceBonus: 4,
+  },
   /* ───── Đồ độc quyền: chỉ nhận khi mở khoá thành tựu (src/game/data/quests.ts), không bán bằng vàng ───── */
   {
     id: "trophy_golden_chef",
@@ -540,11 +668,132 @@ const LIST: FurnitureDef[] = [
     exclusive: true,
     decorBonus: 10,
   },
+  {
+    id: "statue_lucky_cat",
+    name: "Mèo Thần Tài Vàng",
+    kind: "decor",
+    style: "trophy",
+    description: "Thành tựu Quán trứ danh. +18 trang trí, khách kiên nhẫn thêm 6 giây.",
+    price: 2500,
+    unlockLevel: 1,
+    w: 1,
+    h: 1,
+    colors: { main: "#b91c1c", top: "#facc15", accent: "#fef08a" },
+    buyable: false,
+    sellable: false,
+    exclusive: true,
+    decorBonus: 18,
+    patienceBonus: 6,
+  },
 ];
 
-export const FURNITURE: Record<string, FurnitureDef> = Object.fromEntries(LIST.map((f) => [f.id, f]));
 
-export const FURNITURE_LIST: readonly FurnitureDef[] = LIST;
+export const WORLD_COLLECTIONS = [
+  { id: "viet", name: "Phố Cổ Việt", minLv: 1, colors: { main: "#7c3f1d", top: "#f6d88b", accent: "#c83e2b" } },
+  { id: "jp", name: "Kyoto Nhật Bản", minLv: 2, colors: { main: "#3e2723", top: "#fde2e8", accent: "#d84a6f" } },
+  { id: "kr", name: "Hanok Hàn Quốc", minLv: 2, colors: { main: "#6d4327", top: "#e6f2c7", accent: "#d96b27" } },
+  { id: "cn", name: "Cố Đô Trung Hoa", minLv: 3, colors: { main: "#7b1d1d", top: "#f7d560", accent: "#d93829" } },
+  { id: "thai", name: "Nhiệt Đới Thái", minLv: 3, colors: { main: "#5e3a16", top: "#9be5c8", accent: "#e0a82e" } },
+  { id: "eu", name: "Bistro Paris & Ý", minLv: 4, colors: { main: "#3b2c59", top: "#fbf0d9", accent: "#c98a2e" } },
+  { id: "med", name: "Santorini Hy Lạp", minLv: 4, colors: { main: "#1e56a0", top: "#f4f8fc", accent: "#38bdf8" } },
+  { id: "us", name: "Retro Mỹ Diner", minLv: 5, colors: { main: "#b8293d", top: "#b5f2e6", accent: "#f5b82e" } },
+  { id: "nordic", name: "Bắc Âu Tối Giản", minLv: 5, colors: { main: "#4b5b6b", top: "#eef2f6", accent: "#7ea84c" } },
+  { id: "egypt", name: "Ai Cập & Ả Rập", minLv: 6, colors: { main: "#8c5a18", top: "#f7e3a8", accent: "#0e7490" } },
+  { id: "tropical", name: "Resort Biển Đảo", minLv: 6, colors: { main: "#136f63", top: "#fde4c8", accent: "#ee7b30" } },
+  { id: "royal", name: "Cung Điện Hoàng Gia", minLv: 7, colors: { main: "#4a1d6e", top: "#fdf0b2", accent: "#eab308" } },
+] as const;
+
+export const QUALITY_LABEL: Record<QualityTier, string> = {
+  common: "Phổ thông",
+  fine: "Tinh tế",
+  luxury: "Sang trọng",
+  royal: "Hoàng gia",
+};
+
+interface Arch {
+  id: string;
+  label: string;
+  kind: FurnitureKind;
+  style: FurnitureStyle;
+  tier: QualityTier;
+  w: number;
+  h: number;
+  lvOff: number;
+  price: number;
+  gemPrice?: number;
+  decorBonus?: number;
+  patienceBonus?: number;
+  cookSpeed?: number;
+  capacity?: number;
+  restEnergy?: number;
+  mount?: "wall";
+  desc: string;
+}
+
+const ARCHETYPES: readonly Arch[] = [
+  { id: "stove", label: "Bếp đặc sản", kind: "stove", style: "stove", tier: "common", w: 1, h: 1, lvOff: 0, price: 240, cookSpeed: 0.85, decorBonus: 2, desc: "Nấu nhanh hơn 15%." },
+  { id: "stove_pro", label: "Bếp siêu tốc", kind: "stove", style: "stove_pro", tier: "luxury", w: 1, h: 1, lvOff: 3, price: 1450, cookSpeed: 0.62, decorBonus: 5, desc: "Nấu nhanh hơn 38%." },
+  { id: "counter", label: "Quầy ra món", kind: "counter", style: "counter", tier: "common", w: 2, h: 1, lvOff: 0, price: 220, capacity: 2, decorBonus: 2, desc: "Bày 2 món cùng lúc." },
+  { id: "counter_vip", label: "Quầy buffet cao cấp", kind: "counter", style: "counter", tier: "royal", w: 2, h: 1, lvOff: 2, price: 0, gemPrice: 14, capacity: 4, decorBonus: 9, desc: "Bày 4 món cùng lúc." },
+  { id: "table_wood", label: "Bàn ăn gỗ", kind: "table", style: "table_square", tier: "common", w: 1, h: 1, lvOff: 0, price: 95, decorBonus: 1, desc: "Bàn ăn chuẩn phong cách." },
+  { id: "table_round", label: "Bàn tròn nghệ thuật", kind: "table", style: "table_round", tier: "fine", w: 1, h: 1, lvOff: 1, price: 210, decorBonus: 3, patienceBonus: 1, desc: "Mặt bàn tròn thanh lịch." },
+  { id: "table_vip", label: "Bàn tiệc VIP", kind: "table", style: "table_square", tier: "luxury", w: 1, h: 1, lvOff: 2, price: 460, decorBonus: 6, patienceBonus: 2, desc: "Bàn sang trọng cho khách VIP." },
+  { id: "chair_wood", label: "Ghế tựa gỗ", kind: "chair", style: "chair", tier: "common", w: 1, h: 1, lvOff: 0, price: 55, decorBonus: 1, desc: "Ghế ngồi đồng bộ theo chủ đề." },
+  { id: "chair_vip", label: "Ghế bọc nệm", kind: "chair", style: "chair_vip", tier: "fine", w: 1, h: 1, lvOff: 1, price: 165, decorBonus: 3, desc: "Nệm êm tăng thẩm mỹ quán." },
+  { id: "sofa_booth", label: "Sofa quây hạng sang", kind: "chair", style: "sofa_booth", tier: "luxury", w: 1, h: 1, lvOff: 2, price: 0, gemPrice: 6, decorBonus: 6, patienceBonus: 1, desc: "Sofa cao cấp giúp khách ngồi thoải mái." },
+  { id: "stair", label: "Cầu thang lên lầu", kind: "decor", style: "stair", tier: "fine", w: 2, h: 2, lvOff: 1, price: 620, decorBonus: 9, desc: "Cầu thang phong cách kết nối tầng 2." },
+  { id: "divider", label: "Vách ngăn trang trí", kind: "decor", style: "divider", tier: "common", w: 1, h: 1, lvOff: 0, price: 85, decorBonus: 3, desc: "Chia tách khu bếp và khu ăn." },
+  { id: "fence", label: "Lan can chia khu", kind: "decor", style: "fence", tier: "common", w: 1, h: 1, lvOff: 0, price: 60, decorBonus: 2, desc: "Quây tiểu cảnh hoặc lối đi." },
+  { id: "pillar", label: "Cột trụ kiến trúc", kind: "decor", style: "pillar", tier: "fine", w: 1, h: 1, lvOff: 1, price: 150, decorBonus: 5, desc: "Cột trụ tạo dáng sảnh lớn." },
+  { id: "hedge", label: "Hàng rào tiểu cảnh", kind: "decor", style: "hedge", tier: "common", w: 1, h: 1, lvOff: 0, price: 70, decorBonus: 3, desc: "Hàng rào xanh phân khu." },
+  { id: "fireplace", label: "Lò sưởi ấm cúng", kind: "decor", style: "fireplace", tier: "luxury", w: 2, h: 1, lvOff: 2, price: 480, decorBonus: 10, patienceBonus: 4, desc: "Tạo không gian ấm áp cho thực khách." },
+  { id: "plant", label: "Chậu cây cảnh", kind: "decor", style: "plant", tier: "common", w: 1, h: 1, lvOff: 0, price: 90, decorBonus: 3, patienceBonus: 1, desc: "Cây xanh dịu mắt." },
+  { id: "palm", label: "Cây tán lớn", kind: "decor", style: "palm", tier: "fine", w: 1, h: 1, lvOff: 1, price: 140, decorBonus: 5, patienceBonus: 1, desc: "Tán lá tạo điểm nhấn góc quán." },
+  { id: "tree_icon", label: "Cây hoa biểu tượng", kind: "decor", style: "peach_tree", tier: "luxury", w: 1, h: 1, lvOff: 2, price: 0, gemPrice: 8, decorBonus: 12, patienceBonus: 3, desc: "Cây hoa đặc trưng mang dấu ấn vùng miền." },
+  { id: "painting", label: "Tranh treo tường", kind: "decor", style: "painting", tier: "fine", w: 1, h: 1, lvOff: 0, price: 160, mount: "wall", decorBonus: 5, patienceBonus: 1, desc: "Treo tường sau tăng chiều sâu." },
+  { id: "lantern", label: "Đèn nghệ thuật", kind: "decor", style: "lantern", tier: "fine", w: 1, h: 1, lvOff: 1, price: 145, decorBonus: 5, patienceBonus: 1, desc: "Tỏa ánh sáng ấm về đêm." },
+  { id: "bookshelf", label: "Tủ sách & Đồ gốm", kind: "decor", style: "bookshelf", tier: "fine", w: 2, h: 1, lvOff: 1, price: 290, decorBonus: 7, patienceBonus: 2, desc: "Kệ trưng bày đồ sưu tầm." },
+  { id: "fridge", label: "Tủ trưng bày đồ uống", kind: "decor", style: "fridge", tier: "fine", w: 1, h: 1, lvOff: 1, price: 210, decorBonus: 5, desc: "Tủ kính mát bày đồ uống đặc trưng." },
+  { id: "aquarium", label: "Bể cá tiểu cảnh", kind: "decor", style: "aquarium", tier: "luxury", w: 2, h: 1, lvOff: 2, price: 620, decorBonus: 11, patienceBonus: 4, desc: "Bể cá sinh động thu hút mọi ánh nhìn." },
+  { id: "fountain", label: "Đài phun nước", kind: "decor", style: "fountain", tier: "royal", w: 2, h: 2, lvOff: 3, price: 0, gemPrice: 16, decorBonus: 18, patienceBonus: 6, desc: "Công trình trung tâm đẳng cấp hoàng gia." },
+  { id: "stage", label: "Thảm biểu diễn nhạc", kind: "stage", style: "mat", tier: "fine", w: 2, h: 1, lvOff: 1, price: 380, decorBonus: 6, patienceBonus: 2, desc: "Nhân viên hoạt náo hút thêm khách." },
+  { id: "stage_vip", label: "Sân khấu giải trí VIP", kind: "stage", style: "stage_vip", tier: "royal", w: 2, h: 2, lvOff: 3, price: 0, gemPrice: 18, decorBonus: 16, patienceBonus: 5, desc: "Sân khấu lớn tạo bầu không khí lễ hội." },
+  { id: "lounge", label: "Góc nghỉ nhân viên", kind: "rest", style: "lounge", tier: "fine", w: 2, h: 1, lvOff: 1, price: 420, restEnergy: 50, decorBonus: 4, desc: "Nhân viên nghỉ hồi 50 năng lượng." },
+  { id: "trash", label: "Bồn rửa & Vệ sinh", kind: "trash", style: "trash", tier: "common", w: 1, h: 1, lvOff: 0, price: 110, decorBonus: 1, desc: "Giữ khu bếp luôn sạch sẽ." },
+  { id: "trophy", label: "Tượng biểu tượng", kind: "decor", style: "trophy", tier: "royal", w: 1, h: 1, lvOff: 2, price: 0, gemPrice: 10, decorBonus: 14, patienceBonus: 4, desc: "Vật phẩm trưng bày tôn vinh đẳng cấp quán." },
+];
+
+const WORLD_FURNITURE: FurnitureDef[] = WORLD_COLLECTIONS.flatMap((col, ci) =>
+  ARCHETYPES.map((a): FurnitureDef => ({
+    id: `w_${col.id}_${a.id}`,
+    name: `${a.label} ${col.name}`,
+    kind: a.kind,
+    style: a.style,
+    collection: col.id,
+    tier: a.tier,
+    description: a.desc,
+    price: a.gemPrice ? 0 : Math.round(a.price * (1 + ci * 0.06)),
+    ...(a.gemPrice ? { gemPrice: a.gemPrice } : {}),
+    unlockLevel: Math.min(15, col.minLv + a.lvOff),
+    w: a.w,
+    h: a.h,
+    colors: { ...col.colors },
+    buyable: true,
+    sellable: !a.gemPrice,
+    ...(a.mount ? { mount: a.mount } : {}),
+    ...(a.cookSpeed ? { cookSpeed: a.cookSpeed } : {}),
+    ...(a.capacity ? { capacity: a.capacity } : {}),
+    ...(a.decorBonus ? { decorBonus: a.decorBonus } : {}),
+    ...(a.patienceBonus ? { patienceBonus: a.patienceBonus } : {}),
+    ...(a.restEnergy ? { restEnergy: a.restEnergy } : {}),
+  }))
+);
+
+const ALL_FURNITURE: FurnitureDef[] = [...LIST, ...WORLD_FURNITURE];
+
+export const FURNITURE: Record<string, FurnitureDef> = Object.fromEntries(ALL_FURNITURE.map((f) => [f.id, f]));
+
+export const FURNITURE_LIST: readonly FurnitureDef[] = ALL_FURNITURE;
 
 export const furnitureDef = (id: string): FurnitureDef | undefined => FURNITURE[id];
 

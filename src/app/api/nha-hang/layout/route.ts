@@ -198,12 +198,14 @@ export async function POST(req: Request) {
 
       const totalDelta = cost.delta - tCost1.cost - tCost2.cost - extCost.cost;
       if (r.coins + totalDelta < 0) throw new GameError(`Không đủ vàng: cần ${-totalDelta}, đang có ${r.coins}`);
+      if ((r.gems ?? 0) + cost.deltaGems < 0) throw new GameError(`Không đủ Kim Cương: cần ${-cost.deltaGems}, đang có ${r.gems ?? 0}`);
       const savedExt: ExteriorState = { ...nextExt, owned: extCost.nextOwned };
 
       await tx.gameRestaurant.update({
         where: { id: r.id },
         data: {
           coins: { increment: totalDelta },
+          ...(cost.deltaGems ? { gems: { increment: cost.deltaGems } } : {}),
           layout: json(nextLayout1),
           layoutFloor2: json(nextLayout2),
           inventory: json(nextInv),

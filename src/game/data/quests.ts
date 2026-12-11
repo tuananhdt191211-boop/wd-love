@@ -70,5 +70,13 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: "vip_20", title: "Được giới sành ăn khen", description: "Phục vụ 20 khách VIP", metric: "vip", goal: 20, coins: 600 },
   { id: "pest_30", title: "Bắt chuột thần tốc", description: "Đuổi 30 con chuột", metric: "pests", goal: 30, coins: 300 },
   { id: "decor_60", title: "Quán xinh nhất phố", description: "Đạt 60 điểm trang trí", metric: "decor", goal: 60, coins: 400 },
+  { id: "serve_1000", title: "Quán trứ danh", description: "Phục vụ 1.000 khách", metric: "served", goal: 1000, item: "statue_lucky_cat" },
+  { id: "serve_2500", title: "Huyền thoại phố ẩm thực", description: "Phục vụ 2.500 khách", metric: "served", goal: 2500, coins: 2500 },
+  { id: "dish_lv10_10", title: "Đại sư ẩm thực", description: "Nâng 10 món lên Lv.10", metric: "dishMax", goal: 10, coins: 1500 },
+  { id: "batch_250", title: "Bếp đỏ quanh năm", description: "Nấu xong 250 mẻ", metric: "batches", goal: 250, coins: 1000 },
+  { id: "vip_50", title: "Điểm hẹn thực khách VIP", description: "Phục vụ 50 khách VIP", metric: "vip", goal: 50, coins: 1200 },
+  { id: "pest_80", title: "Khắc tinh của chuột", description: "Đuổi 80 con chuột", metric: "pests", goal: 80, coins: 600 },
+  { id: "decor_120", title: "Kỳ quan phố cổ", description: "Đạt 120 điểm trang trí", metric: "decor", goal: 120, coins: 900 },
+  { id: "level_12", title: "Ông trùm ẩm thực", description: "Đạt cấp 12", metric: "level", goal: 12, coins: 2000 },
 ];
 export const ACHIEVEMENT_BY_ID: Record<string, AchievementDef> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

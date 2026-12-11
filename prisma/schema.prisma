@@ -1143,6 +1143,8 @@ model GameRestaurant {
   user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   name           String         @default("Quán Nhỏ Vui Vẻ")
   coins          Int            @default(1000)
+  /// Tiền ngoại tệ (Kim Cương) dùng cho đồ cao cấp, nạp/tặng ngoại tệ sau này
+  gems           Int            @default(50)
   exp            Int            @default(0)
   level          Int            @default(1)
   /// 0–100 (= 0.0–5.0 sao)

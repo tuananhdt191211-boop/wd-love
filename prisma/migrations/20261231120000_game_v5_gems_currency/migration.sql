@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "GameRestaurant"
+ADD COLUMN IF NOT EXISTS "gems" INTEGER NOT NULL DEFAULT 50;

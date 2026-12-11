@@ -14,6 +14,9 @@ export const LEVELS: readonly LevelDef[] = [
   { level: 10, exp: 13000, gridSize: 16, maxStaff: 7, maxMenu: 7 },
   { level: 11, exp: 18000, gridSize: 16, maxStaff: 8, maxMenu: 7 },
   { level: 12, exp: 25000, gridSize: 16, maxStaff: 8, maxMenu: 8 },
+  { level: 13, exp: 34000, gridSize: 16, maxStaff: 9, maxMenu: 9 },
+  { level: 14, exp: 46000, gridSize: 16, maxStaff: 9, maxMenu: 9 },
+  { level: 15, exp: 62000, gridSize: 16, maxStaff: 10, maxMenu: 10 },
 ];
 
 export const MAX_LEVEL = LEVELS[LEVELS.length - 1].level;

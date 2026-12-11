@@ -1,3 +1,5 @@
+import { INGREDIENTS } from "../data/ingredients";
+import { RECIPES } from "../data/recipes";
 import type { FurnitureDef } from "../data/types";
 
 /**
@@ -279,10 +281,247 @@ const DISHES: Record<string, (p: string) => string> = {
 
 export const DISH_IDS = Object.keys(DISHES);
 
+
+function gourmetDishArt(id: string, p: string, c: string, a: string, shape: string, cuisine: string): string {
+  const s = shadow();
+  const pl = plate(p);
+  const st = steam(32, 15);
+
+  if (id.includes("pizza")) {
+    return (
+      s + pl +
+      `<circle cx="32" cy="39" r="19" fill="#c26d1f" stroke="${OUT}" stroke-opacity=".5"/>` +
+      `<circle cx="32" cy="39" r="16" fill="#fef08a"/>` +
+      `<circle cx="32" cy="39" r="14.2" fill="${c}" opacity=".55"/>` +
+      `<path d="M16 39 H48 M32 23 V55 M21 28 L43 50 M43 28 L21 50" stroke="#92400e" stroke-width=".9" opacity=".45"/>` +
+      [[24, 33], [39, 32], [26, 44], [38, 44], [32, 39], [31, 29]].map(([x, y]) =>
+        `<circle cx="${x}" cy="${y}" r="2.6" fill="${a}" stroke="#7f1d1d" stroke-width=".6"/>`
+      ).join("") +
+      herb(33, 33, -15, "#16a34a") + herb(28, 42, 25, "#22c55e") + shine(25, 31, 4, 1.3, -25)
+    );
+  }
+
+  if (id.includes("sushi") || id.includes("sashimi") || id.includes("omakase") || id.includes("kimbap") || id.includes("onigiri")) {
+    if (id.includes("onigiri")) {
+      return (
+        s + pl +
+        `<path d="M32 20 L48 47 Q32 52 16 47 Z" fill="#ffffff" stroke="${OUT}" stroke-opacity=".45" stroke-linejoin="round"/>` +
+        `<rect x="24" y="38" width="16" height="11" rx="2" fill="#14532d"/>` +
+        `<circle cx="32" cy="31" r="3" fill="#fb923c" stroke="#c2410c" stroke-width=".6"/>`
+      );
+    }
+    return (
+      s +
+      `<rect x="8" y="30" width="48" height="23" rx="4.5" fill="#5c2e14" stroke="${OUT}" stroke-opacity=".6"/>` +
+      `<rect x="10" y="32" width="44" height="19" rx="3" fill="#8b4513"/>` +
+      [20, 32, 44].map((x) =>
+        `<rect x="${x - 5}" y="35" width="10" height="13" rx="3" fill="#ffffff" stroke="#d6d3d1" stroke-width=".7"/>` +
+        `<ellipse cx="${x}" cy="37" rx="5.8" ry="3.4" fill="${c}" stroke="${OUT}" stroke-opacity=".35"/>` +
+        `<path d="M${x - 3.5} 36 L${x + 3.5} 38.5" stroke="#fff" stroke-width=".9" opacity=".65"/>`
+      ).join("") +
+      `<circle cx="14" cy="47" r="2.4" fill="#84cc16" stroke="#365314" stroke-width=".5"/>` +
+      `<ellipse cx="49" cy="47" rx="3.4" ry="2" fill="#fda4af"/>`
+    );
+  }
+
+  if (id.includes("burger") || id.includes("hotdog") || id.includes("banh_mi") || id.includes("croissant")) {
+    if (id.includes("burger")) {
+      return (
+        s + pl +
+        `<ellipse cx="32" cy="47" rx="16.5" ry="5" fill="#d97706" stroke="${OUT}" stroke-opacity=".5"/>` +
+        `<ellipse cx="32" cy="42.5" rx="17" ry="4.5" fill="#6b2c10"/>` +
+        `<path d="M15 40 L23 45 L32 39 L41 45 L49 40 L46 37 L18 37 Z" fill="#facc15"/>` +
+        `<path d="M15 37 Q20 33.5 26 37 T38 37 T49 37" stroke="#22c55e" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
+        `<path d="M16 36 C16 22 48 22 48 36 Z" fill="#f59e0b" stroke="${OUT}" stroke-opacity=".45"/>` +
+        [[24, 29], [31, 27], [38, 29], [28, 32.5], [36, 32.5]].map(([x, y]) =>
+          `<ellipse cx="${x}" cy="${y}" rx="1.5" ry=".85" fill="#fef3c7"/>`
+        ).join("")
+      );
+    }
+    return (
+      s + pl +
+      lg(`${p}bm`, ["#fbbf24", "#b45309"]) +
+      `<ellipse cx="32" cy="40" rx="20" ry="8.5" fill="url(#${p}bm)" stroke="${OUT}" stroke-opacity=".5" transform="rotate(-8 32 40)"/>` +
+      `<path d="M15 39 Q32 33 49 38" stroke="#78350f" stroke-width="2.5" fill="none" opacity=".6"/>` +
+      `<path d="M18 38 Q25 35 32 38 T46 37" stroke="${a}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+      herb(25, 36, -20, "#22c55e") + herb(39, 36, 20, "#16a34a")
+    );
+  }
+
+  if (id.includes("khoai_tay") || id.includes("ga_ran") || id.includes("fish_and_chips") || id.includes("takoyaki")) {
+    if (id.includes("khoai_tay")) {
+      return (
+        shadow(32, 57, 16, 3.6) +
+        [20, 24, 28, 32, 36, 40, 44].map((x, i) =>
+          `<rect x="${x - 2.2}" y="${14 + (i % 3) * 3}" width="4.4" height="24" rx="1.5" fill="#facc15" stroke="#b45309" stroke-width=".7" transform="rotate(${(i - 3) * 4} ${x} 32)"/>`
+        ).join("") +
+        `<path d="M16 28 Q32 34 48 28 L44 54 Q32 58 20 54 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>` +
+        `<circle cx="32" cy="43" r="5" fill="#fde047"/>`
+      );
+    }
+    return (
+      s + pl +
+      [[22, 39], [33, 36], [42, 40], [28, 44], [38, 45]].map(([x, y]) =>
+        `<ellipse cx="${x}" cy="${y}" rx="6.8" ry="4.5" fill="${c}" stroke="#78350f" stroke-width=".9"/>`
+      ).join("") +
+      `<circle cx="48" cy="46" r="4.5" fill="#dc2626" stroke="#fff" stroke-width="1"/>` +
+      herb(18, 44, -20, "#22c55e")
+    );
+  }
+
+  if (id.includes("dimsum") || id.includes("ha_cao") || id.includes("tieu_long_bao") || id.includes("mochi")) {
+    return (
+      s +
+      `<ellipse cx="32" cy="47" rx="22" ry="8" fill="#a16207" stroke="${OUT}" stroke-opacity=".55"/>` +
+      `<ellipse cx="32" cy="42" rx="22" ry="8" fill="#d97706" stroke="${OUT}" stroke-opacity=".45"/>` +
+      `<ellipse cx="32" cy="42" rx="19" ry="6.2" fill="#fef3c7"/>` +
+      [[22, 40], [32, 38], [42, 40], [27, 44.5], [37, 44.5]].map(([x, y]) =>
+        `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="4" fill="${c}" stroke="${OUT}" stroke-opacity=".35"/>` +
+        `<circle cx="${x}" cy="${y - 1.5}" r="1.4" fill="${a}"/>`
+      ).join("") + st
+    );
+  }
+
+  if (id.includes("wagyu") || id.includes("wellington") || id.includes("bit_tet") || id.includes("suon") || id.includes("vit_quay") || id.includes("uc_vit") || id.includes("tom_hum") || id.includes("cua") || id.includes("ba_chi") || id.includes("ga_kung_pao")) {
+    return (
+      s + pl +
+      lg(`${p}st`, [c, a]) +
+      `<path d="M13 41 C12 28 45 26 51 37 C53 46 20 49 13 41Z" fill="url(#${p}st)" stroke="${OUT}" stroke-opacity=".55" stroke-width="1.1"/>` +
+      `<path d="M21 33 l6 10 M29 32 l6 11 M37 33 l5 9" stroke="#292524" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>` +
+      `<rect x="28" y="34" width="7.5" height="5.5" rx="1.5" fill="#fef08a" stroke="#ca8a04" stroke-width=".7"/>` +
+      `<circle cx="19" cy="45" r="3" fill="#ef4444"/><circle cx="45" cy="44" r="3" fill="#facc15"/>` +
+      herb(43, 33, 20, "#16a34a") + shine(26, 34, 6, 1.4, -10)
+    );
+  }
+
+  if (cuisine === "dessert" || id.includes("cake") || id.includes("tiramisu") || id.includes("flan") || id.includes("bingsu") || id.includes("lava") || id.includes("panna") || id.includes("che_")) {
+    if (id.includes("bingsu")) {
+      return (
+        s + bowl(p, "#f59e0b", ["#fffbeb", "#fef08a"]) +
+        `<path d="M15 32 Q32 8 49 32 Z" fill="#fffbeb" stroke="#fde68a" stroke-width=".9"/>` +
+        `<path d="M21 28 Q32 15 43 28 Z" fill="${c}" opacity=".9"/>` +
+        `<circle cx="32" cy="16" r="3.5" fill="#f43f5e"/>` +
+        herb(37, 15, 25, "#22c55e")
+      );
+    }
+    if (id.includes("pancake")) {
+      return (
+        s + pl +
+        [45, 40, 35].map((y) => `<ellipse cx="32" cy="${y}" rx="15" ry="4.8" fill="#f59e0b" stroke="#92400e" stroke-width=".8"/>`).join("") +
+        `<path d="M21 35 Q32 39 43 35 Q41 42 36 40 Q32 45 27 40 Z" fill="#d97706" opacity=".85"/>` +
+        `<rect x="28" y="30" width="8" height="4.5" rx="1" fill="#fef08a" stroke="#ca8a04" stroke-width=".6"/>` +
+        `<circle cx="24" cy="32" r="2.6" fill="#f43f5e"/><circle cx="40" cy="32" r="2.6" fill="#f43f5e"/>`
+      );
+    }
+    if (id.includes("flan")) {
+      return (
+        s + pl +
+        `<path d="M18 44 L22 30 L42 30 L46 44 Q32 49 18 44 Z" fill="#fef08a" stroke="#ca8a04" stroke-width=".8"/>` +
+        `<ellipse cx="32" cy="30" rx="10" ry="3.5" fill="#92400e"/>` +
+        `<path d="M22 31 Q26 37 29 33 T37 35 T42 31" stroke="#b45309" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+      );
+    }
+    if (shape === "glass" || id.includes("panna") || id.includes("che_")) {
+      return (
+        shadow(32, 57, 15, 3.5) +
+        lg(`${p}ds`, [c, a]) +
+        `<path d="M16 19 L48 19 L42 54 Q32 58 22 54 Z" fill="url(#${p}ds)" stroke="${OUT}" stroke-opacity=".45"/>` +
+        `<ellipse cx="32" cy="19" rx="16" ry="4" fill="#fffbeb" stroke="${OUT}" stroke-opacity=".25"/>` +
+        `<circle cx="26" cy="34" r="3" fill="#fff" opacity=".8"/><circle cx="37" cy="38" r="2.8" fill="${a}"/><circle cx="30" cy="45" r="2.6" fill="#22c55e"/>` +
+        `<circle cx="32" cy="16" r="3.4" fill="#e11d48"/>` + herb(36, 15, 22, "#22c55e")
+      );
+    }
+    return (
+      s + pl +
+      `<path d="M15 43 L32 28 L49 36 L49 47 L32 52 L15 47 Z" fill="${c}" stroke="${OUT}" stroke-opacity=".45" stroke-linejoin="round"/>` +
+      `<path d="M15 43 L32 28 L49 36 L32 42 Z" fill="${a}"/>` +
+      `<path d="M15 45 L32 49 L49 44" stroke="#fffbeb" stroke-width="2" fill="none" opacity=".9"/>` +
+      `<circle cx="32" cy="33.5" r="3.6" fill="#fffbeb"/>` +
+      `<circle cx="32" cy="31" r="2.2" fill="#e11d48"/>` + herb(36, 30, 20, "#22c55e")
+    );
+  }
+
+  if (shape === "glass" || cuisine === "drink") {
+    return (
+      shadow(32, 57, 14, 3.4) +
+      lg(`${p}gl`, [c, a]) +
+      `<path d="M17 16 L47 16 L42 55 Q32 59 22 55 Z" fill="url(#${p}gl)" stroke="${OUT}" stroke-opacity=".45"/>` +
+      `<path d="M18 16 Q32 21 46 16 Q42 9 32 10 Q22 9 18 16 Z" fill="#fffbeb" stroke="${OUT}" stroke-opacity=".25"/>` +
+      `<rect x="22" y="23" width="7" height="7" rx="2" fill="#fff" opacity=".38" transform="rotate(10 25 26)"/>` +
+      `<rect x="33" y="28" width="7" height="7" rx="2" fill="#fff" opacity=".32" transform="rotate(-12 36 31)"/>` +
+      `<circle cx="26" cy="50" r="2.3" fill="#292524" opacity=".65"/><circle cx="32" cy="52" r="2.3" fill="#292524" opacity=".65"/><circle cx="38" cy="50" r="2.3" fill="#292524" opacity=".65"/>` +
+      `<path d="M21 20 L24 51" stroke="#fff" stroke-width="2.2" opacity=".48" stroke-linecap="round"/>` +
+      `<line x1="36" y1="4" x2="31" y2="45" stroke="#1c1917" stroke-width="3.2" stroke-linecap="round"/>` +
+      `<circle cx="45" cy="16" r="4.6" fill="${a}" stroke="#fff" stroke-width="1"/>`
+    );
+  }
+
+  if (shape === "pot") {
+    const isHotpot = id.includes("lau");
+    return (
+      shadow(32, 58, 25, 4) +
+      `<circle cx="9" cy="33" r="4" fill="none" stroke="#44403c" stroke-width="2.5"/>` +
+      `<circle cx="55" cy="33" r="4" fill="none" stroke="#44403c" stroke-width="2.5"/>` +
+      `<path d="M10 29 C10 47 18 52 32 52 C46 52 54 47 54 29 Z" fill="#44403c" stroke="${OUT}"/>` +
+      `<ellipse cx="32" cy="29" rx="22" ry="7.5" fill="#d6d3d1"/>` +
+      (isHotpot
+        ? `<path d="M12 29 A20 6 0 0 1 52 29 Z" fill="${c}"/><path d="M12 29 A20 6 0 0 0 52 29 Z" fill="${a}"/><path d="M12 29 Q22 25 32 29 T52 29" stroke="#fafaf9" stroke-width="1.6" fill="none"/>`
+        : `<ellipse cx="32" cy="29" rx="19.5" ry="5.8" fill="${c}"/><ellipse cx="26" cy="29" rx="6.5" ry="3" fill="${a}"/><circle cx="39" cy="30" r="3.2" fill="#fef3c7"/>`) +
+      herb(33, 27, -20, "#22c55e") + st
+    );
+  }
+
+  if (id.includes("salad") || id.includes("som_tum")) {
+    return (
+      s + bowl(p, "#854d0e", ["#dcfce7", "#86efac"]) +
+      [[21, 29], [31, 27], [41, 29], [26, 32], [37, 32]].map(([x, y]) =>
+        `<circle cx="${x}" cy="${y}" r="4.5" fill="#22c55e" stroke="#15803d" stroke-width=".7"/>`
+      ).join("") +
+      `<ellipse cx="28" cy="29" rx="5" ry="2.6" fill="${a}"/><circle cx="39" cy="28" r="2.6" fill="#ef4444"/><circle cx="22" cy="31" r="2.2" fill="#facc15"/>`
+    );
+  }
+
+  if (shape === "bowl") {
+    return (
+      s + bowl(p, a, [c, a]) +
+      `<path d="M15 31 q5 -3 11 0 t11 0 t11 0" stroke="#fffbeb" stroke-width="1.7" fill="none" opacity=".9"/>` +
+      `<ellipse cx="25" cy="29" rx="6.8" ry="3.3" fill="${a}" stroke="${OUT}" stroke-opacity=".35"/>` +
+      `<ellipse cx="38" cy="29" rx="5" ry="3.3" fill="#fffbeb" stroke="#d6d3d1" stroke-width=".7"/>` +
+      `<circle cx="38" cy="29" r="2.1" fill="#f59e0b"/>` +
+      `<line x1="36" y1="15" x2="54" y2="22" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>` +
+      `<line x1="38" y1="12" x2="55" y2="19" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>` +
+      herb(20, 32, -25, "#22c55e") + st
+    );
+  }
+
+  if (shape === "roll") {
+    return (
+      s + pl +
+      [[19, 41, -10], [31, 39, -2], [43, 41, 8]].map(([x, y, r]) =>
+        `<g transform="rotate(${r} ${x} ${y})"><rect x="${x - 5.5}" y="${y - 10}" width="11" height="19" rx="5" fill="${c}" stroke="${OUT}" stroke-opacity=".4"/><ellipse cx="${x}" cy="${y - 5}" rx="3.8" ry="2" fill="${a}"/><path d="M${x - 3} ${y + 2} h6" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round"/></g>`
+      ).join("") +
+      `<circle cx="49" cy="48" r="4" fill="#ea580c" stroke="#fff" stroke-width="1"/>`
+    );
+  }
+
+  return (
+    s + pl +
+    lg(`${p}pl`, [c, a]) +
+    `<path d="M14 43 C14 31 36 30 38 40 C39 47 22 49 14 43 Z" fill="url(#${p}pl)" stroke="${OUT}" stroke-opacity=".4"/>` +
+    `<ellipse cx="41" cy="41" rx="9" ry="5" fill="${a}" stroke="${OUT}" stroke-opacity=".35"/>` +
+    `<circle cx="26" cy="38" r="4.5" fill="#fffbeb" stroke="#e7e5e4" stroke-width=".7"/><circle cx="26" cy="38" r="2.2" fill="#f59e0b"/>` +
+    herb(19, 45, -25, "#22c55e") + herb(46, 36, 25, "#16a34a") +
+    `<circle cx="45" cy="46" r="2.3" fill="#ef4444"/>` + shine(29, 34, 5, 1.3, -12)
+  );
+}
+
 export function dishSvg(id: string, size = 64) {
   const draw = DISHES[id];
   const p = `d${id.replace(/[^a-z]/g, "").slice(0, 8)}`;
-  return svgDoc(draw ? draw(p) : shadow() + plate(p), 64, size);
+  if (draw) return svgDoc(draw(p), 64, size);
+  const r = RECIPES[id];
+  if (!r) return svgDoc(shadow() + plate(p), 64, size);
+  return svgDoc(gourmetDishArt(id, p, r.color, r.accent, r.shape, r.cuisine ?? "viet"), 64, size);
 }
 
 /* ───────── 20 nguyên liệu ───────── */
@@ -381,6 +620,76 @@ const INGS: Record<string, (p: string) => string> = {
       .join(""),
 };
 
+
+function gourmetIngredientArt(id: string, col: string): string {
+  switch (id) {
+    case "bo_wagyu":
+      return `<path d="M9 26 C9 14 37 12 39 23 C41 34 13 38 9 26Z" fill="#991b1b" stroke="${OUT}"/><path d="M15 21 q6 4 15 -1 M14 27 q9 3 17 -2 M20 17 l-2 13 M28 17 l-2 12" stroke="#fecdd3" stroke-width="1.5" fill="none"/>`;
+    case "tom_hum":
+      return `<ellipse cx="25" cy="27" rx="11.5" ry="6.5" fill="#dc2626" stroke="#7f1d1d" transform="rotate(-15 25 27)"/><circle cx="13" cy="17" r="4.2" fill="#ef4444" stroke="#7f1d1d"/><circle cx="22" cy="14" r="3.8" fill="#ef4444" stroke="#7f1d1d"/><path d="M34 31 l7 4 l-4 4 z" fill="#b91c1c"/>`;
+    case "ca_ngu":
+    case "ca_loc":
+      return `<path d="M9 25 Q22 13 36 25 Q22 37 9 25 Z" fill="${col}" stroke="${OUT}" stroke-opacity=".55"/><path d="M35 25 L43 18 L43 32 Z" fill="${col}" stroke="${OUT}" stroke-opacity=".55"/><circle cx="16" cy="23" r="1.7" fill="#1c1917"/>`;
+    case "nam_truffle":
+      return `<path d="M14 28 C12 18 20 12 28 14 C36 16 37 26 33 33 C27 38 16 36 14 28Z" fill="#292524" stroke="#0c0a09"/><path d="M18 21 l4 3 l-2 4 M28 19 l3 4 l-4 5" stroke="#78716c" stroke-width="1.4" fill="none"/>`;
+    case "ruou_vang":
+      return `<rect x="20" y="8" width="8" height="9" rx="1.5" fill="#7f1d1d" stroke="${OUT}"/><rect x="20" y="8" width="8" height="3" rx="1" fill="#facc15"/><path d="M17 17 L31 17 L33 38 Q24 41 15 38 Z" fill="#450a0a" stroke="${OUT}"/><rect x="18" y="23" width="12" height="9" rx="1.2" fill="#fef3c7"/><circle cx="24" cy="27.5" r="2.2" fill="#b91c1c"/>`;
+    case "matcha":
+      return `<path d="M11 24 C11 35 17 39 24 39 C31 39 37 35 37 24 Z" fill="#3f6212" stroke="${OUT}"/><ellipse cx="24" cy="24" rx="13" ry="4.2" fill="#84cc16"/><path d="M17 24 Q24 14 31 24 Z" fill="#65a30d"/>`;
+    case "mi_y":
+    case "mi_soi":
+      return `<rect x="12" y="13" width="24" height="25" rx="4" fill="#fffbeb" stroke="#d6d3d1"/><path d="M15 18 q4.5 -3 9 0 t9 0 M15 24 q4.5 -3 9 0 t9 0 M15 30 q4.5 -3 9 0 t9 0" stroke="${col}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+    case "kim_chi":
+      return `<path d="M11 30 Q14 14 28 14 Q37 20 35 32 Q22 38 11 30Z" fill="#ea580c" stroke="#9a3412"/><path d="M16 26 Q23 19 31 21 M18 30 Q25 25 32 27" stroke="#fef3c7" stroke-width="1.9" fill="none"/>`;
+    case "bo_trai":
+      return `<ellipse cx="24" cy="25" rx="10.5" ry="13.5" fill="#365314" stroke="${OUT}"/><ellipse cx="24" cy="26" rx="7.8" ry="10.5" fill="#bef264"/><circle cx="24" cy="29.5" r="4.4" fill="#78350f"/>`;
+    case "dau_tay":
+      return `<path d="M24 39 C13 33 13 18 24 16 C35 18 35 33 24 39Z" fill="#f43f5e" stroke="#9f1239"/><path d="M17 17 L24 11 L31 17 L24 19 Z" fill="#22c55e"/>`;
+    case "mat_ong":
+      return `<rect x="14" y="16" width="20" height="22" rx="6" fill="#f59e0b" stroke="#92400e"/><rect x="16" y="11" width="16" height="5.5" rx="2" fill="#78350f"/><rect x="17" y="22" width="14" height="9" rx="1.5" fill="#fef3c7"/>`;
+    case "kem_tuoi":
+      return `<path d="M13 35 Q13 24 24 24 Q35 24 35 35 Z" fill="#fff1f2" stroke="#fda4af"/><path d="M17 26 Q17 17 24 17 Q31 17 31 26 Z" fill="#ffffff" stroke="#fecdd3"/><circle cx="24" cy="14" r="2.8" fill="#e11d48"/>`;
+    case "xuc_xich":
+      return `<rect x="10" y="20" width="28" height="10.5" rx="5.2" fill="#dc2626" stroke="#7f1d1d" transform="rotate(-18 24 25)"/><path d="M16 24 l3 3.5 M22 22 l3 3.5 M28 20 l3 3.5" stroke="#fca5a5" stroke-width="1.4" stroke-linecap="round"/>`;
+    case "dau_hu":
+      return `<path d="M12 21 L24 14 L36 21 L36 33 L24 40 L12 33 Z" fill="#fefce8" stroke="#c7c2b8"/><path d="M12 21 L24 28 L36 21 M24 28 V40" stroke="#e7e5e4" stroke-width="1.3" fill="none"/>`;
+    case "banh_gao":
+      return [16, 24, 32].map((x, i) => `<rect x="${x - 3.2}" y="${14 + i * 2}" width="6.4" height="21" rx="3.2" fill="#fffbeb" stroke="#d6d3d1" transform="rotate(${(i - 1) * 15} ${x} 25)"/>`).join("");
+    case "rong_bien":
+      return `<rect x="11" y="13" width="26" height="24" rx="2.5" fill="#14532d" stroke="#052e16"/><path d="M15 19 h18 M15 25 h18 M15 31 h13" stroke="#22c55e" stroke-width="1.3" opacity=".55"/>`;
+    case "khoai_tay":
+      return `<ellipse cx="24" cy="26" rx="12.5" ry="9" fill="#d6b26b" stroke="#854d0e" transform="rotate(-12 24 26)"/><circle cx="19" cy="24" r="1.1" fill="#854d0e"/><circle cx="29" cy="28" r="1.2" fill="#854d0e"/>`;
+    case "vit":
+      return `<ellipse cx="25" cy="27" rx="11.5" ry="8" fill="#c2410c" stroke="#7c2d12"/><circle cx="15" cy="20" r="4.6" fill="#9a3412"/><path d="M9 20 l3 -1.5 v3 z" fill="#facc15"/>`;
+    case "xi_dau":
+      return `<rect x="20" y="9" width="8" height="6" rx="1.5" fill="#dc2626" stroke="#7f1d1d"/><path d="M17 15 L31 15 L34 38 Q24 41 14 38 Z" fill="#292524" stroke="#0c0a09"/><rect x="17" y="22" width="14" height="10" rx="1.5" fill="#fef3c7"/>`;
+    case "sa_rieng":
+      return `<path d="M12 36 L26 12 L31 15 L17 39 Z" fill="#bef264" stroke="#4d7c0f"/><path d="M18 38 L32 14 L36 17 L22 40 Z" fill="#d9f99d" stroke="#4d7c0f"/><circle cx="33" cy="32" r="5.5" fill="#fde68a" stroke="#a16207"/>`;
+    case "dau_phong":
+      return `<path d="M15 24 C12 18 18 13 23 17 C26 19 26 23 29 25 C34 28 32 36 25 36 C20 36 18 32 15 28 Z" fill="#d97706" stroke="#78350f"/><circle cx="35" cy="20" r="2.2" fill="#f59e0b"/>`;
+    case "la_que":
+      return `<path d="M24 39 Q24 28 24 18" stroke="#14532d" stroke-width="2" fill="none"/><path d="M24 30 C12 28 12 16 24 18 C36 16 36 28 24 30 Z" fill="#22c55e" stroke="#14532d"/><path d="M24 23 C17 16 21 9 24 12 C27 9 31 16 24 23 Z" fill="#4ade80" stroke="#14532d"/>`;
+    case "ca_phe":
+      return `<ellipse cx="18" cy="24" rx="7" ry="10" fill="#5c2e14" stroke="${OUT}" transform="rotate(-20 18 24)"/><ellipse cx="30" cy="28" rx="7" ry="10" fill="#78350f" stroke="${OUT}" transform="rotate(18 30 28)"/>`;
+    case "chanh":
+      return `<circle cx="24" cy="25" r="12" fill="#84cc16" stroke="#365314" stroke-width="1.2"/><circle cx="24" cy="25" r="8.5" fill="#ecfccb" stroke="#84cc16"/><path d="M24 16.5 v17 M15.5 25 h17" stroke="#84cc16" stroke-width=".9"/>`;
+    case "hanh_toi":
+      return `<ellipse cx="18" cy="28" rx="8" ry="9" fill="#f3e8ff" stroke="${OUT}" stroke-opacity=".5"/><path d="M18 19 v-6" stroke="#16a34a" stroke-width="2"/><ellipse cx="31" cy="30" rx="7.5" ry="8" fill="#fef3c7" stroke="${OUT}" stroke-opacity=".5"/>`;
+    case "bot_mi":
+      return `<path d="M12 16 Q10 38 15 40 L33 40 Q38 38 36 16 Z" fill="#fffbeb" stroke="${OUT}" stroke-opacity=".5"/><rect x="16" y="24" width="16" height="8" rx="2" fill="#d97706"/>`;
+    case "nuoc_dua":
+      return `<circle cx="24" cy="27" r="12.5" fill="#78350f" stroke="${OUT}"/><circle cx="24" cy="27" r="9.5" fill="#ffffff"/><circle cx="24" cy="27" r="6" fill="#e0f2fe"/>`;
+    case "muc":
+      return `<path d="M24 10 C32 10 34 22 30 29 L18 29 C14 22 16 10 24 10Z" fill="#fbcfe8" stroke="#be185d"/><path d="M18 29 q-3 6 -1 10 M24 29 v10 M30 29 q3 6 1 10" stroke="#f472b6" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    case "cua":
+      return `<ellipse cx="24" cy="28" rx="11" ry="8" fill="#ea580c" stroke="#7c2d12"/><circle cx="14" cy="18" r="4.5" fill="#f97316" stroke="#7c2d12"/><circle cx="34" cy="18" r="4.5" fill="#f97316" stroke="#7c2d12"/>`;
+    case "socola":
+      return `<rect x="12" y="12" width="24" height="28" rx="3" fill="#451a03" stroke="${OUT}"/><path d="M12 20 h24 M20 12 v28 M28 12 v28" stroke="#78350f" stroke-width="1.3"/><rect x="12" y="29" width="24" height="11" rx="2" fill="#dc2626"/>`;
+    default:
+      return `<rect x="14" y="16" width="20" height="22" rx="5" fill="${col}" stroke="${OUT}" stroke-opacity=".6"/><rect x="16" y="11" width="16" height="5.5" rx="2" fill="#92400e" stroke="${OUT}" stroke-opacity=".5"/><rect x="17" y="23" width="14" height="8" rx="1.5" fill="#fffbeb" opacity=".9"/>`;
+  }
+}
+
 export function ingredientSvg(id: string, rare: boolean, framed = true, size = 48) {
   const p = `i${id.replace(/[^a-z]/g, "").slice(0, 8)}${rare ? "r" : "c"}`;
   const frame = framed
@@ -390,7 +699,7 @@ export function ingredientSvg(id: string, rare: boolean, framed = true, size = 4
       : `${lg(`${p}fb`, ["#fffbf5", "#efe4d6"])}${lg(`${p}fs`, ["#f1f5f9", "#94a3b8"], 1, 1)}<rect x="2" y="2" width="44" height="44" rx="11" fill="url(#${p}fb)" stroke="url(#${p}fs)" stroke-width="2.5"/>`
     : "";
   const draw = INGS[id];
-  return svgDoc(`${frame}<ellipse cx="24" cy="40" rx="13" ry="2.6" fill="${OUT}" opacity=".15"/>${draw ? draw(p) : ""}`, 48, size);
+  return svgDoc(`${frame}<ellipse cx="24" cy="40" rx="13" ry="2.6" fill="${OUT}" opacity=".15"/>${draw ? draw(p) : gourmetIngredientArt(id, INGREDIENTS[id]?.color ?? "#f59e0b")}`, 48, size);
 }
 
 /* ───────── Huy hiệu HUD ───────── */
@@ -456,6 +765,49 @@ function isoBox(ox: number, oy: number, a: number, b: number, z0: number, h: num
     `<polygon points="${P(a, 0, z0)} ${P(a, b, z0)} ${P(a, b, z1)} ${P(a, 0, z1)}" fill="${shadeHex(side, 0.66)}" ${st}/>` +
     `<polygon points="${P(0, 0, z1)} ${P(a, 0, z1)} ${P(a, b, z1)} ${P(0, b, z1)}" fill="${top}" ${st}/>`
   );
+}
+
+
+function polishFurnitureSvg(svg: string, def: FurnitureDef): string {
+  const vb = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+  const W = vb ? Number(vb[1]) : 64;
+  const H = vb ? Number(vb[2]) : 64;
+  const bgId = `bg${def.id.replace(/[^a-z0-9]/gi, "").slice(0, 12)}`;
+  const backdrop =
+    `<defs><radialGradient id="${bgId}" cx="50%" cy="48%" r="48%"><stop offset="0%" stop-color="${def.colors.top}" stop-opacity=".42"/><stop offset="70%" stop-color="${def.colors.accent}" stop-opacity=".14"/><stop offset="100%" stop-color="${def.colors.main}" stop-opacity="0"/></radialGradient></defs>` +
+    `<ellipse cx="${W * 0.5}" cy="${H * 0.56}" rx="${W * 0.44}" ry="${H * 0.36}" fill="url(#${bgId})" pointer-events="none"/>`;
+
+  let overlay = "";
+  if (def.tier === "royal" || (def.gemPrice && def.gemPrice > 0)) {
+    overlay += `<circle cx="${W * 0.5}" cy="${H * 0.52}" r="${W * 0.44}" fill="none" stroke="#facc15" stroke-width="1.4" stroke-dasharray="3.5 3" opacity=".8"/>`;
+    overlay += `<path d="M${W * 0.84} ${H * 0.14} l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 z" fill="#fef08a" stroke="#ca8a04" stroke-width=".6"/>`;
+    overlay += `<path d="M${W * 0.16} ${H * 0.22} l1.3 3.4 l3.4 1.3 l-3.4 1.3 l-1.3 3.4 l-1.3 -3.4 l-3.4 -1.3 l3.4 -1.3 z" fill="#38bdf8" opacity=".95"/>`;
+  } else if (def.tier === "luxury") {
+    overlay += `<path d="M${W * 0.84} ${H * 0.16} l1.7 4.2 l4.2 1.7 l-4.2 1.7 l-1.7 4.2 l-1.7 -4.2 l-4.2 -1.7 l4.2 -1.7 z" fill="#fde047" stroke="#b45309" stroke-width=".55"/>`;
+  } else if (def.tier === "fine") {
+    overlay += `<circle cx="${W * 0.84}" cy="${H * 0.18}" r="2.2" fill="#34d399" stroke="#ffffff" stroke-width=".7" opacity=".9"/>`;
+  }
+
+  const cx = W * 0.84;
+  const cy = H * 0.82;
+  switch (def.collection) {
+    case "viet": overlay += `<ellipse cx="${cx}" cy="${cy}" rx="3.4" ry="4" fill="#f59e0b" stroke="#b91c1c" stroke-width=".8"/>`; break;
+    case "jp": overlay += `<g><circle cx="${cx}" cy="${cy}" r="3.4" fill="#f9a8d4"/><circle cx="${cx}" cy="${cy}" r="1.2" fill="#be123c"/></g>`; break;
+    case "kr": overlay += `<path d="M${cx} ${cy - 4} L${cx + 3.6} ${cy + 1} L${cx} ${cy + 3.4} L${cx - 3.6} ${cy + 1} Z" fill="#ea580c" stroke="#fef3c7" stroke-width=".7"/>`; break;
+    case "cn": overlay += `<ellipse cx="${cx}" cy="${cy}" rx="3.5" ry="4" fill="#dc2626" stroke="#facc15" stroke-width=".85"/>`; break;
+    case "thai": overlay += `<path d="M${cx} ${cy - 4.2} L${cx + 3.5} ${cy + 2.6} H${cx - 3.5} Z" fill="#eab308" stroke="#713f12" stroke-width=".7"/>`; break;
+    case "eu": overlay += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#4c1d95" stroke="#facc15" stroke-width=".9"/>`; break;
+    case "med": overlay += `<path d="M${cx - 4} ${cy + 2} A4 4 0 0 1 ${cx + 4} ${cy + 2} Z" fill="#2563eb" stroke="#ffffff" stroke-width="1"/>`; break;
+    case "us": overlay += `<path d="M${cx} ${cy - 4} l1.2 2.5 l2.7 .4 l-2 1.9 l.5 2.7 l-2.4 -1.3 l-2.4 1.3 l.5 -2.7 l-2 -1.9 l2.7 -.4 z" fill="#facc15" stroke="#be123c" stroke-width=".6"/>`; break;
+    case "nordic": overlay += `<path d="M${cx} ${cy - 4} L${cx + 3.4} ${cy + 2.4} H${cx - 3.4} Z" fill="#15803d" stroke="#eef2f6" stroke-width=".7"/>`; break;
+    case "egypt": overlay += `<path d="M${cx} ${cy - 4} L${cx + 4.2} ${cy + 2.8} H${cx - 4.2} Z" fill="#eab308" stroke="#0e7490" stroke-width=".8"/>`; break;
+    case "tropical": overlay += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#fb923c" stroke="#fef08a" stroke-width="1"/>`; break;
+    case "royal": overlay += `<path d="M${cx - 4.5} ${cy + 2.5} L${cx - 4} ${cy - 2} L${cx - 1.2} ${cy + 0.5} L${cx} ${cy - 3.2} L${cx + 1.2} ${cy + 0.5} L${cx + 4} ${cy - 2} L${cx + 4.5} ${cy + 2.5} Z" fill="#facc15" stroke="#854d0e" stroke-width=".7"/>`; break;
+  }
+
+  let out = svg.replace(/(<svg[^>]*>)/, `$1${backdrop}`);
+  if (overlay) out = out.replace(/<\/svg>\s*$/, `<g pointer-events="none">${overlay}</g></svg>`);
+  return out;
 }
 
 export function furnitureSvg(def: FurnitureDef, size = 64) {
@@ -623,7 +975,7 @@ export function furnitureSvg(def: FurnitureDef, size = 64) {
       body = `<ellipse cx="32" cy="${oy + 12}" rx="22" ry="11" fill="${shadeHex(main, 0.7)}"/><ellipse cx="32" cy="${oy + 9}" rx="22" ry="11" fill="${main}" stroke="${OUT}" stroke-opacity=".45"/><ellipse cx="32" cy="${oy + 8}" rx="18" ry="9" fill="${top}"/><path d="M32 ${oy + 2} l2 4 4.5 .6 -3.3 3 .8 4.4 -4 -2.2 -4 2.2 .8 -4.4 -3.3 -3 4.5 -.6z" fill="${accent}"/>`;
       break;
   }
-  return svgDoc(ground + body, 64, size);
+  return polishFurnitureSvg(svgDoc(ground + body, 64, size), def);
 }
 
 /** Đồ uống hồi sức cho nhân viên: ly cao, ống hút, màu theo đồ uống */

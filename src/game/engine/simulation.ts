@@ -64,6 +64,8 @@ export interface SimStatus {
   lowStock: string[];
   pests: number;
   vipInside: boolean;
+  rushLeft: number;
+  rushCooldown: number;
 }
 
 const EAT_SECONDS = 4;
@@ -162,6 +164,8 @@ export class Simulation {
   private spawnIn = 0.5;
   private vipIn = VIP.everySec * (0.35 + Math.random() * 0.4);
   private pestIn = 20;
+  rushLeft = 0;
+  rushCooldown = 0;
 
   constructor(init: SimInit) {
     this.n = init.gridSize;
@@ -344,6 +348,8 @@ export class Simulation {
       }),
       pests: this.pests.length,
       vipInside: this.customers.some((c) => c.isVip && c.state !== "passing" && c.state !== "leaving"),
+      rushLeft: Math.ceil(this.rushLeft),
+      rushCooldown: Math.ceil(this.rushCooldown),
     };
   }
 
@@ -366,8 +372,20 @@ export class Simulation {
 
   /* ───────── Vòng lặp ───────── */
 
+  /** Kích hoạt Giờ Vàng hút khách trong 60 giây (hồi chiêu 3 phút) */
+  triggerRushHour() {
+    if (this.readOnly || this.rushLeft > 0 || this.rushCooldown > 0) return false;
+    this.rushLeft = 60;
+    this.rushCooldown = 180;
+    this.spawnIn = Math.min(this.spawnIn, 0.25);
+    this.onEvent?.("vip");
+    return true;
+  }
+
   update(dtRaw: number) {
     const dt = Math.min(dtRaw, 0.1);
+    if (this.rushLeft > 0) this.rushLeft = Math.max(0, this.rushLeft - dt);
+    else if (this.rushCooldown > 0) this.rushCooldown = Math.max(0, this.rushCooldown - dt);
     this.spawn(dt);
     for (const c of [...this.customers]) this.updateCustomer(c, dt);
     for (const s of this.staff) this.updateStaff(s, dt);
@@ -403,7 +421,8 @@ export class Simulation {
     this.vipIn -= dt;
     if (this.spawnIn > 0) return;
     const hype = this.entertainers();
-    this.spawnIn = (1.2 + Math.random() * 1.6) / (1 + 0.3 * Math.min(hype, 2));
+    const rushMult = this.rushLeft > 0 ? 2.2 : 1;
+    this.spawnIn = (1.2 + Math.random() * 1.6) / ((1 + 0.3 * Math.min(hype, 2)) * rushMult);
     if (this.customers.filter((c) => c.state === "passing").length >= 12) return;
     const fromLeft = Math.random() < 0.5;
     const y = this.n + 0.55 + (Math.random() - 0.5) * 0.45;
@@ -411,7 +430,7 @@ export class Simulation {
     const endX = fromLeft ? this.n + 5 : -5;
     const base = 0.15 + (this.popularity / 100) * 0.55;
     const open = !!this.door && this.isOpen();
-    const chance = open ? Math.min(0.95, base + 0.12 * Math.min(hype, 2)) : 0;
+    const chance = open ? Math.min(0.98, base + 0.12 * Math.min(hype, 2) + (this.rushLeft > 0 ? 0.25 : 0)) : 0;
     let wantsIn = Math.random() < chance;
     // Khách VIP: khoảng 12 phút một lần khi quán đang mở
     let vip = false;

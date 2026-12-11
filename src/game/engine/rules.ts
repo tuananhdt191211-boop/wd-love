@@ -50,10 +50,13 @@ export interface CostResult {
   ok: boolean;
   errors: string[];
   buy: number;
+  buyGems: number;
   refund: number;
   themes: number;
   /** Số vàng thay đổi (âm = phải trả) */
   delta: number;
+  /** Số Kim Cương thay đổi (âm = phải trả) */
+  deltaGems: number;
   bought: string[];
   sold: string[];
 }
@@ -74,6 +77,7 @@ export function layoutCost(prev: Owned, next: Owned, level: number): CostResult 
     after.set(i.uid, i.itemId);
   }
   let buy = 0;
+  let buyGems = 0;
   let refund = 0;
   const bought: string[] = [];
   const sold: string[] = [];
@@ -87,7 +91,8 @@ export function layoutCost(prev: Owned, next: Owned, level: number): CostResult 
     if (old === undefined) {
       if (!def.buyable) errors.push(`${def.name} không bán trong cửa hàng.`);
       else if (def.unlockLevel > level) errors.push(`${def.name} mở ở cấp ${def.unlockLevel}.`);
-      buy += def.price;
+      if (def.gemPrice && def.gemPrice > 0) buyGems += def.gemPrice;
+      else buy += def.price;
       bought.push(uid);
     } else if (old !== itemId) errors.push("Không thể đổi món đồ đã mua sang món khác.");
   }
@@ -114,7 +119,7 @@ export function layoutCost(prev: Owned, next: Owned, level: number): CostResult 
     else if (t.id !== prev.wallTheme && t.id !== prev.floorTheme) newSets.add(t.id);
   }
   const themes = [...newSets].reduce((sum, id) => sum + (THEMES[id]?.price ?? 0), 0);
-  return { ok: errors.length === 0, errors: [...new Set(errors)], buy, refund, themes, delta: refund - buy - themes, bought, sold };
+  return { ok: errors.length === 0, errors: [...new Set(errors)], buy, buyGems, refund, themes, delta: refund - buy - themes, deltaGems: -buyGems, bought, sold };
 }
 
 export function exteriorCost(prev: ExteriorState, next: ExteriorState, level: number) {

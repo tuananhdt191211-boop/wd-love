@@ -129,6 +129,7 @@ export function restaurantView(r: RestaurantRow): RestaurantView {
     id: r.id,
     name: r.name,
     coins: r.coins,
+    gems: r.gems ?? 0,
     exp: r.exp,
     level: r.level,
     popularity: r.popularity,
