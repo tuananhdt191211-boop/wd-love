@@ -73,7 +73,7 @@ const SKELETON = [4, 3, 5, 3, 4, 5, 3, 4];
 
 export function GallerySkeleton() {
   return (
-    <div className="columns-2 gap-3 sm:columns-3 lg:columns-4" aria-busy aria-label="Đang tải">
+    <div className="columns-2 gap-3 sm:columns-3 lg:columns-4" aria-busy aria-label="Loading">
       {SKELETON.map((h, i) => (
         <div key={i} className="mb-3 animate-pulse break-inside-avoid rounded-2xl bg-stone-200/80" style={{ aspectRatio: `3 / ${h}` }} />
       ))}

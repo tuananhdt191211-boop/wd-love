@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { studioMediaUrl } from "@/lib/studio-tags";
 import { Avatar } from "./MasonryGallery";
 import { Icon } from "@/components/MenuIcon";
+import type { L } from "@/components/T";
+import { useTr } from "@/components/useSiteLang";
 
 export type FeaturedItem = {
   id: string;
@@ -13,7 +15,7 @@ export type FeaturedItem = {
   height: number;
   title: string;
   href: string;
-  author: { username: string; displayName: string; avatarUrl: string | null; roleLabel: string };
+  author: { username: string; displayName: string; avatarUrl: string | null; roleLabel: L };
   rank: number | null;
   weekLikes: number;
   views?: number;
@@ -36,7 +38,10 @@ const AUTO_MS = 6000;
  * thông tin bên trái (máy tính) / bên dưới (điện thoại), dải ảnh nhỏ để nhảy nhanh.
  * Tự chuyển 6 giây; dừng khi rê chuột, chạm, tab ẩn hoặc người xem tắt chuyển động.
  */
-export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: FeaturedItem[]; linkLabel?: string }) {
+const VIEW_ALBUM: L = { vi: "Xem album", en: "View album" };
+
+export function FeaturedCarousel({ items, linkLabel = VIEW_ALBUM }: { items: FeaturedItem[]; linkLabel?: L }) {
+  const tr = useTr();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
@@ -73,7 +78,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Ảnh nổi bật tuần"
+      aria-label={tr("Ảnh nổi bật tuần", "Featured this week")}
       className="overflow-hidden rounded-3xl bg-stone-950 text-white shadow-xl shadow-stone-900/10"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -103,7 +108,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
 
         {/* Ảnh */}
         <div className="relative order-1 flex items-center justify-center px-4 pb-2 pt-12 sm:px-14 lg:order-2 lg:py-10">
-          <Link href={item.href} className="block" aria-label={`${linkLabel}: ${item.title}`}>
+          <Link href={item.href} className="block" aria-label={`${tr(linkLabel)}: ${item.title}`}>
             <img
               key={item.id}
               src={big(item)}
@@ -123,7 +128,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
         {/* Thông tin */}
         <div className="relative order-2 flex flex-col justify-end gap-3 px-6 pb-6 lg:order-1 lg:px-8 lg:pb-10">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-300">
-            {item.rank ? `Nổi bật tuần · #${item.rank}` : "Được yêu thích"}
+            {item.rank ? `${tr("Nổi bật tuần", "Featured this week")} · #${item.rank}` : tr("Được yêu thích", "Well loved")}
           </p>
           <h2 className="line-clamp-2 font-serif text-2xl leading-tight sm:text-3xl">{item.title}</h2>
           {(() => {
@@ -132,7 +137,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
                 <Avatar name={item.author.displayName} url={item.author.avatarUrl} size={40} />
                 <span>
                   <span className="block text-sm font-semibold">{item.author.displayName}</span>
-                  <span className="block text-xs text-white/60">{item.author.roleLabel}</span>
+                  <span className="block text-xs text-white/60">{tr(item.author.roleLabel)}</span>
                 </span>
               </>
             );
@@ -148,16 +153,16 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
             {item.weekLikes > 0 && (
               <span>
-                <span className="text-rose-300">♥</span> {item.weekLikes} lượt thích tuần này
+                <span className="text-rose-300">♥</span> {item.weekLikes} {tr("lượt thích tuần này", item.weekLikes === 1 ? "like this week" : "likes this week")}
               </span>
             )}
             {item.weekLikes === 0 && item.likes > 0 && (
               <span>
-                <span className="text-rose-300">♥</span> {item.likes} lượt thích
+                <span className="text-rose-300">♥</span> {item.likes} {tr("lượt thích", item.likes === 1 ? "like" : "likes")}
               </span>
             )}
-            {!!item.comments && <span><Icon name="comment" /> {item.comments} bình luận</span>}
-            {!!item.views && <span><Icon name="eye" /> {item.views.toLocaleString("vi-VN")} lượt xem</span>}
+            {!!item.comments && <span><Icon name="comment" /> {item.comments} {tr("bình luận", item.comments === 1 ? "comment" : "comments")}</span>}
+            {!!item.views && <span><Icon name="eye" /> {item.views.toLocaleString(tr("vi-VN", "en-US"))} {tr("lượt xem", "views")}</span>}
           </p>
         </div>
 
@@ -168,7 +173,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
           <>
             <button
               type="button"
-              aria-label="Ảnh trước"
+              aria-label={tr("Ảnh trước", "Previous photo")}
               onClick={() => go(i - 1)}
               className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl backdrop-blur transition hover:bg-black/60 sm:flex lg:left-[19.75rem]"
             >
@@ -176,7 +181,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
             </button>
             <button
               type="button"
-              aria-label="Ảnh sau"
+              aria-label={tr("Ảnh sau", "Next photo")}
               onClick={() => go(i + 1)}
               className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl backdrop-blur transition hover:bg-black/60 sm:flex"
             >
@@ -193,7 +198,7 @@ export function FeaturedCarousel({ items, linkLabel = "Xem album" }: { items: Fe
               key={m.id}
               type="button"
               onClick={() => go(k)}
-              aria-label={`Ảnh ${k + 1}: ${m.title}`}
+              aria-label={`${tr("Ảnh", "Photo")} ${k + 1}: ${m.title}`}
               aria-current={k === i}
               className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition sm:h-16 sm:w-24 ${k === i ? "ring-2 ring-rose-400 ring-offset-2 ring-offset-stone-950" : "opacity-60 hover:opacity-100"}`}
             >

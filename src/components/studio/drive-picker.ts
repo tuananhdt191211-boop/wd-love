@@ -1,5 +1,8 @@
 "use client";
 
+/** Chữ theo nút VI / EN (đọc <html data-lang>, file này chạy ngoài React) */
+const ui = (vi: string, en: string) => (document.documentElement.dataset.lang === "en" ? en : vi);
+
 /**
  * Google Picker + Google Identity Services, nạp khi cần (không thư viện).
  * Quyền drive.file: ứng dụng chỉ đọc được đúng các file người dùng tick trong Picker.
@@ -34,7 +37,7 @@ function script(src: string) {
       s.onload = () => resolve();
       s.onerror = () => {
         loaded.delete(src);
-        reject(new Error("Không tải được Google Drive, kiểm tra mạng"));
+        reject(new Error(ui("Không tải được Google Drive, kiểm tra mạng", "Could not load Google Drive, check your connection")));
       };
       document.head.appendChild(s);
     });
@@ -64,10 +67,10 @@ function getToken(clientId: string) {
       client_id: clientId,
       scope: SCOPE,
       callback: () => {},
-      error_callback: (e) => reject(new Error(e.type === "popup_closed" ? "Bạn đã đóng cửa sổ Google" : "Không đăng nhập được Google, cho phép cửa sổ bật lên rồi thử lại")),
+      error_callback: (e) => reject(new Error(e.type === "popup_closed" ? ui("Bạn đã đóng cửa sổ Google", "You closed the Google window") : ui("Không đăng nhập được Google, cho phép cửa sổ bật lên rồi thử lại", "Could not sign in to Google. Allow pop-ups and try again"))),
     });
     client.callback = (r) => {
-      if (!r.access_token) return reject(new Error(r.error === "access_denied" ? "Bạn chưa cho phép truy cập Google Drive" : "Không đăng nhập được Google"));
+      if (!r.access_token) return reject(new Error(r.error === "access_denied" ? ui("Bạn chưa cho phép truy cập Google Drive", "You did not allow access to Google Drive") : ui("Không đăng nhập được Google", "Could not sign in to Google")));
       token = { value: r.access_token, until: Date.now() + (r.expires_in ?? 3600) * 1000 };
       resolve(r.access_token);
     };
@@ -92,7 +95,7 @@ export async function pickFromDrive(cfg: PickerConfig): Promise<{ token: string;
       .setDeveloperKey(cfg.apiKey)
       .setAppId(cfg.appId)
       .setLocale("vi")
-      .setTitle("Chọn ảnh để nhập vào album")
+      .setTitle(ui("Chọn ảnh để nhập vào album", "Choose photos to import into the album"))
       .setCallback((data: { action: string; docs?: PickerDoc[] }) => {
         if (data.action === P.Action.PICKED) {
           resolve({

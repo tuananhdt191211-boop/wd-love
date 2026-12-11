@@ -5,6 +5,7 @@ import { saveContract } from "@/app/actions/contracts";
 import { formatVnd, parseMoney } from "@/lib/booking";
 import { CONTRACT_LIMITS, PAYMENT_PRESETS, splitPayments, subtotalOf, vndInWords } from "@/lib/contracts";
 import type { FormState } from "@/lib/validation";
+import { useTr } from "@/components/useSiteLang";
 
 export type ContractInitial = {
   id?: string;
@@ -65,6 +66,7 @@ function Step({ n, title, children, hint }: { n: number; title: string; hint?: s
  */
 export function ContractForm({ initial, packages }: { initial: ContractInitial; packages: PackageOption[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveContract, {});
+  const tr = useTr();
   const sv = state.values as Record<string, string> | undefined;
   const val = (key: keyof ContractInitial) => (sv ? (sv[key] ?? "") : String(initial[key] ?? ""));
   const e = state.errors ?? {};
@@ -114,43 +116,46 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
 
       {initial.signed && (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
-          Khách đã ký hợp đồng này. Nếu bạn đổi nội dung (hạng mục, tiền, điều khoản…), chữ ký sẽ bị gỡ và khách cần ký lại bản mới.
+          {tr(
+            "Khách đã ký hợp đồng này. Nếu bạn đổi nội dung (hạng mục, tiền, điều khoản…), chữ ký sẽ bị gỡ và khách cần ký lại bản mới.",
+            "The client has signed this contract. If you change its content (items, money, terms…), the signature is removed and the client must sign the new version.",
+          )}
         </p>
       )}
       {state.message && !state.ok && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{state.message}</p>}
 
-      <Step n={1} title="Khách hàng">
+      <Step n={1} title={tr("Khách hàng", "Client")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Họ tên khách (Bên B)" error={e.clientName}>
-            <input name="clientName" defaultValue={val("clientName")} required maxLength={100} className="field-input" placeholder="VD: Nguyễn Thu Hà" />
+          <Field label={tr("Họ tên khách (Bên B)", "Client name (Party B)")} error={e.clientName}>
+            <input name="clientName" defaultValue={val("clientName")} required maxLength={100} className="field-input" placeholder={tr("VD: Nguyễn Thu Hà", "E.g. Nguyen Thu Ha")} />
           </Field>
-          <Field label="Số điện thoại" error={e.clientPhone}>
+          <Field label={tr("Số điện thoại", "Phone")} error={e.clientPhone}>
             <input name="clientPhone" defaultValue={val("clientPhone")} inputMode="tel" className="field-input" placeholder="0901234567" />
           </Field>
-          <Field label="Email (không bắt buộc)" error={e.clientEmail}>
+          <Field label={tr("Email (không bắt buộc)", "Email (optional)")} error={e.clientEmail}>
             <input name="clientEmail" type="email" defaultValue={val("clientEmail")} className="field-input" placeholder="ten@gmail.com" />
           </Field>
-          <Field label="Địa chỉ (không bắt buộc)" error={e.clientAddress}>
+          <Field label={tr("Địa chỉ (không bắt buộc)", "Address (optional)")} error={e.clientAddress}>
             <input name="clientAddress" defaultValue={val("clientAddress")} maxLength={200} className="field-input" />
           </Field>
         </div>
       </Step>
 
-      <Step n={2} title="Công việc">
-        <Field label="Tên hợp đồng" error={e.title}>
+      <Step n={2} title={tr("Công việc", "Work")}>
+        <Field label={tr("Tên hợp đồng", "Contract title")} error={e.title}>
           <input name="title" defaultValue={val("title")} required maxLength={160} className="field-input" />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Ngày làm việc" error={e.workDateText} hint="VD: Thứ Bảy, 18/12/2026 · 07:00 – 11:30">
+          <Field label={tr("Ngày làm việc", "Work date")} error={e.workDateText} hint={tr("VD: Thứ Bảy, 18/12/2026 · 07:00 – 11:30", "E.g. Saturday, 18/12/2026 · 07:00 – 11:30")}>
             <input name="workDateText" defaultValue={val("workDateText")} maxLength={120} className="field-input" />
           </Field>
-          <Field label="Địa điểm" error={e.location}>
-            <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder="VD: Nhà hàng Riverside, Q.7" />
+          <Field label={tr("Địa điểm", "Location")} error={e.location}>
+            <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder={tr("VD: Nhà hàng Riverside, Q.7", "E.g. Riverside Restaurant, District 7")} />
           </Field>
         </div>
       </Step>
 
-      <Step n={3} title="Hạng mục & giá" hint="Chọn gói có sẵn hoặc tự thêm dòng. Gõ tiền tắt: 8tr, 800k.">
+      <Step n={3} title={tr("Hạng mục & giá", "Items & price")} hint={tr("Chọn gói có sẵn hoặc tự thêm dòng. Gõ tiền tắt: 8tr, 800k.", "Pick a package or add lines yourself. Shorthand money: 8tr, 800k.")}>
         {packages.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {packages.map((p) => (
@@ -164,24 +169,26 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
           {items.map((it, i) => (
             <li key={it.key} className="rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200/70">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-stone-500">Hạng mục {i + 1}</span>
+                <span className="text-xs font-semibold text-stone-500">
+                  {tr("Hạng mục", "Item")} {i + 1}
+                </span>
                 <button type="button" onClick={() => setItems((rows) => rows.filter((r) => r.key !== it.key))} className="text-xs font-semibold text-stone-500 hover:text-red-600">
-                  Xóa
+                  {tr("Xóa", "Remove")}
                 </button>
               </div>
-              <input value={it.name} onChange={(ev) => setItem(it.key, { name: ev.target.value })} maxLength={160} className="field-input mt-1.5" placeholder="VD: Gói chụp pre-wedding Đà Lạt" aria-label="Tên hạng mục" />
+              <input value={it.name} onChange={(ev) => setItem(it.key, { name: ev.target.value })} maxLength={160} className="field-input mt-1.5" placeholder={tr("VD: Gói chụp pre-wedding Đà Lạt", "E.g. Da Lat pre-wedding package")} aria-label={tr("Tên hạng mục", "Item name")} />
               <textarea
                 value={it.details}
                 onChange={(ev) => setItem(it.key, { details: ev.target.value })}
                 rows={2}
                 maxLength={600}
                 className="field-input mt-2 resize-y text-sm"
-                placeholder="Chi tiết (mỗi dòng một ý): 2 concept, 50 ảnh chỉnh…"
-                aria-label="Chi tiết hạng mục"
+                placeholder={tr("Chi tiết (mỗi dòng một ý): 2 concept, 50 ảnh chỉnh…", "Details (one per line): 2 concepts, 50 edited photos…")}
+                aria-label={tr("Chi tiết hạng mục", "Item details")}
               />
               <div className="mt-2 grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
-                <input value={it.qty} onChange={(ev) => setItem(it.key, { qty: ev.target.value.replace(/\D/g, "") })} inputMode="numeric" className="field-input" aria-label="Số lượng" placeholder="SL" />
-                <input value={it.price} onChange={(ev) => setItem(it.key, { price: ev.target.value })} inputMode="text" className="field-input" placeholder="Đơn giá: 8tr" aria-label="Đơn giá" />
+                <input value={it.qty} onChange={(ev) => setItem(it.key, { qty: ev.target.value.replace(/\D/g, "") })} inputMode="numeric" className="field-input" aria-label={tr("Số lượng", "Quantity")} placeholder={tr("SL", "Qty")} />
+                <input value={it.price} onChange={(ev) => setItem(it.key, { price: ev.target.value })} inputMode="text" className="field-input" placeholder={tr("Đơn giá: 8tr", "Unit price: 8tr")} aria-label={tr("Đơn giá", "Unit price")} />
               </div>
               {money(it.price) > 0 && (
                 <p className="mt-1 text-right text-xs text-stone-500">
@@ -196,26 +203,30 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
           onClick={() => setItems((rows) => [...rows, { key: k(), name: "", details: "", qty: "1", price: "" }].slice(0, CONTRACT_LIMITS.items))}
           className="w-full rounded-2xl border border-dashed border-stone-300 py-3 text-sm font-semibold text-stone-600 hover:border-rose-300 hover:text-rose-600"
         >
-          ＋ Thêm hạng mục
+          ＋ {tr("Thêm hạng mục", "Add item")}
         </button>
         {e.items && <p className="text-xs text-red-600">{e.items[0]}</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-center gap-3 rounded-2xl bg-white p-3 text-sm ring-1 ring-stone-200">
-          <span className="text-stone-600">Cộng</span>
+          <span className="text-stone-600">{tr("Cộng", "Subtotal")}</span>
           <span className="text-right font-semibold tabular-nums">{formatVnd(subtotal)}</span>
-          <span className="text-stone-600">Giảm giá</span>
-          <input name="discountVnd" value={discount} onChange={(ev) => setDiscount(ev.target.value)} className="field-input text-right" placeholder="0" aria-label="Giảm giá" />
-          <span className="font-bold">Tổng hợp đồng</span>
+          <span className="text-stone-600">{tr("Giảm giá", "Discount")}</span>
+          <input name="discountVnd" value={discount} onChange={(ev) => setDiscount(ev.target.value)} className="field-input text-right" placeholder="0" aria-label={tr("Giảm giá", "Discount")} />
+          <span className="font-bold">{tr("Tổng hợp đồng", "Contract total")}</span>
           <span className="text-right text-lg font-bold tabular-nums text-rose-600">{formatVnd(total)}</span>
         </div>
         {e.discountVnd && <p className="text-xs text-red-600">{e.discountVnd[0]}</p>}
-        {total > 0 && <p className="text-right text-xs italic text-stone-500">Bằng chữ: {vndInWords(total)}</p>}
+        {total > 0 && <p className="text-right text-xs italic text-stone-500">{tr("Bằng chữ", "In words")}: {vndInWords(total)}</p>}
       </Step>
 
-      <Step n={4} title="Lịch thanh toán" hint="Khách quét mã VietQR của từng đợt, tiền vào thẳng tài khoản của bạn. Bạn bấm “Đã nhận” khi tiền về.">
+      <Step
+        n={4}
+        title={tr("Lịch thanh toán", "Payment schedule")}
+        hint={tr("Khách quét mã VietQR của từng đợt, tiền vào thẳng tài khoản của bạn. Bạn bấm “Đã nhận” khi tiền về.", "The client scans the VietQR code of each installment and the money goes straight to your account. Tap “Received” when it arrives.")}
+      >
         <div className="flex flex-wrap gap-1.5">
           {PAYMENT_PRESETS.map((p) => (
             <button key={p.key} type="button" disabled={!total} onClick={() => applyPreset(p.rows)} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 ring-1 ring-stone-200 hover:ring-rose-300 disabled:opacity-50">
-              {p.label}
+              {tr(p.label, p.en)}
             </button>
           ))}
         </div>
@@ -224,19 +235,19 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
             <li key={p.key} className="rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200/70">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-stone-500">
-                  Đợt {i + 1}
-                  {p.paid && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">Đã nhận</span>}
+                  {tr("Đợt", "Installment")} {i + 1}
+                  {p.paid && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">{tr("Đã nhận", "Received")}</span>}
                 </span>
                 {pays.length > 1 && (
                   <button type="button" onClick={() => setPays((rows) => rows.filter((r) => r.key !== p.key))} className="text-xs font-semibold text-stone-500 hover:text-red-600">
-                    Xóa
+                    {tr("Xóa", "Remove")}
                   </button>
                 )}
               </div>
-              <input value={p.label} onChange={(ev) => setPay(p.key, { label: ev.target.value })} maxLength={120} className="field-input mt-1.5" placeholder="VD: Đặt cọc giữ lịch" aria-label="Tên đợt" />
+              <input value={p.label} onChange={(ev) => setPay(p.key, { label: ev.target.value })} maxLength={120} className="field-input mt-1.5" placeholder={tr("VD: Đặt cọc giữ lịch", "E.g. Deposit to hold the date")} aria-label={tr("Tên đợt", "Installment name")} />
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <input value={p.amount} onChange={(ev) => setPay(p.key, { amount: ev.target.value })} className="field-input" placeholder="Số tiền: 3tr" aria-label="Số tiền" />
-                <input type="date" value={p.dueDate} onChange={(ev) => setPay(p.key, { dueDate: ev.target.value })} className="field-input" aria-label="Hạn thanh toán" />
+                <input value={p.amount} onChange={(ev) => setPay(p.key, { amount: ev.target.value })} className="field-input" placeholder={tr("Số tiền: 3tr", "Amount: 3tr")} aria-label={tr("Số tiền", "Amount")} />
+                <input type="date" value={p.dueDate} onChange={(ev) => setPay(p.key, { dueDate: ev.target.value })} className="field-input" aria-label={tr("Hạn thanh toán", "Due date")} />
               </div>
               {money(p.amount) > 0 && <p className="mt-1 text-right text-xs text-stone-500">{formatVnd(money(p.amount))}</p>}
             </li>
@@ -248,35 +259,44 @@ export function ContractForm({ initial, packages }: { initial: ContractInitial; 
             onClick={() => setPays((rows) => [...rows, { key: k(), label: "", amount: String(Math.max(0, total - paySum) || ""), dueDate: "" }])}
             className="w-full rounded-2xl border border-dashed border-stone-300 py-3 text-sm font-semibold text-stone-600 hover:border-rose-300 hover:text-rose-600"
           >
-            ＋ Thêm đợt
+            ＋ {tr("Thêm đợt", "Add installment")}
           </button>
         )}
         {pays.length > 0 && paySum !== total && (
           <p className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
-            Tổng các đợt {formatVnd(paySum)} ≠ tổng hợp đồng {formatVnd(total)}.
+            {tr("Tổng các đợt", "Installments total")} {formatVnd(paySum)} ≠ {tr("tổng hợp đồng", "contract total")} {formatVnd(total)}.
             <button type="button" onClick={fixLast} className="font-semibold text-rose-600 underline">
-              Dồn phần chênh vào đợt cuối
+              {tr("Dồn phần chênh vào đợt cuối", "Put the difference in the last installment")}
             </button>
           </p>
         )}
-        {!pays.length && total > 0 && <p className="text-xs text-stone-500">Chọn một mẫu chia đợt ở trên.</p>}
+        {!pays.length && total > 0 && <p className="text-xs text-stone-500">{tr("Chọn một mẫu chia đợt ở trên.", "Pick a split above.")}</p>}
         {e.payments && <p className="text-xs text-red-600">{e.payments[0]}</p>}
       </Step>
 
-      <Step n={5} title="Điều khoản" hint="Lấy từ mẫu của bạn (sửa ở Cài đặt hợp đồng). Sửa riêng cho khách này ngay tại đây.">
-        <Field label="Điều khoản" error={e.terms}>
+      <Step
+        n={5}
+        title={tr("Điều khoản", "Terms")}
+        hint={tr("Lấy từ mẫu của bạn (sửa ở Cài đặt hợp đồng). Sửa riêng cho khách này ngay tại đây.", "Taken from your template (edit it in contract settings). Adjust them for this client right here.")}
+      >
+        <Field label={tr("Điều khoản", "Terms")} error={e.terms}>
           <textarea name="terms" defaultValue={val("terms")} rows={12} maxLength={CONTRACT_LIMITS.terms} className="field-input resize-y text-sm leading-relaxed" />
         </Field>
-        <p className="text-xs text-stone-500">Đây là mẫu tham khảo, không thay cho tư vấn pháp lý. Hợp đồng ký online có giá trị như văn bản giữa hai bên (Luật Giao dịch điện tử).</p>
+        <p className="text-xs text-stone-500">
+          {tr(
+            "Đây là mẫu tham khảo, không thay cho tư vấn pháp lý. Hợp đồng ký online có giá trị như văn bản giữa hai bên (Luật Giao dịch điện tử).",
+            "This is a reference template, not legal advice. A contract signed online binds both parties like a written one (Vietnam's Law on E-Transactions).",
+          )}
+        </p>
       </Step>
 
       <div className="above-tabbar sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white/95 p-2.5 pl-4 shadow-lg">
         <div className="min-w-0 text-sm">
-          <p className="truncate text-xs text-stone-500">Tổng hợp đồng</p>
+          <p className="truncate text-xs text-stone-500">{tr("Tổng hợp đồng", "Contract total")}</p>
           <p className="font-bold tabular-nums text-rose-600">{formatVnd(total)}</p>
         </div>
         <button disabled={pending} className="btn-primary shrink-0 !px-6 !py-2.5">
-          {pending ? "Đang lưu…" : initial.id ? "Lưu hợp đồng" : "Tạo hợp đồng"}
+          {pending ? tr("Đang lưu…", "Saving…") : initial.id ? tr("Lưu hợp đồng", "Save contract") : tr("Tạo hợp đồng", "Create contract")}
         </button>
       </div>
     </form>

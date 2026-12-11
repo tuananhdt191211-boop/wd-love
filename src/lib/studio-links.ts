@@ -1,3 +1,4 @@
+import { both } from "./site-messages";
 /**
  * Liên kết cá nhân trên hồ sơ Creator Studio: website / portfolio và mạng xã hội.
  * Người dùng nhập tự do ("@ten", "instagram.com/ten", link đầy đủ); normalizeLink chuẩn hóa thành
@@ -7,11 +8,11 @@
 export const LINK_KINDS = ["website", "instagram", "facebook", "tiktok"] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
-export const LINK_META: Record<LinkKind, { label: string; field: string; placeholder: string; hosts: string[] | null; profile: (handle: string) => string }> = {
-  website: { label: "Website / Portfolio", field: "websiteUrl", placeholder: "tenban.com hoặc link Behance, Flickr…", hosts: null, profile: (h) => `https://${h}` },
-  instagram: { label: "Instagram", field: "instagramUrl", placeholder: "@tenban hoặc instagram.com/tenban", hosts: ["instagram.com"], profile: (h) => `https://www.instagram.com/${h}` },
-  facebook: { label: "Facebook", field: "facebookUrl", placeholder: "facebook.com/tenban", hosts: ["facebook.com", "fb.com", "fb.me"], profile: (h) => `https://www.facebook.com/${h}` },
-  tiktok: { label: "TikTok", field: "tiktokUrl", placeholder: "@tenban hoặc tiktok.com/@tenban", hosts: ["tiktok.com"], profile: (h) => `https://www.tiktok.com/@${h}` },
+export const LINK_META: Record<LinkKind, { label: string; field: string; placeholder: string; placeholderEn: string; hosts: string[] | null; profile: (handle: string) => string }> = {
+  website: { label: "Website / Portfolio", field: "websiteUrl", placeholder: "tenban.com hoặc link Behance, Flickr…", placeholderEn: "yourname.com or a Behance, Flickr link…", hosts: null, profile: (h) => `https://${h}` },
+  instagram: { label: "Instagram", field: "instagramUrl", placeholder: "@tenban hoặc instagram.com/tenban", placeholderEn: "@yourname or instagram.com/yourname", hosts: ["instagram.com"], profile: (h) => `https://www.instagram.com/${h}` },
+  facebook: { label: "Facebook", field: "facebookUrl", placeholder: "facebook.com/tenban", placeholderEn: "facebook.com/yourname", hosts: ["facebook.com", "fb.com", "fb.me"], profile: (h) => `https://www.facebook.com/${h}` },
+  tiktok: { label: "TikTok", field: "tiktokUrl", placeholder: "@tenban hoặc tiktok.com/@tenban", placeholderEn: "@yourname or tiktok.com/@yourname", hosts: ["tiktok.com"], profile: (h) => `https://www.tiktok.com/@${h}` },
 };
 
 const HANDLE = /^@?([A-Za-z0-9._-]{2,60})$/;
@@ -37,7 +38,7 @@ export function normalizeLink(kind: LinkKind, input: string): string | null | { 
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return { error: "Link không hợp lệ" };
   if (!url.hostname.includes(".") || url.username || url.password) return { error: "Link không hợp lệ" };
-  if (meta.hosts && !hostOk(url.hostname, meta.hosts)) return { error: `Nhập link ${meta.label} (${meta.hosts[0]}/…)` };
+  if (meta.hosts && !hostOk(url.hostname, meta.hosts)) return { error: both(`Nhập link ${meta.label} (${meta.hosts[0]}/…)`, `Enter a ${meta.label} link (${meta.hosts[0]}/…)`) };
   url.protocol = "https:";
   url.hash = "";
   const out = url.toString().replace(/\/$/, "");

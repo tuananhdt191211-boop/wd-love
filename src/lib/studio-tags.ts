@@ -13,48 +13,51 @@ export type StudioRole = "PHOTOGRAPHER" | "ARTIST" | "CLIENT";
  */
 export const SPECIALTIES_BY_ROLE = {
   PHOTOGRAPHER: [
-    { value: "anh-cuoi", label: "Ảnh cưới" },
-    { value: "pre-wedding", label: "Pre-wedding" },
-    { value: "phong-su-cuoi", label: "Phóng sự cưới" },
-    { value: "quay-phim", label: "Quay phim cưới" },
-    { value: "chan-dung", label: "Chân dung" },
-    { value: "gia-dinh", label: "Gia đình & em bé" },
-    { value: "ky-yeu", label: "Kỷ yếu" },
-    { value: "thoi-trang", label: "Thời trang" },
-    { value: "su-kien", label: "Sự kiện" },
-    { value: "san-pham", label: "Sản phẩm" },
-    { value: "phong-canh", label: "Phong cảnh" },
+    { value: "anh-cuoi", label: "Ảnh cưới", en: "Wedding photos" },
+    { value: "pre-wedding", label: "Pre-wedding", en: "Pre-wedding" },
+    { value: "phong-su-cuoi", label: "Phóng sự cưới", en: "Wedding reportage" },
+    { value: "quay-phim", label: "Quay phim cưới", en: "Wedding film" },
+    { value: "chan-dung", label: "Chân dung", en: "Portraits" },
+    { value: "gia-dinh", label: "Gia đình & em bé", en: "Family & baby" },
+    { value: "ky-yeu", label: "Kỷ yếu", en: "Yearbook" },
+    { value: "thoi-trang", label: "Thời trang", en: "Fashion" },
+    { value: "su-kien", label: "Sự kiện", en: "Events" },
+    { value: "san-pham", label: "Sản phẩm", en: "Products" },
+    { value: "phong-canh", label: "Phong cảnh", en: "Landscape" },
   ],
   ARTIST: [
-    { value: "ve-chan-dung", label: "Vẽ chân dung" },
-    { value: "ky-hoa-tiec-cuoi", label: "Ký họa tại tiệc cưới" },
-    { value: "son-dau", label: "Tranh sơn dầu" },
-    { value: "mau-nuoc", label: "Màu nước" },
-    { value: "digital-art", label: "Digital Art" },
-    { value: "minh-hoa", label: "Minh họa" },
-    { value: "thiet-ke-thiep", label: "Thiết kế thiệp" },
-    { value: "thu-phap", label: "Thư pháp" },
-    { value: "tranh-tuong", label: "Tranh tường" },
-    { value: "chibi", label: "Chibi / hoạt hình" },
+    { value: "ve-chan-dung", label: "Vẽ chân dung", en: "Portrait painting" },
+    { value: "ky-hoa-tiec-cuoi", label: "Ký họa tại tiệc cưới", en: "Live wedding sketching" },
+    { value: "son-dau", label: "Tranh sơn dầu", en: "Oil painting" },
+    { value: "mau-nuoc", label: "Màu nước", en: "Watercolor" },
+    { value: "digital-art", label: "Digital Art", en: "Digital art" },
+    { value: "minh-hoa", label: "Minh họa", en: "Illustration" },
+    { value: "thiet-ke-thiep", label: "Thiết kế thiệp", en: "Card design" },
+    { value: "thu-phap", label: "Thư pháp", en: "Calligraphy" },
+    { value: "tranh-tuong", label: "Tranh tường", en: "Murals" },
+    { value: "chibi", label: "Chibi / hoạt hình", en: "Chibi / cartoon" },
   ],
   CLIENT: [
-    { value: "tim-chup-cuoi", label: "Tìm thợ chụp cưới" },
-    { value: "tim-pre-wedding", label: "Tìm chụp pre-wedding" },
-    { value: "tim-quay-phim", label: "Tìm quay phim cưới" },
-    { value: "tim-chup-gia-dinh", label: "Chụp gia đình / em bé" },
-    { value: "tim-ve-chan-dung", label: "Đặt vẽ chân dung" },
-    { value: "tim-ky-hoa", label: "Mời ký họa tại tiệc" },
-    { value: "tim-thiet-ke-thiep", label: "Thiết kế thiệp riêng" },
-    { value: "tim-tranh-qua-tang", label: "Tranh làm quà tặng" },
+    { value: "tim-chup-cuoi", label: "Tìm thợ chụp cưới", en: "Wedding photographer wanted" },
+    { value: "tim-pre-wedding", label: "Tìm chụp pre-wedding", en: "Pre-wedding shoot wanted" },
+    { value: "tim-quay-phim", label: "Tìm quay phim cưới", en: "Wedding videographer wanted" },
+    { value: "tim-chup-gia-dinh", label: "Chụp gia đình / em bé", en: "Family / baby shoot" },
+    { value: "tim-ve-chan-dung", label: "Đặt vẽ chân dung", en: "Portrait commission" },
+    { value: "tim-ky-hoa", label: "Mời ký họa tại tiệc", en: "Live sketching at the party" },
+    { value: "tim-thiet-ke-thiep", label: "Thiết kế thiệp riêng", en: "Custom card design" },
+    { value: "tim-tranh-qua-tang", label: "Tranh làm quà tặng", en: "Painting as a gift" },
   ],
-} as const satisfies Record<StudioRole, readonly { value: string; label: string }[]>;
+} as const satisfies Record<StudioRole, readonly { value: string; label: string; en: string }[]>;
 
 /** Mọi thẻ (để tra nhãn) */
 export const STUDIO_SPECIALTIES = [...SPECIALTIES_BY_ROLE.PHOTOGRAPHER, ...SPECIALTIES_BY_ROLE.ARTIST, ...SPECIALTIES_BY_ROLE.CLIENT];
 /** Thẻ của người sáng tác (bộ lọc tác phẩm ở Khám phá) */
 export const CREATOR_SPECIALTIES = [...SPECIALTIES_BY_ROLE.PHOTOGRAPHER, ...SPECIALTIES_BY_ROLE.ARTIST];
 
-export const specialtyLabel = (v: string) => STUDIO_SPECIALTIES.find((s) => s.value === v)?.label ?? v;
+export const specialtyLabel = (v: string, lang: "vi" | "en" = "vi") => {
+  const s = STUDIO_SPECIALTIES.find((s) => s.value === v);
+  return (lang === "en" ? s?.en : s?.label) ?? v;
+};
 export const isCreatorRole = (role: StudioRole) => role !== "CLIENT";
 
 export const STUDIO_LIMITS = {
@@ -69,22 +72,24 @@ export const studioMediaUrl = (id: string, variant: StudioVariant = "thumb") => 
 
 export const ROLE_LABEL = { PHOTOGRAPHER: "Nhiếp ảnh gia", ARTIST: "Họa sĩ", CLIENT: "Khách hàng" } as const;
 export const ROLE_LABEL_EN = { PHOTOGRAPHER: "Photographer", ARTIST: "Artist", CLIENT: "Client" } as const;
+/** Tên vai trò hai ngôn ngữ ({vi, en}) cho <TL> / useTr */
+export const roleL = (role: keyof typeof ROLE_LABEL) => ({ vi: ROLE_LABEL[role], en: ROLE_LABEL_EN[role] });
 export const ROLE_ICON: Record<"PHOTOGRAPHER" | "ARTIST" | "CLIENT", IconName> = { PHOTOGRAPHER: "camera", ARTIST: "palette", CLIENT: "handshake" };
 /** Nhãn vai trò dạng chip: màu riêng mỗi vai trò */
 export const ROLE_CHIP = { PHOTOGRAPHER: "bg-sky-100 text-sky-700", ARTIST: "bg-violet-100 text-violet-700", CLIENT: "bg-amber-100 text-amber-800" } as const;
 
 /** Nhãn hiển thị thông số EXIF (ảnh chụp) và thông số tranh, theo thứ tự hiện trong Lightbox */
-export const META_LABELS: [key: string, label: string][] = [
-  ["camera", "Máy ảnh"],
-  ["lens", "Ống kính"],
-  ["focalLength", "Tiêu cự"],
-  ["fNumber", "Khẩu độ"],
-  ["shutter", "Tốc độ"],
-  ["iso", "ISO"],
-  ["medium", "Chất liệu"],
-  ["dimensions", "Kích thước"],
-  ["year", "Năm"],
-  ["status", "Tình trạng"],
+export const META_LABELS: [key: string, label: string, en: string][] = [
+  ["camera", "Máy ảnh", "Camera"],
+  ["lens", "Ống kính", "Lens"],
+  ["focalLength", "Tiêu cự", "Focal length"],
+  ["fNumber", "Khẩu độ", "Aperture"],
+  ["shutter", "Tốc độ", "Shutter"],
+  ["iso", "ISO", "ISO"],
+  ["medium", "Chất liệu", "Medium"],
+  ["dimensions", "Kích thước", "Size"],
+  ["year", "Năm", "Year"],
+  ["status", "Tình trạng", "Status"],
 ];
 
 export function formatBytes(bytes: number | bigint) {

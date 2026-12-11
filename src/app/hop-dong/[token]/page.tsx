@@ -7,11 +7,13 @@ import { ContractDocument } from "@/components/studio/ContractDocument";
 import { CONTRACT_STATUS, formatDateTimeVN, formatDateVN, formatVnd, paymentNote, type ContractStatusKey } from "@/lib/contracts";
 import { getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { ROLE_LABEL } from "@/lib/studio-tags";
+import { ROLE_LABEL, ROLE_LABEL_EN } from "@/lib/studio-tags";
 import { bankName, vietQrPayload } from "@/lib/vietqr";
 import { CopyButton } from "@/templates/CopyButton";
 import { SignForm } from "./SignForm";
 import { Icon } from "@/components/MenuIcon";
+import { T } from "@/components/T";
+import { getTr } from "@/lib/site-lang-server";
 
 // Mỗi hợp đồng một khóa riêng, đọc trạng thái mới nhất mỗi lần mở
 export const instant = false;
@@ -48,7 +50,7 @@ async function Contract({ token }: { token: string }) {
   });
   if (!c || c.profile.user.blockedAt) notFound();
   const status = c.status as ContractStatusKey;
-  const viewer = await getCurrentUser();
+  const [viewer, t] = await Promise.all([getCurrentUser(), getTr()]);
   const isOwner = viewer?.id === c.profile.userId;
 
   // Khách mở lần đầu: ghi "đã xem" (nháp thì coi như đã gửi). Chạy sau khi trả trang, không làm chậm khách
@@ -73,45 +75,50 @@ async function Contract({ token }: { token: string }) {
       )
     : [];
   const canSign = status === "SENT" || status === "DRAFT";
+  const NOTE = t("Nội dung", "Transfer note");
   const zalo = phone?.replace(/[^\d]/g, "").replace(/^84/, "0");
 
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">{ROLE_LABEL[p.role]}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">{t(ROLE_LABEL[p.role], ROLE_LABEL_EN[p.role])}</p>
           <p className="text-xl font-bold text-stone-900">{p.displayName}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${CONTRACT_STATUS[status].chip}`}>{CONTRACT_STATUS[status].label}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${CONTRACT_STATUS[status].chip}`}>{t(CONTRACT_STATUS[status].label, CONTRACT_STATUS[status].en)}</span>
       </div>
 
       {isOwner && (
         <p className="mb-4 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800 ring-1 ring-sky-200">
-          Bạn đang xem như khách. Khách mở link này để đọc, ký và quét mã thanh toán.{" "}
+          {t("Bạn đang xem như khách. Khách mở link này để đọc, ký và quét mã thanh toán.", "You are viewing this as the client. Clients open this link to read, sign and scan the payment codes.")}{" "}
           <a href={`/quan-ly/studio/hop-dong/${c.id}`} className="font-semibold underline">
-            ‹ Về trang quản lý
+            ‹ {t("Về trang quản lý", "Back to dashboard")}
           </a>
         </p>
       )}
       {status === "SIGNED" && (
         <p className="mb-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
-          ✓ {c.signedName} đã ký hợp đồng lúc {formatDateTimeVN(c.signedAt!)}. Bạn có thể tải bản PDF để lưu.
+          ✓{" "}
+          {t(
+            `${c.signedName} đã ký hợp đồng lúc ${formatDateTimeVN(c.signedAt!)}. Bạn có thể tải bản PDF để lưu.`,
+            `${c.signedName} signed the contract at ${formatDateTimeVN(c.signedAt!)}. You can download the PDF to keep.`,
+          )}
         </p>
       )}
 
       <div className="mb-5 flex flex-wrap gap-2">
         {canSign && (
           <a href="#ky" className="btn-primary !px-5 !py-2.5 text-sm">
-            <Icon name="pen" /> Ký hợp đồng
+            <Icon name="pen" /> {t("Ký hợp đồng", "Sign contract")}
           </a>
         )}
         {bank && unpaid.length > 0 && status !== "CANCELLED" && (
           <a href="#thanh-toan" className="btn-secondary !px-4 !py-2.5 text-sm">
-            <Icon name="card" /> Thanh toán
+            <Icon name="card" /> {t("Thanh toán", "Pay")}
           </a>
         )}
         <a href={`/api/hop-dong/${token}/pdf`} className="btn-secondary !px-4 !py-2.5 text-sm">
-          <Icon name="download" /> Tải PDF
+          <Icon name="download" /> {t("Tải PDF", "Download PDF")}
         </a>
       </div>
 
@@ -122,9 +129,14 @@ async function Contract({ token }: { token: string }) {
 
       {bank && unpaid.length > 0 && status !== "CANCELLED" && (
         <section id="thanh-toan" className="card mt-6 scroll-mt-6 !p-4 sm:!p-6">
-          <h2 className="text-lg font-bold"><Icon name="card" /> Thanh toán</h2>
+          <h2 className="text-lg font-bold">
+            <Icon name="card" /> {t("Thanh toán", "Payment")}
+          </h2>
           <p className="mt-1 text-sm text-stone-600">
-            Mở app ngân hàng, quét mã của đợt cần trả: số tiền và nội dung được điền sẵn. Tiền chuyển thẳng vào tài khoản của {p.displayName}.
+            {t(
+              `Mở app ngân hàng, quét mã của đợt cần trả: số tiền và nội dung được điền sẵn. Tiền chuyển thẳng vào tài khoản của ${p.displayName}.`,
+              `Open your banking app and scan the code of the installment due: the amount and note are filled in. The money goes straight to ${p.displayName}'s account.`,
+            )}
           </p>
           <div className="mt-4 space-y-3">
             {unpaid.map(({ pay, i }, n) => (
@@ -132,9 +144,13 @@ async function Contract({ token }: { token: string }) {
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-stone-900">
-                      Đợt {i + 1}: {pay.label}
+                      {t("Đợt", "Installment")} {i + 1}: {pay.label}
                     </span>
-                    {pay.dueDate && <span className="text-xs text-stone-500">Hạn {formatDateVN(pay.dueDate)}</span>}
+                    {pay.dueDate && (
+                      <span className="text-xs text-stone-500">
+                        {t("Hạn", "Due")} {formatDateVN(pay.dueDate)}
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 font-bold tabular-nums text-rose-600">{formatVnd(pay.amountVnd)}</span>
                 </summary>
@@ -147,11 +163,11 @@ async function Contract({ token }: { token: string }) {
                   <dl className="divide-y divide-stone-200 self-start rounded-xl bg-white text-sm ring-1 ring-stone-200">
                     {(
                       [
-                        ["Ngân hàng", bankName(bank.bin), false],
-                        ["Số tài khoản", bank.account, true],
-                        ["Chủ tài khoản", bank.holder ?? "", false],
-                        ["Số tiền", formatVnd(pay.amountVnd), false],
-                        ["Nội dung", paymentNote(c.number, i), true],
+                        [t("Ngân hàng", "Bank"), bankName(bank.bin), false],
+                        [t("Số tài khoản", "Account number"), bank.account, true],
+                        [t("Chủ tài khoản", "Account holder"), bank.holder ?? "", false],
+                        [t("Số tiền", "Amount"), formatVnd(pay.amountVnd), false],
+                        [NOTE, paymentNote(c.number, i), true],
                       ] as const
                     )
                       .filter(([, v]) => v)
@@ -159,8 +175,8 @@ async function Contract({ token }: { token: string }) {
                         <div key={k} className="flex items-center justify-between gap-3 px-3.5 py-2">
                           <dt className="text-stone-500">{k}</dt>
                           <dd className="flex items-center gap-2 text-right font-semibold">
-                            <span className={k === "Nội dung" ? "whitespace-nowrap font-mono text-rose-600" : ""}>{v}</span>
-                            {copy && <CopyButton text={v} label="Chép" className="!mt-0 px-2.5 !py-0.5 text-stone-500" />}
+                            <span className={k === NOTE ? "whitespace-nowrap font-mono text-rose-600" : ""}>{v}</span>
+                            {copy && <CopyButton text={v} label={t("Chép", "Copy")} copiedLabel={t("Đã chép", "Copied")} className="!mt-0 px-2.5 !py-0.5 text-stone-500" />}
                           </dd>
                         </div>
                       ))}
@@ -170,27 +186,31 @@ async function Contract({ token }: { token: string }) {
             ))}
           </div>
           <p className="mt-3 text-xs text-stone-500">
-            Chuyển xong{zalo ? (
+            {t("Chuyển xong", "Once paid")}
+            {zalo ? (
               <>
-                , bạn nhắn{" "}
+                {t(", bạn nhắn", ", message")}{" "}
                 <a href={`https://zalo.me/${zalo}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 hover:underline">
                   Zalo {phone}
                 </a>{" "}
-                kèm ảnh biên lai
+                {t("kèm ảnh biên lai", "with a photo of the receipt")}
               </>
             ) : (
-              ", gửi ảnh biên lai cho bên cung cấp dịch vụ"
+              t(", gửi ảnh biên lai cho bên cung cấp dịch vụ", ", send a photo of the receipt to the provider")
             )}
-            . Đợt đã nhận sẽ hiện “✓ Đã thanh toán” trên hợp đồng.
+            {t(". Đợt đã nhận sẽ hiện “✓ Đã thanh toán” trên hợp đồng.", ". Received installments show “✓ Đã thanh toán” (paid) on the contract.")}
           </p>
         </section>
       )}
 
       {canSign && (
         <section id="ky" className="card mt-6 scroll-mt-6 !p-4 sm:!p-6">
-          <h2 className="text-lg font-bold"><Icon name="pen" /> Ký hợp đồng</h2>
-          <p className="mb-4 mt-1 text-sm text-stone-600">Đọc kỹ nội dung ở trên. Có gì cần sửa, hãy nhắn {p.displayName} trước khi ký.</p>
-          {isOwner ? <p className="text-sm text-stone-500">(Khung ký chỉ dành cho khách.)</p> : <SignForm token={token} clientName={c.clientName} />}
+          <h2 className="text-lg font-bold">
+            <Icon name="pen" /> {t("Ký hợp đồng", "Sign the contract")}
+          </h2>
+          <p className="mb-4 mt-1 text-sm text-stone-600">{t(`Đọc kỹ nội dung ở trên. Có gì cần sửa, hãy nhắn ${p.displayName} trước khi ký.`, `Read the contract above carefully. If anything needs changing, message ${p.displayName} before signing.`)}
+          </p>
+          {isOwner ? <p className="text-sm text-stone-500">{t("(Khung ký chỉ dành cho khách.)", "(Only the client signs here.)")}</p> : <SignForm token={token} clientName={c.clientName} />}
         </section>
       )}
     </>
@@ -205,7 +225,9 @@ export default async function ContractPublicPage({ params }: PageProps<"/hop-don
         <Suspense fallback={<div className="h-[70vh] animate-pulse rounded-2xl bg-white/70 ring-1 ring-stone-200" />}>
           <Contract token={token} />
         </Suspense>
-        <p className="mt-10 text-center text-xs text-stone-400">Hợp đồng lập và ký online trên Amoframe</p>
+        <p className="mt-10 text-center text-xs text-stone-400">
+          <T vi="Hợp đồng lập và ký online trên Amoframe" en="Contract drafted and signed online on Amoframe" />
+        </p>
       </main>
     </div>
   );

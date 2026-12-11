@@ -5,12 +5,13 @@ import { defaultTerms, defaultTitle, workDateLabel } from "@/lib/contracts";
 import { myContractProfile } from "@/lib/contracts-server";
 import { db } from "@/lib/db";
 import { ContractForm } from "../ContractForm";
+import { getTr } from "@/lib/site-lang-server";
 
 export const metadata: Metadata = { title: "Hợp đồng mới" };
 
 /** Lập hợp đồng mới; ?lich=<id> điền sẵn khách, ngày, địa điểm, giá từ lịch hẹn */
 export default async function NewContractPage({ searchParams }: PageProps<"/quan-ly/studio/hop-dong/moi">) {
-  const [profile, sp] = await Promise.all([myContractProfile(), searchParams]);
+  const [profile, sp, t] = await Promise.all([myContractProfile(), searchParams, getTr()]);
   const lich = typeof sp.lich === "string" ? sp.lich : "";
   const [booking, packages] = await Promise.all([
     lich
@@ -28,9 +29,9 @@ export default async function NewContractPage({ searchParams }: PageProps<"/quan
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={booking ? "/quan-ly/studio/lich" : "/quan-ly/studio/hop-dong"} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← {booking ? "Lịch làm việc" : "Hợp đồng & thanh toán"}
+        ← {booking ? t("Lịch làm việc", "Calendar") : t("Hợp đồng & thanh toán", "Contracts & payments")}
       </Link>
-      <h1 className="mb-6 mt-2 text-3xl font-bold">Hợp đồng mới</h1>
+      <h1 className="mb-6 mt-2 text-3xl font-bold">{t("Hợp đồng mới", "New contract")}</h1>
       <ContractForm
         packages={packages}
         initial={{

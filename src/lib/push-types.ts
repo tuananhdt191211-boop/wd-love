@@ -1,12 +1,12 @@
 /** Các loại thông báo đẩy; người dùng tắt từng loại ở /quan-ly/tai-khoan#thong-bao (User.pushOff) */
 export const PUSH_TYPES = [
-  { key: "booking", icon: "calendar", label: "Lịch chụp / lịch vẽ", hint: "Khách gửi yêu cầu đặt lịch, nhắc lịch ngày mai và sáng hôm nay" },
-  { key: "proof", icon: "checkCircle", label: "Khách chốt ảnh", hint: "Khách gửi danh sách ảnh đã chọn trong album" },
-  { key: "contract", icon: "contract", label: "Hợp đồng", hint: "Khách mở xem và ký hợp đồng bạn gửi" },
-  { key: "follow", icon: "user", label: "Người theo dõi mới", hint: "Có người bấm theo dõi Studio của bạn" },
-  { key: "like", icon: "heart", label: "Lượt thích", hint: "Ảnh, bài Cộng đồng, bài blog của bạn được thích (gộp tối đa 1 lần mỗi giờ cho mỗi bài)" },
-  { key: "comment", icon: "comment", label: "Bình luận", hint: "Bình luận mới dưới ảnh, bài của bạn hoặc trả lời bình luận của bạn" },
-  { key: "newWork", icon: "image", label: "Tác phẩm mới", hint: "Studio bạn theo dõi đăng ảnh hoặc bài tác phẩm mới" },
+  { key: "booking", icon: "calendar", label: "Lịch chụp / lịch vẽ", hint: "Khách gửi yêu cầu đặt lịch, nhắc lịch ngày mai và sáng hôm nay", en: "Bookings", hintEn: "A client requests a booking; reminders the evening before and the same morning" },
+  { key: "proof", icon: "checkCircle", label: "Khách chốt ảnh", hint: "Khách gửi danh sách ảnh đã chọn trong album", en: "Photo picks", hintEn: "A client sends the photos they picked in an album" },
+  { key: "contract", icon: "contract", label: "Hợp đồng", hint: "Khách mở xem và ký hợp đồng bạn gửi", en: "Contracts", hintEn: "A client opens and signs a contract you sent" },
+  { key: "follow", icon: "user", label: "Người theo dõi mới", hint: "Có người bấm theo dõi Studio của bạn", en: "New followers", hintEn: "Someone follows your Studio" },
+  { key: "like", icon: "heart", label: "Lượt thích", hint: "Ảnh, bài Cộng đồng, bài blog của bạn được thích (gộp tối đa 1 lần mỗi giờ cho mỗi bài)", en: "Likes", hintEn: "Your photos, Community posts or blog posts get likes (grouped, at most once an hour per post)" },
+  { key: "comment", icon: "comment", label: "Bình luận", hint: "Bình luận mới dưới ảnh, bài của bạn hoặc trả lời bình luận của bạn", en: "Comments", hintEn: "New comments on your photos or posts, or replies to your comments" },
+  { key: "newWork", icon: "image", label: "Tác phẩm mới", hint: "Studio bạn theo dõi đăng ảnh hoặc bài tác phẩm mới", en: "New work", hintEn: "A Studio you follow posts new photos or work" },
 ] as const;
 
 export type PushType = (typeof PUSH_TYPES)[number]["key"];

@@ -6,6 +6,7 @@ import { removePushDevice, sendTestPush, setPushType } from "@/app/actions/push"
 import { PUSH_TYPES } from "@/lib/push-types";
 import { InstallApp } from "./InstallApp";
 import { Icon } from "@/components/MenuIcon";
+import { useTr } from "@/components/useSiteLang";
 
 /** `since`: ngày bật, đã định dạng ở server (tránh lệch múi giờ khi hydrate) */
 type Device = { id: string; device: string | null; since: string };
@@ -45,6 +46,7 @@ async function registration() {
  */
 export function PushSettings({ publicKey, off, devices }: { publicKey: string; off: string[]; devices: Device[] }) {
   const router = useRouter();
+  const tr = useTr();
   const sup = useSyncExternalStore(noop, support, () => "server" as Support);
   const [here, setHere] = useState<"checking" | "on" | "off" | "denied">("checking");
   const [offSet, setOffSet] = useState(() => new Set(off));
@@ -72,18 +74,18 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
           setHere(perm === "denied" ? "denied" : "off");
-          setMsg({ ok: false, text: "Bạn chưa cho phép thông báo." });
+          setMsg({ ok: false, text: tr("Bạn chưa cho phép thông báo.", "You have not allowed notifications.") });
           return;
         }
         const reg = await registration();
         const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
         const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Không lưu được");
+        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? tr("Không lưu được", "Could not save"));
         setHere("on");
-        setMsg({ ok: true, text: "Đã bật thông báo trên thiết bị này." });
+        setMsg({ ok: true, text: tr("Đã bật thông báo trên thiết bị này.", "Notifications are on for this device.") });
         router.refresh();
       } catch (e) {
-        setMsg({ ok: false, text: e instanceof Error ? e.message : "Không bật được thông báo" });
+        setMsg({ ok: false, text: e instanceof Error ? e.message : tr("Không bật được thông báo", "Could not turn on notifications") });
       }
     });
 
@@ -103,7 +105,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
   const test = () =>
     startBusy(async () => {
       const r = await sendTestPush();
-      setMsg(r.ok ? { ok: true, text: "Đã gửi. Thông báo sẽ hiện trong vài giây." } : { ok: false, text: r.error ?? "Chưa gửi được" });
+      setMsg(r.ok ? { ok: true, text: tr("Đã gửi. Thông báo sẽ hiện trong vài giây.", "Sent. The notification will show up in a few seconds.") } : { ok: false, text: r.error ?? tr("Chưa gửi được", "Could not send") });
     });
 
   const toggle = (key: string, on: boolean) => {
@@ -113,7 +115,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
       else next.add(key);
       return next;
     });
-    setPushType(key, on).catch(() => setMsg({ ok: false, text: "Chưa lưu được, thử lại" }));
+    setPushType(key, on).catch(() => setMsg({ ok: false, text: tr("Chưa lưu được, thử lại", "Could not save, try again") }));
   };
 
   return (
@@ -121,12 +123,15 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
       {/* Thiết bị đang dùng */}
       <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-orange-50 p-4 ring-1 ring-rose-100">
         {sup === "server" || (sup === "ok" && here === "checking") ? (
-          <p className="text-sm text-stone-500">Đang kiểm tra thiết bị…</p>
+          <p className="text-sm text-stone-500">{tr("Đang kiểm tra thiết bị…", "Checking this device…")}</p>
         ) : sup === "ios-browser" ? (
           <div className="space-y-3 text-sm text-stone-700">
             <p>
-              <b>iPhone chỉ nhận thông báo khi đã cài app</b> lên màn hình chính (iOS 16.4 trở lên). Cài xong, mở app từ biểu tượng rồi quay lại
-              trang này để bật.
+              <b>{tr("iPhone chỉ nhận thông báo khi đã cài app", "iPhone only gets notifications from an installed app")}</b>{" "}
+              {tr(
+                "lên màn hình chính (iOS 16.4 trở lên). Cài xong, mở app từ biểu tượng rồi quay lại trang này để bật.",
+                "on the Home Screen (iOS 16.4 or later). Once installed, open the app from its icon and come back to this page to turn them on.",
+              )}
             </p>
             <InstallApp
               render={(open, label) => (
@@ -137,27 +142,30 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
             />
           </div>
         ) : sup === "none" ? (
-          <p className="text-sm text-stone-600">Trình duyệt này chưa hỗ trợ thông báo. Hãy dùng Chrome trên Android, hoặc app đã cài trên iPhone.</p>
+          <p className="text-sm text-stone-600">{tr("Trình duyệt này chưa hỗ trợ thông báo. Hãy dùng Chrome trên Android, hoặc app đã cài trên iPhone.", "This browser does not support notifications. Use Chrome on Android, or the installed app on iPhone.")}</p>
         ) : here === "denied" ? (
           <p className="text-sm text-stone-700">
-            <b>Thông báo đang bị chặn.</b> Mở cài đặt trang (biểu tượng <Icon name="lock" /> cạnh địa chỉ web, hoặc Cài đặt → Thông báo → app) và cho phép, rồi tải
-            lại trang.
+            <b>{tr("Thông báo đang bị chặn.", "Notifications are blocked.")}</b> {tr("Mở cài đặt trang (biểu tượng", "Open the site settings (the")} <Icon name="lock" />{" "}
+            {tr(
+              "cạnh địa chỉ web, hoặc Cài đặt → Thông báo → app) và cho phép, rồi tải lại trang.",
+              "icon next to the address, or Settings → Notifications → the app), allow them, then reload the page.",
+            )}
           </p>
         ) : here === "on" ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="mr-auto text-sm font-semibold text-emerald-700">✓ Thiết bị này đang nhận thông báo</p>
+            <p className="mr-auto text-sm font-semibold text-emerald-700">✓ {tr("Thiết bị này đang nhận thông báo", "This device gets notifications")}</p>
             <button type="button" onClick={test} disabled={busy} className="btn-secondary px-4 py-1.5 text-sm">
-              Gửi thử
+              {tr("Gửi thử", "Send a test")}
             </button>
             <button type="button" onClick={disable} disabled={busy} className="px-2 py-1.5 text-sm font-semibold text-stone-500 hover:text-rose-600">
-              Tắt
+              {tr("Tắt", "Turn off")}
             </button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="mr-auto text-sm text-stone-700">Nhận tin ngay trên màn hình khóa, kể cả khi đã đóng app.</p>
+            <p className="mr-auto text-sm text-stone-700">{tr("Nhận tin ngay trên màn hình khóa, kể cả khi đã đóng app.", "Get alerts on the lock screen, even when the app is closed.")}</p>
             <button type="button" onClick={enable} disabled={busy} className="btn-primary px-5 py-2 text-sm">
-              {busy ? "Đang bật…" : "Bật thông báo"}
+              {busy ? tr("Đang bật…", "Turning on…") : tr("Bật thông báo", "Turn on notifications")}
             </button>
           </div>
         )}
@@ -166,7 +174,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
 
       {/* Loại tin */}
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-stone-800">Nhận thông báo khi</legend>
+        <legend className="mb-2 text-sm font-semibold text-stone-800">{tr("Nhận thông báo khi", "Notify me about")}</legend>
         <ul className="divide-y divide-stone-100 rounded-2xl ring-1 ring-stone-200">
           {PUSH_TYPES.map((t) => {
             const on = !offSet.has(t.key);
@@ -177,8 +185,8 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
                     <Icon name={t.icon} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-stone-900">{t.label}</span>
-                    <span className="block text-xs text-stone-500">{t.hint}</span>
+                    <span className="block text-sm font-semibold text-stone-900">{tr(t.label, t.en)}</span>
+                    <span className="block text-xs text-stone-500">{tr(t.hint, t.hintEn)}</span>
                   </span>
                   <input type="checkbox" checked={on} onChange={(e) => toggle(t.key, e.target.checked)} className="peer sr-only" />
                   <span
@@ -195,13 +203,13 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
       {/* Thiết bị đã bật */}
       {devices.length > 0 && (
         <div>
-          <p className="mb-2 text-sm font-semibold text-stone-800">Thiết bị đang nhận ({devices.length})</p>
+          <p className="mb-2 text-sm font-semibold text-stone-800">{tr("Thiết bị đang nhận", "Devices receiving")} ({devices.length})</p>
           <ul className="space-y-2">
             {devices.map((d) => (
               <li key={d.id} className="flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-sm">
                 <span aria-hidden><Icon name="phone" /></span>
                 <span className="min-w-0 flex-1 truncate">
-                  {d.device ?? "Thiết bị"} <span className="text-xs text-stone-500">· bật từ {d.since}</span>
+                  {d.device ?? tr("Thiết bị", "Device")} <span className="text-xs text-stone-500">· {tr("bật từ", "since")} {d.since}</span>
                 </span>
                 <button
                   type="button"
@@ -209,7 +217,7 @@ export function PushSettings({ publicKey, off, devices }: { publicKey: string; o
                   onClick={() => startBusy(async () => void (await removePushDevice(d.id)))}
                   className="text-xs font-semibold text-stone-500 hover:text-rose-600"
                 >
-                  Gỡ
+                  {tr("Gỡ", "Remove")}
                 </button>
               </li>
             ))}

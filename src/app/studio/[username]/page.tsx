@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { SiteFooter, SiteHeader, display } from "@/components/site/Brand";
 import { BookingWidget } from "@/components/studio/BookingWidget";
 import { FollowButton } from "@/components/studio/FollowButton";
@@ -12,10 +12,11 @@ import { IfOwner, LikedGallery, OwnerOnly, toMeta, zaloLink } from "@/components
 import { getAvailability } from "@/lib/booking-public";
 import { getFollowState, getPrivateAlbumsForOwner } from "@/lib/studio-dal";
 import { getPublicProfile } from "@/lib/studio-public";
-import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, SPECIALTIES_BY_ROLE, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_CHIP, ROLE_ICON, ROLE_LABEL, ROLE_LABEL_EN, SPECIALTIES_BY_ROLE, isCreatorRole, specialtyLabel, studioMediaUrl, studioProfileImageUrl } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
 import { Translatable } from "@/components/Translatable";
 import { translateTarget } from "@/lib/translate";
+import { T } from "@/components/T";
 
 // Mỗi Studio có username riêng nên không prerender được; dữ liệu đã cache trong getPublicProfile.
 export const instant = false;
@@ -58,20 +59,22 @@ async function Follow({ profile }: { profile: Profile["profile"] }) {
 async function Availability({ profile }: { profile: Profile["profile"] }) {
   const a = await getAvailability(profile.id, profile.dailyCapacity);
   const own = profile.specialties.filter((v) => (SPECIALTIES_BY_ROLE[profile.role] as readonly { value: string }[]).some((s) => s.value === v));
-  const services = (own.length ? own : SPECIALTIES_BY_ROLE[profile.role].map((s) => s.value)).map(specialtyLabel);
+  const services = (own.length ? own : SPECIALTIES_BY_ROLE[profile.role].map((s) => s.value)).map((v) => ({ vi: specialtyLabel(v), en: specialtyLabel(v, "en") }));
   return <BookingWidget username={profile.username} today={a.today} until={a.until} full={a.full} few={a.few} note={profile.bookingNote} services={services} />;
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({ value, label, en }: { value: number; label: string; en: string }) {
   return (
     <div className="text-center">
       <p className={`${display.className} text-2xl tabular-nums text-rose-600`}>{value.toLocaleString("vi-VN")}</p>
-      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+        <T vi={label} en={en} />
+      </p>
     </div>
   );
 }
 
-function AlbumCard({ href, title, count, coverId, badge }: { href: string; title: string; count: number; coverId?: string; badge?: string }) {
+function AlbumCard({ href, title, count, coverId, badge }: { href: string; title: string; count: number; coverId?: string; badge?: ReactNode }) {
   return (
     <Link href={href} className="ui-lift group block overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200 transition hover:ring-stone-200">
       <div className="relative aspect-[4/3] bg-gradient-to-br from-rose-100 via-pink-50 to-orange-100">
@@ -86,7 +89,8 @@ function AlbumCard({ href, title, count, coverId, badge }: { href: string; title
       </div>
       <div className="p-3">
         <p className="truncate font-semibold">{title}</p>
-        <p className="text-xs text-stone-500">{count.toLocaleString("vi-VN")} ảnh</p>
+        <p className="text-xs text-stone-500">{count.toLocaleString("vi-VN")} <T vi="ảnh" en="photos" />
+        </p>
       </div>
     </Link>
   );
@@ -99,11 +103,14 @@ async function PrivateAlbums({ profileId, userId, username }: { profileId: strin
     <section className="mt-12 rounded-3xl border border-dashed border-rose-400/40 bg-rose-50/40 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold"><Icon name="lock" /> Riêng tư &amp; Trả khách</h2>
-          <p className="text-sm text-stone-600">Chỉ bạn nhìn thấy mục này. Gửi link kèm mã PIN để khách xem album khóa.</p>
+          <h2 className="text-lg font-bold"><Icon name="lock" /> <T vi="Riêng tư & Trả khách" en="Private & client delivery" />
+          </h2>
+          <p className="text-sm text-stone-600">
+            <T vi="Chỉ bạn nhìn thấy mục này. Gửi link kèm mã PIN để khách xem album khóa." en="Only you can see this. Send the link with the PIN so clients can open a locked album." />
+          </p>
         </div>
         <Link href="/quan-ly/studio" className="btn-secondary px-4 py-1.5 text-sm">
-          + Tạo album
+          + <T vi="Tạo album" en="New album" />
         </Link>
       </div>
       {albums.length > 0 ? (
@@ -115,12 +122,14 @@ async function PrivateAlbums({ profileId, userId, username }: { profileId: strin
               title={a.title}
               count={a._count.items}
               coverId={a.items[0]?.id}
-              badge={a.visibility === "PASSCODE" ? "Khóa PIN" : "Riêng tư"}
+              badge={a.visibility === "PASSCODE" ? <T vi="Khóa PIN" en="PIN locked" /> : <T vi="Riêng tư" en="Private" />}
             />
           ))}
         </div>
       ) : (
-        <p className="mt-4 text-sm text-stone-500">Chưa có album riêng tư nào.</p>
+        <p className="mt-4 text-sm text-stone-500">
+          <T vi="Chưa có album riêng tư nào." en="No private albums yet." />
+        </p>
       )}
     </section>
   );
@@ -140,8 +149,8 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
   const coverUrl = studioProfileImageUrl(profile.id, "cover", profile.coverKey);
   const avatarUrl = studioProfileImageUrl(profile.id, "avatar", profile.avatarKey);
   const tabs = [
-    ["tac-pham", "Tác phẩm", workCount],
-    ["album", "Album công khai", profile.albums.length],
+    ["tac-pham", "Tác phẩm", "Work", workCount],
+    ["album", "Album công khai", "Public albums", profile.albums.length],
   ] as const;
 
   const links = { websiteUrl: profile.websiteUrl, instagramUrl: profile.instagramUrl, facebookUrl: profile.facebookUrl, tiktokUrl: profile.tiktokUrl };
@@ -176,9 +185,13 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <h1 className={`${display.className} text-3xl font-semibold leading-tight text-stone-900 sm:text-4xl`}>{profile.displayName}</h1>
                 <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${ROLE_CHIP[profile.role]}`}>
-                  <Icon name={ROLE_ICON[profile.role]} /> {ROLE_LABEL[profile.role]}
+                  <Icon name={ROLE_ICON[profile.role]} /> <T vi={ROLE_LABEL[profile.role]} en={ROLE_LABEL_EN[profile.role]} />
                 </span>
-                {!profile.isPublic && <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">Đang ẩn</span>}
+                {!profile.isPublic && (
+                  <span className="rounded-full bg-stone-800 px-3 py-0.5 text-xs font-semibold text-white">
+                    <T vi="Đang ẩn" en="Hidden" />
+                  </span>
+                )}
               </div>
               <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500 sm:justify-start">
                 <span>@{profile.username}</span>
@@ -188,13 +201,17 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:pb-1">
               <SocialButtons links={links} />
               {creator && (
-                <Suspense fallback={<span className="btn-secondary px-5 py-2 text-sm opacity-60">+ Theo dõi</span>}>
+                <Suspense fallback={<span className="btn-secondary px-5 py-2 text-sm opacity-60">
+                      + <T vi="Theo dõi" en="Follow" />
+                    </span>
+                  }
+                >
                   <Follow profile={profile} />
                 </Suspense>
               )}
               {creator && profile.bookingEnabled && profile.isPublic && (
                 <a href="#dat-lich" className="btn-primary px-5 py-2 text-sm">
-                  <Icon name="calendar" /> Đặt lịch
+                  <Icon name="calendar" /> <T vi="Đặt lịch" en="Book" />
                 </a>
               )}
               {zalo && (
@@ -207,9 +224,9 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
 
           {creator && (
             <div className="mt-6 grid grid-cols-3 divide-x divide-stone-100 rounded-2xl bg-stone-50/80 py-3 sm:mx-auto sm:max-w-md">
-              <Stat value={workCount} label="Tác phẩm" />
-              <Stat value={profile._count.followers} label="Theo dõi" />
-              <Stat value={totalLikes} label="Lượt thích" />
+              <Stat value={workCount} label="Tác phẩm" en="Works" />
+              <Stat value={profile._count.followers} label="Theo dõi" en="Followers" />
+              <Stat value={totalLikes} label="Lượt thích" en="Likes" />
             </div>
           )}
         </div>
@@ -219,7 +236,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             {hasAbout && (
               <div className="rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> {creator ? "Giới thiệu" : "Nhu cầu"}
+                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-rose-50 text-rose-500">✦</span> {creator ? <T vi="Giới thiệu" en="About" /> : <T vi="Nhu cầu" en="Request" />}
                 </h2>
                 {profile.bio && (
                   <Translatable kind="studio" id={profile.id} target={translateTarget(profile.bio)} variant="bio">
@@ -228,7 +245,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                 )}
                 {profile.specialties.length > 0 && (
                   <div className="mt-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{creator ? "Chuyên môn" : "Đang cần"}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">{creator ? <T vi="Chuyên môn" en="Specialties" /> : <T vi="Đang cần" en="Looking for" />}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {profile.specialties.map((s) => (
                         <Link
@@ -236,7 +253,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                           href={creator ? `/kham-pha?chuyen-mon=${s}` : `/kham-pha?tab=khach&can=${s}`}
                           className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-600 ring-1 ring-rose-100 transition hover:bg-rose-100"
                         >
-                          #{specialtyLabel(s)}
+                          #<T vi={specialtyLabel(s)} en={specialtyLabel(s, "en")} />
                         </Link>
                       ))}
                     </div>
@@ -247,7 +264,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
             {hasContact && (
               <div className="rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-6">
                 <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-stone-900">
-                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-sky-50 text-sky-600"><Icon name="link" /></span> Liên hệ &amp; mạng xã hội
+                  <span className="grid h-8 w-8 place-content-center rounded-xl bg-sky-50 text-sky-600"><Icon name="link" /></span> <T vi="Liên hệ & mạng xã hội" en="Contact & social" />
                 </h2>
                 <SocialList links={links} zalo={zalo} />
               </div>
@@ -258,7 +275,7 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
         {creator && profile.bookingEnabled && profile.isPublic && (
           <section id="dat-lich" className="mt-5 scroll-mt-24 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-stone-200/70 sm:p-7">
             <h2 className="flex items-center gap-2 text-lg font-bold text-stone-900">
-              <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-600"><Icon name="calendar" /></span> Lịch trống &amp; đặt lịch
+              <span className="grid h-8 w-8 place-content-center rounded-xl bg-amber-50 text-amber-600"><Icon name="calendar" /></span> <T vi="Lịch trống & đặt lịch" en="Availability & booking" />
             </h2>
             <div className="mt-5">
               <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-stone-50" />}>
@@ -271,9 +288,12 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
         <IfOwner userId={profile.userId}>
           {!hasContact && (
             <p className="mt-5 rounded-2xl border border-dashed border-rose-200 bg-rose-50/50 px-5 py-4 text-sm text-stone-600">
-              Thêm phần giới thiệu, khu vực và link Website / Instagram / Facebook / TikTok để khách dễ liên hệ hơn.{" "}
+              <T
+                vi="Thêm phần giới thiệu, khu vực và link Website / Instagram / Facebook / TikTok để khách dễ liên hệ hơn."
+                en="Add an intro, your area and Website / Instagram / Facebook / TikTok links so clients can reach you more easily."
+              />{" "}
               <Link href="/quan-ly/studio" className="font-semibold text-rose-600 hover:underline">
-                Sửa hồ sơ →
+                <T vi="Sửa hồ sơ" en="Edit profile" /> →
               </Link>
             </p>
           )}
@@ -281,8 +301,8 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
 
         {creator && (
           <>
-            <nav className="mt-10 flex gap-6 border-b border-stone-200 text-sm font-semibold" aria-label="Nội dung Studio">
-              {tabs.map(([key, label, n]) => (
+            <nav className="mt-10 flex gap-6 border-b border-stone-200 text-sm font-semibold" aria-label="Studio">
+              {tabs.map(([key, label, en, n]) => (
                 <Link
                   key={key}
                   href={key === "tac-pham" ? `/studio/${profile.username}` : `/studio/${profile.username}?tab=album`}
@@ -290,14 +310,14 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                   aria-current={tab === key ? "page" : undefined}
                   className={`-mb-px border-b-2 pb-3 transition ${tab === key ? "border-rose-500 text-rose-600" : "border-transparent text-stone-500 hover:text-stone-900"}`}
                 >
-                  {label} <span className="font-normal text-stone-400">{n}</span>
+                  <T vi={label} en={en} /> <span className="font-normal text-stone-400">{n}</span>
                 </Link>
               ))}
             </nav>
 
             <div className="mt-6">
               {tab === "tac-pham" ? (
-                <LikedGallery items={items} emptyText="Chưa có tác phẩm công khai nào." />
+                <LikedGallery items={items} emptyText={<T vi="Chưa có tác phẩm công khai nào." en="No public work yet." />} />
               ) : profile.albums.length > 0 ? (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                   {profile.albums.map((a) => (
@@ -305,7 +325,9 @@ function ProfileView({ data, tab }: { data: Profile; tab: "tac-pham" | "album" }
                   ))}
                 </div>
               ) : (
-                <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">Chưa có album công khai nào.</p>
+                <p className="rounded-3xl bg-white p-10 text-center text-sm text-stone-500 shadow-sm">
+                  <T vi="Chưa có album công khai nào." en="No public albums yet." />
+                </p>
               )}
             </div>
 

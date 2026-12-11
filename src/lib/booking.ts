@@ -22,10 +22,10 @@ export const BOOKING_LIMITS = {
 } as const;
 
 export const STATUS_META = {
-  REQUEST: { label: "Chờ xác nhận", chip: "bg-amber-100 text-amber-800", dot: "bg-amber-400" },
-  CONFIRMED: { label: "Đã xác nhận", chip: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" },
-  DONE: { label: "Đã xong", chip: "bg-sky-100 text-sky-800", dot: "bg-sky-400" },
-  CANCELLED: { label: "Đã hủy", chip: "bg-stone-200 text-stone-600", dot: "bg-stone-300" },
+  REQUEST: { label: "Chờ xác nhận", en: "Awaiting confirmation", chip: "bg-amber-100 text-amber-800", dot: "bg-amber-400" },
+  CONFIRMED: { label: "Đã xác nhận", en: "Confirmed", chip: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" },
+  DONE: { label: "Đã xong", en: "Done", chip: "bg-sky-100 text-sky-800", dot: "bg-sky-400" },
+  CANCELLED: { label: "Đã hủy", en: "Cancelled", chip: "bg-stone-200 text-stone-600", dot: "bg-stone-300" },
 } as const;
 export type BookingStatusKey = keyof typeof STATUS_META;
 
@@ -90,13 +90,17 @@ export function monthGrid(month: string) {
 }
 
 export const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] as const;
+export const WEEKDAYS_EN = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
 export const isMonthKey = (s: unknown): s is string => typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 export const shiftMonth = (month: string, n: number) => {
   const [y, m] = month.split("-").map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return d.toISOString().slice(0, 7);
 };
-export const monthLabel = (month: string) => `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
+export const monthLabel = (month: string, lang: "vi" | "en" = "vi") =>
+  lang === "en"
+    ? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))
+    : `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
 
 export function formatDay(key: string, lang: "vi" | "en" = "vi") {
   if (lang === "en") return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ho_Chi_Minh", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(dayStart(key));
@@ -123,9 +127,9 @@ export function googleCalendarUrl(b: { title: string; startAt: Date; endAt: Date
 
 /** Buổi chọn nhanh trong form (giờ VN) */
 export const TIME_SLOTS = [
-  { key: "sang", label: "Sáng", start: "07:00", end: "11:30" },
-  { key: "chieu", label: "Chiều", start: "13:30", end: "17:30" },
-  { key: "toi", label: "Tối", start: "17:30", end: "21:30" },
+  { key: "sang", label: "Sáng", en: "Morning", start: "07:00", end: "11:30" },
+  { key: "chieu", label: "Chiều", en: "Afternoon", start: "13:30", end: "17:30" },
+  { key: "toi", label: "Tối", en: "Evening", start: "17:30", end: "21:30" },
 ] as const;
 
 /**
@@ -147,7 +151,22 @@ export function parseMoney(input: string | null | undefined): number | null {
 export function confirmMessage(
   b: { clientName: string | null; service: string | null; title: string; startAt: Date; endAt: Date; allDay: boolean; location: string | null; priceVnd: number | null; depositVnd: number | null; depositPaid: boolean },
   studio: string,
+  lang: "vi" | "en" = "vi",
 ) {
+  if (lang === "en") {
+    return [
+      `Hi ${b.clientName ?? "there"}, ${studio} confirms your booking for ${b.service ?? b.title}:`,
+      `• Date: ${formatDay(dayKey(b.startAt), "en")}`,
+      `• Time: ${rangeLabel(b, "en")}`,
+      b.location && `• Location: ${b.location}`,
+      b.priceVnd != null && `• Price: ${formatVnd(b.priceVnd)}`,
+      b.depositVnd != null && `• Deposit: ${formatVnd(b.depositVnd)}${b.depositPaid ? " (received, thank you!)" : ""}`,
+      b.priceVnd != null && b.depositPaid && b.depositVnd != null && `• Balance: ${formatVnd(Math.max(0, b.priceVnd - b.depositVnd))}`,
+      "If anything changes, just message me. Thank you!",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   const lines = [
     `Chào ${b.clientName ?? "anh/chị"}, ${studio} xác nhận lịch ${b.service ?? b.title}:`,
     `• Ngày: ${formatDay(dayKey(b.startAt))}`,

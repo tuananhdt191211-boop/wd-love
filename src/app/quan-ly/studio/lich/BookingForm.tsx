@@ -5,6 +5,8 @@ import { saveBooking } from "@/app/actions/booking";
 import { BOOKING_LIMITS, formatVnd, parseMoney, TIME_SLOTS } from "@/lib/booking";
 import type { FormState } from "@/lib/validation";
 import { Icon } from "@/components/MenuIcon";
+import type { L } from "@/components/T";
+import { useTr } from "@/components/useSiteLang";
 
 export type BookingInitial = {
   id?: string;
@@ -52,7 +54,8 @@ const chip = (on: boolean) =>
  * chọn dịch vụ bằng chip, gõ tiền tắt ("8tr", "800k"), cọc nhanh 30% / 50%; ô ít dùng gom vào "Thêm chi tiết".
  * services: loại việc gợi ý từ chuyên môn của Studio.
  */
-export function BookingForm({ initial, services }: { initial: BookingInitial; services: string[] }) {
+export function BookingForm({ initial, services }: { initial: BookingInitial; services: L[] }) {
+  const tr = useTr();
   const [state, action, pending] = useActionState<FormState, FormData>(saveBooking, {});
   const sv = state.values as Record<string, string> | undefined;
   const flag = (k: keyof BookingInitial) => (sv ? sv[k] === "on" : !!initial[k]);
@@ -94,10 +97,10 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
       {!initial.id && (
         <div className="ui-seg ui-seg-full text-sm">
           <button type="button" aria-pressed={!isBlock} onClick={() => setIsBlock(false)} className="flex-1">
-            <Icon name="camera" /> Lịch hẹn
+            <Icon name="camera" /> {tr("Lịch hẹn", "Booking")}
           </button>
           <button type="button" aria-pressed={isBlock} onClick={() => setIsBlock(true)} className="flex-1">
-            <Icon name="ban" /> Bận riêng
+            <Icon name="ban" /> {tr("Bận riêng", "Busy")}
           </button>
         </div>
       )}
@@ -105,69 +108,69 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
       {state.message && !state.ok && <p className={`rounded-xl px-4 py-3 text-sm ${conflict ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200" : "bg-red-50 text-red-700"}`}>{state.message}</p>}
       {conflict && (
         <label className="flex items-center gap-2 rounded-xl bg-amber-50/60 px-4 py-2 text-sm font-semibold text-amber-900">
-          <input type="checkbox" name="force" className="h-4 w-4 accent-amber-600" /> Vẫn lưu dù trùng lịch
+          <input type="checkbox" name="force" className="h-4 w-4 accent-amber-600" /> {tr("Vẫn lưu dù trùng lịch", "Save anyway despite the overlap")}
         </label>
       )}
       {initial.clientNote && (
         <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
-          <b>Khách nhắn:</b> {initial.clientNote}
+          <b>{tr("Khách nhắn:", "Client message:")}</b> {initial.clientNote}
         </p>
       )}
 
       {!isBlock && (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Khách" error={e.clientName ?? e.title}>
+          <Field label={tr("Khách", "Client")} error={e.clientName ?? e.title}>
             <input name="clientName" defaultValue={val("clientName")} maxLength={80} autoComplete="off" className="field-input" placeholder="Tuấn & Lan" />
           </Field>
-          <Field label="SĐT / Zalo" error={e.clientPhone}>
+          <Field label={tr("SĐT / Zalo", "Phone / Zalo")} error={e.clientPhone}>
             <input name="clientPhone" defaultValue={val("clientPhone")} inputMode="tel" autoComplete="off" className="field-input" placeholder="0901234567" />
           </Field>
         </div>
       )}
       {isBlock && (
-        <Field label="Lý do (chỉ bạn thấy)" error={e.title}>
-          <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder="VD: Nghỉ phép, về quê" />
+        <Field label={tr("Lý do (chỉ bạn thấy)", "Reason (only you see it)")} error={e.title}>
+          <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder={tr("VD: Nghỉ phép, về quê", "E.g. Day off, family trip")} />
         </Field>
       )}
 
       {/* Ngày + buổi */}
       <div className="space-y-3 rounded-2xl bg-stone-50 p-3.5">
         <div className={`grid grid-cols-1 ${multiDay ? "gap-3 sm:grid-cols-2" : "gap-1.5"}`}>
-          <Field label={multiDay ? "Từ ngày" : "Ngày"} error={e.startDate}>
+          <Field label={multiDay ? tr("Từ ngày", "From") : tr("Ngày", "Date")} error={e.startDate}>
             <input type="date" name="startDate" defaultValue={val("startDate")} required className="field-input" />
           </Field>
           {multiDay ? (
-            <Field label="Đến ngày" error={e.endDate}>
+            <Field label={tr("Đến ngày", "To")} error={e.endDate}>
               <input type="date" name="endDate" defaultValue={val("endDate")} className="field-input" />
             </Field>
           ) : (
             <button type="button" onClick={() => setMultiDay(true)} className="justify-self-start py-1 text-left text-xs font-semibold text-rose-600">
-              + Kéo dài nhiều ngày
+              + {tr("Kéo dài nhiều ngày", "Spans several days")}
             </button>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
           {TIME_SLOTS.map((s) => (
             <button key={s.key} type="button" onClick={() => setSlot(s.key)} className={chip(slot === s.key)}>
-              {s.label}{" "}
+              {tr(s.label, s.en)}{" "}
               <span className="font-normal opacity-75">
                 {s.start}–{s.end}
               </span>
             </button>
           ))}
           <button type="button" onClick={() => setSlot("ca-ngay")} className={chip(slot === "ca-ngay")}>
-            Cả ngày
+            {tr("Cả ngày", "All day")}
           </button>
           <button type="button" onClick={() => setSlot("tuy-chinh")} className={chip(slot === "tuy-chinh")}>
-            Giờ khác…
+            {tr("Giờ khác…", "Other time…")}
           </button>
         </div>
         {slot === "tuy-chinh" && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Bắt đầu" error={e.startTime}>
+            <Field label={tr("Bắt đầu", "Start")} error={e.startTime}>
               <input type="time" name="startTime" defaultValue={val("startTime") || "08:00"} step={900} className="field-input" />
             </Field>
-            <Field label="Kết thúc" error={e.endTime} hint="Trống = +2 giờ">
+            <Field label={tr("Kết thúc", "End")} error={e.endTime} hint={tr("Trống = +2 giờ", "Empty = +2 hours")}>
               <input type="time" name="endTime" defaultValue={val("endTime")} step={900} className="field-input" />
             </Field>
           </div>
@@ -179,23 +182,26 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
         <>
           {/* Dịch vụ: chạm chip hoặc gõ */}
           <div>
-            <span className="field-label">Dịch vụ</span>
+            <span className="field-label">{tr("Dịch vụ", "Service")}</span>
             <div className="mt-1 flex flex-wrap gap-1.5">
-              {services.slice(0, 8).map((s) => (
-                <button key={s} type="button" onClick={() => setService(service === s ? "" : s)} className={`${chip(service === s)} !px-3 !py-1.5 !text-xs`}>
+              {services.slice(0, 8).map((sv) => {
+                const s = tr(sv);
+                return (
+                <button key={sv.vi} type="button" onClick={() => setService(service === s ? "" : s)} className={`${chip(service === s)} !px-3 !py-1.5 !text-xs`}>
                   {s}
                 </button>
-              ))}
+                );
+              })}
             </div>
-            <input name="service" value={service} onChange={(ev) => setService(ev.target.value)} maxLength={80} className="field-input mt-2" placeholder="Hoặc gõ: Chụp phóng sự cưới…" />
+            <input name="service" value={service} onChange={(ev) => setService(ev.target.value)} maxLength={80} className="field-input mt-2" placeholder={tr("Hoặc gõ: Chụp phóng sự cưới…", "Or type: Wedding reportage…")} />
           </div>
 
           {/* Tiền: gõ tắt 8tr / 800k */}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Giá" error={e.priceVnd} hint={priceN != null && !Number.isNaN(priceN) ? `= ${formatVnd(priceN)}` : "Gõ 8tr, 800k…"}>
+            <Field label={tr("Giá", "Price")} error={e.priceVnd} hint={priceN != null && !Number.isNaN(priceN) ? `= ${formatVnd(priceN)}` : tr("Gõ 8tr, 800k…", "Type 8tr, 800k…")}>
               <input name="priceVnd" value={price} onChange={(ev) => setPrice(ev.target.value)} inputMode="decimal" autoComplete="off" className="field-input" placeholder="8tr" />
             </Field>
-            <Field label="Cọc" error={e.depositVnd} hint={depositN != null && !Number.isNaN(depositN) ? `= ${formatVnd(depositN)}` : undefined}>
+            <Field label={tr("Cọc", "Deposit")} error={e.depositVnd} hint={depositN != null && !Number.isNaN(depositN) ? `= ${formatVnd(depositN)}` : undefined}>
               <input name="depositVnd" value={deposit} onChange={(ev) => setDeposit(ev.target.value)} inputMode="decimal" autoComplete="off" className="field-input" placeholder="2tr" />
             </Field>
           </div>
@@ -205,27 +211,27 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
               priceN > 0 &&
               [30, 50].map((p) => (
                 <button key={p} type="button" onClick={() => setDeposit(String(Math.round((priceN * p) / 100 / 1000) * 1000))} className={`${chip(false)} !px-3 !py-1 !text-xs`}>
-                  Cọc {p}%
+                  {tr("Cọc", "Deposit")} {p}%
                 </button>
               ))}
             <label className="ml-auto flex items-center gap-2 text-sm font-semibold text-stone-700">
               <input type="checkbox" name="depositPaid" defaultChecked={flag("depositPaid")} className="h-5 w-5 accent-emerald-600" />
-              Đã nhận cọc
+              {tr("Đã nhận cọc", "Deposit received")}
             </label>
           </div>
 
           <details open={showMore} className="group rounded-2xl ring-1 ring-stone-200">
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-stone-600 group-open:border-b group-open:border-stone-100">
-              ＋ Thêm chi tiết <span className="font-normal text-stone-400">(địa điểm, tên lịch, ghi chú)</span>
+              ＋ {tr("Thêm chi tiết", "More details")} <span className="font-normal text-stone-400">{tr("(địa điểm, tên lịch, ghi chú)", "(place, title, notes)")}</span>
             </summary>
             <div className="space-y-3 p-4">
-              <Field label="Địa điểm" error={e.location}>
-                <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder="VD: Nhà hàng Riverside, Q.7" />
+              <Field label={tr("Địa điểm", "Location")} error={e.location}>
+                <input name="location" defaultValue={val("location")} maxLength={200} className="field-input" placeholder={tr("VD: Nhà hàng Riverside, Q.7", "E.g. Riverside Restaurant, District 7")} />
               </Field>
-              <Field label="Tên lịch" error={e.title} hint="Trống = dùng tên khách">
-                <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder="VD: Pre-wedding Đà Lạt" />
+              <Field label={tr("Tên lịch", "Title")} error={e.title} hint={tr("Trống = dùng tên khách", "Empty = client name")}>
+                <input name="title" defaultValue={val("title")} maxLength={BOOKING_LIMITS.title} className="field-input" placeholder={tr("VD: Pre-wedding Đà Lạt", "E.g. Da Lat pre-wedding")} />
               </Field>
-              <Field label="Ghi chú riêng" error={e.note} hint="Chỉ bạn thấy: concept, ê-kíp, đồ cần mang…">
+              <Field label={tr("Ghi chú riêng", "Private note")} error={e.note} hint={tr("Chỉ bạn thấy: concept, ê-kíp, đồ cần mang…", "Only you see it: concept, crew, gear to bring…")}>
                 <textarea name="note" defaultValue={val("note")} rows={3} maxLength={BOOKING_LIMITS.text} className="field-input resize-y" />
               </Field>
             </div>
@@ -233,13 +239,13 @@ export function BookingForm({ initial, services }: { initial: BookingInitial; se
         </>
       )}
       {isBlock && (
-        <Field label="Ghi chú" error={e.note}>
+        <Field label={tr("Ghi chú", "Note")} error={e.note}>
           <textarea name="note" defaultValue={val("note")} rows={2} maxLength={BOOKING_LIMITS.text} className="field-input resize-y" />
         </Field>
       )}
 
       <button type="submit" disabled={pending} className="btn-primary w-full justify-center py-3 text-base">
-        {pending ? "Đang lưu…" : initial.id ? "Lưu thay đổi" : isBlock ? "Chặn khoảng thời gian này" : "＋ Thêm vào lịch"}
+        {pending ? tr("Đang lưu…", "Saving…") : initial.id ? tr("Lưu thay đổi", "Save changes") : isBlock ? tr("Chặn khoảng thời gian này", "Block this time") : tr("＋ Thêm vào lịch", "＋ Add to calendar")}
       </button>
     </form>
   );

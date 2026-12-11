@@ -6,11 +6,12 @@ import { readItems } from "@/lib/contracts";
 import { myContractProfile } from "@/lib/contracts-server";
 import { db } from "@/lib/db";
 import { ContractForm } from "../../ContractForm";
+import { getTr } from "@/lib/site-lang-server";
 
 export const metadata: Metadata = { title: "Sửa hợp đồng" };
 
 export default async function EditContractPage({ params }: PageProps<"/quan-ly/studio/hop-dong/[id]/sua">) {
-  const [profile, { id }] = await Promise.all([myContractProfile(), params]);
+  const [profile, { id }, t] = await Promise.all([myContractProfile(), params, getTr()]);
   const [c, packages] = await Promise.all([
     db.studioContract.findFirst({ where: { id, profileId: profile.id }, include: { payments: { orderBy: { sortOrder: "asc" } } } }),
     db.studioPackage.findMany({ where: { profileId: profile.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, name: true, priceVnd: true, details: true } }),
@@ -19,11 +20,13 @@ export default async function EditContractPage({ params }: PageProps<"/quan-ly/s
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={`/quan-ly/studio/hop-dong/${c.id}`} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← Hợp đồng số {c.number}
+        ← {t("Hợp đồng số", "Contract no.")} {c.number}
       </Link>
-      <h1 className="mb-6 mt-2 text-3xl font-bold">Sửa hợp đồng</h1>
+      <h1 className="mb-6 mt-2 text-3xl font-bold">{t("Sửa hợp đồng", "Edit contract")}</h1>
       {c.status === "CANCELLED" ? (
-        <p className="card text-sm text-stone-600">Hợp đồng đã hủy. Mở lại ở trang hợp đồng trước khi sửa.</p>
+        <p className="card text-sm text-stone-600">
+          {t("Hợp đồng đã hủy. Mở lại ở trang hợp đồng trước khi sửa.", "This contract is cancelled. Reopen it on the contract page before editing.")}
+        </p>
       ) : (
         <ContractForm
           packages={packages}

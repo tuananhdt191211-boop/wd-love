@@ -8,11 +8,12 @@ import { vapidKeys } from "@/lib/push";
 import { AccountForm } from "./AccountForm";
 import { AvatarUploader } from "./AvatarUploader";
 import { Icon } from "@/components/MenuIcon";
+import { getTr } from "@/lib/site-lang-server";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
 export default async function AccountPage() {
-  const user = await requireUser();
+  const [user, t] = await Promise.all([requireUser(), getTr()]);
   const [studio, push, keys] = await Promise.all([
     db.creatorProfile.findUnique({ where: { userId: user.id }, select: { username: true, isPublic: true } }),
     db.user.findUnique({
@@ -25,41 +26,41 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto grid max-w-2xl gap-6">
       <div>
-        <p className="br-eyebrow">Tài khoản</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-stone-900">Hồ sơ của bạn</h1>
-        <p className="mt-2 text-stone-500">Ảnh và tên này hiện ở bình luận trong Cộng đồng, Blog, Studio và ở góc trên khu quản lý.</p>
+        <p className="br-eyebrow">{t("Tài khoản", "Account")}</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-stone-900">{t("Hồ sơ của bạn", "Your profile")}</h1>
+        <p className="mt-2 text-stone-500">{t("Ảnh và tên này hiện ở bình luận trong Cộng đồng, Blog, Studio và ở góc trên khu quản lý.", "This photo and name show on your comments in Community, Blog and Studio, and at the top of your dashboard.")}</p>
       </div>
 
       <section className="rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
-        <h2 className="mb-4 font-bold text-stone-900">Ảnh đại diện</h2>
+        <h2 className="mb-4 font-bold text-stone-900">{t("Ảnh đại diện", "Profile photo")}</h2>
         <AvatarUploader url={userAvatarUrl(user.avatarKey)} name={name} />
         {studio && (
           <p className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-stone-600">
-            Ảnh này cũng là ảnh đại diện{" "}
+            {t("Ảnh này cũng là ảnh đại diện", "This photo is also the profile photo of")}{" "}
             <Link href={`/studio/${studio.username}`} className="font-semibold text-rose-600 hover:underline">
-              Studio của bạn
+              {t("Studio của bạn", "your Studio")}
             </Link>
-            : đổi ở đây hay ở Studio thì cả hai nơi cùng đổi.
+            {t(": đổi ở đây hay ở Studio thì cả hai nơi cùng đổi.", ": change it here or in Studio and both update.")}
           </p>
         )}
       </section>
 
       <section id="thong-bao" className="scroll-mt-24 rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
-        <h2 className="font-bold text-stone-900"><Icon name="bell" /> Thông báo trên điện thoại</h2>
-        <p className="mb-4 mt-1 text-sm text-stone-500">Lịch chụp sắp tới, người theo dõi mới, lượt thích, bình luận và tác phẩm mới của Studio bạn theo dõi.</p>
+        <h2 className="font-bold text-stone-900"><Icon name="bell" /> {t("Thông báo trên điện thoại", "Phone notifications")}</h2>
+        <p className="mb-4 mt-1 text-sm text-stone-500">{t("Lịch chụp sắp tới, người theo dõi mới, lượt thích, bình luận và tác phẩm mới của Studio bạn theo dõi.", "Upcoming bookings, new followers, likes, comments and new work from Studios you follow.")}</p>
         <PushSettings
           publicKey={keys.publicKey}
           off={push?.pushOff ?? []}
           devices={(push?.pushSubs ?? []).map((d) => ({
             id: d.id,
             device: d.device,
-            since: d.createdAt.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+            since: d.createdAt.toLocaleDateString(t.lang === "en" ? "en-GB" : "vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
           }))}
         />
       </section>
 
       <section className="rounded-3xl border border-stone-200 bg-white/80 p-6 shadow-sm">
-        <h2 className="mb-4 font-bold text-stone-900">Thông tin</h2>
+        <h2 className="mb-4 font-bold text-stone-900">{t("Thông tin", "Details")}</h2>
         <AccountForm name={user.name ?? ""} email={user.email} />
       </section>
     </div>

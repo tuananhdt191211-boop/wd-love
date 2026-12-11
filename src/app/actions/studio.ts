@@ -32,6 +32,8 @@ import {
   studioAlbumTag,
   studioProfileTag,
 } from "@/lib/studio-tags";
+import { both, stateIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 
 const VISIBILITIES = ["PUBLIC", "PASSCODE", "PRIVATE"] as const;
 
@@ -76,6 +78,13 @@ const albumSchema = z.object({
 });
 
 export async function saveCreatorProfile(
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
+  return stateIn(await getSiteLang(), await saveCreatorProfileIn(_prev, formData));
+}
+
+async function saveCreatorProfileIn(
   _prev: StudioActionState,
   formData: FormData
 ): Promise<StudioActionState> {
@@ -178,6 +187,13 @@ export async function createStudioAlbum(
   _prev: StudioActionState,
   formData: FormData
 ): Promise<StudioActionState> {
+  return stateIn(await getSiteLang(), await createStudioAlbumIn(_prev, formData));
+}
+
+async function createStudioAlbumIn(
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
   const user = await requireUser();
   const profile = await db.creatorProfile.findUnique({ where: { userId: user.id } });
   if (!profile) {
@@ -260,6 +276,14 @@ export async function updateAlbumVisibility(
   _prev: StudioActionState,
   formData: FormData
 ): Promise<StudioActionState> {
+  return stateIn(await getSiteLang(), await updateAlbumVisibilityIn(albumId, _prev, formData));
+}
+
+async function updateAlbumVisibilityIn(
+  albumId: string,
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
   const user = await requireUser();
   const album = await db.studioAlbum.findFirst({
     where: { id: albumId, profile: { userId: user.id } },
@@ -280,7 +304,10 @@ export async function updateAlbumVisibility(
   const unlockPriceVnd = rawPrice ? Number(rawPrice) : null;
   if (unlockPriceVnd !== null && (unlockPriceVnd < UNLOCK_PRICE.MIN || unlockPriceVnd > UNLOCK_PRICE.MAX)) {
     return {
-      error: `Giá mở khóa từ ${UNLOCK_PRICE.MIN.toLocaleString("vi-VN")}đ đến ${UNLOCK_PRICE.MAX.toLocaleString("vi-VN")}đ (để trống nếu không bán)`,
+      error: both(
+        `Giá mở khóa từ ${UNLOCK_PRICE.MIN.toLocaleString("vi-VN")}đ đến ${UNLOCK_PRICE.MAX.toLocaleString("vi-VN")}đ (để trống nếu không bán)`,
+        `The unlock price must be ${UNLOCK_PRICE.MIN.toLocaleString("vi-VN")}đ to ${UNLOCK_PRICE.MAX.toLocaleString("vi-VN")}đ (leave empty to not sell)`,
+      ),
     };
   }
 
@@ -309,6 +336,14 @@ export async function updateAlbumVisibility(
 }
 
 export async function unlockAlbumWithPasscode(
+  albumId: string,
+  _prev: StudioActionState,
+  formData: FormData
+): Promise<StudioActionState> {
+  return stateIn(await getSiteLang(), await unlockAlbumWithPasscodeIn(albumId, _prev, formData));
+}
+
+async function unlockAlbumWithPasscodeIn(
   albumId: string,
   _prev: StudioActionState,
   formData: FormData
@@ -539,10 +574,14 @@ async function underLimit(albumId: string, visitorId: string, limit: number | nu
 }
 
 const LOCKED: PickResult = { ok: false, locked: true, error: "Bạn đã gửi lựa chọn nên không sửa được nữa. Nhắn studio nếu cần mở lại." };
-const limitError = (n: number): PickResult => ({ ok: false, error: `Album này chọn tối đa ${n} ảnh. Bỏ chọn ảnh khác trước khi chọn thêm.` });
+const limitError = (n: number): PickResult => ({ ok: false, error: both(`Album này chọn tối đa ${n} ảnh. Bỏ chọn ảnh khác trước khi chọn thêm.`, `You can pick at most ${n} photos in this album. Unpick another photo first.`) });
 
 /** Khách bấm chọn / bỏ chọn ảnh trong album bật allowProofing (theo cookie `vid`, không cần đăng nhập). */
 export async function toggleStudioPick(mediaId: string, guestName?: string): Promise<PickResult> {
+  return stateIn(await getSiteLang(), await toggleStudioPickIn(mediaId, guestName));
+}
+
+async function toggleStudioPickIn(mediaId: string, guestName?: string): Promise<PickResult> {
   if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false, error: "Bạn thao tác quá nhanh, thử lại sau ít phút." };
   const found = await viewableMedia(mediaId);
   if (!found?.media.album.allowProofing) return { ok: false, error: "Album không cho chọn ảnh." };
@@ -569,6 +608,10 @@ async function setPickGuestName(albumId: string, visitorId: string, guestName: s
 
 /** Khách ghi chú + chọn yêu cầu chỉnh nhanh cho một ảnh (tự chọn ảnh đó nếu chưa chọn) */
 export async function saveStudioPickNote(mediaId: string, note: string, guestName?: string, tags?: string[]): Promise<PickResult> {
+  return stateIn(await getSiteLang(), await saveStudioPickNoteIn(mediaId, note, guestName, tags));
+}
+
+async function saveStudioPickNoteIn(mediaId: string, note: string, guestName?: string, tags?: string[]): Promise<PickResult> {
   if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false, error: "Bạn thao tác quá nhanh, thử lại sau ít phút." };
   const found = await viewableMedia(mediaId);
   if (!found?.media.album.allowProofing) return { ok: false, error: "Album không cho chọn ảnh." };
@@ -604,6 +647,10 @@ export async function setStudioGuestName(albumId: string, guestName: string): Pr
  * báo cho chủ album. Chủ album mở lại bằng reopenStudioPicks.
  */
 export async function submitStudioPicks(albumId: string, guestName: string): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  return stateIn(await getSiteLang(), await submitStudioPicksIn(albumId, guestName));
+}
+
+async function submitStudioPicksIn(albumId: string, guestName: string): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   if (!hit(`studio-pick:${await clientIp()}`, 300, 10 * 60_000)) return { ok: false, error: "Bạn thao tác quá nhanh, thử lại sau ít phút." };
   const name = cleanName(guestName);
   if (!name) return { ok: false, error: "Nhập tên của bạn để studio biết ai đã chọn." };
@@ -658,6 +705,10 @@ export type CommentResult =
  * (form đã chèn sẵn "@Tên" khi trả lời một phản hồi).
  */
 export async function addStudioComment(mediaId: string, body: string, replyToId?: string): Promise<CommentResult> {
+  return stateIn(await getSiteLang(), await addStudioCommentIn(mediaId, body, replyToId));
+}
+
+async function addStudioCommentIn(mediaId: string, body: string, replyToId?: string): Promise<CommentResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Đăng nhập để bình luận", needLogin: true };
   const text = body.trim().replace(/\n{3,}/g, "\n\n");
@@ -693,7 +744,7 @@ export async function addStudioComment(mediaId: string, body: string, replyToId?
       createdAt: c.createdAt.toISOString(),
       hidden: false,
       author: {
-        name: c.user.creatorProfile?.displayName ?? c.user.name ?? "Thành viên",
+        name: c.user.creatorProfile?.displayName ?? c.user.name ?? ((await getSiteLang()) === "en" ? "Member" : "Thành viên"),
         username: c.user.creatorProfile?.isPublic ? c.user.creatorProfile.username : null,
         avatar: commenterAvatar(c.user),
       },
@@ -790,6 +841,10 @@ async function myAlbum(albumId: string) {
 
 /** Thêm video vào album bằng link (không tải file lên) */
 export async function addAlbumVideo(albumId: string, _prev: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  return stateIn(await getSiteLang(), await addAlbumVideoIn(albumId, _prev, formData));
+}
+
+async function addAlbumVideoIn(albumId: string, _prev: StudioActionState, formData: FormData): Promise<StudioActionState> {
   const album = await myAlbum(albumId);
   if (!album) return { error: "Không tìm thấy album" };
   const url = String(formData.get("url") ?? "").trim().slice(0, 1000);
@@ -797,7 +852,7 @@ export async function addAlbumVideo(albumId: string, _prev: StudioActionState, f
   const parsed = parseVideoUrl(url);
   if (!parsed) return { error: "Chưa nhận ra link. Dán link YouTube, Vimeo, Google Drive (đã bật “Bất kỳ ai có đường liên kết”) hoặc file .mp4 bắt đầu bằng https://" };
   const count = await db.studioAlbumVideo.count({ where: { albumId } });
-  if (count >= MAX_ALBUM_VIDEOS) return { error: `Mỗi album tối đa ${MAX_ALBUM_VIDEOS} video` };
+  if (count >= MAX_ALBUM_VIDEOS) return { error: both(`Mỗi album tối đa ${MAX_ALBUM_VIDEOS} video`, `At most ${MAX_ALBUM_VIDEOS} videos per album`) };
   await db.studioAlbumVideo.create({ data: { albumId, url, title, ...parsed, sortOrder: count } });
   updateTag(studioAlbumTag(albumId));
   refresh();
@@ -873,6 +928,10 @@ async function myCreatorProfile() {
 
 /** Nhập / đổi tên miền: tạo mã xác minh mới, chưa hoạt động cho tới khi kiểm tra DNS đạt */
 export async function saveStudioDomain(_prev: DomainState, formData: FormData): Promise<DomainState> {
+  return stateIn(await getSiteLang(), await saveStudioDomainIn(_prev, formData));
+}
+
+async function saveStudioDomainIn(_prev: DomainState, formData: FormData): Promise<DomainState> {
   const profile = await myCreatorProfile();
   if (!profile) return { error: "Chỉ Studio của thợ chụp / họa sĩ mới gắn được tên miền" };
   if (!(await domainConfig())) return { error: "Tính năng đang chờ quản trị viên bật" };
@@ -895,6 +954,10 @@ export async function saveStudioDomain(_prev: DomainState, formData: FormData): 
 
 /** Kiểm tra DNS ngay: đạt thì tên miền hoạt động */
 export async function verifyStudioDomain(): Promise<DomainState> {
+  return stateIn(await getSiteLang(), await verifyStudioDomainIn());
+}
+
+async function verifyStudioDomainIn(): Promise<DomainState> {
   const profile = await myCreatorProfile();
   if (!profile) return { error: "Không tìm thấy Studio" };
   const cfg = await domainConfig();

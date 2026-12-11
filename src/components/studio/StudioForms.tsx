@@ -12,6 +12,8 @@ import { SPECIALTIES_BY_ROLE, type StudioRole } from "@/lib/studio-tags";
 import { LINK_KINDS, LINK_META } from "@/lib/studio-links";
 import { SocialIcon } from "./SocialLinks";
 import { Icon, type IconName } from "@/components/MenuIcon";
+import type { L } from "@/components/T";
+import { useTr } from "@/components/useSiteLang";
 
 type Visibility = "PUBLIC" | "PASSCODE" | "PRIVATE";
 
@@ -42,16 +44,17 @@ function slugInput(text: string) {
     .slice(0, 60);
 }
 
-const VISIBILITY_OPTIONS: { value: Visibility; icon: IconName; label: string; hint: string }[] = [
-  { value: "PUBLIC", icon: "domain", label: "Công khai", hint: "Ai cũng xem được, hiện trên trang cá nhân và Khám phá" },
-  { value: "PASSCODE", icon: "key", label: "Khóa PIN", hint: "Gửi link + mã PIN cho khách để trả ảnh" },
-  { value: "PRIVATE", icon: "lock", label: "Riêng tư", hint: "Chỉ bạn xem được" },
+const VISIBILITY_OPTIONS: { value: Visibility; icon: IconName; label: L; hint: L }[] = [
+  { value: "PUBLIC", icon: "domain", label: { vi: "Công khai", en: "Public" }, hint: { vi: "Ai cũng xem được, hiện trên trang cá nhân và Khám phá", en: "Anyone can see it, shown on your page and on Explore" } },
+  { value: "PASSCODE", icon: "key", label: { vi: "Khóa PIN", en: "PIN locked" }, hint: { vi: "Gửi link + mã PIN cho khách để trả ảnh", en: "Send the link + PIN to deliver photos to clients" } },
+  { value: "PRIVATE", icon: "lock", label: { vi: "Riêng tư", en: "Private" }, hint: { vi: "Chỉ bạn xem được", en: "Only you can see it" } },
 ];
 
 function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v: Visibility) => void }) {
+  const tr = useTr();
   return (
     <fieldset>
-      <legend className="field-label">Ai được xem album?</legend>
+      <legend className="field-label">{tr("Ai được xem album?", "Who can see the album?")}</legend>
       <div className="grid gap-2 sm:grid-cols-3">
         {VISIBILITY_OPTIONS.map((o) => (
           <label
@@ -62,9 +65,9 @@ function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v
           >
             <input type="radio" name="visibility" value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
             <span className="font-semibold">
-              <Icon name={o.icon} /> {o.label}
+              <Icon name={o.icon} /> {tr(o.label)}
             </span>
-            <span className="mt-1 block text-xs text-stone-500">{o.hint}</span>
+            <span className="mt-1 block text-xs text-stone-500">{tr(o.hint)}</span>
           </label>
         ))}
       </div>
@@ -99,31 +102,40 @@ type ProfileInput = {
   isPublic: boolean;
 } | null;
 
-const ROLE_CARDS: { role: StudioRole; icon: IconName; title: string; desc: string }[] = [
-  { role: "PHOTOGRAPHER", icon: "camera", title: "Nhiếp ảnh gia", desc: "Khoe ảnh, mở album trả ảnh cho khách, bán bản gốc" },
-  { role: "ARTIST", icon: "palette", title: "Họa sĩ", desc: "Khoe tranh, nhận đặt vẽ, ký họa tiệc cưới, thiết kế thiệp" },
-  { role: "CLIENT", icon: "handshake", title: "Khách hàng", desc: "Đăng nhu cầu để thợ chụp, họa sĩ tìm đến bạn" },
+const ROLE_CARDS: { role: StudioRole; icon: IconName; title: L; desc: L }[] = [
+  { role: "PHOTOGRAPHER", icon: "camera", title: { vi: "Nhiếp ảnh gia", en: "Photographer" }, desc: { vi: "Khoe ảnh, mở album trả ảnh cho khách, bán bản gốc", en: "Show your photos, deliver albums to clients, sell originals" } },
+  { role: "ARTIST", icon: "palette", title: { vi: "Họa sĩ", en: "Artist" }, desc: { vi: "Khoe tranh, nhận đặt vẽ, ký họa tiệc cưới, thiết kế thiệp", en: "Show your paintings, take commissions, live wedding sketches, card design" } },
+  { role: "CLIENT", icon: "handshake", title: { vi: "Khách hàng", en: "Client" }, desc: { vi: "Đăng nhu cầu để thợ chụp, họa sĩ tìm đến bạn", en: "Post what you need so photographers and artists find you" } },
 ];
 
 /** Gợi ý theo vai trò cho ô giới thiệu và tiêu đề nhóm thẻ */
-const ROLE_COPY: Record<StudioRole, { tags: string; tagsHint: string; bio: string; bioPlaceholder: string }> = {
+const ROLE_COPY: Record<StudioRole, { tags: L; tagsHint: L; bio: L; bioPlaceholder: L }> = {
   PHOTOGRAPHER: {
-    tags: "Chuyên môn",
-    tagsHint: "Khách lọc theo các thẻ này ở trang Khám phá.",
-    bio: "Giới thiệu (phong cách, kinh nghiệm, gói chụp, bảng giá…)",
-    bioPlaceholder: "Mình là nhiếp ảnh gia cưới 6 năm kinh nghiệm, phong cách tự nhiên, ánh sáng mềm. Gói phóng sự cưới từ…",
+    tags: { vi: "Chuyên môn", en: "Specialties" },
+    tagsHint: { vi: "Khách lọc theo các thẻ này ở trang Khám phá.", en: "Clients filter by these tags on Explore." },
+    bio: { vi: "Giới thiệu (phong cách, kinh nghiệm, gói chụp, bảng giá…)", en: "About (style, experience, packages, prices…)" },
+    bioPlaceholder: {
+      vi: "Mình là nhiếp ảnh gia cưới 6 năm kinh nghiệm, phong cách tự nhiên, ánh sáng mềm. Gói phóng sự cưới từ…",
+      en: "I am a wedding photographer with 6 years of experience, natural style, soft light. Reportage packages from…",
+    },
   },
   ARTIST: {
-    tags: "Chuyên môn",
-    tagsHint: "Khách lọc theo các thẻ này ở trang Khám phá.",
-    bio: "Giới thiệu (chất liệu, phong cách, thời gian hoàn thành, giá…)",
-    bioPlaceholder: "Mình vẽ chân dung màu nước và ký họa trực tiếp tại tiệc cưới, hoàn thành tranh trong 7 ngày…",
+    tags: { vi: "Chuyên môn", en: "Specialties" },
+    tagsHint: { vi: "Khách lọc theo các thẻ này ở trang Khám phá.", en: "Clients filter by these tags on Explore." },
+    bio: { vi: "Giới thiệu (chất liệu, phong cách, thời gian hoàn thành, giá…)", en: "About (medium, style, turnaround, prices…)" },
+    bioPlaceholder: {
+      vi: "Mình vẽ chân dung màu nước và ký họa trực tiếp tại tiệc cưới, hoàn thành tranh trong 7 ngày…",
+      en: "I paint watercolor portraits and sketch live at wedding parties, finished within 7 days…",
+    },
   },
   CLIENT: {
-    tags: "Bạn đang cần",
-    tagsHint: "Thợ chụp và họa sĩ xem nhu cầu này ở mục “Khách tìm thợ”.",
-    bio: "Mô tả nhu cầu (ngày cưới, địa điểm, phong cách thích, ngân sách…)",
-    bioPlaceholder: "Bọn mình cưới tháng 12/2027 ở Đà Nẵng, cần thợ chụp phóng sự cả ngày, thích màu phim, ngân sách khoảng…",
+    tags: { vi: "Bạn đang cần", en: "You are looking for" },
+    tagsHint: { vi: "Thợ chụp và họa sĩ xem nhu cầu này ở mục “Khách tìm thợ”.", en: "Photographers and artists see this under “Client requests”." },
+    bio: { vi: "Mô tả nhu cầu (ngày cưới, địa điểm, phong cách thích, ngân sách…)", en: "Describe what you need (wedding date, place, style, budget…)" },
+    bioPlaceholder: {
+      vi: "Bọn mình cưới tháng 12/2027 ở Đà Nẵng, cần thợ chụp phóng sự cả ngày, thích màu phim, ngân sách khoảng…",
+      en: "We are getting married in December 2027 in Da Nang and need a full-day reportage photographer, film colors, budget around…",
+    },
   },
 };
 
@@ -146,6 +158,7 @@ function FormSection({ step, title, hint, children }: { step: number; title: str
  */
 export function StudioProfileForm({ profile, suggestedName }: { profile: ProfileInput; suggestedName?: string }) {
   const [state, action] = useActionState<StudioActionState, FormData>(saveCreatorProfile, {});
+  const tr = useTr();
   const v = state.values;
   const errors = state.fieldErrors ?? {};
   const savedRole = (v?.role ?? profile?.role ?? "PHOTOGRAPHER") as StudioRole;
@@ -166,16 +179,16 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
 
   return (
     <form action={action} className="space-y-4">
-      <FormSection step={1} title="Bạn là ai?">
-        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Vai trò">
+      <FormSection step={1} title={tr("Bạn là ai?", "Who are you?")}>
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={tr("Vai trò", "Role")}>
           {ROLE_CARDS.map((c) => (
             <label key={c.role} className="cursor-pointer">
               <input type="radio" name="role" value={c.role} checked={role === c.role} onChange={() => setRole(c.role)} className="peer sr-only" />
               <span className="flex h-full gap-3 rounded-2xl border-2 border-stone-200 bg-white p-3 transition hover:border-rose-200 peer-checked:border-rose-400 peer-checked:bg-rose-50/60 peer-focus-visible:ring-2 peer-focus-visible:ring-rose-300 sm:flex-col sm:gap-1.5">
                 <span className="text-2xl leading-none text-rose-600"><Icon name={c.icon} /></span>
                 <span>
-                  <span className="block font-semibold text-stone-900">{c.title}</span>
-                  <span className="block text-xs leading-snug text-stone-500">{c.desc}</span>
+                  <span className="block font-semibold text-stone-900">{tr(c.title)}</span>
+                  <span className="block text-xs leading-snug text-stone-500">{tr(c.desc)}</span>
                 </span>
               </span>
             </label>
@@ -184,10 +197,10 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
         <FieldErrors errors={errors.role} />
       </FormSection>
 
-      <FormSection step={2} title="Thông tin cơ bản">
+      <FormSection step={2} title={tr("Thông tin cơ bản", "Basics")}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Tên hiển thị"
+            label={tr("Tên hiển thị", "Display name")}
             name="displayName"
             required
             maxLength={60}
@@ -195,7 +208,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
             errors={errors.displayName}
           />
           <label className="block">
-            <span className="field-label">Đường dẫn trang cá nhân</span>
+            <span className="field-label">{tr("Đường dẫn trang cá nhân", "Page address")}</span>
             <span className="flex items-center overflow-hidden rounded-xl">
               <span className="shrink-0 pr-1 text-sm text-stone-500">/studio/</span>
               <input
@@ -212,15 +225,15 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
             <FieldErrors errors={errors.username} />
           </label>
           <Field
-            label={role === "CLIENT" ? "Khu vực của bạn" : "Khu vực hoạt động"}
+            label={role === "CLIENT" ? tr("Khu vực của bạn", "Your area") : tr("Khu vực hoạt động", "Where you work")}
             name="location"
             maxLength={80}
-            placeholder={role === "CLIENT" ? "Đà Nẵng" : "Hà Nội · nhận chụp toàn quốc"}
+            placeholder={role === "CLIENT" ? tr("Đà Nẵng", "Da Nang") : tr("Hà Nội · nhận chụp toàn quốc", "Hanoi · nationwide")}
             defaultValue={v?.location ?? profile?.location ?? ""}
             errors={errors.location}
           />
           <Field
-            label="Số Zalo liên hệ"
+            label={tr("Số Zalo liên hệ", "Zalo number")}
             name="contactZalo"
             inputMode="tel"
             maxLength={20}
@@ -231,10 +244,10 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
         </div>
       </FormSection>
 
-      <FormSection step={3} title={`${copy.tags} & giới thiệu`} hint={copy.tagsHint}>
+      <FormSection step={3} title={`${tr(copy.tags)} & ${tr("giới thiệu", "about")}`} hint={tr(copy.tagsHint)}>
         <fieldset>
           <legend className="field-label">
-            {copy.tags} <span className="font-normal text-stone-500">· đã chọn {picked}</span>
+            {tr(copy.tags)} <span className="font-normal text-stone-500">· {tr("đã chọn", "selected")} {picked}</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {roleTags.map((t) => {
@@ -250,7 +263,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
                   }`}
                 >
                   {on ? "✓ " : "+ "}
-                  {t.label}
+                  {tr(t.label, t.en)}
                 </button>
               );
             })}
@@ -261,17 +274,21 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
           ))}
         </fieldset>
         <TextArea
-          label={copy.bio}
+          label={tr(copy.bio)}
           name="bio"
           rows={6}
           maxLength={1500}
-          placeholder={copy.bioPlaceholder}
+          placeholder={tr(copy.bioPlaceholder)}
           defaultValue={v?.bio ?? profile?.bio ?? ""}
           errors={errors.bio}
         />
       </FormSection>
 
-      <FormSection step={4} title="Liên kết cá nhân" hint="Hiện thành nút trên trang của bạn. Với Instagram / TikTok chỉ cần gõ @tên tài khoản.">
+      <FormSection
+        step={4}
+        title={tr("Liên kết cá nhân", "Your links")}
+        hint={tr("Hiện thành nút trên trang của bạn. Với Instagram / TikTok chỉ cần gõ @tên tài khoản.", "Shown as buttons on your page. For Instagram / TikTok just type @username.")}
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           {LINK_KINDS.map((k) => {
             const m = LINK_META[k];
@@ -284,7 +301,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
                 <input
                   name={field}
                   maxLength={300}
-                  placeholder={m.placeholder}
+                  placeholder={tr(m.placeholder, m.placeholderEn)}
                   defaultValue={v?.[field] ?? profile?.[field] ?? ""}
                   className="field-input text-sm"
                   aria-invalid={!!errors[field]?.length}
@@ -298,14 +315,14 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
         </div>
       </FormSection>
 
-      <FormSection step={5} title="Hiển thị">
+      <FormSection step={5} title={tr("Hiển thị", "Visibility")}>
         <Toggle
           name="isPublic"
-          label="Công khai trang cá nhân"
+          label={tr("Công khai trang cá nhân", "Public page")}
           hint={
             role === "CLIENT"
-              ? "Bật để thợ chụp, họa sĩ thấy nhu cầu của bạn ở mục “Khách tìm thợ”."
-              : "Tắt thì chỉ bạn xem được trang /studio của mình; album PIN vẫn trả khách được."
+              ? tr("Bật để thợ chụp, họa sĩ thấy nhu cầu của bạn ở mục “Khách tìm thợ”.", "Turn on so photographers and artists see your request under “Client requests”.")
+              : tr("Tắt thì chỉ bạn xem được trang /studio của mình; album PIN vẫn trả khách được.", "When off, only you can see your /studio page; PIN albums still work for clients.")
           }
           defaultChecked={isPublic}
         />
@@ -315,10 +332,10 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
       <div className="above-tabbar sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-stone-200 bg-white/90 p-2 shadow-lg backdrop-blur sm:gap-3 sm:p-3">
         {(state.ok || state.error) && (
           <div className="mr-auto min-w-0 px-1">
-            <FormMessage message={state.ok ? "Đã lưu hồ sơ." : state.error} ok={state.ok} />
+            <FormMessage message={state.ok ? tr("Đã lưu hồ sơ.", "Profile saved.") : state.error} ok={state.ok} />
           </div>
         )}
-        <SubmitButton className="w-full sm:w-auto">{profile ? "Lưu hồ sơ" : role === "CLIENT" ? "Tạo hồ sơ khách hàng" : "Tạo Studio"}</SubmitButton>
+        <SubmitButton className="w-full sm:w-auto">{profile ? tr("Lưu hồ sơ", "Save profile") : role === "CLIENT" ? tr("Tạo hồ sơ khách hàng", "Create client profile") : tr("Tạo Studio", "Create Studio")}</SubmitButton>
       </div>
     </form>
   );
@@ -327,6 +344,7 @@ export function StudioProfileForm({ profile, suggestedName }: { profile: Profile
 /** Tạo album: slug tự sinh từ tên (không dấu) cho tới khi người dùng tự sửa slug */
 export function CreateAlbumForm() {
   const [state, action] = useActionState<StudioActionState, FormData>(createStudioAlbum, {});
+  const tr = useTr();
   const errors = state.fieldErrors ?? {};
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -337,11 +355,11 @@ export function CreateAlbumForm() {
     <form action={action} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="Tên album"
+          label={tr("Tên album", "Album title")}
           name="title"
           required
           maxLength={80}
-          placeholder="Ảnh cưới Minh & Lan"
+          placeholder={tr("Ảnh cưới Minh & Lan", "Minh & Lan wedding")}
           value={title}
           onChange={(e) => {
             setTitle(e.target.value);
@@ -350,7 +368,7 @@ export function CreateAlbumForm() {
           errors={errors.title}
         />
         <Field
-          label="Đường dẫn (slug)"
+          label={tr("Đường dẫn (slug)", "Address (slug)")}
           name="slug"
           required
           maxLength={60}
@@ -360,31 +378,31 @@ export function CreateAlbumForm() {
             setSlugEdited(true);
             setSlug(slugInput(e.target.value));
           }}
-          hint="Tự tạo từ tên album"
+          hint={tr("Tự tạo từ tên album", "Made from the album title")}
           errors={errors.slug}
         />
       </div>
-      <TextArea label="Mô tả" name="description" rows={2} maxLength={400} defaultValue={state.values?.description ?? ""} errors={errors.description} />
+      <TextArea label={tr("Mô tả", "Description")} name="description" rows={2} maxLength={400} defaultValue={state.values?.description ?? ""} errors={errors.description} />
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       {visibility === "PASSCODE" && (
         <Field
-          label="Mã PIN cho khách"
+          label={tr("Mã PIN cho khách", "Client PIN")}
           name="passcode"
           required
           minLength={4}
           maxLength={32}
           autoComplete="off"
-          placeholder="Tối thiểu 4 ký tự"
+          placeholder={tr("Tối thiểu 4 ký tự", "At least 4 characters")}
           errors={errors.passcode}
         />
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Toggle name="watermarkPreview" label="Đóng watermark ảnh xem trước" hint="Dùng logo PNG trong hồ sơ Studio" defaultChecked />
-        <Toggle name="allowDownload" label="Cho phép tải bản gốc" hint="Chỉ với ảnh đã lưu kèm bản gốc" />
-        <Toggle name="allowProofing" label="Cho khách chọn ảnh" hint="Khách bấm chọn ảnh và ghi chú chỉnh sửa" />
+        <Toggle name="watermarkPreview" label={tr("Đóng watermark ảnh xem trước", "Watermark previews")} hint={tr("Dùng logo PNG trong hồ sơ Studio", "Uses the PNG logo from your Studio profile")} defaultChecked />
+        <Toggle name="allowDownload" label={tr("Cho phép tải bản gốc", "Allow original downloads")} hint={tr("Chỉ với ảnh đã lưu kèm bản gốc", "Only for photos uploaded with originals")} />
+        <Toggle name="allowProofing" label={tr("Cho khách chọn ảnh", "Let clients pick photos")} hint={tr("Khách bấm chọn ảnh và ghi chú chỉnh sửa", "Clients pick photos and add retouch notes")} />
       </div>
       <FormMessage message={state.error} />
-      <SubmitButton>Tạo album</SubmitButton>
+      <SubmitButton>{tr("Tạo album", "Create album")}</SubmitButton>
     </form>
   );
 }
@@ -404,60 +422,61 @@ type AlbumSettings = {
 export function AlbumSettingsForm({ album, paymentReady }: { album: AlbumSettings; paymentReady: boolean }) {
   const [state, action] = useActionState<StudioActionState, FormData>(updateAlbumVisibility.bind(null, album.id), {});
   const [visibility, setVisibility] = useState<Visibility>(album.visibility);
+  const tr = useTr();
 
   return (
     <form action={action} className="space-y-4">
       <VisibilityPicker value={visibility} onChange={setVisibility} />
       {visibility === "PASSCODE" && (
         <Field
-          label={album.hasPasscode ? "Đổi mã PIN" : "Mã PIN cho khách"}
+          label={album.hasPasscode ? tr("Đổi mã PIN", "Change PIN") : tr("Mã PIN cho khách", "Client PIN")}
           name="passcode"
           minLength={4}
           maxLength={32}
           autoComplete="off"
           required={!album.hasPasscode}
-          placeholder={album.hasPasscode ? "Để trống để giữ mã cũ" : "Tối thiểu 4 ký tự"}
+          placeholder={album.hasPasscode ? tr("Để trống để giữ mã cũ", "Leave empty to keep the current PIN") : tr("Tối thiểu 4 ký tự", "At least 4 characters")}
         />
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Toggle
           name="watermarkPreview"
-          label="Đóng watermark ảnh xem trước"
-          hint="Áp dụng cho ảnh tải lên từ giờ"
+          label={tr("Đóng watermark ảnh xem trước", "Watermark previews")}
+          hint={tr("Áp dụng cho ảnh tải lên từ giờ", "Applies to photos uploaded from now on")}
           defaultChecked={album.watermarkPreview}
         />
-        <Toggle name="allowDownload" label="Cho tải bản gốc miễn phí" defaultChecked={album.allowDownload} />
+        <Toggle name="allowDownload" label={tr("Cho tải bản gốc miễn phí", "Free original downloads")} defaultChecked={album.allowDownload} />
         <Toggle
           name="allowProofing"
-          label="Cho khách chọn ảnh"
-          hint="Khách bấm chọn ảnh và ghi chú chỉnh sửa, bạn xem danh sách bên dưới"
+          label={tr("Cho khách chọn ảnh", "Let clients pick photos")}
+          hint={tr("Khách bấm chọn ảnh và ghi chú chỉnh sửa, bạn xem danh sách bên dưới", "Clients pick photos and add retouch notes; you see the list below")}
           defaultChecked={album.allowProofing}
         />
       </div>
       <Field
-        label="Mỗi khách chọn tối đa (ảnh)"
+        label={tr("Mỗi khách chọn tối đa (ảnh)", "Max picks per client (photos)")}
         name="pickLimit"
         inputMode="numeric"
         maxLength={4}
-        placeholder="Để trống nếu không giới hạn"
+        placeholder={tr("Để trống nếu không giới hạn", "Leave empty for no limit")}
         defaultValue={album.pickLimit ? String(album.pickLimit) : ""}
-        hint="Theo số ảnh trong gói của khách, VD 60. Khách thấy “Đã chọn 12/60” và không chọn quá được."
+        hint={tr("Theo số ảnh trong gói của khách, VD 60. Khách thấy “Đã chọn 12/60” và không chọn quá được.", "Match the client's package, e.g. 60. Clients see “Picked 12/60” and cannot go over.")}
       />
       <Field
-        label="Giá mở khóa tải bản gốc (đồng)"
+        label={tr("Giá mở khóa tải bản gốc (đồng)", "Price to unlock originals (VND)")}
         name="unlockPriceVnd"
         inputMode="numeric"
         maxLength={12}
-        placeholder="Để trống nếu không bán"
+        placeholder={tr("Để trống nếu không bán", "Leave empty if not for sale")}
         defaultValue={album.unlockPriceVnd ? String(album.unlockPriceVnd) : ""}
         hint={
           paymentReady
-            ? "Khách chuyển khoản VietQR, tiền về thì trình duyệt của khách tự được tải bản gốc. Chỉ áp dụng khi tắt “tải miễn phí”."
-            : "Trang chưa cấu hình tài khoản nhận tiền nên khách chưa mua được (quản trị viên cài ở /admin/cai-dat)."
+            ? tr("Khách chuyển khoản VietQR, tiền về thì trình duyệt của khách tự được tải bản gốc. Chỉ áp dụng khi tắt “tải miễn phí”.", "Clients pay by VietQR transfer; once it arrives their browser can download the originals. Only when free downloads are off.")
+            : tr("Trang chưa cấu hình tài khoản nhận tiền nên khách chưa mua được (quản trị viên cài ở /admin/cai-dat).", "The site has no receiving account yet, so clients cannot buy (the admin sets it at /admin/cai-dat).")
         }
       />
-      <FormMessage message={state.ok ? "Đã lưu cài đặt album." : state.error} ok={state.ok} />
-      <SubmitButton>Lưu cài đặt</SubmitButton>
+      <FormMessage message={state.ok ? tr("Đã lưu cài đặt album.", "Album settings saved.") : state.error} ok={state.ok} />
+      <SubmitButton>{tr("Lưu cài đặt", "Save settings")}</SubmitButton>
     </form>
   );
 }

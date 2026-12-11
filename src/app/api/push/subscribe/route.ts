@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { deviceName } from "@/lib/push";
 import { hit } from "@/lib/rate-limit";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { msgIn } from "@/lib/site-messages";
 
 const subSchema = z.object({
   endpoint: z.url({ protocol: /^https$/ }).max(1000),
@@ -15,10 +17,10 @@ const subSchema = z.object({
  */
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user) return Response.json({ error: "Đăng nhập để bật thông báo" }, { status: 401 });
-  if (!hit(`push-sub:${user.id}`, 20, 60 * 60_000)) return Response.json({ error: "Thử lại sau ít phút" }, { status: 429 });
+  if (!user) return Response.json({ error: msgIn(await getSiteLang(), "Đăng nhập để bật thông báo") }, { status: 401 });
+  if (!hit(`push-sub:${user.id}`, 20, 60 * 60_000)) return Response.json({ error: msgIn(await getSiteLang(), "Thử lại sau ít phút") }, { status: 429 });
   const parsed = subSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Dữ liệu thông báo không hợp lệ" }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: msgIn(await getSiteLang(), "Dữ liệu thông báo không hợp lệ") }, { status: 400 });
   const { endpoint, keys } = parsed.data;
   const device = deviceName(req.headers.get("user-agent") ?? "");
   await db.pushSubscription.upsert({

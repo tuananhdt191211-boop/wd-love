@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { dropToken, pickFromDrive, preloadPicker, type PickerConfig } from "./drive-picker";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 
 export type DriveSource = { id: string; name: string; size: number };
 type Listed = DriveSource & { mime: string; ok: boolean; done: boolean };
 
-const mb = (n: number) =>
-  n < 1024 * 1024 ? "dưới 1MB" : n >= 1024 ** 3 ? `${(n / 1024 ** 3).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}GB` : `${Math.round(n / 1024 / 1024)}MB`;
+const mb = (n: number, en: boolean) =>
+  n < 1024 * 1024
+    ? en
+      ? "under 1MB"
+      : "dưới 1MB"
+    : n >= 1024 ** 3
+      ? `${(n / 1024 ** 3).toLocaleString(en ? "en-US" : "vi-VN", { maximumFractionDigits: 1 })}GB`
+      : `${Math.round(n / 1024 / 1024)}MB`;
 
 /**
  * Nhập ảnh từ Google Drive: dán link thư mục công khai (link) hoặc chọn bằng Google Picker (picker).
@@ -26,6 +33,8 @@ export function DriveImport({
   picker: PickerConfig | null;
   onImport: (files: DriveSource[], token?: string) => Promise<"ok" | "expired">;
 }) {
+  const tr = useTr();
+  const lang = useSiteLang();
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -48,10 +57,10 @@ export function DriveImport({
     try {
       const res = await fetch(`/api/studio/drive?album=${encodeURIComponent(albumId)}&link=${encodeURIComponent(url.trim())}`);
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error ?? "Không đọc được thư mục");
+      if (!res.ok) throw new Error(data?.error ?? tr("Không đọc được thư mục", "Could not read the folder"));
       setList(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không đọc được thư mục");
+      setError(e instanceof Error ? e.message : tr("Không đọc được thư mục", "Could not read the folder"));
     } finally {
       setLoading(false);
     }
@@ -65,13 +74,13 @@ export function DriveImport({
       if (!r || !r.files.length) return;
       const ok = r.files.filter((f) => /^image\/(jpeg|png|webp|avif)$/.test(f.mime));
       const bad = r.files.length - ok.length;
-      if (bad) setError(`Bỏ qua ${bad} file không phải ảnh JPG/PNG/WebP/AVIF (HEIC, RAW, video…).`);
+      if (bad) setError(tr(`Bỏ qua ${bad} file không phải ảnh JPG/PNG/WebP/AVIF (HEIC, RAW, video…).`, `Skipped ${bad} files that are not JPG/PNG/WebP/AVIF photos (HEIC, RAW, video…).`));
       if ((await onImport(ok, r.token)) === "expired") {
         dropToken();
-        setError("Phiên Google đã hết hạn giữa chừng. Bấm Chọn từ Google Drive để tiếp tục, ảnh đã nhập sẽ được bỏ qua.");
+        setError(tr("Phiên Google đã hết hạn giữa chừng. Bấm Chọn từ Google Drive để tiếp tục, ảnh đã nhập sẽ được bỏ qua.", "The Google session expired midway. Tap Pick from Google Drive to continue; photos already imported will be skipped."));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không mở được Google Drive");
+      setError(e instanceof Error ? e.message : tr("Không mở được Google Drive", "Could not open Google Drive"));
     }
   }
 
@@ -84,7 +93,7 @@ export function DriveImport({
     <div className="space-y-3 rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-bold text-stone-800">
-          <DriveLogo /> Hoặc nhập từ Google Drive
+          <DriveLogo /> {tr("Hoặc nhập từ Google Drive", "Or import from Google Drive")}
         </p>
         {picker && (
           <button
@@ -93,7 +102,7 @@ export function DriveImport({
             disabled={busy || !ready}
             className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-50"
           >
-            {ready ? "Chọn từ Google Drive" : "Đang tải Google Drive…"}
+            {ready ? tr("Chọn từ Google Drive", "Pick from Google Drive") : tr("Đang tải Google Drive…", "Loading Google Drive…")}
           </button>
         )}
       </div>
@@ -114,15 +123,16 @@ export function DriveImport({
               inputMode="url"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="Dán link thư mục: drive.google.com/drive/folders/…"
+              placeholder={tr("Dán link thư mục: drive.google.com/drive/folders/…", "Paste a folder link: drive.google.com/drive/folders/…")}
               className="field-input min-w-0 flex-1 bg-white text-sm"
             />
             <button type="button" onClick={load} disabled={busy || loading || !url.trim()} className="btn-secondary whitespace-nowrap">
-              {loading ? "Đang đọc…" : "Xem ảnh"}
+              {loading ? tr("Đang đọc…", "Reading…") : tr("Xem ảnh", "List photos")}
             </button>
           </div>
           <p className="mt-1 text-xs text-stone-500">
-            Thư mục cần chia sẻ <b>“Bất kỳ ai có đường liên kết”</b> (Người xem). Lấy cả thư mục con. Nhập xong có thể tắt chia sẻ.
+            {tr("Thư mục cần chia sẻ", "Share the folder with")} <b>{tr("“Bất kỳ ai có đường liên kết”", "“Anyone with the link”")}</b> ({tr("Người xem", "Viewer")}).{" "}
+            {tr("Lấy cả thư mục con. Nhập xong có thể tắt chia sẻ.", "Subfolders are included. You can stop sharing after importing.")}
           </p>
         </div>
       )}
@@ -131,17 +141,20 @@ export function DriveImport({
         <div className="rounded-xl bg-white p-3 text-sm">
           <p className="font-semibold">
             {list.folderName ? `${list.folderName}: ` : ""}
-            {list.files.length} ảnh
-            {list.truncated && " (chỉ lấy phần đầu, thư mục quá lớn)"}
+            {list.files.length} {tr("ảnh", "photos")}
+            {list.truncated && tr(" (chỉ lấy phần đầu, thư mục quá lớn)", " (first part only, the folder is too large)")}
           </p>
           <ul className="mt-1 space-y-0.5 text-xs text-stone-600">
             <li>
-              Sẽ nhập: <b>{todo.length}</b> ảnh{todoBytes > 0 && ` · khoảng ${mb(todoBytes)}`}
+              {tr("Sẽ nhập", "To import")}: <b>{todo.length}</b> {tr("ảnh", "photos")}
+              {todoBytes > 0 && ` · ${tr("khoảng", "about")} ${mb(todoBytes, lang === "en")}`}
             </li>
-            {already > 0 && <li>Đã có trong album (bỏ qua): {already}</li>}
+            {already > 0 && <li>
+                {tr("Đã có trong album (bỏ qua)", "Already in album (skipped)")}: {already}
+              </li>}
             {unsupported.length > 0 && (
               <li title={unsupported.slice(0, 20).map((f) => f.name).join(", ")}>
-                Không hỗ trợ (HEIC, RAW…), bỏ qua: {unsupported.length}
+                {tr("Không hỗ trợ (HEIC, RAW…), bỏ qua", "Not supported (HEIC, RAW…), skipped")}: {unsupported.length}
               </li>
             )}
           </ul>
@@ -154,13 +167,18 @@ export function DriveImport({
             }}
             className="btn-primary mt-3 w-full"
           >
-            {todo.length ? `Nhập ${todo.length} ảnh vào album` : "Không còn ảnh mới để nhập"}
+            {todo.length ? tr(`Nhập ${todo.length} ảnh vào album`, `Import ${todo.length} photos into the album`) : tr("Không còn ảnh mới để nhập", "No new photos to import")}
           </button>
         </div>
       )}
 
       {error && <p className="text-sm text-rose-600">{error}</p>}
-      <p className="text-xs text-stone-500">Ảnh được chép về Studio của bạn, sau đó không phụ thuộc Google Drive. Tùy chọn bên dưới áp dụng cho cả ảnh nhập từ Drive.</p>
+      <p className="text-xs text-stone-500">
+        {tr(
+          "Ảnh được chép về Studio của bạn, sau đó không phụ thuộc Google Drive. Tùy chọn bên dưới áp dụng cho cả ảnh nhập từ Drive.",
+          "Photos are copied into your Studio and no longer depend on Google Drive. The options below apply to Drive imports too.",
+        )}
+      </p>
     </div>
   );
 }

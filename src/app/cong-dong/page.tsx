@@ -12,7 +12,7 @@ import { userAvatarUrl } from "@/lib/avatar";
 import { titleOf } from "./PostCard";
 import { getCommentsFor, getCommunityViewer, getFollowingPosts, getLikedIds } from "@/lib/community-viewer";
 import { SITE_NAME } from "@/lib/site";
-import { ROLE_LABEL, ROLE_LABEL_EN, studioProfileImageUrl } from "@/lib/studio-tags";
+import { ROLE_LABEL, ROLE_LABEL_EN, roleL, studioProfileImageUrl } from "@/lib/studio-tags";
 import { T } from "@/components/T";
 import { Avatar, Composer } from "./Composer";
 import { PostCard } from "./PostCard";
@@ -305,7 +305,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
     return (
       <section className="mx-auto w-full max-w-6xl px-3 pt-6 sm:px-5" aria-label="Tác phẩm nổi bật tuần">
         <FeaturedCarousel
-          linkLabel="Xem bài"
+          linkLabel={{ vi: "Xem bài", en: "View post" }}
           items={items.map(({ post, week }) => {
             const img = post.images[0];
             const prof = post.profile;
@@ -321,7 +321,7 @@ async function WeeklyHighlight({ tab }: { tab: Filters["tab"] }) {
                 username: prof?.username ?? "",
                 displayName: prof?.displayName || post.author.name || "Thành viên",
                 avatarUrl: prof ? studioProfileImageUrl(prof.id, "avatar", prof.avatarKey) : null,
-                roleLabel: post.role ? ROLE_LABEL[post.role] : "Thành viên",
+                roleLabel: post.role ? roleL(post.role) : { vi: "Thành viên", en: "Member" },
               },
               authorHref: prof?.isPublic ? `/studio/${prof.username}` : null,
               rank: weekly.ranks[post.id] ?? null,

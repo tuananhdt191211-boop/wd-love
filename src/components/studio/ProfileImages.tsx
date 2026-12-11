@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ProfileImageKind } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
+import { useTr } from "@/components/useSiteLang";
 
 type Slot = { kind: ProfileImageKind; label: string; hint: string; accept: string; url: string | null };
 
@@ -22,13 +23,14 @@ export function ProfileImages({
   watermark?: boolean;
 }) {
   const router = useRouter();
+  const tr = useTr();
   const [busy, setBusy] = useState<ProfileImageKind | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const slots: Slot[] = [
-    { kind: "avatar", label: "Ảnh đại diện", hint: "Ảnh vuông 400×400, dùng chung với ảnh tài khoản", accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
-    { kind: "cover", label: "Ảnh bìa", hint: "Ảnh ngang, cắt tự động 1800×600", accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
-    { kind: "watermark", label: "Logo watermark", hint: "PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", accept: "image/png", url: watermarkUrl },
+    { kind: "avatar", label: tr("Ảnh đại diện", "Profile photo"), hint: tr("Ảnh vuông 400×400, dùng chung với ảnh tài khoản", "Square 400×400, shared with your account photo"), accept: "image/jpeg,image/png,image/webp,image/avif", url: avatarUrl },
+    { kind: "cover", label: tr("Ảnh bìa", "Cover photo"), hint: tr("Ảnh ngang, cắt tự động 1800×600", "Landscape, cropped to 1800×600"), accept: "image/jpeg,image/png,image/webp,image/avif", url: coverUrl },
+    { kind: "watermark", label: tr("Logo watermark", "Watermark logo"), hint: tr("PNG nền trong suốt, đóng góc dưới phải ảnh xem trước", "Transparent PNG, stamped in the bottom-right corner of previews"), accept: "image/png", url: watermarkUrl },
   ].filter((s) => watermark || s.kind !== "watermark") as Slot[];
 
   async function upload(kind: ProfileImageKind, file: File | undefined) {
@@ -40,11 +42,11 @@ export function ProfileImages({
     body.append("file", file);
     try {
       const res = await fetch("/api/studio/profile/images", { method: "POST", body });
-      if (res.status === 413) throw new Error("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh");
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Tải lên thất bại");
+      if (res.status === 413) throw new Error(tr("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh", "Photo too large: the server accepts up to ~4.5MB per photo"));
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? tr("Tải lên thất bại", "Upload failed"));
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Tải lên thất bại");
+      setError(e instanceof Error ? e.message : tr("Tải lên thất bại", "Upload failed"));
     } finally {
       setBusy(null);
     }
@@ -54,7 +56,7 @@ export function ProfileImages({
     setBusy(kind);
     setError(null);
     const res = await fetch(`/api/studio/profile/images?kind=${kind}`, { method: "DELETE" }).catch(() => null);
-    if (!res?.ok) setError("Chưa gỡ được ảnh, thử lại");
+    if (!res?.ok) setError(tr("Chưa gỡ được ảnh, thử lại", "Could not remove the photo, try again"));
     else router.refresh();
     setBusy(null);
   }
@@ -81,12 +83,12 @@ export function ProfileImages({
             <p className="text-xs text-stone-500">{s.hint}</p>
             <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
               <label className={`cursor-pointer rounded-full bg-stone-100 px-3 py-1 hover:bg-stone-200 ${busy ? "pointer-events-none opacity-60" : ""}`}>
-                {busy === s.kind ? "Đang tải…" : s.url ? "Đổi ảnh" : "Tải lên"}
+                {busy === s.kind ? tr("Đang tải…", "Uploading…") : s.url ? tr("Đổi ảnh", "Change") : tr("Tải lên", "Upload")}
                 <input type="file" accept={s.accept} className="sr-only" disabled={!!busy} onChange={(e) => (upload(s.kind, e.target.files?.[0]), (e.target.value = ""))} />
               </label>
               {s.url && (
                 <button type="button" disabled={!!busy} onClick={() => remove(s.kind)} className="text-stone-500 hover:text-red-600">
-                  Gỡ
+                  {tr("Gỡ", "Remove")}
                 </button>
               )}
             </div>

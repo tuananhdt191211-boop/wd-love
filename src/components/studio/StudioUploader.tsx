@@ -5,13 +5,20 @@ import { useRef, useState } from "react";
 import { DriveImport, type DriveSource } from "./DriveImport";
 import type { PickerConfig } from "./drive-picker";
 import { Icon } from "@/components/MenuIcon";
+import { useTr } from "@/components/useSiteLang";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 const MAX_MB = 25;
 
 type Job = { name: string; status: "wait" | "up" | "done" | "skip" | "error"; error?: string };
 
-const STATUS_TEXT: Record<Job["status"], string> = { wait: "Đang chờ", up: "Đang tải…", done: "Xong", skip: "Đã có trong album", error: "Lỗi" };
+const STATUS_TEXT: Record<Job["status"], [string, string]> = {
+  wait: ["Đang chờ", "Waiting"],
+  up: ["Đang tải…", "Uploading…"],
+  done: ["Xong", "Done"],
+  skip: ["Đã có trong album", "Already in album"],
+  error: ["Lỗi", "Error"],
+};
 
 export type DriveOptions = { link: boolean; picker: PickerConfig | null };
 
@@ -30,6 +37,7 @@ export function StudioUploader({
   drive?: DriveOptions;
 }) {
   const router = useRouter();
+  const tr = useTr();
   const input = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -48,7 +56,7 @@ export function StudioUploader({
     let uploaded = 0;
     for (const [i, file] of files.entries()) {
       if (file.size > MAX_MB * 1024 * 1024) {
-        setJob(i, { status: "error", error: `Vượt quá ${MAX_MB}MB` });
+        setJob(i, { status: "error", error: tr(`Vượt quá ${MAX_MB}MB`, `Over ${MAX_MB}MB`) });
         continue;
       }
       setJob(i, { status: "up" });
@@ -62,15 +70,15 @@ export function StudioUploader({
       }
       try {
         const res = await fetch(`/api/studio/albums/${albumId}/media`, { method: "POST", body });
-        if (res.status === 413) throw new Error("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh");
+        if (res.status === 413) throw new Error(tr("Ảnh quá lớn: máy chủ hiện chỉ nhận tối đa ~4,5MB mỗi ảnh", "Photo too large: the server accepts up to ~4.5MB per photo"));
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          throw new Error(data?.error ?? "Tải lên thất bại");
+          throw new Error(data?.error ?? tr("Tải lên thất bại", "Upload failed"));
         }
         uploaded++;
         setJob(i, { status: "done" });
       } catch (e) {
-        setJob(i, { status: "error", error: e instanceof Error ? e.message : "Tải lên thất bại" });
+        setJob(i, { status: "error", error: e instanceof Error ? e.message : tr("Tải lên thất bại", "Upload failed") });
       }
     }
 
@@ -90,7 +98,7 @@ export function StudioUploader({
     let expired = false;
     for (const [i, f] of files.entries()) {
       if (expired) {
-        setJob(i, { status: "error", error: "Phiên Google hết hạn, chọn lại" });
+        setJob(i, { status: "error", error: tr("Phiên Google hết hạn, chọn lại", "Google session expired, pick again") });
         continue;
       }
       setJob(i, { status: "up" });
@@ -110,14 +118,14 @@ export function StudioUploader({
         });
         const data = await res.json().catch(() => null);
         if (res.status === 401 && token) expired = true;
-        if (!res.ok) throw new Error(data?.error ?? "Nhập thất bại");
+        if (!res.ok) throw new Error(data?.error ?? tr("Nhập thất bại", "Import failed"));
         if (data?.skipped) setJob(i, { status: "skip" });
         else {
           imported++;
           setJob(i, { status: "done" });
         }
       } catch (e) {
-        setJob(i, { status: "error", error: e instanceof Error ? e.message : "Nhập thất bại" });
+        setJob(i, { status: "error", error: e instanceof Error ? e.message : tr("Nhập thất bại", "Import failed") });
       }
     }
     setBusy(false);
@@ -130,15 +138,15 @@ export function StudioUploader({
   return (
     <form ref={form} onSubmit={(e) => (e.preventDefault(), start())} className="card space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Tải ảnh lên</h2>
-        <span className="text-xs text-stone-500">JPG, PNG, WebP, AVIF · tối đa {MAX_MB}MB mỗi ảnh</span>
+        <h2 className="text-lg font-bold">{tr("Tải ảnh lên", "Upload photos")}</h2>
+        <span className="text-xs text-stone-500">JPG, PNG, WebP, AVIF · {tr(`tối đa ${MAX_MB}MB mỗi ảnh`, `up to ${MAX_MB}MB each`)}</span>
       </div>
 
       <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/60 p-6 text-center transition hover:border-rose-400 hover:bg-rose-50/40">
         <span className="block text-3xl" aria-hidden>
           <Icon name="image" />
         </span>
-        <span className="mt-2 block text-sm font-semibold text-stone-700">Chọn nhiều ảnh cùng lúc</span>
+        <span className="mt-2 block text-sm font-semibold text-stone-700">{tr("Chọn nhiều ảnh cùng lúc", "Choose several photos at once")}</span>
         <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" disabled={busy} onChange={() => setJobs([])} />
       </label>
 
@@ -148,54 +156,54 @@ export function StudioUploader({
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="keepOriginal" className="mt-0.5 accent-rose-500" />
           <span>
-            <b>Lưu kèm bản gốc</b>
-            <span className="block text-xs text-stone-500">Để khách tải file gốc chất lượng cao (tốn thêm dung lượng).</span>
+            <b>{tr("Lưu kèm bản gốc", "Keep originals")}</b>
+            <span className="block text-xs text-stone-500">{tr("Để khách tải file gốc chất lượng cao (tốn thêm dung lượng).", "Lets clients download high-quality originals (uses more storage).")}</span>
           </span>
         </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="showOnFeed" defaultChecked className="mt-0.5 accent-rose-500" />
           <span>
-            <b>Hiện trên Khám phá</b>
-            <span className="block text-xs text-stone-500">Chỉ áp dụng khi album đang công khai.</span>
+            <b>{tr("Hiện trên Khám phá", "Show on Explore")}</b>
+            <span className="block text-xs text-stone-500">{tr("Chỉ áp dụng khi album đang công khai.", "Only while the album is public.")}</span>
           </span>
         </label>
       </div>
 
       <label className="block">
-        <span className="field-label">Chú thích (áp dụng cho các ảnh lần này)</span>
-        <input name="caption" maxLength={500} className="field-input" placeholder="VD: Bộ ảnh cưới Đà Lạt, nắng sớm" />
+        <span className="field-label">{tr("Chú thích (áp dụng cho các ảnh lần này)", "Caption (for this upload)")}</span>
+        <input name="caption" maxLength={500} className="field-input" placeholder={tr("VD: Bộ ảnh cưới Đà Lạt, nắng sớm", "E.g. Da Lat wedding, early sun")} />
       </label>
 
       {isArtist && (
         <fieldset className="grid gap-3 rounded-2xl bg-stone-50 p-4 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-semibold text-stone-700">Thông số tranh</legend>
+          <legend className="px-1 text-sm font-semibold text-stone-700">{tr("Thông số tranh", "Painting details")}</legend>
           <label className="block">
-            <span className="field-label">Chất liệu</span>
-            <input name="medium" maxLength={80} className="field-input" placeholder="Sơn dầu trên canvas" />
+            <span className="field-label">{tr("Chất liệu", "Medium")}</span>
+            <input name="medium" maxLength={80} className="field-input" placeholder={tr("Sơn dầu trên canvas", "Oil on canvas")} />
           </label>
           <label className="block">
-            <span className="field-label">Kích thước</span>
+            <span className="field-label">{tr("Kích thước", "Size")}</span>
             <input name="dimensions" maxLength={40} className="field-input" placeholder="60 × 80 cm" />
           </label>
           <label className="block">
-            <span className="field-label">Năm sáng tác</span>
+            <span className="field-label">{tr("Năm sáng tác", "Year")}</span>
             <input name="year" maxLength={4} inputMode="numeric" pattern="\d{4}" className="field-input" placeholder="2026" />
           </label>
           <label className="block">
-            <span className="field-label">Tình trạng</span>
+            <span className="field-label">{tr("Tình trạng", "Status")}</span>
             <select name="status" className="field-input" defaultValue="">
-              <option value="">Không ghi</option>
-              <option value="Còn tranh">Còn tranh</option>
-              <option value="Đã bán">Đã bán</option>
-              <option value="Nhận đặt vẽ">Nhận đặt vẽ</option>
-              <option value="Không bán">Không bán</option>
+              <option value="">{tr("Không ghi", "Not set")}</option>
+              <option value="Còn tranh">{tr("Còn tranh", "Available")}</option>
+              <option value="Đã bán">{tr("Đã bán", "Sold")}</option>
+              <option value="Nhận đặt vẽ">{tr("Nhận đặt vẽ", "Commissions open")}</option>
+              <option value="Không bán">{tr("Không bán", "Not for sale")}</option>
             </select>
           </label>
         </fieldset>
       )}
 
       <button type="submit" disabled={busy} className="btn-primary w-full">
-        {busy ? `Đang tải ${done}/${jobs.length}…` : "Tải ảnh từ máy lên"}
+        {busy ? tr(`Đang tải ${done}/${jobs.length}…`, `Uploading ${done}/${jobs.length}…`) : tr("Tải ảnh từ máy lên", "Upload from this device")}
       </button>
 
       {jobs.length > 0 && (
@@ -208,7 +216,7 @@ export function StudioUploader({
                   j.status === "done" ? "text-emerald-700" : j.status === "skip" ? "text-stone-400" : j.status === "error" ? "text-red-600" : "text-stone-500"
                 }`}
               >
-                {j.status === "error" ? j.error : STATUS_TEXT[j.status]}
+                {j.status === "error" ? j.error : tr(...STATUS_TEXT[j.status])}
               </span>
             </li>
           ))}

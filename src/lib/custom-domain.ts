@@ -1,3 +1,4 @@
+import { both } from "./site-messages";
 import "server-only";
 import { resolve4, resolveCname, resolveTxt } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -83,9 +84,21 @@ export async function checkDns(host: string, token: string, cfg: { target: strin
     aOk = hostIps.some((ip) => targetIps.includes(ip));
   }
   const problems: string[] = [];
-  if (!txtOk) problems.push(`chưa thấy bản ghi TXT ${TXT_PREFIX}.${host} đúng mã xác minh`);
-  if (!cnameOk && !aOk) problems.push(isApex(host) ? `bản ghi A của ${host} chưa trỏ về ${cfg.ip ?? cfg.target}` : `bản ghi CNAME của ${host} chưa trỏ về ${cfg.target}`);
-  return { ok: problems.length === 0, error: problems.length ? `DNS ${problems.join("; ")}. DNS mới có thể mất 5–30 phút để cập nhật.` : null };
+  const problemsEn: string[] = [];
+  if (!txtOk) {
+    problems.push(`chưa thấy bản ghi TXT ${TXT_PREFIX}.${host} đúng mã xác minh`);
+    problemsEn.push(`no TXT record ${TXT_PREFIX}.${host} with the right verification code yet`);
+  }
+  if (!cnameOk && !aOk) {
+    problems.push(isApex(host) ? `bản ghi A của ${host} chưa trỏ về ${cfg.ip ?? cfg.target}` : `bản ghi CNAME của ${host} chưa trỏ về ${cfg.target}`);
+    problemsEn.push(isApex(host) ? `the A record of ${host} does not point to ${cfg.ip ?? cfg.target} yet` : `the CNAME record of ${host} does not point to ${cfg.target} yet`);
+  }
+  return {
+    ok: problems.length === 0,
+    error: problems.length
+      ? both(`DNS ${problems.join("; ")}. DNS mới có thể mất 5–30 phút để cập nhật.`, `DNS: ${problemsEn.join("; ")}. New DNS records can take 5–30 minutes to update.`)
+      : null,
+  };
 }
 
 /* ── Tra tên miền → username cho proxy (cache trong bộ nhớ 60 giây) ── */

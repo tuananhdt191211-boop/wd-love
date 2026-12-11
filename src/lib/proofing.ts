@@ -2,19 +2,20 @@
 
 /** Yêu cầu chỉnh nhanh khách bấm trên từng ảnh đã chọn (lưu `key` trong StudioPick.tags) */
 export const PICK_TAGS = [
-  { key: "da", label: "Làm mịn da" },
-  { key: "eo", label: "Chỉnh dáng, thon gọn" },
-  { key: "sang", label: "Chỉnh sáng" },
-  { key: "xoa-nguoi", label: "Xóa người thừa" },
-  { key: "xoa-vat", label: "Xóa vật thừa" },
-  { key: "mau-goc", label: "Giữ màu gốc" },
-  { key: "den-trang", label: "Đen trắng" },
-  { key: "in-lon", label: "In khổ lớn" },
+  { key: "da", label: "Làm mịn da", en: "Smooth skin" },
+  { key: "eo", label: "Chỉnh dáng, thon gọn", en: "Slim / reshape" },
+  { key: "sang", label: "Chỉnh sáng", en: "Fix exposure" },
+  { key: "xoa-nguoi", label: "Xóa người thừa", en: "Remove people" },
+  { key: "xoa-vat", label: "Xóa vật thừa", en: "Remove objects" },
+  { key: "mau-goc", label: "Giữ màu gốc", en: "Keep original colors" },
+  { key: "den-trang", label: "Đen trắng", en: "Black & white" },
+  { key: "in-lon", label: "In khổ lớn", en: "Large print" },
 ] as const;
 
 export type PickTag = (typeof PICK_TAGS)[number]["key"];
 const TAG_LABEL: Record<string, string> = Object.fromEntries(PICK_TAGS.map((t) => [t.key, t.label]));
-export const pickTagLabel = (key: string) => TAG_LABEL[key] ?? key;
+const TAG_LABEL_EN: Record<string, string> = Object.fromEntries(PICK_TAGS.map((t) => [t.key, t.en]));
+export const pickTagLabel = (key: string, lang: "vi" | "en" = "vi") => (lang === "en" ? TAG_LABEL_EN : TAG_LABEL)[key] ?? key;
 export const cleanPickTags = (tags: unknown): PickTag[] =>
   Array.isArray(tags) ? PICK_TAGS.filter((t) => tags.includes(t.key)).map((t) => t.key) : [];
 
@@ -40,7 +41,7 @@ export const fileLines = (rows: PickRow[]) => rows.map((p) => p.fileName ?? p.fa
 export const retouchList = (rows: PickRow[]) =>
   rows
     .map((p) => {
-      const extra = [...(p.tags ?? []).map(pickTagLabel), p.note?.trim()].filter(Boolean).join("; ");
+      const extra = [...(p.tags ?? []).map((k) => pickTagLabel(k)), p.note?.trim()].filter(Boolean).join("; ");
       return `${p.fileName ?? p.fallback}${extra ? ` - ${extra}` : ""}`;
     })
     .join("\n");

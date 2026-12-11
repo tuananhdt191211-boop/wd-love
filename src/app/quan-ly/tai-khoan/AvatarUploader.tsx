@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { UserAvatar } from "@/components/UserAvatar";
+import { useTr } from "@/components/useSiteLang";
 
 /** Thu nhỏ ảnh lớn ngay trên trình duyệt (giới hạn ~4.5MB mỗi request trên Vercel) */
 async function shrink(file: File): Promise<Blob> {
@@ -18,6 +19,7 @@ async function shrink(file: File): Promise<Blob> {
 
 export function AvatarUploader({ url, name }: { url: string | null; name: string }) {
   const router = useRouter();
+  const tr = useTr();
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState(url);
   const [busy, setBusy] = useState(false);
@@ -35,11 +37,11 @@ export function AvatarUploader({ url, name }: { url: string | null; name: string
       }
       const res = await fetch("/api/tai-khoan/anh-dai-dien", { method, body });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Không lưu được ảnh, vui lòng thử lại");
+      if (!res.ok) throw new Error(data.error ?? tr("Không lưu được ảnh, vui lòng thử lại", "Could not save the photo, please try again"));
       setPreview(data.url ?? null);
       startTransition(() => router.refresh());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không lưu được ảnh");
+      setError(e instanceof Error ? e.message : tr("Không lưu được ảnh", "Could not save the photo"));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -53,17 +55,17 @@ export function AvatarUploader({ url, name }: { url: string | null; name: string
         onClick={() => input.current?.click()}
         disabled={busy}
         className="group relative rounded-full ring-4 ring-white shadow-lg transition disabled:opacity-60"
-        aria-label="Đổi ảnh đại diện"
+        aria-label={tr("Đổi ảnh đại diện", "Change profile photo")}
       >
         <UserAvatar url={preview} name={name} size={112} />
         <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
-          {busy ? "Đang tải…" : "Đổi ảnh"}
+          {busy ? tr("Đang tải…", "Uploading…") : tr("Đổi ảnh", "Change")}
         </span>
       </button>
       <div className="flex flex-col items-center gap-2 sm:items-start">
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => input.current?.click()} disabled={busy} className="btn-primary px-4 py-2 text-sm">
-            {busy ? "Đang tải ảnh…" : preview ? "Đổi ảnh khác" : "Tải ảnh đại diện"}
+            {busy ? tr("Đang tải ảnh…", "Uploading…") : preview ? tr("Đổi ảnh khác", "Choose another photo") : tr("Tải ảnh đại diện", "Upload a profile photo")}
           </button>
           {preview && (
             <button
@@ -72,11 +74,11 @@ export function AvatarUploader({ url, name }: { url: string | null; name: string
               disabled={busy}
               className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-stone-600 transition hover:bg-stone-50"
             >
-              Gỡ ảnh
+              {tr("Gỡ ảnh", "Remove photo")}
             </button>
           )}
         </div>
-        <p className="text-xs text-stone-500">JPG, PNG hoặc HEIC, tối đa 10MB. Ảnh được cắt vuông, giữ khuôn mặt ở giữa.</p>
+        <p className="text-xs text-stone-500">{tr("JPG, PNG hoặc HEIC, tối đa 10MB. Ảnh được cắt vuông, giữ khuôn mặt ở giữa.", "JPG, PNG or HEIC, up to 10MB. Cropped square with the face kept in the middle.")}</p>
         {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
       </div>
       <input

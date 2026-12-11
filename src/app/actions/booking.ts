@@ -12,6 +12,8 @@ import { clientIp, hit } from "@/lib/rate-limit";
 import { addDays, BOOKING_LIMITS, parseMoney, bookingTag, dayKey, dayStart, dayState, formatDay, isDayKey, loadByDay, rangeLabel } from "@/lib/booking";
 import { isCreatorRole, studioProfileTag } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
+import { both, stateIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 
 /**
  * Lịch làm việc của Studio. Server action là endpoint công khai nên mỗi hàm tự kiểm tra quyền:
@@ -74,7 +76,11 @@ async function findConflicts(profileId: string, startAt: Date, endAt: Date, exce
 
 function conflictMessage(list: Awaited<ReturnType<typeof findConflicts>>) {
   const items = list.map((c) => `${c.isBlock ? "Bận" : "“" + c.title + "”"} (${formatDay(dayKey(c.startAt))}, ${rangeLabel(c)})`).join("; ");
-  return `Trùng lịch với ${items}. Nếu bạn vẫn nhận được (có ê-kíp khác), tích “Vẫn lưu dù trùng lịch”.`;
+  const itemsEn = list.map((c) => `${c.isBlock ? "Busy" : "“" + c.title + "”"} (${formatDay(dayKey(c.startAt), "en")}, ${rangeLabel(c, "en")})`).join("; ");
+  return both(
+    `Trùng lịch với ${items}. Nếu bạn vẫn nhận được (có ê-kíp khác), tích “Vẫn lưu dù trùng lịch”.`,
+    `This overlaps with ${itemsEn}. If you can still take it (another crew), tick “Save even if it overlaps”.`,
+  );
 }
 
 function invalidate(profile: { id: string; username: string }) {
@@ -84,6 +90,10 @@ function invalidate(profile: { id: string; username: string }) {
 
 /** Thêm / sửa một lịch hoặc khoảng bận riêng */
 export async function saveBooking(_prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await saveBookingIn(_prev, formData));
+}
+
+async function saveBookingIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myCreatorProfile();
   // Ô không hiện trên form (lịch một ngày không có "Đến ngày", Bận riêng không có ô khách / tiền) = rỗng
   const raw = { ...Object.fromEntries(Object.keys(bookingSchema.shape).map((k) => [k, ""])), ...formToObject(formData) };
@@ -149,6 +159,14 @@ export async function setBookingStatus(
   status: "CONFIRMED" | "DONE" | "CANCELLED",
   opts: { force?: boolean; reason?: string } = {},
 ): Promise<{ ok: boolean; message?: string; conflict?: boolean }> {
+  return stateIn(await getSiteLang(), await setBookingStatusIn(id, status, opts));
+}
+
+async function setBookingStatusIn(
+  id: string,
+  status: "CONFIRMED" | "DONE" | "CANCELLED",
+  opts: { force?: boolean; reason?: string } = {},
+): Promise<{ ok: boolean; message?: string; conflict?: boolean }> {
   const profile = await myCreatorProfile();
   const b = await db.studioBooking.findFirst({ where: { id, profileId: profile.id, isBlock: false }, select: { id: true, startAt: true, endAt: true } });
   if (!b) return { ok: false, message: "Không tìm thấy lịch này." };
@@ -181,6 +199,10 @@ export async function deleteBooking(id: string) {
 
 /** Bật/tắt nhận đặt lịch qua trang Studio, sức chứa mỗi ngày, lưu ý cho khách */
 export async function saveBookingSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await saveBookingSettingsIn(_prev, formData));
+}
+
+async function saveBookingSettingsIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myCreatorProfile();
   const raw = formToObject(formData);
   const [min, max] = BOOKING_LIMITS.capacity;
@@ -214,6 +236,10 @@ const requestSchema = z.object({
 });
 
 export async function requestBooking(username: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await requestBookingIn(username, _prev, formData));
+}
+
+async function requestBookingIn(username: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   // Bẫy bot: ô ẩn người thật không điền
   if (raw.website) return { ok: true, message: "Đã gửi yêu cầu." };
@@ -265,7 +291,13 @@ export async function requestBooking(username: string, _prev: FormState, formDat
     select: { id: true },
   });
   after(() => pushBookingRequest(created.id));
-  return { ok: true, message: `Đã gửi yêu cầu cho ${formatDay(d.date)}. Studio sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận.` };
+  return {
+    ok: true,
+    message: both(
+      `Đã gửi yêu cầu cho ${formatDay(d.date)}. Studio sẽ gọi hoặc nhắn Zalo cho bạn để xác nhận.`,
+      `Request sent for ${formatDay(d.date, "en")}. The Studio will call or message you on Zalo to confirm.`,
+    ),
+  };
 }
 
 /**

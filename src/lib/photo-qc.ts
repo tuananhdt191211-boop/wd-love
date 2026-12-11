@@ -17,6 +17,14 @@ export const QC_LABEL: Record<QcFlag, string> = {
   eyes: "Nhắm mắt",
 };
 
+export const QC_LABEL_EN: Record<QcFlag, string> = {
+  blur: "Blurry / shaky",
+  dark: "Too dark",
+  bright: "Blown out",
+  dup: "Duplicate / near-duplicate",
+  eyes: "Eyes closed",
+};
+
 /** p5 / p99: phân vị độ sáng (ảnh low-key cố ý vẫn có điểm sáng, ảnh thiếu sáng thì không) */
 export type Metrics = { sharp: number; mean: number; p5: number; p99: number; brightFrac: number; hash: [number, number]; ratio: number };
 

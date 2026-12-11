@@ -15,6 +15,8 @@ import { clientIp, hit } from "@/lib/rate-limit";
 import { isCreatorRole } from "@/lib/studio-tags";
 import { formToObject, invalid, type FormState } from "@/lib/validation";
 import { isBankBin } from "@/lib/vietqr";
+import { both, stateIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 
 /**
  * Hợp đồng & thanh toán của Studio. Server action là endpoint công khai nên mỗi hàm tự kiểm tra quyền:
@@ -40,6 +42,10 @@ const money = (label: string) => (v: string | undefined) => {
 /* ───────── Gói dịch vụ ───────── */
 
 export async function savePackage(_prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await savePackageIn(_prev, formData));
+}
+
+async function savePackageIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myProfile();
   const raw = formToObject(formData);
   const parsed = z.object({ name: text(120).min(1, "Nhập tên gói"), details: text(1500) }).safeParse({ name: raw.name ?? "", details: raw.details ?? "" });
@@ -70,6 +76,10 @@ export async function deletePackage(id: string) {
 /* ───────── Cài đặt: tài khoản nhận tiền, thông tin in trên hợp đồng, điều khoản mặc định ───────── */
 
 export async function saveContractSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await saveContractSettingsIn(_prev, formData));
+}
+
+async function saveContractSettingsIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myProfile();
   const raw = formToObject(formData);
   const parsed = z
@@ -172,6 +182,10 @@ async function nextNumber(profileId: string) {
 
 /** Thêm / sửa hợp đồng. Sửa nội dung hợp đồng đã ký thì chữ ký bị gỡ: khách phải ký lại bản mới */
 export async function saveContract(_prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await saveContractIn(_prev, formData));
+}
+
+async function saveContractIn(_prev: FormState, formData: FormData): Promise<FormState> {
   const profile = await myProfile();
   const raw = formToObject(formData);
   const parsed = contractSchema.safeParse(Object.fromEntries(Object.keys(contractSchema.shape).map((k) => [k, raw[k] ?? ""])));
@@ -190,7 +204,17 @@ export async function saveContract(_prev: FormState, formData: FormData): Promis
   if (total <= 0) return invalid({ items: ["Tổng tiền phải lớn hơn 0"] }, raw);
   if (total > CONTRACT_LIMITS.maxTotal) return invalid({ items: ["Tổng tiền quá lớn"] }, raw);
   const sum = payments.data!.reduce((s, p) => s + p.amountVnd, 0);
-  if (sum !== total) return invalid({ payments: [`Tổng các đợt (${sum.toLocaleString("vi-VN")}đ) phải bằng tổng hợp đồng (${total.toLocaleString("vi-VN")}đ)`] }, raw);
+  if (sum !== total) return invalid(
+      {
+        payments: [
+          both(
+            `Tổng các đợt (${sum.toLocaleString("vi-VN")}đ) phải bằng tổng hợp đồng (${total.toLocaleString("vi-VN")}đ)`,
+            `The installments (${sum.toLocaleString("vi-VN")}đ) must add up to the contract total (${total.toLocaleString("vi-VN")}đ)`,
+          ),
+        ],
+      },
+      raw,
+    );
 
   const d = parsed.data!;
   const content = {
@@ -310,6 +334,10 @@ export async function deleteContract(id: string) {
 const SIGNATURE_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/;
 
 export async function signContract(token: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  return stateIn(await getSiteLang(), await signContractIn(token, _prev, formData));
+}
+
+async function signContractIn(token: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formToObject(formData);
   const ip = await clientIp();
   if (!hit(`contract-sign:${ip}`, 10, 60 * 60_000)) return { message: "Bạn thử quá nhiều lần, vui lòng đợi một lúc." };

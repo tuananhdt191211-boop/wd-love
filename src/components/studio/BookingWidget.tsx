@@ -2,7 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { requestBooking } from "@/app/actions/booking";
-import { formatDay, monthGrid, monthLabel, shiftMonth, WEEKDAYS } from "@/lib/booking";
+import { formatDay, monthGrid, monthLabel, shiftMonth, WEEKDAYS, WEEKDAYS_EN } from "@/lib/booking";
+import type { L } from "@/components/T";
+import { useSiteLang, useTr } from "@/components/useSiteLang";
 import type { FormState } from "@/lib/validation";
 import { Icon } from "@/components/MenuIcon";
 
@@ -25,8 +27,10 @@ export function BookingWidget({
   full: string[];
   few: string[];
   note: string | null;
-  services: string[];
+  services: L[];
 }) {
+  const lang = useSiteLang();
+  const tr = useTr();
   const [state, action, pending] = useActionState<FormState, FormData>(requestBooking.bind(null, username), {});
   const [month, setMonth] = useState(today.slice(0, 7));
   const [date, setDate] = useState<string | null>(state.values?.date ?? null);
@@ -56,23 +60,23 @@ export function BookingWidget({
             onClick={() => setMonth(shiftMonth(month, -1))}
             disabled={month <= today.slice(0, 7)}
             className="rounded-full px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
-            aria-label="Tháng trước"
+            aria-label={tr("Tháng trước", "Previous month")}
           >
             ‹
           </button>
-          <p className="font-bold text-stone-900">{monthLabel(month)}</p>
+          <p className="font-bold text-stone-900">{monthLabel(month, lang)}</p>
           <button
             type="button"
             onClick={() => setMonth(shiftMonth(month, 1))}
             disabled={month >= lastMonth}
             className="rounded-full px-3 py-1 text-lg hover:bg-stone-100 disabled:opacity-30"
-            aria-label="Tháng sau"
+            aria-label={tr("Tháng sau", "Next month")}
           >
             ›
           </button>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-stone-500">
-          {WEEKDAYS.map((w) => (
+          {(lang === "en" ? WEEKDAYS_EN : WEEKDAYS).map((w) => (
             <span key={w}>{w}</span>
           ))}
         </div>
@@ -89,7 +93,7 @@ export function BookingWidget({
                 disabled={disabled}
                 onClick={() => setDate(k)}
                 aria-pressed={date === k}
-                title={isFull ? "Đã kín lịch" : fewSet.has(k) ? "Còn ít chỗ" : out ? undefined : "Còn trống"}
+                title={isFull ? tr("Đã kín lịch", "Fully booked") : fewSet.has(k) ? tr("Còn ít chỗ", "Few slots left") : out ? undefined : tr("Còn trống", "Available")}
                 className={`relative aspect-square rounded-xl text-sm font-semibold transition ${
                   date === k
                     ? "bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow"
@@ -108,13 +112,13 @@ export function BookingWidget({
         </div>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
           <span className="flex items-center gap-1">
-            <span className="h-3 w-3 rounded bg-white ring-1 ring-stone-200" /> Còn trống
+            <span className="h-3 w-3 rounded bg-white ring-1 ring-stone-200" /> {tr("Còn trống", "Available")}
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Còn ít chỗ
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> {tr("Còn ít chỗ", "Few slots left")}
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-3 w-3 rounded bg-stone-100" /> Đã kín
+            <span className="h-3 w-3 rounded bg-stone-100" /> {tr("Đã kín", "Fully booked")}
           </span>
         </p>
         {note && <p className="mt-4 rounded-xl bg-rose-50/70 px-4 py-3 text-sm text-stone-700"><Icon name="pin" /> {note}</p>}
@@ -127,27 +131,27 @@ export function BookingWidget({
         <div className={`rounded-xl px-4 py-3 text-sm ${date ? "bg-rose-50 text-rose-800" : "bg-stone-50 text-stone-500"}`}>
           {date ? (
             <>
-              Ngày đã chọn: <b>{formatDay(date)}</b>
+              {tr("Ngày đã chọn", "Selected day")}: <b>{formatDay(date, lang)}</b>
             </>
           ) : (
-            "Chọn một ngày còn trống trên lịch"
+            tr("Chọn một ngày còn trống trên lịch", "Pick an available day on the calendar")
           )}
         </div>
         {e.date && <p className="text-sm text-red-600">{e.date[0]}</p>}
         {state.message && !state.ok && <p className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{state.message}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="field-label">Giờ mong muốn</span>
+            <span className="field-label">{tr("Giờ mong muốn", "Preferred time")}</span>
             <input type="time" name="time" step={900} defaultValue={v.time} className="field-input" />
-            <span className="mt-1 block text-xs text-stone-500">Trống = cả ngày / linh hoạt</span>
+            <span className="mt-1 block text-xs text-stone-500">{tr("Trống = cả ngày / linh hoạt", "Empty = all day / flexible")}</span>
           </label>
           <label className="block">
-            <span className="field-label">Dịch vụ</span>
+            <span className="field-label">{tr("Dịch vụ", "Service")}</span>
             <select name="service" defaultValue={v.service ?? ""} className="field-input">
-              <option value="">Chọn (không bắt buộc)</option>
+              <option value="">{tr("Chọn (không bắt buộc)", "Choose (optional)")}</option>
               {services.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+                <option key={s.vi} value={s.vi}>
+                  {tr(s)}
                 </option>
               ))}
             </select>
@@ -155,28 +159,28 @@ export function BookingWidget({
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="field-label">Tên của bạn</span>
+            <span className="field-label">{tr("Tên của bạn", "Your name")}</span>
             <input name="name" required maxLength={80} defaultValue={v.name} className="field-input" />
             {e.name && <span className="mt-1 block text-xs text-red-600">{e.name[0]}</span>}
           </label>
           <label className="block">
-            <span className="field-label">Số điện thoại / Zalo</span>
+            <span className="field-label">{tr("Số điện thoại / Zalo", "Phone / Zalo")}</span>
             <input name="phone" required inputMode="tel" defaultValue={v.phone} className="field-input" />
             {e.phone && <span className="mt-1 block text-xs text-red-600">{e.phone[0]}</span>}
           </label>
         </div>
         <label className="block">
-          <span className="field-label">Địa điểm (nếu có)</span>
-          <input name="location" maxLength={200} defaultValue={v.location} className="field-input" placeholder="VD: Tiệc cưới tại Hà Nội" />
+          <span className="field-label">{tr("Địa điểm (nếu có)", "Location (optional)")}</span>
+          <input name="location" maxLength={200} defaultValue={v.location} className="field-input" placeholder={tr("VD: Tiệc cưới tại Hà Nội", "E.g. wedding party in Hanoi")} />
         </label>
         <label className="block">
-          <span className="field-label">Lời nhắn</span>
-          <textarea name="note" rows={3} maxLength={1000} defaultValue={v.note} className="field-input resize-y" placeholder="Concept, số người, ngân sách dự kiến…" />
+          <span className="field-label">{tr("Lời nhắn", "Message")}</span>
+          <textarea name="note" rows={3} maxLength={1000} defaultValue={v.note} className="field-input resize-y" placeholder={tr("Concept, số người, ngân sách dự kiến…", "Concept, number of people, expected budget…")} />
         </label>
         <button type="submit" disabled={pending || !date} className="btn-primary w-full justify-center disabled:opacity-50">
-          {pending ? "Đang gửi…" : "Gửi yêu cầu đặt lịch"}
+          {pending ? tr("Đang gửi…", "Sending…") : tr("Gửi yêu cầu đặt lịch", "Send booking request")}
         </button>
-        <p className="text-xs text-stone-500">Đây là yêu cầu, chưa phải lịch đã chốt. Studio sẽ liên hệ để xác nhận giá và giờ.</p>
+        <p className="text-xs text-stone-500">{tr("Đây là yêu cầu, chưa phải lịch đã chốt. Studio sẽ liên hệ để xác nhận giá và giờ.", "This is a request, not a confirmed booking. The studio will contact you to confirm the price and time.")}</p>
       </form>
     </div>
   );

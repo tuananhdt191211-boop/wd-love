@@ -20,11 +20,11 @@ export type ContractItem = { name: string; details?: string; qty: number; priceV
 export type PaymentPlanRow = { id?: string; label: string; amountVnd: number; dueDate?: string };
 
 export type ContractStatusKey = "DRAFT" | "SENT" | "SIGNED" | "CANCELLED";
-export const CONTRACT_STATUS: Record<ContractStatusKey, { label: string; chip: string }> = {
-  DRAFT: { label: "Nháp", chip: "bg-stone-100 text-stone-700" },
-  SENT: { label: "Chờ khách ký", chip: "bg-amber-100 text-amber-800" },
-  SIGNED: { label: "Đã ký", chip: "bg-emerald-100 text-emerald-700" },
-  CANCELLED: { label: "Đã hủy", chip: "bg-rose-100 text-rose-700" },
+export const CONTRACT_STATUS: Record<ContractStatusKey, { label: string; en: string; chip: string }> = {
+  DRAFT: { label: "Nháp", en: "Draft", chip: "bg-stone-100 text-stone-700" },
+  SENT: { label: "Chờ khách ký", en: "Awaiting signature", chip: "bg-amber-100 text-amber-800" },
+  SIGNED: { label: "Đã ký", en: "Signed", chip: "bg-emerald-100 text-emerald-700" },
+  CANCELLED: { label: "Đã hủy", en: "Cancelled", chip: "bg-rose-100 text-rose-700" },
 };
 
 export const subtotalOf = (items: ContractItem[]) => items.reduce((s, i) => s + Math.max(0, Math.round(i.qty)) * Math.max(0, Math.round(i.priceVnd)), 0);
@@ -42,10 +42,10 @@ export function readItems(v: unknown): ContractItem[] {
 
 /** Mẫu chia đợt thanh toán: phần trăm trên tổng, đợt cuối nhận phần lẻ */
 export const PAYMENT_PRESETS = [
-  { key: "30-70", label: "Cọc 30%", rows: [["Đặt cọc giữ lịch", 30], ["Thanh toán còn lại khi giao sản phẩm", 70]] },
-  { key: "50-50", label: "Cọc 50%", rows: [["Đặt cọc giữ lịch", 50], ["Thanh toán còn lại khi giao sản phẩm", 50]] },
-  { key: "30-40-30", label: "3 đợt 30/40/30", rows: [["Đặt cọc giữ lịch", 30], ["Thanh toán ngày làm việc", 40], ["Tất toán khi giao sản phẩm", 30]] },
-  { key: "100", label: "Trả 1 lần", rows: [["Thanh toán toàn bộ", 100]] },
+  { key: "30-70", label: "Cọc 30%", en: "30% deposit", rows: [["Đặt cọc giữ lịch", 30], ["Thanh toán còn lại khi giao sản phẩm", 70]] },
+  { key: "50-50", label: "Cọc 50%", en: "50% deposit", rows: [["Đặt cọc giữ lịch", 50], ["Thanh toán còn lại khi giao sản phẩm", 50]] },
+  { key: "30-40-30", label: "3 đợt 30/40/30", en: "3 parts 30/40/30", rows: [["Đặt cọc giữ lịch", 30], ["Thanh toán ngày làm việc", 40], ["Tất toán khi giao sản phẩm", 30]] },
+  { key: "100", label: "Trả 1 lần", en: "Pay in full", rows: [["Thanh toán toàn bộ", 100]] },
 ] as const;
 
 /** Chia tổng theo phần trăm, làm tròn nghìn đồng, đợt cuối nhận phần còn lại để tổng luôn khớp */

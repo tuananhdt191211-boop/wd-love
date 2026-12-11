@@ -1,3 +1,5 @@
+import { msgIn } from "@/lib/site-messages";
+import { getSiteLang } from "@/lib/site-lang-server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/dal";
 import { ACCESS_ALBUM_SELECT, albumAccess } from "@/lib/studio-access";
@@ -19,13 +21,14 @@ export type StudioCommentDTO = {
  * (ẩn bình luận gốc thì các phản hồi của nó cũng ẩn theo). Trả danh sách phẳng, giao diện tự gom phản hồi.
  */
 export async function GET(_request: Request, context: RouteContext<"/api/studio/media/[itemId]/comments">) {
+  const lang = await getSiteLang();
   const { itemId } = await context.params;
   const media = await db.studioMedia.findUnique({ where: { id: itemId }, select: { album: { select: ACCESS_ALBUM_SELECT } } });
-  if (!media) return Response.json({ error: "Không tìm thấy" }, { status: 404 });
+  if (!media) return Response.json({ error: msgIn(lang, "Không tìm thấy") }, { status: 404 });
 
   const user = await getCurrentUser();
   const { canView, isOwner } = await albumAccess(media.album, user?.id ?? null);
-  if (!canView) return Response.json({ error: "Không có quyền" }, { status: 403 });
+  if (!canView) return Response.json({ error: msgIn(lang, "Không có quyền") }, { status: 403 });
   const canModerate = isOwner || user?.role === "ADMIN";
 
   const rows = await db.studioComment.findMany({
@@ -53,7 +56,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/studio/
     createdAt: c.createdAt.toISOString(),
     hidden: !!c.hiddenAt,
     author: {
-      name: c.user.creatorProfile?.displayName ?? c.user.name ?? "Thành viên",
+      name: c.user.creatorProfile?.displayName ?? c.user.name ?? (lang === "en" ? "Member" : "Thành viên"),
       username: c.user.creatorProfile?.isPublic ? c.user.creatorProfile.username : null,
       avatar: commenterAvatar(c.user),
     },

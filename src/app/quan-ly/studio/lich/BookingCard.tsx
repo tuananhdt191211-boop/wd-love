@@ -28,7 +28,8 @@ export type BookingRow = {
 };
 
 /** Một lịch trong danh sách: trạng thái, giờ, khách, tiền, liên hệ nhanh và các nút */
-export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; showDate?: boolean; studio: string }) {
+export function BookingCard({ b, showDate = false, studio, lang = "vi" }: { b: BookingRow; showDate?: boolean; studio: string; lang?: "vi" | "en" }) {
+  const t = (vi: string, en: string) => (lang === "en" ? en : vi);
   const st = STATUS_META[b.status];
   const phone = b.clientPhone?.replace(/[^\d+]/g, "");
   const past = b.endAt < new Date();
@@ -38,15 +39,15 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
     <li className={`rounded-2xl border bg-white p-4 ${b.isBlock ? "border-dashed border-stone-300 bg-stone-50" : "border-stone-200"} ${b.status === "CANCELLED" ? "opacity-60" : ""}`}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {b.isBlock ? (
-          <span className="rounded-full bg-stone-800 px-2.5 py-0.5 font-semibold text-white"><Icon name="ban" /> Bận riêng</span>
+          <span className="rounded-full bg-stone-800 px-2.5 py-0.5 font-semibold text-white"><Icon name="ban" /> {t("Bận riêng", "Busy")}</span>
         ) : (
-          <span className={`rounded-full px-2.5 py-0.5 font-semibold ${st.chip}`}>{st.label}</span>
+          <span className={`rounded-full px-2.5 py-0.5 font-semibold ${st.chip}`}>{t(st.label, st.en)}</span>
         )}
-        {b.fromGuest && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-700">Khách đặt qua web</span>}
-        {b.status === "REQUEST" && past && <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">Đã quá ngày</span>}
+        {b.fromGuest && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-700">{t("Khách đặt qua web", "Booked online")}</span>}
+        {b.status === "REQUEST" && past && <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">{t("Đã quá ngày", "Date passed")}</span>}
         <span className="font-semibold text-stone-700">
-          {showDate && `${formatDay(dayKey(b.startAt))} · `}
-          {rangeLabel(b)}
+          {showDate && `${formatDay(dayKey(b.startAt), lang)} · `}
+          {rangeLabel(b, lang)}
         </span>
       </div>
       <p className="mt-2 font-semibold text-stone-900">{b.title}</p>
@@ -77,25 +78,29 @@ export function BookingCard({ b, showDate = false, studio }: { b: BookingRow; sh
               {b.depositVnd != null && (
                 <span className={b.depositPaid ? "text-emerald-700" : "text-amber-700"}>
                   {" "}
-                  · cọc {formatVnd(b.depositVnd)} {b.depositPaid ? "✓ đã nhận" : "(chưa nhận)"}
+                  · {t("cọc", "deposit")} {formatVnd(b.depositVnd)} {b.depositPaid ? t("✓ đã nhận", "✓ received") : t("(chưa nhận)", "(not received)")}
                 </span>
               )}
             </p>
           )}
           {b.clientNote && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sky-900"><Icon name="comment" /> {b.clientNote}</p>}
-          {b.cancelReason && <p className="text-xs text-stone-500">Lý do hủy: {b.cancelReason}</p>}
+          {b.cancelReason && (
+            <p className="text-xs text-stone-500">
+              {t("Lý do hủy", "Cancel reason")}: {b.cancelReason}
+            </p>
+          )}
         </div>
       )}
       {b.note && <p className="mt-2 whitespace-pre-line rounded-lg bg-amber-50/60 px-3 py-2 text-xs text-stone-700"><Icon name="edit" /> {b.note}</p>}
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
-        <BookingActions id={b.id} status={b.status} isBlock={b.isBlock} deposit={!b.isBlock && b.depositVnd ? { paid: b.depositPaid } : null} message={b.isBlock ? null : confirmMessage(b, studio)} />
+        <BookingActions id={b.id} status={b.status} isBlock={b.isBlock} deposit={!b.isBlock && b.depositVnd ? { paid: b.depositPaid } : null} message={b.isBlock ? null : confirmMessage(b, studio, lang)} />
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
           <Link href={`/quan-ly/studio/lich/${b.id}`} className="text-stone-600 hover:text-stone-900">
-            Sửa
+            {t("Sửa", "Edit")}
           </Link>
           {!b.isBlock && (b.contract || b.status !== "CANCELLED") && (
             <Link href={b.contract ? `/quan-ly/studio/hop-dong/${b.contract.id}` : `/quan-ly/studio/hop-dong/moi?lich=${b.id}`} className="text-violet-700 hover:text-violet-900">
-              <Icon name="contract" /> {b.contract ? "Hợp đồng" : "Lập hợp đồng"}
+              <Icon name="contract" /> {b.contract ? t("Hợp đồng", "Contract") : t("Lập hợp đồng", "Draft contract")}
             </Link>
           )}
           {!b.isBlock && b.status !== "CANCELLED" && (

@@ -6,11 +6,12 @@ import { db } from "@/lib/db";
 import { dayKey, STATUS_META, timeOf } from "@/lib/booking";
 import { isCreatorRole, SPECIALTIES_BY_ROLE } from "@/lib/studio-tags";
 import { BookingForm } from "../BookingForm";
+import { getTr } from "@/lib/site-lang-server";
 
 export const metadata: Metadata = { title: "Sửa lịch" };
 
 export default async function EditBookingPage({ params }: PageProps<"/quan-ly/studio/lich/[id]">) {
-  const [{ id }, user] = await Promise.all([params, requireUser()]);
+  const [{ id }, user, t] = await Promise.all([params, requireUser(), getTr()]);
   // Chỉ lịch thuộc Studio của chính người này
   const b = await db.studioBooking.findFirst({ where: { id, profile: { userId: user.id } }, include: { profile: { select: { role: true } } } });
   if (!b || !isCreatorRole(b.profile.role)) notFound();
@@ -21,16 +22,20 @@ export default async function EditBookingPage({ params }: PageProps<"/quan-ly/st
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={back} className="text-sm font-semibold text-stone-500 hover:text-stone-900">
-        ← Lịch làm việc
+        ← {t("Lịch làm việc", "Calendar")}
       </Link>
       <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-bold">
-        {b.isBlock ? "Sửa khoảng bận" : "Sửa lịch"}
-        {!b.isBlock && <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_META[b.status].chip}`}>{STATUS_META[b.status].label}</span>}
+        {b.isBlock ? t("Sửa khoảng bận", "Edit busy time") : t("Sửa lịch", "Edit booking")}
+        {!b.isBlock && <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_META[b.status].chip}`}>{t(STATUS_META[b.status].label, STATUS_META[b.status].en)}</span>}
       </h1>
-      {b.status === "REQUEST" && <p className="mt-2 text-sm text-stone-500">Chỉnh giờ, giá sau khi đã trao đổi với khách, rồi quay lại lịch và bấm Xác nhận.</p>}
+      {b.status === "REQUEST" && (
+        <p className="mt-2 text-sm text-stone-500">
+          {t("Chỉnh giờ, giá sau khi đã trao đổi với khách, rồi quay lại lịch và bấm Xác nhận.", "Adjust the time and price after talking to the client, then go back to the calendar and tap Confirm.")}
+        </p>
+      )}
       <div className="card mt-6">
         <BookingForm
-          services={SPECIALTIES_BY_ROLE[b.profile.role].map((s) => s.label)}
+          services={SPECIALTIES_BY_ROLE[b.profile.role].map((s) => ({ vi: s.label, en: s.en }))}
           initial={{
             id: b.id,
             isBlock: b.isBlock,

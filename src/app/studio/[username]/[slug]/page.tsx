@@ -20,8 +20,9 @@ import { AlbumAppButton } from "@/components/studio/AlbumAppButton";
 import { albumAppIconUrl, albumAppManifestUrl } from "@/lib/album-app";
 import { ViewBeacon } from "@/components/studio/ViewBeacon";
 import { siteUrl } from "@/lib/site";
-import { ROLE_LABEL, studioMediaUrl } from "@/lib/studio-tags";
+import { ROLE_LABEL, ROLE_LABEL_EN, studioMediaUrl } from "@/lib/studio-tags";
 import { Icon } from "@/components/MenuIcon";
+import { T } from "@/components/T";
 
 // Mỗi album có đường dẫn riêng nên không prerender được; dữ liệu album và ảnh đã được cache.
 export const instant = false;
@@ -87,10 +88,19 @@ async function Gallery({ album }: { album: Album }) {
           className="mx-auto mb-8 flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70"
         >
           <p className="text-sm text-stone-700">
-            <b>Tải ảnh gốc chất lượng cao</b>
-            <span className="block text-xs text-stone-500">Chuyển khoản VietQR, mở khóa tự động trên trình duyệt này sau khi tiền về.</span>
+            <b>
+              <T vi="Tải ảnh gốc chất lượng cao" en="Download high-quality originals" />
+            </b>
+            <span className="block text-xs text-stone-500">
+              <T
+                vi="Chuyển khoản VietQR, mở khóa tự động trên trình duyệt này sau khi tiền về."
+                en="Pay by VietQR transfer; this browser unlocks automatically once the money arrives."
+              />
+            </span>
           </p>
-          <button className="btn-primary px-5 py-2 text-sm">Mở khóa · {formatVnd(album.unlockPriceVnd!)}</button>
+          <button className="btn-primary px-5 py-2 text-sm">
+            <T vi="Mở khóa" en="Unlock" /> · {formatVnd(album.unlockPriceVnd!)}
+          </button>
         </form>
       )}
       <AlbumVideos videos={videos} />
@@ -102,7 +112,7 @@ async function Gallery({ album }: { album: Album }) {
         canLike={album.visibility !== "PRIVATE"}
         proofingAlbumId={album.allowProofing && album.visibility !== "PRIVATE" ? album.id : undefined}
         pickLimit={album.pickLimit}
-        emptyText={videos.length ? "Album chưa có ảnh." : "Album chưa có ảnh nào."}
+        emptyText={<T vi="Album chưa có ảnh nào." en="No photos in this album yet." />}
       />
     </>
   );
@@ -131,40 +141,49 @@ async function AlbumStats({ albumId }: { albumId: string }) {
   const st = await getAlbumStats(albumId);
   return (
     <>
-      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} nổi bật tuần</span>}
-      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} lượt xem</span>}
+      {st.rank && <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-400 px-3 py-1 text-white"><Icon name="trend" /> #{st.rank} <T vi="nổi bật tuần" en="this week" /></span>}
+      {st.views > 0 && <span className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200"><Icon name="eye" /> {st.views.toLocaleString("vi-VN")} <T vi="lượt xem" en="views" /></span>}
       {st.likes > 0 && (
         <span className="rounded-full bg-rose-50 px-3 py-1 text-rose-700 ring-1 ring-rose-100">
-          ♥ {st.likes.toLocaleString("vi-VN")} lượt thích{st.weekLikes > 0 ? ` · +${st.weekLikes} tuần này` : ""}
+          ♥ {st.likes.toLocaleString("vi-VN")} <T vi="lượt thích" en="likes" />
+          {st.weekLikes > 0 && <T vi={` · +${st.weekLikes} tuần này`} en={` · +${st.weekLikes} this week`} />}
         </span>
       )}
     </>
   );
 }
 
-const BADGE = { PUBLIC: null, PASSCODE: "Album khóa PIN", PRIVATE: "Riêng tư · chỉ bạn thấy" } as const;
+const BADGE = {
+  PUBLIC: null,
+  PASSCODE: { vi: "Album khóa PIN", en: "PIN-locked album" },
+  PRIVATE: { vi: "Riêng tư · chỉ bạn thấy", en: "Private · only you" },
+} as const;
 
 function AlbumHeader({ album }: { album: Album }) {
   const badge = BADGE[album.visibility];
   return (
     <header className="mb-8 text-center">
       <Link href={`/studio/${album.profile.username}`} className="album-app-hide text-sm font-semibold text-rose-600 hover:underline">
-        ← {album.profile.displayName} · {ROLE_LABEL[album.profile.role]}
+        ← {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />
       </Link>
       <p className="album-app-only text-sm font-semibold text-rose-600">
-        {album.profile.displayName} · {ROLE_LABEL[album.profile.role]}
+        {album.profile.displayName} · <T vi={ROLE_LABEL[album.profile.role]} en={ROLE_LABEL_EN[album.profile.role]} />
       </p>
       <h1 className="mt-3 text-3xl font-bold text-stone-900 sm:text-4xl">{album.title}</h1>
       {album.description && <p className="mx-auto mt-3 max-w-2xl whitespace-pre-line text-stone-600">{album.description}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-        {badge && <span className="rounded-full bg-stone-800 px-3 py-1 text-white">{badge}</span>}
+        {badge && (
+          <span className="rounded-full bg-stone-800 px-3 py-1 text-white">
+            <T vi={badge.vi} en={badge.en} />
+          </span>
+        )}
         {album.visibility === "PUBLIC" && (
           <Suspense fallback={null}>
             <AlbumStats albumId={album.id} />
           </Suspense>
         )}
         <AlbumAppButton icon={albumAppIconUrl(album.id, 192)} studio={album.profile.displayName} />
-        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> Được tải bản gốc</span>}
+        {album.allowDownload && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800"><Icon name="download" /> <T vi="Được tải bản gốc" en="Originals downloadable" /></span>}
         {album.profile.contactZalo && (
           <a
             href={zaloLink(album.profile.contactZalo)}
@@ -172,7 +191,7 @@ function AlbumHeader({ album }: { album: Album }) {
             rel="noopener noreferrer"
             className="rounded-full bg-white px-3 py-1 text-stone-700 ring-1 ring-stone-200 hover:text-stone-900"
           >
-            <Icon name="comment" /> Liên hệ Zalo
+            <Icon name="comment" /> <T vi="Liên hệ Zalo" en="Contact on Zalo" />
           </a>
         )}
       </div>

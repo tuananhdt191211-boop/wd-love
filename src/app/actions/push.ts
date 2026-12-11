@@ -6,6 +6,9 @@ import { requireUser } from "@/lib/dal";
 import { notify } from "@/lib/push";
 import { PUSH_TYPES, isPushType } from "@/lib/push-types";
 import { hit } from "@/lib/rate-limit";
+import type { SiteLang } from "@/lib/site-lang";
+import { getSiteLang } from "@/lib/site-lang-server";
+import { stateIn } from "@/lib/site-messages";
 
 /** Bật / tắt một loại thông báo cho mọi thiết bị của tài khoản */
 export async function setPushType(type: string, on: boolean) {
@@ -21,6 +24,12 @@ export async function setPushType(type: string, on: boolean) {
 
 /** Gửi thử một thông báo tới mọi thiết bị của mình */
 export async function sendTestPush() {
+  const lang = await getSiteLang();
+  const r = await sendTestPushIn(lang);
+  return stateIn(lang, r);
+}
+
+async function sendTestPushIn(lang: SiteLang) {
   const user = await requireUser();
   if (!hit(`push-test:${user.id}`, 5, 10 * 60_000)) return { ok: false, error: "Bạn gửi thử nhiều quá, chờ vài phút nhé" };
   const count = await db.pushSubscription.count({ where: { userId: user.id } });
@@ -29,7 +38,12 @@ export async function sendTestPush() {
   const me = await db.user.findUnique({ where: { id: user.id }, select: { pushOff: true } });
   const type = PUSH_TYPES.find((t) => !me?.pushOff.includes(t.key))?.key;
   if (!type) return { ok: false, error: "Bạn đang tắt mọi loại thông báo" };
-  await notify([user.id], type, { title: "🔔 Thông báo đã hoạt động", body: "Bạn sẽ nhận tin như thế này kể cả khi đã đóng app.", url: "/quan-ly/tai-khoan#thong-bao", tag: "test" });
+  await notify([user.id], type, {
+    title: lang === "en" ? "🔔 Notifications are working" : "🔔 Thông báo đã hoạt động",
+    body: lang === "en" ? "You will get alerts like this even when the app is closed." : "Bạn sẽ nhận tin như thế này kể cả khi đã đóng app.",
+    url: "/quan-ly/tai-khoan#thong-bao",
+    tag: "test",
+  });
   return { ok: true };
 }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { addDays, dayKey, googleCalendarUrl, dayStart, daysOf, dayState, formatDay, formatVnd, isDayKey, isMonthKey, loadByDay, monthGrid, monthLabel, shiftMonth, STATUS_META, timeOf, WEEKDAYS } from "@/lib/booking";
+import { addDays, dayKey, googleCalendarUrl, dayStart, daysOf, dayState, formatDay, formatVnd, isDayKey, isMonthKey, loadByDay, monthGrid, monthLabel, shiftMonth, STATUS_META, timeOf, WEEKDAYS, WEEKDAYS_EN } from "@/lib/booking";
 import { isCreatorRole, SPECIALTIES_BY_ROLE } from "@/lib/studio-tags";
 import { BookingCard, type BookingRow } from "./BookingCard";
 import { BookingForm } from "./BookingForm";
@@ -12,6 +12,7 @@ import { BookingSettings } from "./BookingSettings";
 import { CalendarSync, PhoneCalendarButton } from "./PhoneCalendar";
 import { siteUrl } from "@/lib/site";
 import { Icon } from "@/components/MenuIcon";
+import { getTr } from "@/lib/site-lang-server";
 
 export const metadata: Metadata = { title: "Lịch làm việc" };
 
@@ -48,7 +49,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 export default async function BookingCalendarPage({ searchParams }: PageProps<"/quan-ly/studio/lich">) {
-  const [user, sp] = await Promise.all([requireUser(), searchParams]);
+  const [user, sp, t] = await Promise.all([requireUser(), searchParams, getTr()]);
   const profile = await db.creatorProfile.findUnique({
     where: { userId: user.id },
     select: {
@@ -133,7 +134,10 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
     .filter(([k, rows]) => rows.length && k.startsWith(month))
     .sort(([a], [b]) => a.localeCompare(b));
   const services = [...new Set([...profile.specialties, ...SPECIALTIES_BY_ROLE[profile.role].map((s) => s.value)])].map(
-    (v) => SPECIALTIES_BY_ROLE[profile.role].find((s) => s.value === v)?.label ?? v,
+    (v) => {
+      const s = SPECIALTIES_BY_ROLE[profile.role].find((x) => x.value === v);
+      return { vi: s?.label ?? v, en: s?.en ?? v };
+    },
   );
   const blank = {
     isBlock: false,
@@ -160,57 +164,70 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
           <Link href="/quan-ly/studio" className="text-sm font-semibold text-stone-500 hover:text-stone-900">
             ← Creator Studio
           </Link>
-          <h1 className="mt-2 text-3xl font-bold"><Icon name="calendar" /> Lịch làm việc</h1>
-          <p className="mt-1 text-sm text-stone-500">Lịch chụp, lịch vẽ, ngày bận và yêu cầu đặt lịch của khách. Lịch trùng giờ sẽ được cảnh báo.</p>
+          <h1 className="mt-2 text-3xl font-bold">
+            <Icon name="calendar" /> {t("Lịch làm việc", "Calendar")}
+          </h1>
+          <p className="mt-1 text-sm text-stone-500">
+            {t("Lịch chụp, lịch vẽ, ngày bận và yêu cầu đặt lịch của khách. Lịch trùng giờ sẽ được cảnh báo.", "Shoots, commissions, busy days and client booking requests. Overlaps are flagged.")}
+          </p>
         </div>
-        <AddButton className="btn-primary hidden px-5 py-2 text-sm lg:inline-flex">＋ Thêm lịch</AddButton>
+        <AddButton className="btn-primary hidden px-5 py-2 text-sm lg:inline-flex">
+          ＋ {t("Thêm lịch", "Add booking")}
+        </AddButton>
       </div>
 
       {requests.length > 0 && (
         <section className="rounded-3xl bg-amber-50/70 p-5 ring-1 ring-amber-200">
-          <h2 className="font-bold text-amber-900"><Icon name="bell" /> {requests.length} yêu cầu đặt lịch chờ bạn trả lời</h2>
-          <p className="mt-1 text-xs text-amber-800">Gọi hoặc nhắn Zalo cho khách để chốt giá và giờ, sửa lịch nếu cần, rồi bấm Xác nhận. Ngày chỉ hiện “Kín” với khách khác sau khi bạn xác nhận.</p>
+          <h2 className="font-bold text-amber-900">
+            <Icon name="bell" /> {requests.length} {t("yêu cầu đặt lịch chờ bạn trả lời", "booking requests waiting for you")}
+          </h2>
+          <p className="mt-1 text-xs text-amber-800">
+            {t(
+              "Gọi hoặc nhắn Zalo cho khách để chốt giá và giờ, sửa lịch nếu cần, rồi bấm Xác nhận. Ngày chỉ hiện “Kín” với khách khác sau khi bạn xác nhận.",
+              "Call or message the client on Zalo to agree on price and time, edit the booking if needed, then tap Confirm. The day only shows as full to others after you confirm.",
+            )}
+          </p>
           <ul className="mt-4 grid gap-3 lg:grid-cols-2">
             {requests.map((b) => (
-              <BookingCard key={b.id} b={b} showDate studio={studio} />
+              <BookingCard key={b.id} b={b} showDate studio={studio} lang={t.lang} />
             ))}
           </ul>
         </section>
       )}
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <Stat label={`Lịch ${monthLabel(month).toLowerCase()}`} value={String(earning.length)} />
-        <Stat label="Doanh thu dự kiến" value={formatVnd(revenue)} hint="Lịch đã xác nhận + đã xong" />
-        <Stat label="Cọc đã nhận" value={formatVnd(deposits)} />
-        <Stat label="Còn phải thu" value={formatVnd(Math.max(0, revenue - deposits))} />
+        <Stat label={t(`Lịch ${monthLabel(month).toLowerCase()}`, `Bookings in ${monthLabel(month, "en")}`)} value={String(earning.length)} />
+        <Stat label={t("Doanh thu dự kiến", "Expected revenue")} value={formatVnd(revenue)} hint={t("Lịch đã xác nhận + đã xong", "Confirmed + done")} />
+        <Stat label={t("Cọc đã nhận", "Deposits received")} value={formatVnd(deposits)} />
+        <Stat label={t("Còn phải thu", "Still to collect")} value={formatVnd(Math.max(0, revenue - deposits))} />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Lịch tháng */}
         <section className="card !p-4 sm:!p-5">
           <div className="flex items-center justify-between gap-2">
-            <Link href={href(shiftMonth(month, -1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label="Tháng trước">
+            <Link href={href(shiftMonth(month, -1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng trước", "Previous month")}>
               ‹
             </Link>
             <div className="text-center">
-              <p className="text-lg font-bold">{monthLabel(month)}</p>
+              <p className="text-lg font-bold">{monthLabel(month, t.lang)}</p>
               {month !== today.slice(0, 7) && (
                 <Link href={href(today.slice(0, 7), today)} scroll={false} className="text-xs font-semibold text-rose-600">
-                  Về hôm nay
+                  {t("Về hôm nay", "Today")}
                 </Link>
               )}
             </div>
-            <Link href={href(shiftMonth(month, 1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label="Tháng sau">
+            <Link href={href(shiftMonth(month, 1))} scroll={false} className="rounded-full px-3 py-1.5 text-lg hover:bg-stone-100" aria-label={t("Tháng sau", "Next month")}>
               ›
             </Link>
           </div>
           <div className="mt-3 flex justify-center">
             <div className="ui-seg text-sm">
               <Link href={href(month, selected, { list: false })} scroll={false} aria-current={list ? undefined : "page"}>
-                Lịch tháng
+                {t("Lịch tháng", "Month")}
               </Link>
               <Link href={href(month, selected, { list: true })} scroll={false} aria-current={list ? "page" : undefined}>
-                Danh sách
+                {t("Danh sách", "List")}
               </Link>
             </div>
           </div>
@@ -220,24 +237,24 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
                 {agenda.map(([k, rows]) => (
                   <li key={k}>
                     <Link href={href(month, k, { hash: "chi-tiet" })} className={`text-sm font-bold ${k === today ? "text-rose-600" : k < today ? "text-stone-400" : "text-stone-800"}`}>
-                      {formatDay(k)}
-                      {k === today && " · Hôm nay"}
+                      {formatDay(k, t.lang)}
+                      {k === today && ` · ${t("Hôm nay", "Today")}`}
                     </Link>
                     <ul className="mt-2 space-y-3">
                       {rows.map((b) => (
-                        <BookingCard key={b.id} b={b} studio={studio} />
+                        <BookingCard key={b.id} b={b} studio={studio} lang={t.lang} />
                       ))}
                     </ul>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="mt-6 text-center text-sm text-stone-500">Tháng này chưa có lịch nào.</p>
+              <p className="mt-6 text-center text-sm text-stone-500">{t("Tháng này chưa có lịch nào.", "No bookings this month.")}</p>
             )
           ) : (
             <>
               <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-stone-500">
-                {WEEKDAYS.map((w) => (
+                {(t.lang === "en" ? WEEKDAYS_EN : WEEKDAYS).map((w) => (
                   <span key={w}>{w}</span>
                 ))}
               </div>
@@ -265,7 +282,7 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
                           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${b.isBlock ? "bg-stone-700" : STATUS_META[b.status].dot}`} />
                           <span className="hidden truncate text-stone-700 sm:inline">
                             {!b.allDay && dayKey(b.startAt) === k && `${timeOf(b.startAt)} `}
-                            {b.isBlock ? "Bận" : (b.clientName ?? b.title)}
+                            {b.isBlock ? t("Bận", "Busy") : (b.clientName ?? b.title)}
                           </span>
                         </span>
                       ))}
@@ -277,14 +294,14 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
               <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-500">
                 {(["CONFIRMED", "REQUEST", "DONE"] as const).map((s) => (
                   <span key={s} className="flex items-center gap-1">
-                    <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} /> {STATUS_META[s].label}
+                    <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} /> {t(STATUS_META[s].label, STATUS_META[s].en)}
                   </span>
                 ))}
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-stone-700" /> Bận riêng
+                  <span className="h-2 w-2 rounded-full bg-stone-700" /> {t("Bận riêng", "Busy")}
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-3 rounded bg-rose-100" /> Ngày kín (đủ {profile.dailyCapacity} lịch)
+                  <span className="h-2 w-3 rounded bg-rose-100" /> {t(`Ngày kín (đủ ${profile.dailyCapacity} lịch)`, `Full day (${profile.dailyCapacity} bookings)`)}
                 </span>
               </p>
             </>
@@ -295,12 +312,15 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
         <aside className="space-y-4 lg:sticky lg:top-24">
           <section id="chi-tiet" className="card scroll-mt-24 !p-4 sm:!p-5">
             <h2 className="font-bold">
-              {formatDay(selected)}
-              {selected === today && <span className="ml-2 text-xs font-semibold text-rose-600">Hôm nay</span>}
+              {formatDay(selected, t.lang)}
+              {selected === today && <span className="ml-2 text-xs font-semibold text-rose-600">{t("Hôm nay", "Today")}</span>}
             </h2>
             {sp["da-luu"] && (
               <div className="mt-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200">
-                <p>✓ Đã lưu lịch{saved ? `: ${saved.title}` : "."}</p>
+                <p>
+                  ✓ {t("Đã lưu lịch", "Booking saved")}
+                  {saved ? `: ${saved.title}` : "."}
+                </p>
                 {saved && !profile.calendarToken && (
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                     <PhoneCalendarButton
@@ -313,24 +333,28 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
                     />
                   </div>
                 )}
-                {saved && profile.calendarToken && <p className="mt-1 text-xs text-emerald-700"><Icon name="phone" /> Đã đồng bộ: lịch này tự hiện trên điện thoại ở lần tải lại tới.</p>}
+                {saved && profile.calendarToken && (
+                  <p className="mt-1 text-xs text-emerald-700">
+                    <Icon name="phone" /> {t("Đã đồng bộ: lịch này tự hiện trên điện thoại ở lần tải lại tới.", "Synced: it will show on your phone at the next refresh.")}
+                  </p>
+                )}
               </div>
             )}
             {dayList.length ? (
               <ul className="mt-3 space-y-3">
                 {dayList.map((b) => (
-                  <BookingCard key={b.id} b={b} studio={studio} />
+                  <BookingCard key={b.id} b={b} studio={studio} lang={t.lang} />
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-stone-500">{selected < today ? "Không có lịch." : "Ngày trống."}</p>
+              <p className="mt-2 text-sm text-stone-500">{selected < today ? t("Không có lịch.", "No bookings.") : t("Ngày trống.", "Free day.")}</p>
             )}
           </section>
 
           {/* Mở sẵn khi ngày còn trống: chạm ngày là điền luôn */}
           <details id="them-lich" open={!dayList.length && selected >= today} className="card group scroll-mt-24 !p-4 sm:!p-5">
             <summary className="flex cursor-pointer list-none items-center justify-between font-bold">
-              ＋ Thêm lịch ngày {Number(selected.slice(8))}/{Number(selected.slice(5, 7))}
+              ＋ {t("Thêm lịch ngày", "Add booking on")} {t(`${Number(selected.slice(8))}/${Number(selected.slice(5, 7))}`, `${Number(selected.slice(5, 7))}/${Number(selected.slice(8))}`)}
               <span className="text-stone-400 transition group-open:rotate-45">＋</span>
             </summary>
             <div className="mt-4">
@@ -342,29 +366,33 @@ export default async function BookingCalendarPage({ searchParams }: PageProps<"/
 
       {upcoming.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold">Sắp tới (15 ngày)</h2>
+          <h2 className="text-lg font-bold">{t("Sắp tới (15 ngày)", "Coming up (15 days)")}</h2>
           <ul className="mt-3 grid gap-3 lg:grid-cols-2">
             {upcoming.map((b) => (
-              <BookingCard key={b.id} b={b} showDate studio={studio} />
+              <BookingCard key={b.id} b={b} showDate studio={studio} lang={t.lang} />
             ))}
           </ul>
         </section>
       )}
 
       <AddButton
-        label="Thêm lịch"
+        label={t("Thêm lịch", "Add booking")}
         className="above-tabbar fixed bottom-5 right-5 z-30 grid h-14 w-14 place-content-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-3xl text-white shadow-lg shadow-rose-500/30 lg:hidden"
       >
         ＋
       </AddButton>
 
       <section id="dong-bo" className="card max-w-2xl scroll-mt-24">
-        <h2 className="mb-3 font-bold"><Icon name="phone" /> Tự động đưa lịch vào điện thoại</h2>
+        <h2 className="mb-3 font-bold">
+          <Icon name="phone" /> {t("Tự động đưa lịch vào điện thoại", "Sync to your phone calendar")}
+        </h2>
         <CalendarSync initialToken={profile.calendarToken} siteUrl={siteUrl()} />
       </section>
 
       <section className="card max-w-2xl">
-        <h2 className="mb-4 font-bold"><Icon name="settings" /> Nhận đặt lịch qua trang Studio</h2>
+        <h2 className="mb-4 font-bold">
+          <Icon name="settings" /> {t("Nhận đặt lịch qua trang Studio", "Take bookings on your Studio page")}
+        </h2>
         <BookingSettings
           profileUrl={`/studio/${profile.username}#dat-lich`}
           initial={{
