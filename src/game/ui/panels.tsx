@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FURNITURE, FURNITURE_LIST, SELL_RATE } from "../data/furniture";
 import { INGREDIENTS } from "../data/ingredients";
 import { FEED_COST, STAFF_HIRE_COST, STAFF_ROLE_LABEL, levelDef } from "../data/levels";
@@ -9,13 +9,14 @@ import { THEME_LIST } from "../data/themes";
 import type { CookSlotView, DailyReward, FurnitureKind, HatStyle, InventoryItem, Outfit, PlacedItem, PlayerView, RecipeDef, ShirtStyle, StaffRole, StaffView } from "../data/types";
 import { layoutCost, menuLimit, missingFor, type Owned, type Pantry } from "../engine/rules";
 import { duration, fmt } from "./api";
-import { EnergyBar, Sheet } from "./Hud";
-import { BoxIcon, CoinIcon, DishIcon, IngDot, RotateIcon } from "./icons";
+import { btnBig, btnBuy, btnCoral, btnGo, btnPlain, card, cardHot, chip, pastel, sectionTitle } from "./cozy";
+import { CoinIcon, DishIllustration, FurnitureIllustration, IngredientIllustration } from "./GameIcons";
+import { EnergyBar, Modal, Sheet } from "./Hud";
+import { BoxIcon, RotateIcon } from "./icons";
 
-const btn = "inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-40";
-const primary = `${btn} bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow`;
-const soft = `${btn} bg-amber-100 text-amber-900 hover:bg-amber-200`;
-const ghost = `${btn} bg-stone-100 text-stone-700 hover:bg-stone-200`;
+const primary = btnGo;
+const soft = btnPlain;
+const ghost = btnPlain;
 
 function Price({ n, sign = "" }: { n: number; sign?: string }) {
   return (
@@ -28,7 +29,7 @@ function Price({ n, sign = "" }: { n: number; sign?: string }) {
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-stone-500 first:mt-0">{children}</h3>;
+  return <h3 className={sectionTitle}>{children}</h3>;
 }
 
 /* ───────── Thực đơn & Bếp ───────── */
@@ -71,7 +72,7 @@ export function MenuPanel(props: {
           const r = slot ? RECIPES[slot.recipeId] : undefined;
           const ready = slot && (slot.status === "READY" || slot.finishAt <= props.now);
           return (
-            <li key={s.uid} className="rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-100">
+            <li key={s.uid} className={`${slot ? cardHot : card} p-3`}>
               <div className="flex items-center gap-2">
                 <p className="flex-1 text-sm font-black text-stone-800">
                   Bếp {i + 1} <span className="font-semibold text-stone-500">· {def.name}</span>
@@ -84,15 +85,15 @@ export function MenuPanel(props: {
               </div>
               {slot && r && (
                 <div className="mt-2 flex items-center gap-3">
-                  <DishIcon {...r} />
+                  <DishIllustration id={r.id} className="gm-float size-14 drop-shadow-[0_3px_2px_rgba(63,46,33,.25)]" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-stone-800">{r.name}</p>
                     {ready ? (
                       <p className="text-xs font-bold text-emerald-600">Đã chín · đầu bếp sẽ bưng ra quầy</p>
                     ) : (
                       <>
-                        <span className="mt-1 block h-2 overflow-hidden rounded-full bg-stone-200">
-                          <span className="block h-full bg-amber-500" style={{ width: `${Math.min(100, ((props.now - slot.startedAt) / Math.max(1, slot.finishAt - slot.startedAt)) * 100)}%` }} />
+                        <span className="mt-1 block h-2.5 overflow-hidden rounded-full border border-[#3f2e21]/25 bg-stone-200">
+                          <span className="block h-full rounded-full bg-gradient-to-b from-amber-300 to-orange-500" style={{ width: `${Math.min(100, ((props.now - slot.startedAt) / Math.max(1, slot.finishAt - slot.startedAt)) * 100)}%` }} />
                         </span>
                         <p className="mt-0.5 text-xs font-semibold text-stone-500">Còn {duration(Math.max(0, (slot.finishAt - props.now) / 1000))}</p>
                       </>
@@ -106,17 +107,17 @@ export function MenuPanel(props: {
                 </div>
               )}
               {!slot && open === s.uid && (
-                <ul className="mt-2 space-y-1.5">
+                <ul className="mt-2 grid grid-cols-2 gap-2">
                   {cookList.map((rc) => {
                     const missing = missingFor(props.pantry, rc.ingredientsReq);
                     return (
                       <RecipeRow key={rc.id} r={rc} speed={def.cookSpeed ?? 1} inMenu={menu.includes(rc.id)} cooked={props.mastery[rc.id] ?? 0} pantry={props.pantry}>
                         {missing.length ? (
-                          <button type="button" className={soft} onClick={props.onGoPantry}>
+                          <button type="button" className={`${btnBuy} ${btnBig}`} onClick={props.onGoPantry}>
                             Thiếu đồ
                           </button>
                         ) : (
-                          <button type="button" className={primary} disabled={props.busy || props.coins < rc.costCoins} onClick={() => props.onCook(s.uid, rc.id)}>
+                          <button type="button" className={`${btnGo} ${btnBig}`} disabled={props.busy || props.coins < rc.costCoins} onClick={() => props.onCook(s.uid, rc.id)}>
                             Nấu <Price n={rc.costCoins} sign="-" />
                           </button>
                         )}
@@ -137,8 +138,8 @@ export function MenuPanel(props: {
             const r = RECIPES[p.recipeId];
             if (!r) return null;
             return (
-              <li key={p.recipeId} className="flex items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-stone-100">
-                <DishIcon {...r} className="size-8" />
+              <li key={p.recipeId} className={`${card} flex items-center gap-2 p-2`}>
+                <DishIllustration id={r.id} className="size-11" />
                 <p className="flex-1 text-sm font-bold text-stone-800">
                   {r.name} <span className="text-stone-500">· còn {p.left} suất</span>
                   {!menu.includes(r.id) && <span className="block text-[11px] font-semibold text-rose-600">Chưa có trong thực đơn, khách sẽ không gọi</span>}
@@ -164,17 +165,17 @@ export function MenuPanel(props: {
       <SectionTitle>
         Thực đơn hôm nay ({menu.length}/{max})
       </SectionTitle>
-      <ul className="space-y-1.5">
+      <ul className="grid grid-cols-2 gap-2">
         {RECIPE_LIST.map((r) => {
           const locked = r.unlockLevel > props.level;
           const on = menu.includes(r.id);
           return (
             <RecipeRow key={r.id} r={r} speed={1} inMenu={on} locked={locked} cooked={props.mastery[r.id] ?? 0}>
               {locked ? (
-                <span className="text-xs font-bold text-stone-400">Cấp {r.unlockLevel}</span>
+                <span className="block rounded-xl bg-stone-200 py-2 text-center text-xs font-black text-stone-500">Mở ở cấp {r.unlockLevel}</span>
               ) : (
-                <button type="button" className={on ? primary : soft} onClick={() => toggle(r.id)} disabled={!on && menu.length >= max}>
-                  {on ? "Đang bán" : "Thêm"}
+                <button type="button" className={`${on ? btnCoral : btnPlain} ${btnBig}`} onClick={() => toggle(r.id)} disabled={!on && menu.length >= max}>
+                  {on ? "Bỏ khỏi menu" : "Thêm vào menu"}
                 </button>
               )}
             </RecipeRow>
@@ -182,11 +183,11 @@ export function MenuPanel(props: {
         })}
       </ul>
       {changed && (
-        <div className="sticky bottom-0 mt-3 flex justify-end gap-2 bg-white pt-2">
+        <div className="sticky bottom-0 -mx-3.5 mt-3 flex justify-end gap-2 border-t border-[#e7d5c0] bg-[#fffbf5] px-3.5 py-2">
           <button type="button" className={ghost} onClick={() => setMenu(props.menuIds)}>
             Hoàn tác
           </button>
-          <button type="button" className={primary} disabled={props.busy || !menu.length} onClick={() => props.onSaveMenu(menu)}>
+          <button type="button" className={`${btnGo} ${btnBig}`} disabled={props.busy || !menu.length} onClick={() => props.onSaveMenu(menu)}>
             Lưu thực đơn
           </button>
         </div>
@@ -195,44 +196,55 @@ export function MenuPanel(props: {
   );
 }
 
+/** Thẻ sưu tầm của món: nửa trên minh họa trên nền phấn + cấp món, nửa dưới nguyên liệu, giá và nút lớn */
 function RecipeRow(props: { r: RecipeDef; speed: number; inMenu: boolean; locked?: boolean; cooked: number; pantry?: Pantry; children: React.ReactNode }) {
   const { r, speed, inMenu, locked, cooked, pantry } = props;
   const lv = dishLevel(cooked);
   const next = dishNextIn(cooked);
   return (
-    <li className={`flex items-center gap-2 rounded-2xl p-2 ring-1 ${locked ? "bg-stone-50 opacity-60 ring-stone-100" : inMenu ? "bg-rose-50 ring-rose-100" : "bg-white ring-stone-100"}`}>
-      <DishIcon {...r} className="size-9 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-sm font-bold text-stone-800">
-          <span className="truncate">{r.name}</span>
-          {!locked && (
-            <span className="shrink-0 rounded-full bg-violet-100 px-1.5 text-[10px] font-black text-violet-700">Cấp {lv}</span>
-          )}
-        </p>
-        <p className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold text-stone-500">
-          <span>{duration(r.cookSeconds * speed)}</span>·<span>{r.servings} suất</span>·
-          <span className="inline-flex items-center gap-0.5">
-            {fmt(sellPrice(r, cooked))}
-            <CoinIcon className="size-3" />
-            /suất
+    <li
+      className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-[#fffbf5] ${locked ? "border-stone-200 opacity-60 grayscale" : inMenu ? "border-[#f9a8d4] shadow-[0_3px_0_#fbcfe8]" : "border-[#e7d5c0] shadow-[0_3px_0_#e7d5c0]"}`}
+    >
+      <div className="relative grid h-24 place-items-center border-b border-[#e7d5c0]" style={pastel(r.color)}>
+        <DishIllustration id={r.id} className="size-[5.2rem] drop-shadow-[0_3px_2px_rgba(63,46,33,.25)]" label={r.name} />
+        {!locked && (
+          <span className="absolute left-1.5 top-1.5 rounded-md border-b-2 border-violet-800 bg-gradient-to-b from-violet-400 to-violet-600 px-1.5 text-[10px] font-black leading-4 text-white">
+            Lv.{lv}
           </span>
-          {!locked && <span className="text-violet-600">· {lv >= MAX_DISH_LEVEL ? "cấp tối đa" : `${next} mẻ nữa lên cấp`}</span>}
+        )}
+        <span className="absolute right-1.5 top-1.5 rounded-full bg-stone-900/70 px-1.5 text-[10px] font-bold leading-4 text-white">{duration(r.cookSeconds * speed)}</span>
+        {inMenu && !locked && <span className="absolute bottom-1.5 left-1.5 rounded-full bg-rose-500 px-1.5 text-[9.5px] font-black leading-4 text-white">Đang bán</span>}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-2">
+        <p className="text-[13px] font-black leading-tight text-stone-800">{r.name}</p>
+        <p className="flex flex-wrap items-center gap-x-1 text-[11px] font-bold text-stone-600">
+          <span className="inline-flex items-center gap-0.5 text-amber-700">
+            {fmt(sellPrice(r, cooked))}
+            <CoinIcon className="size-3.5" />
+          </span>
+          /suất · {r.servings} suất
         </p>
-        <p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[10.5px] font-bold">
+        <ul className="flex flex-wrap gap-1">
           {Object.entries(r.ingredientsReq).map(([id, q]) => {
             const ing = INGREDIENTS[id];
             const have = pantry?.[id] ?? 0;
             const short = pantry && have < q;
             return (
-              <span key={id} className={`inline-flex items-center gap-0.5 ${short ? "text-rose-600" : "text-stone-500"}`}>
-                <IngDot color={ing?.color ?? "#ccc"} className="size-2.5" />
-                {ing?.name ?? id} {pantry ? `${have}/${q}` : `×${q}`}
-              </span>
+              <li
+                key={id}
+                title={ing?.name ?? id}
+                className={`inline-flex items-center gap-0.5 rounded-full py-px pl-px pr-1.5 text-[10px] font-black ring-1 ${short ? "bg-rose-50 text-rose-600 ring-rose-200" : "bg-white text-stone-600 ring-[#e7d5c0]"}`}
+              >
+                <IngredientIllustration id={id} className="size-[1.15rem]" />
+                <span className="max-w-[4.5rem] truncate">{ing?.name ?? id}</span>
+                {pantry ? `${have}/${q}` : `×${q}`}
+              </li>
             );
           })}
-        </p>
+        </ul>
+        {!locked && <p className="text-[10px] font-bold text-violet-600">{lv >= MAX_DISH_LEVEL ? "Cấp tối đa" : `${next} mẻ nữa lên Lv.${lv + 1}`}</p>}
+        <div className="mt-auto pt-1 [&>*]:w-full">{props.children}</div>
       </div>
-      {props.children}
     </li>
   );
 }
@@ -259,6 +271,17 @@ const KIND_LABEL: Record<FurnitureKind, string> = {
   decor: "Trang trí",
 };
 
+/** Chip công dụng trên thẻ đồ: điểm đẹp, kiên nhẫn của khách, hồi sức, nấu nhanh, sức chứa quầy */
+function buffs(f: (typeof FURNITURE_LIST)[number]) {
+  const out: string[] = [];
+  if (f.decorBonus) out.push(`+${f.decorBonus} Điểm đẹp`);
+  if (f.patienceBonus) out.push(`+${f.patienceBonus}s Kiên nhẫn`);
+  if (f.restEnergy) out.push(`+${f.restEnergy} Hồi sức`);
+  if (f.cookSpeed && f.cookSpeed < 1) out.push(`Nấu nhanh ${Math.round((1 - f.cookSpeed) * 100)}%`);
+  if (f.capacity && f.capacity > 1) out.push(`Bày ${f.capacity} món`);
+  return out;
+}
+
 export function BuildPanel(props: {
   draft: Draft;
   prev: Owned;
@@ -269,9 +292,6 @@ export function BuildPanel(props: {
   onBuy: (itemId: string) => void;
   onPlace: (uid: string) => void;
   onTheme: (kind: "floor" | "wall" | "both", id: string) => void;
-  onRotate: () => void;
-  onStore: () => void;
-  onSell: () => void;
   onDeselect: () => void;
   onSave: () => void;
   onCancel: () => void;
@@ -282,36 +302,23 @@ export function BuildPanel(props: {
   const after = props.coins + cost.delta;
   const sel = draft.selected ? draft.layout.find((i) => i.uid === draft.selected) : null;
   const selDef = sel ? FURNITURE[sel.itemId] : null;
-  const isNew = sel ? !props.prev.layout.some((i) => i.uid === sel.uid) && !props.prev.inventory.some((i) => i.uid === sel.uid) : false;
   const kinds = Object.keys(KIND_LABEL) as FurnitureKind[];
 
   return (
-    <section className="absolute inset-x-0 bottom-0 z-30 flex max-h-[46dvh] flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-amber-900/10 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-h-[calc(100dvh-7rem)] sm:w-[400px] sm:rounded-3xl">
+    <section className="gm-sheet absolute inset-x-0 bottom-0 z-30 flex max-h-[46dvh] flex-col rounded-t-3xl border-x border-t-[3px] border-[#e7d5c0] bg-[#fffbf5] shadow-[0_-10px_30px_rgba(63,46,33,.25)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-h-[calc(100dvh-7rem)] sm:w-[420px] sm:rounded-3xl sm:border-[3px]">
       {sel && selDef ? (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-amber-100 px-3 py-2">
-          <p className="min-w-0 flex-1 basis-full truncate text-sm font-black text-stone-800 sm:basis-auto">
+        <div className="gm-wood-light flex flex-wrap items-center gap-1.5 rounded-t-[1.3rem] border-b-2 border-[#e7d5c0] px-3 py-2">
+          <FurnitureIllustration def={selDef} className="size-10" />
+          <p className="min-w-0 flex-1 truncate text-sm font-black text-stone-800">
             {selDef.name}
-            <span className="block text-[11px] font-semibold text-stone-500">Kéo để di chuyển</span>
+            <span className="block text-[11px] font-semibold text-stone-500">Kéo để di chuyển · Xoay, cất kho, bán ở thanh nổi</span>
           </p>
-          <button type="button" className={soft} onClick={props.onRotate}>
-            <RotateIcon className="size-4" /> Xoay
-          </button>
-          {selDef.sellable && (
-            <>
-              <button type="button" className={soft} onClick={props.onStore}>
-                <BoxIcon className="size-4" /> Cất kho
-              </button>
-              <button type="button" className={ghost} onClick={props.onSell}>
-                {isNew ? "Huỷ mua" : <>Bán <Price n={Math.floor(selDef.price * SELL_RATE)} sign="+" /></>}
-              </button>
-            </>
-          )}
           <button type="button" className={ghost} onClick={props.onDeselect}>
             Xong
           </button>
         </div>
       ) : (
-        <div className="flex gap-1 border-b border-amber-100 px-3 py-2">
+        <div className="gm-wood-light flex gap-1 rounded-t-[1.3rem] border-b-2 border-[#e7d5c0] px-3 py-2">
           {(
             [
               ["shop", "Cửa hàng"],
@@ -319,7 +326,7 @@ export function BuildPanel(props: {
               ["theme", "Chủ đề"],
             ] as const
           ).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={`${btn} ${tab === id ? "bg-stone-800 text-white" : "bg-stone-100 text-stone-600"}`}>
+            <button key={id} type="button" onClick={() => setTab(id)} className={chip(tab === id)}>
               {label}
             </button>
           ))}
@@ -337,19 +344,32 @@ export function BuildPanel(props: {
                   {FURNITURE_LIST.filter((f) => f.kind === k && f.buyable).map((f) => {
                     const locked = f.unlockLevel > props.level;
                     return (
-                      <li key={f.id} className={`flex flex-col gap-1 rounded-2xl p-2 ring-1 ${locked ? "bg-stone-50 opacity-60 ring-stone-100" : "bg-amber-50 ring-amber-100"}`}>
-                        <span className="flex items-center gap-2">
-                          <span className="size-6 shrink-0 rounded-lg" style={{ background: `linear-gradient(135deg, ${f.colors.top}, ${f.colors.main})` }} />
-                          <span className="min-w-0 text-xs font-black leading-tight text-stone-800">{f.name}</span>
-                        </span>
-                        <span className="text-[10px] font-semibold leading-snug text-stone-500">{f.description}</span>
-                        {locked ? (
-                          <span className="text-[11px] font-bold text-stone-400">Mở ở cấp {f.unlockLevel}</span>
-                        ) : (
-                          <button type="button" className={primary} onClick={() => props.onBuy(f.id)}>
-                            Mua <Price n={f.price} />
-                          </button>
-                        )}
+                      <li key={f.id} className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 border-[#e7d5c0] bg-[#fffbf5] shadow-[0_3px_0_#e7d5c0] ${locked ? "opacity-60 grayscale" : ""}`}>
+                        <div className="relative grid h-24 place-items-center border-b border-[#e7d5c0]" style={pastel(f.colors.main)}>
+                          <FurnitureIllustration def={f} className="size-20" />
+                          {buffs(f).length > 0 && (
+                            <span className="absolute inset-x-1 bottom-1 flex flex-wrap justify-center gap-0.5">
+                              {buffs(f).map((b) => (
+                                <span key={b} className="rounded-full bg-white/95 px-1.5 text-[9.5px] font-black leading-4 text-emerald-700 ring-1 ring-emerald-200">
+                                  {b}
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-1 flex-col gap-1 p-2">
+                          <span className="text-xs font-black leading-tight text-stone-800">{f.name}</span>
+                          <span className="text-[10px] font-semibold leading-snug text-stone-500">{f.description}</span>
+                          <div className="mt-auto pt-1 [&>*]:w-full">
+                            {locked ? (
+                              <span className="block rounded-xl bg-stone-200 py-2 text-center text-[11px] font-black text-stone-500">Mở ở cấp {f.unlockLevel}</span>
+                            ) : (
+                              <button type="button" className={`${btnBuy} ${btnBig}`} onClick={() => props.onBuy(f.id)}>
+                                Mua <Price n={f.price} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </li>
                     );
                   })}
@@ -363,9 +383,10 @@ export function BuildPanel(props: {
                 const f = FURNITURE[i.itemId];
                 if (!f) return null;
                 return (
-                  <li key={i.uid} className="flex items-center gap-2 rounded-2xl bg-amber-50 p-2 ring-1 ring-amber-100">
+                  <li key={i.uid} className={`${card} flex items-center gap-2 p-2`}>
+                    <FurnitureIllustration def={f} className="size-10" />
                     <span className="min-w-0 flex-1 text-xs font-black text-stone-800">{f.name}</span>
-                    <button type="button" className={soft} onClick={() => props.onPlace(i.uid)}>
+                    <button type="button" className={btnGo} onClick={() => props.onPlace(i.uid)}>
                       Đặt
                     </button>
                   </li>
@@ -385,7 +406,7 @@ export function BuildPanel(props: {
                 const onWall = draft.wallTheme === t.id;
                 const onFloor = draft.floorTheme === t.id;
                 return (
-                  <li key={t.id} className={`rounded-2xl p-2.5 ring-2 ${onWall || onFloor ? "bg-rose-50 ring-rose-300" : "bg-white ring-stone-100"} ${locked ? "opacity-60" : ""}`}>
+                  <li key={t.id} className={`${onWall || onFloor ? cardHot : card} p-2.5 ${locked ? "opacity-60" : ""}`}>
                     <div className="flex items-center gap-2.5">
                       <span className="grid size-12 shrink-0 grid-rows-2 overflow-hidden rounded-xl ring-1 ring-black/10" aria-hidden>
                         <span className="grid grid-cols-2">
@@ -426,7 +447,7 @@ export function BuildPanel(props: {
         )}
       </div>
 
-      <footer className="space-y-2 border-t border-amber-100 px-3 py-2 pb-[max(env(safe-area-inset-bottom),0.6rem)]">
+      <footer className="space-y-2 border-t-2 border-[#e7d5c0] px-3 py-2 pb-[max(env(safe-area-inset-bottom),0.6rem)]">
         {props.errors.length > 0 && <p className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">{props.errors[0]}</p>}
         {!cost.ok && <p className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">{cost.errors[0]}</p>}
         <div className="flex items-center gap-2">
@@ -445,12 +466,59 @@ export function BuildPanel(props: {
           <button type="button" className={ghost} onClick={props.onCancel} disabled={props.busy}>
             Huỷ
           </button>
-          <button type="button" className={primary} onClick={props.onSave} disabled={props.busy || after < 0 || !cost.ok || props.errors.length > 0}>
+          <button type="button" className={`${btnGo} ${btnBig}`} onClick={props.onSave} disabled={props.busy || after < 0 || !cost.ok || props.errors.length > 0}>
             Lưu quán
           </button>
         </div>
       </footer>
     </section>
+  );
+}
+
+/** Thanh công cụ nổi cạnh đồ đang chọn (Xoay · Cất kho · Bán), bám theo vị trí trên canvas mỗi khung hình */
+export function BuildToolbar(props: { draft: Draft; prev: Owned | null; anchor: () => { x: number; y: number } | null; onRotate: () => void; onStore: () => void; onSell: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { anchor } = props;
+  useEffect(() => {
+    let raf = 0;
+    const loop = () => {
+      const el = ref.current;
+      const a = anchor();
+      if (el) {
+        if (a) {
+          el.style.visibility = "visible";
+          el.style.left = `${Math.max(90, Math.min(window.innerWidth - 90, a.x))}px`;
+          el.style.top = `${Math.max(96, a.y)}px`;
+        } else el.style.visibility = "hidden";
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  const sel = props.draft.layout.find((i) => i.uid === props.draft.selected);
+  const def = sel ? FURNITURE[sel.itemId] : null;
+  if (!sel || !def) return null;
+  const isNew = props.prev ? !props.prev.layout.some((i) => i.uid === sel.uid) && !props.prev.inventory.some((i) => i.uid === sel.uid) : false;
+  return (
+    <div ref={ref} className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-full" style={{ visibility: "hidden" }}>
+      <div className="gm-toolbar pointer-events-auto flex items-center gap-1 rounded-2xl border-2 border-[#e7d5c0] bg-[#fffbf5]/95 p-1 shadow-[0_6px_16px_rgba(63,46,33,.3)]">
+        <button type="button" className={btnGo} onClick={props.onRotate}>
+          <RotateIcon className="size-4" /> Xoay
+        </button>
+        {def.sellable && (
+          <>
+            <button type="button" className={btnPlain} onClick={props.onStore}>
+              <BoxIcon className="size-4" /> Cất kho
+            </button>
+            <button type="button" className={btnBuy} onClick={props.onSell}>
+              {isNew ? "Huỷ mua" : <>Bán <Price n={Math.floor(def.price * SELL_RATE)} sign="+" /></>}
+            </button>
+          </>
+        )}
+      </div>
+      <span className="mx-auto block size-0 border-x-8 border-t-8 border-x-transparent border-t-[#e7d5c0]" />
+    </div>
   );
 }
 
@@ -496,9 +564,9 @@ export function StaffPanel(props: {
           const e = Math.round(s.energy);
           const open = edit === s.id;
           return (
-            <li key={s.id} className={`rounded-2xl p-3 ring-1 ${props.focus === s.id ? "bg-rose-50 ring-rose-200" : "bg-amber-50 ring-amber-100"}`}>
+            <li key={s.id} className={`${props.focus === s.id ? cardHot : card} p-3`}>
               <div className="flex items-center gap-2">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full text-[11px] font-black text-white ring-2 ring-white" style={{ background: s.outfit.color }}>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full border-b-[3px] border-black/25 text-[11px] font-black text-white shadow ring-2 ring-white [text-shadow:0_1px_0_rgba(0,0,0,.3)]" style={{ background: s.outfit.color }}>
                   {s.name.slice(0, 2)}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -521,7 +589,7 @@ export function StaffPanel(props: {
                 <button type="button" className={soft} disabled={props.busy} onClick={() => props.onToggle(s.id)}>
                   {s.status === "RESTING" ? "Cho làm tiếp" : "Cho nghỉ"}
                 </button>
-                <button type="button" className={primary} disabled={props.busy || props.coins < FEED_COST || e >= 100} onClick={() => props.onFeed(s.id)}>
+                <button type="button" className={btnBuy} disabled={props.busy || props.coins < FEED_COST || e >= 100} onClick={() => props.onFeed(s.id)}>
                   Cho ăn <Price n={FEED_COST} sign="-" />
                 </button>
               </div>
@@ -537,10 +605,10 @@ export function StaffPanel(props: {
         <>
           <ul className="grid grid-cols-2 gap-2">
             {ROLES.map((r) => (
-              <li key={r} className="flex flex-col gap-1 rounded-2xl bg-white p-2 ring-1 ring-stone-100">
+              <li key={r} className={`${card} flex flex-col gap-1 p-2`}>
                 <span className="text-xs font-black text-stone-800">{STAFF_ROLE_LABEL[r]}</span>
                 <span className="text-[10.5px] font-semibold leading-snug text-stone-500">{ROLE_HINT[r]}</span>
-                <button type="button" className={soft} disabled={props.busy || props.coins < STAFF_HIRE_COST[r]} onClick={() => props.onHire(r)}>
+                <button type="button" className={`${btnBuy} mt-auto`} disabled={props.busy || props.coins < STAFF_HIRE_COST[r]} onClick={() => props.onHire(r)}>
                   Thuê <Price n={STAFF_HIRE_COST[r]} sign="-" />
                 </button>
               </li>
@@ -553,18 +621,18 @@ export function StaffPanel(props: {
             <>
               <div className="mb-2 flex flex-wrap gap-1">
                 {ROLES.map((r) => (
-                  <button key={r} type="button" onClick={() => setFriendRole(r)} className={`${btn} ${friendRole === r ? "bg-stone-800 text-white" : "bg-stone-100 text-stone-600"}`}>
+                  <button key={r} type="button" onClick={() => setFriendRole(r)} className={chip(friendRole === r)}>
                     {STAFF_ROLE_LABEL[r]}
                   </button>
                 ))}
               </div>
               <ul className="space-y-1.5">
                 {friends.map((f) => (
-                  <li key={f.userId} className="flex items-center gap-1.5 rounded-2xl bg-white p-2 ring-1 ring-stone-100">
+                  <li key={f.userId} className={`${card} flex items-center gap-1.5 p-2`}>
                     <p className="min-w-0 flex-1 truncate text-sm font-bold text-stone-800">
                       {f.owner} <span className="font-semibold text-stone-500">· {f.name}</span>
                     </p>
-                    <button type="button" className={soft} disabled={props.busy || props.coins < STAFF_HIRE_COST[friendRole]} onClick={() => props.onHire(friendRole, f.userId)}>
+                    <button type="button" className={btnCoral} disabled={props.busy || props.coins < STAFF_HIRE_COST[friendRole]} onClick={() => props.onHire(friendRole, f.userId)}>
                       Mời <Price n={STAFF_HIRE_COST[friendRole]} sign="-" />
                     </button>
                   </li>
@@ -596,9 +664,8 @@ function StaffEditor(props: {
   const { s } = props;
   const [o, setO] = useState<Outfit>(s.outfit);
   const changed = o.hat !== s.outfit.hat || o.shirt !== s.outfit.shirt || o.color !== s.outfit.color;
-  const chip = (on: boolean) => `${btn} ${on ? "bg-stone-800 text-white" : "bg-white text-stone-600 ring-1 ring-stone-200"}`;
   return (
-    <div className="mt-3 space-y-2 rounded-2xl bg-white p-2.5 ring-1 ring-amber-100">
+    <div className="mt-3 space-y-2 rounded-2xl border border-[#e7d5c0] bg-white p-2.5">
       <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">Vai trò</p>
       <div className="flex flex-wrap gap-1">
         {ROLES.map((r) => (
@@ -661,19 +728,19 @@ function StaffEditor(props: {
 
 export function GiftModal({ reward, onClose }: { reward: DailyReward; onClose: () => void }) {
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-stone-900/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-xs rounded-3xl bg-gradient-to-b from-rose-50 to-amber-50 p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose}>
+      <div className="text-center">
         <p className="text-xs font-black uppercase tracking-widest text-rose-500">Hộp quà hôm nay</p>
-        <div className="mx-auto mt-4 grid size-24 place-items-center rounded-full bg-white shadow-inner">
-          <CoinIcon className="size-14" />
+        <div className="mx-auto mt-4 grid size-28 place-items-center rounded-full bg-[radial-gradient(circle,#fff7d6,#fde68a_60%,#fbbf24)] shadow-[inset_0_-6px_0_rgba(180,83,9,.25),0_6px_16px_rgba(217,119,6,.35)]">
+          <CoinIcon className="gm-float size-16" />
         </div>
-        <p className="mt-4 text-3xl font-black text-stone-800">+{fmt(reward.coins)} vàng</p>
+        <p className="mt-4 text-3xl font-black text-amber-700 [text-shadow:0_2px_0_#fde68a]">+{fmt(reward.coins)} vàng</p>
         <RewardIngredients list={reward.ingredients} />
-        <button type="button" className={`${primary} mt-5 px-6 py-2 text-sm`} onClick={onClose}>
-          Tuyệt!
+        <button type="button" className={`${btnGo} ${btnBig} mt-5 px-8`} onClick={onClose}>
+          Nhận quà
         </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -682,8 +749,8 @@ export function RewardIngredients({ list }: { list: DailyReward["ingredients"] }
   return (
     <ul className="mt-3 flex flex-wrap justify-center gap-1.5">
       {list.map((i) => (
-        <li key={i.id} className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-black text-stone-700 ring-1 ring-amber-200">
-          <IngDot color={INGREDIENTS[i.id]?.color ?? "#ccc"} />+{i.qty} {i.name}
+        <li key={i.id} className="inline-flex items-center gap-1 rounded-full bg-white py-0.5 pl-0.5 pr-2.5 text-xs font-black text-stone-700 ring-1 ring-amber-200">
+          <IngredientIllustration id={i.id} className="size-7" />+{i.qty} {i.name}
           {INGREDIENTS[i.id]?.rarity === "rare" && <span className="text-[10px] font-black text-violet-600">hiếm</span>}
         </li>
       ))}

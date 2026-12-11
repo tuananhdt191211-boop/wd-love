@@ -12,7 +12,8 @@ import { Simulation, type SimDrain, type SimStatus } from "../engine/simulation"
 import { api, errText, fmt, type LiveRes } from "./api";
 import { GameSplash } from "./GameSplash";
 import { Dock, Hint, Toast, TopHud, VisitBanner, ZoomControls, type DockId } from "./Hud";
-import { BuildPanel, GiftModal, MenuPanel, StaffPanel, type Draft } from "./panels";
+import { flyReward } from "./magnet";
+import { BuildPanel, BuildToolbar, GiftModal, MenuPanel, StaffPanel, type Draft } from "./panels";
 import { PantryPanel, QuizModal, SocialPanel, type QuizResult } from "./social";
 
 type Mode = "play" | "build" | "visit";
@@ -63,9 +64,17 @@ export default function GameClient() {
   const [trades, setTrades] = useState<TradeView[] | null>(null);
   const [quiz, setQuiz] = useState<{ question: QuizView | null; result: QuizResult | null } | null>(null);
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
+  const [coinBump, setCoinBump] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const clock = useCallback(() => Date.now() + offsetRef.current, []);
   const say = useCallback((text: string, tone: ToastState["tone"] = "info") => setToast({ text, tone, id: Date.now() }), []);
+  /** Cho đồng xu / EXP bay vào HUD; viên vàng nảy lên khi đồng đầu tiên chạm tới */
+  const magnet = useCallback((kind: "coin" | "exp", x: number, y: number, count = 1) => {
+    const root = rootRef.current;
+    if (!root) return;
+    for (let i = 0; i < count; i++) flyReward(root, kind, { x, y }, kind === "coin" && i === 0 ? () => setCoinBump((n) => n + 1) : undefined, i * 70);
+  }, []);
 
   useEffect(() => {
     gameRef.current = game;
@@ -96,6 +105,7 @@ export default function GameClient() {
           onDragStart: (t) => handlers.current.onDragStart?.(t) ?? false,
           onDragMove: (c) => handlers.current.onDragMove?.(c),
           onDragEnd: (c) => handlers.current.onDragEnd?.(c),
+          onReward: (kind, x, y) => handlers.current.onReward?.(kind, x, y),
         });
         setPixiReady(true);
       })
@@ -437,8 +447,14 @@ export default function GameClient() {
     setSceneKey((k) => k + 1);
   };
 
-  const visitAction = (action: VisitAction) => {
+  const visitAction = (action: VisitAction, el?: HTMLElement) => {
     if (!visit) return;
+    const root = rootRef.current;
+    const from = el && root ? (() => {
+      const a = el.getBoundingClientRect();
+      const b = root.getBoundingClientRect();
+      return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 };
+    })() : null;
     void run(
       () => api<LiveRes & { message: string; doneToday: VisitAction[] }>(`tham/${visit.restaurant.id}`, { action }),
       (res) => {
@@ -446,6 +462,7 @@ export default function GameClient() {
         // Quét xong thì vỉa hè quán bạn sạch rác ngay
         setVisit((v) => (v ? { ...v, doneToday: res.doneToday, swept: v.swept || action === "SWEEP" } : v));
         setFriends(null);
+        if (from) magnet(action === "EAT" ? "exp" : "coin", from.x, from.y, action === "EAT" ? 3 : 6);
         return res.message;
       },
     );
@@ -601,6 +618,9 @@ export default function GameClient() {
           const ok = !!gh && placementOk(gridSize, d.layout, gh);
           return { ...d, layout: ok && gh ? d.layout.map((i) => (i.uid === d.dragging ? gh : i)) : d.layout, ghost: null, dragging: null };
         }),
+      onReward: (kind, x, y) => {
+        if (modeRef.current === "play") magnet(kind, x, y);
+      },
     };
   });
 
@@ -651,7 +671,7 @@ export default function GameClient() {
   const dockActive = mode === "build" ? "build" : panel;
 
   return (
-    <div className="absolute inset-0">
+    <div ref={rootRef} className="absolute inset-0">
       <div ref={hostRef} className="absolute inset-0 touch-none" />
       {(!game || !pixiReady) && !pixiError && <GameSplash />}
       {pixiError && (
@@ -671,6 +691,8 @@ export default function GameClient() {
               isFriend={visit.isFriend}
               busy={busy}
               onAction={visitAction}
+              coins={coins}
+              coinBump={coinBump}
               onAddFriend={addVisitFriend}
               onHome={goHome}
             />
@@ -687,6 +709,7 @@ export default function GameClient() {
               onRename={(n) => void saveName(n)}
               onDaily={() => void claimDaily()}
               onQuiz={openQuiz}
+              coinBump={coinBump}
             />
           )}
           <ZoomControls onIn={() => rendererRef.current?.zoomBy(1.2)} onOut={() => rendererRef.current?.zoomBy(1 / 1.2)} onFit={() => rendererRef.current?.fit()} />
@@ -762,12 +785,20 @@ export default function GameClient() {
               onTheme={(kind, id) =>
                 setDraft((d) => (d ? { ...d, ...(kind === "floor" ? { floorTheme: id } : kind === "wall" ? { wallTheme: id } : { wallTheme: id, floorTheme: id }) } : d))
               }
-              onRotate={rotateSel}
-              onStore={storeSel}
-              onSell={sellSel}
               onDeselect={() => setDraft((d) => (d ? { ...d, selected: null } : d))}
               onSave={saveBuild}
               onCancel={leaveBuild}
+            />
+          )}
+          {mode === "build" && draft?.selected && (
+            <BuildToolbar
+              key={draft.selected}
+              draft={draft}
+              prev={prevOwned}
+              anchor={() => rendererRef.current?.selectedAnchor() ?? null}
+              onRotate={rotateSel}
+              onStore={storeSel}
+              onSell={sellSel}
             />
           )}
           {gift && <GiftModal reward={gift} onClose={() => setGift(null)} />}

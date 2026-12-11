@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./game.css";
 
 export const metadata: Metadata = {
   title: "Quán Nhỏ Phố Mình",
@@ -9,5 +10,5 @@ export const viewport: Viewport = { themeColor: "#fffbeb" };
 
 /** Khung toàn màn hình riêng cho game: không header/footer của site, không .br-theme */
 export default function GameLayout({ children }: LayoutProps<"/nha-hang">) {
-  return <main className="relative h-dvh w-full overflow-hidden bg-amber-50 select-none">{children}</main>;
+  return <main className="relative h-dvh w-full overflow-hidden bg-[#fdf3e3] select-none">{children}</main>;
 }

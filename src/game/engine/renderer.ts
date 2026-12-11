@@ -1,15 +1,20 @@
-import { Application, Container, Graphics, Text, type TextStyleOptions } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Text, type TextStyleOptions } from "pixi.js";
 import { FURNITURE } from "../data/furniture";
 import { RECIPES } from "../data/recipes";
 import { themeDef } from "../data/themes";
-import type { FurnitureDef, Outfit, PlacedItem, RecipeDef, SimCustomer, SimStaff, StaffRole, ThemeDef } from "../data/types";
+import type { FurnitureDef, PlacedItem, RecipeDef, SimCustomer, SimStaff, ThemeDef } from "../data/types";
+import { Chibi, lookKey, type CharacterLook } from "./characterRenderer";
 import { cellKey, cellsOf, footprint, gridToScreen, screenToGrid, zOf, type Cell } from "./iso";
 import { seatsOf } from "./pathfinding";
 import type { Simulation } from "./simulation";
+import { dishTexture, preloadDishTextures } from "./textures";
 
 /**
  * Bộ vẽ PixiJS v8: vỉa hè, tường, sàn isometric, nội thất 2.5D (vẽ bằng Graphics, không dùng ảnh),
- * nhân vật, bong bóng gọi món, chữ bay, camera kéo/zoom (chuột, bánh xe, chạm 1–2 ngón).
+ * nhân vật chibi (characterRenderer.ts), bong bóng gọi món có vòng kiên nhẫn, chữ bay, hạt hiệu ứng
+ * (khói bếp, ánh đèn, bong bóng bể cá, nốt nhạc), nắng xiên, bóng tiếp đất,
+ * camera kéo/zoom (chuột, bánh xe, chạm 1–2 ngón).
+ * Mỗi khối có ba mặt: trên sáng, trái trung tính, phải tối, viền nâu mảnh #3f2e21.
  * Đồ nhiều ô được vẽ thành từng lát theo ô để sắp xếp độ sâu đúng khi nhân vật đi ngang.
  */
 
@@ -45,9 +50,21 @@ export interface RendererCallbacks {
   onDragStart?: (t: TapInfo) => boolean;
   onDragMove?: (cell: Cell) => void;
   onDragEnd?: (cell: Cell) => void;
+  /** Đồng xu / EXP vừa rơi ra ở quán mình (tọa độ trong canvas) để HUD cho bay vào ví */
+  onReward?: (kind: "coin" | "exp", x: number, y: number) => void;
+}
+
+/** Nguồn hạt hiệu ứng (tọa độ world) */
+interface Emitter {
+  kind: "smoke" | "glow" | "bubbles" | "notes" | "candle";
+  x: number;
+  y: number;
+  seed: number;
+  color: number;
 }
 
 const WALL_H = 100;
+const OUTLINE = 0x3f2e21;
 const FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 /* ───────── Màu ───────── */
@@ -85,9 +102,13 @@ function prism(g: Graphics, b: Box, z0: number, z1: number, top: string | number
   const R1 = P(b.x + b.w, b.y, z1);
   const B1 = P(b.x + b.w, b.y + b.h, z1);
   const L1 = P(b.x, b.y + b.h, z1);
-  g.poly(flat(L1, B1, B0, L0)).fill({ color: shade(side, 0.82), alpha });
-  g.poly(flat(B1, R1, R0, B0)).fill({ color: shade(side, 0.64), alpha });
-  g.poly(flat(T1, R1, B1, L1)).fill({ color: top, alpha });
+  const thin = Math.min(b.w, b.h) < 0.12;
+  const line = { width: thin ? 0.6 : 1, color: OUTLINE, alpha: 0.45 * alpha };
+  g.poly(flat(L1, B1, B0, L0)).fill({ color: shade(side, 0.86), alpha }).stroke(line);
+  g.poly(flat(B1, R1, R0, B0)).fill({ color: shade(side, 0.66), alpha }).stroke(line);
+  g.poly(flat(T1, R1, B1, L1)).fill({ color: shade(top, 1.07), alpha }).stroke(line);
+  // Vệt sáng mép trên (ánh nắng từ trái)
+  if (!thin && z1 - z0 >= 4) g.moveTo(L1.x, L1.y).lineTo(T1.x, T1.y).stroke({ width: 1, color: 0xffffff, alpha: 0.35 * alpha });
 }
 
 /** Mặt trên (hình thoi) ở độ cao z */
@@ -488,6 +509,53 @@ function drawFish(g: Graphics, def: FurnitureDef, pc: Piece, t: number) {
   }
 }
 
+/* ───────── Vỉa hè chung: đèn đường, chậu hoa ───────── */
+
+function drawStreetLamp(g: Graphics, gx: number, gy: number) {
+  ellipseAt(g, gx, gy, 0, 12, 5, OUTLINE, 0.18);
+  prism(g, { x: gx - 0.12, y: gy - 0.12, w: 0.24, h: 0.24 }, 0, 8, 0x475569, 0x334155);
+  const b = P(gx, gy, 8);
+  const t = P(gx, gy, 84);
+  g.moveTo(b.x, b.y).lineTo(t.x, t.y).stroke({ width: 4, color: 0x1f2937 });
+  g.moveTo(b.x - 1, b.y).lineTo(t.x - 1, t.y).stroke({ width: 1, color: 0x64748b });
+  // Cần đèn cong + chao đèn
+  g.moveTo(t.x, t.y).quadraticCurveTo(t.x + 2, t.y - 10, t.x + 12, t.y - 8).stroke({ width: 3, color: 0x1f2937 });
+  const h = { x: t.x + 12, y: t.y - 4 };
+  g.poly([h.x - 8, h.y, h.x + 8, h.y, h.x + 5, h.y - 8, h.x - 5, h.y - 8]).fill(0x1f2937).stroke({ width: 1, color: OUTLINE, alpha: 0.6 });
+  g.ellipse(h.x, h.y + 1, 6, 3).fill(0xfef3c7);
+  g.circle(h.x, h.y + 2, 3).fill(0xffffff);
+}
+
+function drawPlanter(g: Graphics, gx: number, gy: number, accent: number) {
+  ellipseAt(g, gx, gy, 0, 13, 5.5, OUTLINE, 0.16);
+  prism(g, { x: gx - 0.22, y: gy - 0.22, w: 0.44, h: 0.44 }, 0, 14, 0xb45309, 0xc2703d);
+  const r0 = P(gx - 0.22, gy + 0.22, 9);
+  const r1 = P(gx + 0.22, gy + 0.22, 9);
+  g.moveTo(r0.x, r0.y).lineTo(r1.x, r1.y).stroke({ width: 2, color: 0xfde68a, alpha: 0.7 });
+  const c = P(gx, gy, 16);
+  for (const [dx, dy, r] of [
+    [-7, 0, 6],
+    [6, -1, 6],
+    [0, -5, 7],
+    [-3, -10, 5],
+    [5, -9, 5],
+  ])
+    g.circle(c.x + dx, c.y + dy, r).fill(0x4ade80).stroke({ width: 1, color: 0x166534, alpha: 0.5 });
+  for (const [dx, dy, col] of [
+    [-6, -4, accent],
+    [4, -7, 0xfde047],
+    [-1, -12, 0xffffff],
+    [7, -2, accent],
+    [-3, 2, 0xf472b6],
+  ] as const) {
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      g.circle(c.x + dx + Math.round(Math.cos(a) * 22) / 10, c.y + dy + Math.round(Math.sin(a) * 22) / 10, 1.7).fill(col);
+    }
+    g.circle(c.x + dx, c.y + dy, 1.2).fill(0xf59e0b);
+  }
+}
+
 /* ───────── Tiểu cảnh vỉa hè theo chủ đề ───────── */
 
 function drawStreetProp(g: Graphics, style: ThemeDef["street"]["style"], accent: string, gx: number, gy: number, variant: number) {
@@ -565,113 +633,15 @@ function drawStreetProp(g: Graphics, style: ThemeDef["street"]["style"], accent:
   }
 }
 
-/* ───────── Nhân vật ───────── */
+/* ───────── Nhân vật (xem characterRenderer.ts) ───────── */
 
-type Look = { role: StaffRole | null; outfit: Outfit; pants: string; skin: string; hair: string };
+const STAFF_SKINS = ["#f1c29b", "#e8b48a", "#f6d3b3", "#d39b72", "#fbe0c8"];
+const STAFF_HAIRS = ["#1c1917", "#3f2a1d", "#5b3a29", "#1e1b4b", "#7c2d12"];
 
-const outfitKey = (role: StaffRole, o: Outfit) => `${role}:${o.hat}:${o.shirt}:${o.color}`;
-
-class AgentSprite {
-  root = new Container();
-  shadow = new Graphics();
-  body = new Container();
-  legL = new Graphics();
-  legR = new Graphics();
-  torso = new Graphics();
-  /** Tay phải (vẫy khách) */
-  arm = new Graphics();
-  tool = new Graphics();
-  carry = new Graphics();
-  key: string;
-  private carryKey = "";
-
-  constructor(look: Look, key = "") {
-    this.key = key;
-    const { outfit } = look;
-    const c = outfit.color;
-    this.shadow.ellipse(0, 0, 10, 4.5).fill({ color: 0x000000, alpha: 0.22 });
-    this.legL.rect(-5, -10, 4, 10).fill(hex(look.pants));
-    this.legR.rect(1, -10, 4, 10).fill(hex(look.pants));
-    const t = this.torso;
-    const long = outfit.shirt === "aodai";
-    const shirt = outfit.shirt === "apron" ? "#fafaf9" : outfit.shirt === "vest" ? "#ffffff" : c;
-    t.roundRect(-8, -25, 16, long ? 21 : 17, 6).fill(hex(shirt));
-    t.roundRect(-10, -23, 4, 11, 2).fill(shade(shirt, 0.9));
-    t.circle(-8, -12, 2.2).fill(hex(look.skin));
-    switch (outfit.shirt) {
-      case "apron":
-        t.roundRect(-6, -21, 12, 15, 2).fill(hex(c));
-        t.circle(0, -19, 1).fill(0xa8a29e);
-        break;
-      case "vest":
-        t.poly([-8, -24, -2, -24, -1, -9, -8, -9]).fill(hex(c));
-        t.poly([8, -24, 2, -24, 1, -9, 8, -9]).fill(hex(c));
-        t.poly([-3, -25, 0, -23, -3, -21]).fill(0x111827);
-        t.poly([3, -25, 0, -23, 3, -21]).fill(0x111827);
-        break;
-      case "aodai":
-        t.poly([-7, -12, 7, -12, 9, -4, -9, -4]).fill(shade(c, 0.85));
-        t.roundRect(-2, -25, 4, 3, 1).fill(0xfde047);
-        break;
-      case "tee":
-        t.roundRect(-3, -22, 6, 3, 1.5).fill({ color: 0xffffff, alpha: 0.7 });
-        break;
-    }
-    // Tay phải riêng để vẫy
-    this.arm.roundRect(-2, -1, 4, 11, 2).fill(shade(shirt, 0.9));
-    this.arm.circle(0, 11, 2.2).fill(hex(look.skin));
-    this.arm.position.set(8, -23);
-    // Đầu
-    t.circle(0, -32, 7.5).fill(hex(look.skin));
-    t.ellipse(0, -36, 8, 4.5).fill(hex(look.hair));
-    t.rect(-7.5, -36, 3, 6).fill(hex(look.hair));
-    t.circle(3.2, -32, 1.1).fill(0x1c1917);
-    t.circle(6, -32, 1.1).fill(0x1c1917);
-    t.ellipse(5, -28.6, 1.6, 0.8).fill(0xf43f5e);
-    switch (outfit.hat) {
-      case "chef":
-        t.roundRect(-7, -42, 14, 6, 2).fill(0xf5f5f4);
-        t.circle(-4, -45, 4.5).fill(0xffffff);
-        t.circle(1, -47, 5.5).fill(0xffffff);
-        t.circle(5, -44.5, 4).fill(0xffffff);
-        break;
-      case "cap":
-        t.ellipse(0, -38, 8, 4.5).fill(hex(c));
-        t.ellipse(6, -37, 6, 2).fill(shade(c, 0.8));
-        break;
-      case "bandana":
-        t.roundRect(-8, -40, 16, 5, 2).fill(hex(c));
-        t.poly([-8, -38, -12, -34, -10, -33]).fill(hex(c));
-        t.circle(-2, -38, 0.9).fill(0xffffff);
-        t.circle(3, -38, 0.9).fill(0xffffff);
-        break;
-      case "beret":
-        t.ellipse(-1, -39, 9, 4).fill(hex(c));
-        t.circle(-1, -43, 1.2).fill(shade(c, 0.7));
-        break;
-      case "nonla":
-        t.poly([-14, -36, 14, -36, 0, -50]).fill(0xfef3c7);
-        t.poly([-14, -36, 14, -36, 0, -50]).stroke({ width: 1, color: 0xd6b26b });
-        t.moveTo(-9, -39).lineTo(9, -39).stroke({ width: 1, color: 0xd6b26b, alpha: 0.7 });
-        break;
-      case "none":
-        break;
-    }
-    if (look.role === "CLEANER") {
-      // Chổi tựa vai trái
-      this.tool.moveTo(-11, -4).lineTo(-15, -30).stroke({ width: 2, color: 0x92400e });
-      this.tool.poly([-14, -3, -8, -3, -6, 4, -16, 4]).fill(0xfacc15);
-    }
-    this.body.addChild(this.tool, this.legL, this.legR, this.torso, this.arm, this.carry);
-    this.root.addChild(this.shadow, this.body);
-  }
-
-  setCarry(key: string, draw: (g: Graphics) => void) {
-    if (key === this.carryKey) return;
-    this.carryKey = key;
-    this.carry.clear();
-    if (key) draw(this.carry);
-  }
+function seedOf(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
 }
 
 /* ───────── Renderer ───────── */
@@ -687,6 +657,16 @@ export class GameRenderer {
   private cb: RendererCallbacks;
   private world = new Container();
   private ground = new Graphics();
+  /** Bóng tiếp đất dưới đồ đạc (ambient occlusion giả) */
+  private contact = new Graphics();
+  /** Nắng xiên ấm phủ cả quán, alpha 0.06 */
+  private sun = new Graphics();
+  /** Hạt hiệu ứng vẽ lại mỗi khung hình */
+  private fx = new Graphics();
+  /** Vòng sáng dưới đồ đang chọn ở chế độ trang trí */
+  private selGlow = new Graphics();
+  private emitters: Emitter[] = [];
+  private stoveEmitters: Emitter[] = [];
   private walls = new Graphics();
   private grid = new Graphics();
   private objects = new Container();
@@ -695,7 +675,7 @@ export class GameRenderer {
   private chairDir = new Map<string, Cell>();
   private extras: Container[] = [];
   private ghost = new Graphics();
-  private agents = new Map<string, AgentSprite>();
+  private agents = new Map<string, Chibi>();
   private bubbles = new Map<string, Container>();
   private floats = new Map<number, Container>();
   private pileLabels: Text[] = [];
@@ -717,7 +697,10 @@ export class GameRenderer {
     this.app = app;
     this.cb = cb;
     this.objects.sortableChildren = true;
-    this.world.addChild(this.ground, this.walls, this.grid, this.objects, this.overlay);
+    this.world.addChild(this.ground, this.walls, this.contact, this.grid, this.selGlow, this.objects, this.sun, this.overlay);
+    this.overlay.addChild(this.fx);
+    this.sun.eventMode = "none";
+    preloadDishTextures(Object.keys(RECIPES));
     app.stage.addChild(this.world);
     const cv = app.canvas;
     cv.style.touchAction = "none";
@@ -791,6 +774,8 @@ export class GameRenderer {
     this.extras = [];
     this.chairDir.clear();
     for (const s of seatsOf(spec.layout)) this.chairDir.set(s.chairUid, s.dir);
+    this.contact.clear();
+    this.emitters = [];
 
     for (const item of spec.layout) {
       const def = FURNITURE[item.itemId];
@@ -807,6 +792,7 @@ export class GameRenderer {
         for (const pc of piecesOf(item, def)) {
           const base = new Graphics();
           const dyn = new Graphics();
+          this.contactShadow(def, pc);
           this.drawPiece(base, item, def, pc);
           const z = zOf(pc.cell.gx + pc.cell.gy, def.kind === "door" ? -4 : 0);
           base.zIndex = z;
@@ -816,15 +802,83 @@ export class GameRenderer {
         }
       }
       this.items.set(item.uid, sprites);
+      this.addEmitters(item, def);
     }
     this.drawFrontWalls(n, spec.layout, wall);
     this.drawStreet(n, spec.layout, wall);
     this.drawSign(n, spec, wall);
+    this.drawSun(n);
     this.objects.addChild(this.ghost);
     this.ghost.zIndex = 100000;
     this.redrawDynamic();
     this.drawBuild();
     if (refit || sizeChanged) this.fit();
+  }
+
+  /** Bóng mềm dưới chân đồ: vệt đậm sát đáy + quầng nhạt lệch về phải (nắng từ trái) */
+  private contactShadow(def: FurnitureDef, pc: Piece) {
+    if (def.kind === "door" || def.style === "mat") return;
+    const g = this.contact;
+    const ins = def.kind === "chair" ? 0.2 : def.style === "lamp" || def.style === "lantern" ? 0.3 : 0.06;
+    const b = pc.box(ins);
+    rhombus(g, { x: b.x + 0.05, y: b.y + 0.05, w: b.w, h: b.h }, 0, OUTLINE, 0.1);
+    rhombus(g, { x: b.x - 0.03, y: b.y - 0.03, w: b.w + 0.06, h: b.h + 0.06 }, 0, OUTLINE, 0.08);
+    rhombus(g, b, 0, OUTLINE, 0.1);
+  }
+
+  /** Nguồn hạt cố định theo đồ: đèn lồng/đèn cây phát sáng, bể cá sủi bọt, máy hát bay nốt nhạc, nến bàn VIP */
+  private addEmitters(item: PlacedItem, def: FurnitureDef) {
+    const { w, h } = footprint(def, item.rot);
+    const c = { x: item.gx + w / 2, y: item.gy + h / 2 };
+    const seed = item.gx * 7 + item.gy * 13;
+    const at = (z: number, dx = 0) => {
+      const p = P(c.x, c.y, z);
+      return { x: p.x + dx, y: p.y };
+    };
+    switch (def.style) {
+      case "lantern":
+        this.emitters.push({ kind: "glow", ...at(52, 10), seed, color: hex(def.colors.accent) });
+        this.emitters[this.emitters.length - 1].y += 14;
+        break;
+      case "lamp":
+        this.emitters.push({ kind: "glow", ...at(46), seed, color: 0xfde68a });
+        break;
+      case "aquarium":
+        this.emitters.push({ kind: "bubbles", ...at(20), seed, color: 0xe0f2fe });
+        break;
+      case "jukebox":
+        this.emitters.push({ kind: "notes", ...at(50), seed, color: hex(def.colors.accent) });
+        break;
+      case "table_long":
+        if (def.id === "table_vip") this.emitters.push({ kind: "candle", ...at(35), seed, color: 0xfde68a });
+        break;
+    }
+  }
+
+  /** Nắng chiều xiên qua cửa sổ tường trái: vài vệt sáng ấm, alpha 0.06 */
+  private drawSun(n: number) {
+    const g = this.sun;
+    g.clear();
+    for (let k = 0; k < 3; k++) {
+      const y0 = n / 2 - 1 + k * 0.7;
+      const a = P(0, y0, 70);
+      const b = P(0, y0 + 0.45, 70);
+      const c = P(n * 0.8, y0 + 0.45 + n * 0.35, 0);
+      const d = P(n * 0.8, y0 + n * 0.35, 0);
+      g.poly(flat(a, b, c, d)).fill({ color: 0xfff1c1, alpha: 0.06 });
+    }
+    g.rect(P(0, n).x - 40, P(0, 0).y - WALL_H - 60, P(n, 0).x - P(0, n).x + 80, P(n, n).y - P(0, 0).y + WALL_H + 140).fill({ color: 0xffd8a8, alpha: 0.06 });
+  }
+
+  /** Điểm neo màn hình (trong canvas) phía trên đồ đang chọn, cho thanh công cụ nổi */
+  selectedAnchor(): { x: number; y: number } | null {
+    const sel = this.build?.selectedUid ? this.items.get(this.build.selectedUid) : null;
+    if (!sel) return null;
+    const { def, item } = sel;
+    const { w, h } = footprint(def, item.rot);
+    const p = def.mount === "wall" ? (item.gy === 0 ? P(item.gx + 0.5, 0, 90) : P(0, item.gy + 0.5, 90)) : P(item.gx + w / 2, item.gy + h / 2, HEIGHT[def.style] + 18);
+    const s = this.world.scale.x;
+    return { x: this.world.x + p.x * s, y: this.world.y + p.y * s };
   }
 
   private drawPiece(g: Graphics, item: PlacedItem, def: FurnitureDef, pc: Piece) {
@@ -890,32 +944,58 @@ export class GameRenderer {
       this.objects.addChild(g);
       this.extras.push(g);
     });
+    // Đèn đường + chậu hoa chung cho mọi chủ đề
+    const lamp = new Graphics();
+    drawStreetLamp(lamp, -1.4, n + 1.15);
+    lamp.zIndex = zOf(-1.4 + n + 1.15, 3);
+    this.objects.addChild(lamp);
+    this.extras.push(lamp);
+    const lp = P(-1.4, n + 1.15, 86);
+    this.emitters.push({ kind: "glow", x: lp.x, y: lp.y, seed: 3, color: 0xfde68a });
     if (!door) return;
-    // Rèm / mái hiên trên cửa theo chủ đề
+    for (const gx of [door.gx - 0.45, door.gx + 1.45]) {
+      const pot = new Graphics();
+      drawPlanter(pot, gx, n + 0.32, hex(wall.street.accent));
+      pot.zIndex = zOf(gx + n + 0.32, 4);
+      this.objects.addChild(pot);
+      this.extras.push(pot);
+    }
+    // Mái hiên trên cửa theo chủ đề
     const g = new Graphics();
     const x0 = door.gx;
     const y = n;
-    const a = P(x0 - 0.1, y, 70);
-    const b = P(x0 + 1.1, y, 70);
     const accent = hex(wall.street.accent);
     switch (wall.street.style) {
-      case "japanese":
+      case "japanese": {
+        // Rèm noren ba vạt, đầu rèm có thanh gỗ
+        const r0 = P(x0 - 0.05, y, 76);
+        const r1 = P(x0 + 1.05, y, 76);
+        g.moveTo(r0.x, r0.y).lineTo(r1.x, r1.y).stroke({ width: 3, color: 0x78350f });
         for (let k = 0; k < 3; k++) {
-          const p0 = P(x0 + k / 3 + 0.02, y, 70);
-          const p1 = P(x0 + (k + 1) / 3 - 0.02, y, 70);
-          g.poly(flat(p0, p1, { x: p1.x, y: p1.y + 22 }, { x: p0.x, y: p0.y + 22 })).fill(accent);
+          const p0 = P(x0 + k / 3 + 0.02, y, 74);
+          const p1 = P(x0 + (k + 1) / 3 - 0.02, y, 74);
+          g.poly(flat(p0, p1, { x: p1.x, y: p1.y + 24 }, { x: p0.x, y: p0.y + 24 })).fill(accent).stroke({ width: 1, color: OUTLINE, alpha: 0.45 });
+          g.circle((p0.x + p1.x) / 2, (p0.y + p1.y) / 2 + 10, 3).fill({ color: 0xffffff, alpha: 0.8 });
         }
         break;
+      }
       default: {
-        // Mái hiên sọc
-        const c = { x: b.x, y: b.y + 12 };
-        const d = { x: a.x, y: a.y + 12 };
-        g.poly(flat(a, b, c, d)).fill(accent);
-        for (let k = 1; k < 6; k += 2) {
-          const p0 = P(x0 - 0.1 + (k * 1.2) / 6, y, 70);
-          const p1 = P(x0 - 0.1 + ((k + 1) * 1.2) / 6, y, 70);
-          g.poly(flat(p0, p1, { x: p1.x, y: p1.y + 12 }, { x: p0.x, y: p0.y + 12 })).fill(0xffffff);
+        // Mái hiên sọc dốc ra vỉa hè, mép lượn sóng
+        const L = x0 - 0.35;
+        const R = x0 + 1.35;
+        const stripes = 7;
+        for (let k = 0; k < stripes; k++) {
+          const u0 = L + ((R - L) * k) / stripes;
+          const u1 = L + ((R - L) * (k + 1)) / stripes;
+          const col = k % 2 ? 0xffffff : accent;
+          g.poly(flat(P(u0, y - 0.05, 82), P(u1, y - 0.05, 82), P(u1, y + 0.55, 64), P(u0, y + 0.55, 64))).fill(col).stroke({ width: 1, color: OUTLINE, alpha: 0.35 });
+          const m = P((u0 + u1) / 2, y + 0.55, 64);
+          const e0 = P(u0, y + 0.55, 64);
+          const e1 = P(u1, y + 0.55, 64);
+          g.moveTo(e0.x, e0.y).quadraticCurveTo(m.x, m.y + 10, e1.x, e1.y).lineTo(e0.x, e0.y).fill(col).stroke({ width: 1, color: OUTLINE, alpha: 0.35 });
         }
+        // Bóng mái hiên trên vỉa hè
+        g.poly(flat(P(L, y + 0.05, 0), P(R, y + 0.05, 0), P(R, y + 0.6, 0), P(L, y + 0.6, 0))).fill({ color: OUTLINE, alpha: 0.08 });
       }
     }
     g.zIndex = zOf(door.gx + n, 8);
@@ -923,34 +1003,64 @@ export class GameRenderer {
     this.extras.push(g);
   }
 
-  /** Biển hiệu tên quán + sao, dựng trên mép tường phải */
+  /** Biển gỗ tên quán viền vàng + sao vàng, dựng trên mép tường phải */
   private drawSign(n: number, spec: SceneSpec, wall: ThemeDef) {
     const box = new Container();
     const g = new Graphics();
     const t0 = Math.max(0.5, n / 2 - 2.6);
     const t1 = Math.min(n - 0.5, n / 2 + 2.6);
     const pt = (t: number, z: number) => P(t, 0, z);
-    const sign = hex(wall.street.sign);
     for (const t of [t0 + 0.4, t1 - 0.4]) {
       const a = pt(t, WALL_H);
       const b = pt(t, WALL_H + 10);
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 3, color: 0x44403c });
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 4, color: 0x44403c });
     }
-    g.poly(flat(pt(t0, WALL_H + 48), pt(t1, WALL_H + 48), pt(t1, WALL_H + 8), pt(t0, WALL_H + 8))).fill(sign);
-    g.poly(flat(pt(t0, WALL_H + 48), pt(t1, WALL_H + 48), pt(t1, WALL_H + 8), pt(t0, WALL_H + 8))).stroke({ width: 3, color: 0xfde68a });
+    const quad = (z0: number, z1: number, i0 = 0) => flat(pt(t0 + i0, z1), pt(t1 - i0, z1), pt(t1 - i0, z0), pt(t0 + i0, z0));
+    // Độ dày tấm gỗ
+    g.poly(flat(pt(t0, WALL_H + 50), pt(t1, WALL_H + 50), P(t1, -0.12, WALL_H + 50), P(t0, -0.12, WALL_H + 50))).fill(0x7c4a1e);
+    g.poly(quad(WALL_H + 6, WALL_H + 50)).fill(0x9a5b2a);
+    // Ván gỗ
+    for (let k = 1; k < 4; k++) {
+      const z = WALL_H + 6 + k * 11;
+      const a = pt(t0, z);
+      const b = pt(t1, z);
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1, color: 0x5b3412, alpha: 0.6 });
+    }
+    for (let k = 0; k < 6; k++) {
+      const u = t0 + ((t1 - t0) * (k + 0.3)) / 6;
+      const a = pt(u, WALL_H + 9 + (k % 3) * 11);
+      g.ellipse(a.x, a.y - 3, 4, 1.2).fill({ color: 0x5b3412, alpha: 0.35 });
+    }
+    // Màu chủ đề trong khung
+    g.poly(quad(WALL_H + 10, WALL_H + 46, 0.12)).fill({ color: hex(wall.street.sign), alpha: 0.35 });
+    // Viền vàng hai lớp + đinh tán
+    g.poly(quad(WALL_H + 6, WALL_H + 50)).stroke({ width: 4, color: 0xfacc15 });
+    g.poly(quad(WALL_H + 6, WALL_H + 50)).stroke({ width: 1.2, color: 0xb45309 });
+    g.poly(quad(WALL_H + 10, WALL_H + 46, 0.12)).stroke({ width: 1, color: 0xfde68a, alpha: 0.8 });
+    for (const [t, z] of [
+      [t0 + 0.06, WALL_H + 46.5],
+      [t1 - 0.06, WALL_H + 46.5],
+      [t0 + 0.06, WALL_H + 9.5],
+      [t1 - 0.06, WALL_H + 9.5],
+    ]) {
+      const p = pt(t, z);
+      g.circle(p.x, p.y, 2).fill(0xfde047).stroke({ width: 0.8, color: 0x92400e });
+    }
     box.addChild(g);
     const skew = Math.atan2(16, 32);
-    const mid = pt((t0 + t1) / 2, WALL_H + 34);
-    const name = new Text({ text: spec.name, style: textStyle(17, "#fffbeb", "#00000055", 2) });
+    const mid = pt((t0 + t1) / 2, WALL_H + 35);
+    const name = new Text({ text: spec.name, style: textStyle(17, "#fff7e0", "#4a2a0c", 4) });
     name.anchor.set(0.5);
-    const maxW = (t1 - t0) * 32 * 0.9;
+    const maxW = (t1 - t0) * 32 * 0.86;
     if (name.width > maxW) name.scale.set(maxW / name.width);
     name.skew.set(0, skew);
     name.position.set(mid.x, mid.y);
     const stars = new Graphics();
     for (let i = 0; i < 5; i++) {
       const p = pt((t0 + t1) / 2 + (i - 2) * 0.42, WALL_H + 17);
-      drawStar(stars, p.x, p.y, 5, i < spec.stars ? 0xfacc15 : shade(sign, 0.6));
+      drawStar(stars, p.x, p.y + 0.6, 6, 0x78350f);
+      drawStar(stars, p.x, p.y, 5.6, i < spec.stars ? 0xfacc15 : 0x6b4423);
+      if (i < spec.stars) stars.circle(p.x - 1.4, p.y - 1.6, 1).fill({ color: 0xffffff, alpha: 0.8 });
     }
     box.addChild(name, stars);
     box.zIndex = -2000;
@@ -1045,6 +1155,12 @@ export class GameRenderer {
           }
         }
       }
+    // Bóng góc tường: tối dần ở chỗ tường gặp sàn
+    for (let k = 1; k <= 5; k++) {
+      const d = 0.07 * k;
+      rhombus(g, { x: 0, y: 0, w: n, h: d }, 0, OUTLINE, 0.045);
+      rhombus(g, { x: 0, y: 0, w: d, h: n }, 0, OUTLINE, 0.045);
+    }
     g.poly(flat(P(0, 0), P(n, 0), P(n, n), P(0, n))).stroke({ width: 2, color: hex(line) });
   }
 
@@ -1143,6 +1259,7 @@ export class GameRenderer {
     let pileIdx = 0;
     let labelIdx = 0;
     const plates = new Map<number, { recipeId: string | null; dirty: boolean }>();
+    this.stoveEmitters = [];
     if (sim) for (const p of sim.tablePlates()) plates.set(cellKey(p.cell.gx, p.cell.gy), p);
 
     for (const it of this.items.values()) {
@@ -1157,6 +1274,8 @@ export class GameRenderer {
           const ready = slot.status === "READY" || slot.finishAt <= now;
           const r = RECIPES[slot.recipeId];
           if (!ready) {
+            const sp = P(c.x, c.y, 44);
+            this.stoveEmitters.push({ kind: "smoke", x: sp.x, y: sp.y, seed: item.gx * 5 + item.gy, color: 0xffffff });
             for (let i = 0; i < 3; i++) {
               const f = P(c.x + (i - 1) * 0.08, c.y, 30);
               const h = 6 + Math.random() * 6;
@@ -1284,7 +1403,97 @@ export class GameRenderer {
       this.dynTimer = 0.15;
       this.redrawDynamic();
     }
+    this.drawFx();
+    this.animateSelection();
   };
+
+  /** Hạt hiệu ứng không trạng thái, tính từ thời gian: khói cuộn, quầng sáng, bọt nước, nốt nhạc, nến */
+  private drawFx() {
+    const g = this.fx;
+    g.clear();
+    const T = this.time;
+    for (const e of [...this.emitters, ...this.stoveEmitters]) {
+      switch (e.kind) {
+        case "smoke":
+          for (let i = 0; i < 5; i++) {
+            const t = (T * 0.45 + i / 5 + e.seed * 0.13) % 1;
+            const x = e.x + Math.sin(t * 7 + i * 1.7 + e.seed) * (3 + t * 7);
+            const y = e.y - t * 46;
+            g.circle(x, y, 3 + t * 6).fill({ color: 0xffffff, alpha: 0.42 * (1 - t) });
+            g.circle(x - 1, y - 1, 1.5 + t * 3).fill({ color: 0xffffff, alpha: 0.3 * (1 - t) });
+          }
+          break;
+        case "glow": {
+          const p = 1 + Math.sin(T * 2.2 + e.seed) * 0.08;
+          for (const [r, a] of [
+            [34, 0.05],
+            [24, 0.07],
+            [15, 0.1],
+          ])
+            g.circle(e.x, e.y, r * p).fill({ color: e.color, alpha: a });
+          break;
+        }
+        case "candle": {
+          g.roundRect(e.x - 2, e.y - 2, 4, 10, 1.5).fill(0xfffbeb).stroke({ width: 0.8, color: OUTLINE, alpha: 0.5 });
+          const f = Math.sin(T * 13 + e.seed) * 0.6;
+          g.ellipse(e.x + f * 0.5, e.y - 5, 2 + f * 0.2, 4).fill(0xfbbf24);
+          g.ellipse(e.x + f * 0.5, e.y - 4.4, 1, 2.2).fill(0xfff7ed);
+          for (const [r, a] of [
+            [20, 0.06],
+            [11, 0.12],
+          ])
+            g.circle(e.x, e.y - 4, r * (1 + f * 0.04)).fill({ color: e.color, alpha: a });
+          break;
+        }
+        case "bubbles":
+          for (let i = 0; i < 5; i++) {
+            const t = (T * 0.35 + i / 5 + e.seed * 0.07) % 1;
+            const x = e.x - 10 + ((i * 37 + e.seed) % 20) + Math.sin(t * 9 + i) * 1.5;
+            const y = e.y - t * 24;
+            g.circle(x, y, 1.2 + t * 1.4).stroke({ width: 1, color: 0xffffff, alpha: 0.85 * (1 - t * 0.6) });
+          }
+          break;
+        case "notes":
+          for (let i = 0; i < 3; i++) {
+            const t = (T * 0.3 + i / 3 + e.seed * 0.11) % 1;
+            const x = e.x + Math.sin(t * 6 + i * 2) * 14 + (i - 1) * 6;
+            const y = e.y - t * 40;
+            const a = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+            const col = [e.color, 0xf472b6, 0x60a5fa][i];
+            g.ellipse(x, y, 3, 2.3).fill({ color: col, alpha: a }).stroke({ width: 0.8, color: OUTLINE, alpha: a * 0.6 });
+            g.moveTo(x + 2.6, y).lineTo(x + 2.6, y - 9).stroke({ width: 1.4, color: col, alpha: a });
+            if (i !== 1) g.moveTo(x + 2.6, y - 9).quadraticCurveTo(x + 6, y - 7, x + 5.4, y - 4).stroke({ width: 1.4, color: col, alpha: a });
+          }
+          break;
+      }
+    }
+  }
+
+  /** Đồ đang chọn nhấp nhô + vòng sáng dưới đế */
+  private animateSelection() {
+    const g = this.selGlow;
+    g.clear();
+    const uid = this.build?.selectedUid;
+    for (const it of this.items.values()) {
+      const lift = uid === it.item.uid ? -Math.abs(Math.sin(this.time * 3.2)) * 5 - 2 : 0;
+      for (const p of it.pieces) {
+        if (p.base.y !== lift) p.base.y = lift;
+        if (p.dyn.y !== lift) p.dyn.y = lift;
+      }
+    }
+    if (!uid) return;
+    const sel = this.items.get(uid);
+    if (!sel || sel.def.mount === "wall") return;
+    const { w, h } = footprint(sel.def, sel.item.rot);
+    const pulse = 0.5 + Math.sin(this.time * 4) * 0.5;
+    for (const [d, a] of [
+      [0.22, 0.12],
+      [0.12, 0.2],
+      [0.04, 0.3],
+    ])
+      rhombus(g, { x: sel.item.gx - d, y: sel.item.gy - d, w: w + d * 2, h: h + d * 2 }, 0.3, 0x5eead4, a * (0.6 + pulse * 0.4));
+    g.poly(flat(P(sel.item.gx, sel.item.gy, 0.4), P(sel.item.gx + w, sel.item.gy, 0.4), P(sel.item.gx + w, sel.item.gy + h, 0.4), P(sel.item.gx, sel.item.gy + h, 0.4))).stroke({ width: 2, color: 0xffffff, alpha: 0.7 + pulse * 0.3 });
+  }
 
   private syncAgents(sim: Simulation) {
     const seen = new Set<string>();
@@ -1293,36 +1502,47 @@ export class GameRenderer {
       seen.add(key);
       let a = this.agents.get(key);
       if (!a) {
-        a = new AgentSprite({ role: null, outfit: { hat: "none", shirt: "tee", color: c.shirt }, pants: c.pants, skin: c.skin, hair: c.hair });
+        a = new Chibi({ role: null, outfit: { hat: "none", shirt: "tee", color: c.shirt }, pants: c.pants, skin: c.skin, hair: c.hair, seed: `c${c.id}` });
         this.agents.set(key, a);
         this.objects.addChild(a.root);
       }
       const sitting = c.state === "seated" || c.state === "eating";
-      this.placeAgent(a, c.pos.x, c.pos.y, c.facing, sitting, c.step, !!c.path.length);
+      const walking = !!c.path.length;
+      this.placeAgent(a, c.pos.x, c.pos.y, c.facing, sitting, c.step, walking);
+      a.animate(this.time, { walking, sitting, waving: false, stirring: false, sweeping: false, trayUp: false, asleep: false });
       this.customerBubble(key, c, a);
     }
     for (const s of sim.staff) {
       const key = `s${s.id}`;
       seen.add(key);
       let a = this.agents.get(key);
-      const look = outfitKey(s.role, s.outfit);
+      const h = seedOf(s.id);
+      const lookDef: CharacterLook = { role: s.role, outfit: s.outfit, pants: "#3f3a36", skin: STAFF_SKINS[h % STAFF_SKINS.length], hair: STAFF_HAIRS[(h >>> 3) % STAFF_HAIRS.length], seed: s.id };
+      const look = lookKey(lookDef);
       if (a && a.key !== look) {
         a.root.destroy({ children: true });
         a = undefined;
       }
       if (!a) {
-        a = new AgentSprite({ role: s.role, outfit: s.outfit, pants: "#292524", skin: "#f1c29b", hair: "#1c1917" }, look);
+        a = new Chibi(lookDef, look);
         this.agents.set(key, a);
         this.objects.addChild(a.root);
       }
       a.root.visible = !s.hidden;
       const walking = !!s.path.length;
       this.placeAgent(a, s.pos.x, s.pos.y, s.facing, false, s.step, walking);
-      // Hoạt náo viên vẫy tay, tạp vụ quét chổi
+      // Hoạt náo viên nhảy múa vẫy tay, tạp vụ quét chổi, đầu bếp khuấy vá, phục vụ giơ khay khi đi
       const waving = s.task.type === "entertain" && !walking && !s.asleep;
-      a.arm.rotation = waving ? -2.4 + Math.sin(this.time * 9) * 0.5 : 0;
-      a.tool.rotation = s.role === "CLEANER" && s.task.type === "clean" && !walking ? Math.sin(this.time * 10) * 0.25 : 0;
-      if (waving) a.body.y = -Math.abs(Math.sin(this.time * 4.5)) * 3;
+      a.animate(this.time, {
+        walking,
+        sitting: false,
+        waving,
+        stirring: s.role === "CHEF" && !walking && !s.asleep && (s.task.type === "collect" || s.task.type === "idle"),
+        sweeping: s.role === "CLEANER" && s.task.type === "clean" && !walking,
+        trayUp: s.role === "WAITER" && walking && s.carry?.kind === "dish",
+        asleep: s.asleep,
+      });
+      if (waving) a.body.y = -Math.abs(Math.sin(this.time * 4.5)) * 4;
       this.staffCarry(a, s);
       if (s.hidden) this.dropBubble(key);
       else this.staffBubble(key, s, a);
@@ -1339,7 +1559,7 @@ export class GameRenderer {
       }
   }
 
-  private placeAgent(a: AgentSprite, x: number, y: number, facing: 1 | -1, sitting: boolean, step: number, walking: boolean) {
+  private placeAgent(a: Chibi, x: number, y: number, facing: 1 | -1, sitting: boolean, step: number, walking: boolean) {
     const p = P(x, y);
     a.root.position.set(p.x, p.y);
     a.root.zIndex = zOf(x + y - 1, sitting ? 6 : 5);
@@ -1348,17 +1568,24 @@ export class GameRenderer {
     a.legL.visible = a.legR.visible = !sitting;
     a.legL.y = swing;
     a.legR.y = -swing;
-    a.body.y = sitting ? -12 : walking ? -Math.abs(Math.sin(step)) * 1.6 : 0;
+    a.body.y = sitting ? -11 : walking ? -Math.abs(Math.sin(step)) * 1.8 : 0;
     a.shadow.visible = !sitting;
   }
 
-  private staffCarry(a: AgentSprite, s: SimStaff) {
+  private staffCarry(a: Chibi, s: SimStaff) {
     const c = s.carry;
     const key = !c ? "" : c.kind === "dirty" ? "dirty" : `${c.kind}:${c.recipeId}`;
-    a.setCarry(key, (g) => {
+    a.setCarry(`${s.role}:${key}`, (g) => {
       if (!c) return;
       if (c.kind === "dirty") drawDirtyPlate(g, 9, -17);
-      else if (c.kind === "dish") drawDish(g, 10, -18, RECIPES[c.recipeId], 0.85);
+      else if (c.kind === "dish") {
+        if (s.role === "WAITER") {
+          // Khay tròn bạc
+          g.ellipse(10, -14, 13, 5).fill(0xcbd5e1).stroke({ width: 1, color: OUTLINE, alpha: 0.5 });
+          g.ellipse(10, -15, 11, 4).fill(0xf1f5f9);
+        }
+        drawDish(g, 10, -18, RECIPES[c.recipeId], 0.85);
+      }
       else {
         g.roundRect(3, -24, 16, 10, 3).fill(0x78716c);
         g.ellipse(11, -24, 8, 3).fill(hex(RECIPES[c.recipeId]?.color ?? "#a8a29e"));
@@ -1390,29 +1617,51 @@ export class GameRenderer {
     this.bubbles.delete(key);
   }
 
-  private customerBubble(key: string, c: SimCustomer, a: AgentSprite) {
+  private customerBubble(key: string, c: SimCustomer, a: Chibi) {
     if (c.state === "seated" && c.order) {
+      const tex = dishTexture(c.order);
       const b = this.bubble(
         key,
         (box) => {
           const g = new Graphics();
-          g.roundRect(-18, -34, 36, 30, 10).fill(0xffffff).stroke({ width: 1.5, color: 0xe7e5e4 });
-          g.poly([-4, -5, 4, -5, 0, 2]).fill(0xffffff);
-          drawDish(g, 0, -19, RECIPES[c.order!], 0.95);
-          const bar = new Graphics();
-          bar.label = "bar";
-          box.addChild(g, bar);
+          // Bong bóng trắng bo tròn có đuôi nhọn
+          g.roundRect(-21, -46, 42, 40, 14).fill(0xffffff).stroke({ width: 1.5, color: OUTLINE, alpha: 0.45 });
+          g.poly([-6, -7, 6, -7, 0, 3]).fill(0xffffff);
+          g.moveTo(-6, -6).lineTo(0, 3).lineTo(6, -6).stroke({ width: 1.5, color: OUTLINE, alpha: 0.45 });
+          g.roundRect(-17, -43, 20, 6, 3).fill({ color: 0xffffff, alpha: 0.9 });
+          const ring = new Graphics();
+          ring.label = "ring";
+          box.addChild(g, ring);
+          if (tex) {
+            const sp = new Sprite(tex);
+            sp.anchor.set(0.5);
+            sp.width = sp.height = 27;
+            sp.position.set(0, -26);
+            box.addChild(sp);
+          } else {
+            const d = new Graphics();
+            drawDish(d, 0, -24, RECIPES[c.order!], 0.95);
+            box.addChild(d);
+          }
         },
-        `order:${c.order}`,
+        `order:${c.order}:${tex ? 1 : 0}`,
       );
-      const bar = b.getChildByLabel("bar") as Graphics | null;
-      if (bar) {
-        const f = Math.max(0, c.patience / c.maxPatience);
-        bar.clear();
-        bar.roundRect(-16, -42, 32, 5, 2.5).fill({ color: 0x1c1917, alpha: 0.25 });
-        bar.roundRect(-16, -42, 32 * f, 5, 2.5).fill(c.waiterId ? 0x22c55e : f > 0.5 ? 0x22c55e : f > 0.25 ? 0xf59e0b : 0xef4444);
+      const ring = b.getChildByLabel("ring") as Graphics | null;
+      const f = Math.max(0, Math.min(1, c.patience / c.maxPatience));
+      const served = !!c.waiterId;
+      if (ring) {
+        // Vòng kiên nhẫn: xanh → hổ phách → đỏ (rung khi sắp hết)
+        const color = served || f > 0.5 ? 0x22c55e : f > 0.25 ? 0xf59e0b : 0xef4444;
+        ring.clear();
+        ring.circle(0, -26, 16).stroke({ width: 3.6, color: 0xe7e5e4 });
+        if (f > 0) {
+          ring.moveTo(0, -42);
+          ring.arc(0, -26, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (served ? 1 : f));
+          ring.stroke({ width: 3.6, color, cap: "round" });
+        }
       }
-      b.position.set(a.root.x, a.root.y - 52);
+      const shake = !served && f <= 0.25 ? Math.sin(this.time * 38) * 1.6 : 0;
+      b.position.set(a.root.x + shake, a.root.y - 50);
       return;
     }
     if (c.state === "leaving" && c.angry) {
@@ -1433,7 +1682,7 @@ export class GameRenderer {
     this.dropBubble(key);
   }
 
-  private staffBubble(key: string, s: SimStaff, a: AgentSprite) {
+  private staffBubble(key: string, s: SimStaff, a: Chibi) {
     if (s.status === "RESTING") {
       const b = this.bubble(
         key,
@@ -1495,6 +1744,11 @@ export class GameRenderer {
         c.addChild(icon, t);
         this.overlay.addChild(c);
         this.floats.set(f.id, c);
+        if (!sim.readOnly && this.cb.onReward && (f.icon === "coin" || f.text.endsWith("EXP"))) {
+          const p = P(f.x, f.y);
+          const s = this.world.scale.x;
+          this.cb.onReward(f.icon === "coin" ? "coin" : "exp", this.world.x + p.x * s, this.world.y + (p.y - 40) * s);
+        }
       }
       const p = P(f.x, f.y);
       c.position.set(p.x - 8, p.y - 48 - f.age * 26);

@@ -3,7 +3,7 @@ import Link from "next/link";
 /** Màn mở đầu (dùng khi đang tải và khi chưa đăng nhập). Vẽ bằng SVG, không ảnh. */
 export function GameSplash({ loading = true, children }: { loading?: boolean; children?: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-gradient-to-b from-amber-100 via-orange-50 to-rose-100 px-6 text-center">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[radial-gradient(circle_at_50%_35%,#fffbf5,#fde9c8_55%,#fbcfe8)] px-6 text-center">
       <svg viewBox="0 0 200 150" className="w-56 max-w-[70vw] drop-shadow-md" aria-hidden>
         <ellipse cx="100" cy="138" rx="86" ry="10" fill="#fcd9b6" />
         <rect x="30" y="52" width="140" height="84" rx="6" fill="#fdf0d5" stroke="#d9b98a" strokeWidth="2" />
@@ -21,8 +21,8 @@ export function GameSplash({ loading = true, children }: { loading?: boolean; ch
         </g>
       </svg>
       <div>
-        <h1 className="text-3xl font-black tracking-tight text-rose-600 sm:text-4xl">Quán Nhỏ Phố Mình</h1>
-        <p className="mt-2 max-w-sm text-sm font-medium text-stone-600">Nấu món Việt, bưng bê, dọn bàn, trang trí quán và ghé phụ quán hàng xóm.</p>
+        <h1 className="gm-wood inline-block rounded-2xl border-b-[5px] border-[#6b3a12] px-5 py-2 text-3xl font-black tracking-tight text-amber-50 shadow-lg ring-2 ring-[#facc15] [text-shadow:0_2px_0_#5b2d0b] sm:text-4xl">Quán Nhỏ Phố Mình</h1>
+        <p className="mx-auto mt-3 max-w-sm text-sm font-semibold text-amber-900/80">Nấu món Việt, bưng bê, dọn bàn, trang trí quán và ghé phụ quán hàng xóm.</p>
       </div>
       {children ?? (loading ? <p className="text-sm font-semibold text-amber-700">Đang dọn quán…</p> : null)}
       <Link href="/" className="text-xs font-semibold text-stone-500 underline-offset-4 hover:underline">

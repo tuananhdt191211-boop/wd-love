@@ -4,23 +4,21 @@ import { useState } from "react";
 import { INGREDIENTS, INGREDIENT_LIST } from "../data/ingredients";
 import { MAX_OPEN_TRADES } from "../data/levels";
 import type { DailyReward, FriendsDTO, PlayerView, QuizView, TradeView } from "../data/types";
-import { starsOf, type Pantry } from "../engine/rules";
+import { type Pantry } from "../engine/rules";
 import { fmt } from "./api";
-import { Sheet } from "./Hud";
-import { CoinIcon, IngDot, StarIcon } from "./icons";
+import { btnBig, btnBuy, btnCoral, btnGo, btnPlain, card, cardHot, chip, sectionTitle } from "./cozy";
+import { CoinIcon, IngredientIllustration, QuizScrollIcon, StarIcon } from "./GameIcons";
+import { Modal, Sheet, rating } from "./Hud";
 import { RewardIngredients } from "./panels";
 
-const btn = "inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-40";
-const primary = `${btn} bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow`;
-const soft = `${btn} bg-amber-100 text-amber-900 hover:bg-amber-200`;
-const ghost = `${btn} bg-stone-100 text-stone-700 hover:bg-stone-200`;
-const tabCls = (on: boolean) => `${btn} ${on ? "bg-stone-800 text-white" : "bg-stone-100 text-stone-600"}`;
+const ghost = btnPlain;
+const tabCls = chip;
 
 function Ing({ id, qty }: { id: string; qty?: number }) {
   const d = INGREDIENTS[id];
   return (
     <span className="inline-flex items-center gap-1 font-bold">
-      <IngDot color={d?.color ?? "#ccc"} />
+      <IngredientIllustration id={id} className="size-6" />
       {qty !== undefined && <span>{qty}</span>}
       {d?.name ?? id}
     </span>
@@ -64,8 +62,8 @@ export function PantryPanel(props: {
           {INGREDIENT_LIST.map((i) => {
             const have = props.pantry[i.id] ?? 0;
             return (
-              <li key={i.id} className={`flex items-center gap-2 rounded-2xl p-2 ring-1 ${i.rarity === "rare" ? "bg-violet-50 ring-violet-100" : "bg-white ring-stone-100"}`}>
-                <IngDot color={i.color} className="size-5" />
+              <li key={i.id} className={`${i.rarity === "rare" ? "rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-yellow-50 shadow-[0_2px_0_#fcd34d]" : card} flex items-center gap-2 p-2`}>
+                <IngredientIllustration id={i.id} className="size-11" label={i.name} />
                 <p className="min-w-0 flex-1 text-sm font-bold text-stone-800">
                   {i.name} <span className="font-black text-stone-500">× {have}</span>
                   <span className="block text-[11px] font-semibold text-stone-500">
@@ -80,10 +78,10 @@ export function PantryPanel(props: {
                 </p>
                 {i.rarity === "common" && (
                   <>
-                    <button type="button" className={soft} disabled={props.busy || props.coins < i.price} onClick={() => props.onBuy(i.id, 1)}>
+                    <button type="button" className={btnBuy} disabled={props.busy || props.coins < i.price} onClick={() => props.onBuy(i.id, 1)}>
                       +1
                     </button>
-                    <button type="button" className={soft} disabled={props.busy || props.coins < i.price * 5} onClick={() => props.onBuy(i.id, 5)}>
+                    <button type="button" className={btnBuy} disabled={props.busy || props.coins < i.price * 5} onClick={() => props.onBuy(i.id, 5)}>
                       +5
                     </button>
                   </>
@@ -94,7 +92,7 @@ export function PantryPanel(props: {
         </ul>
       ) : (
         <>
-          <div className="rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-100">
+          <div className={`${card} p-3`}>
             <p className="text-xs font-black text-stone-700">Rao đổi ({mine.length}/{MAX_OPEN_TRADES})</p>
             <p className="mb-2 text-[11px] font-semibold text-stone-500">Nguyên liệu đem rao được giữ lại; huỷ lời rao thì trả về kho.</p>
             {owned.length ? (
@@ -130,7 +128,7 @@ export function PantryPanel(props: {
                 <div className="flex justify-end">
                   <button
                     type="button"
-                    className={primary}
+                    className={btnCoral}
                     disabled={props.busy || !offer || !want || offer === want || (props.pantry[offer] ?? 0) < oq || mine.length >= MAX_OPEN_TRADES}
                     onClick={() => props.onCreate({ offerIng: offer, offerQty: oq, wantIng: want, wantQty: wq })}
                   >
@@ -144,10 +142,10 @@ export function PantryPanel(props: {
           </div>
           {mine.length > 0 && (
             <>
-              <h3 className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-stone-500">Lời rao của bạn</h3>
+              <h3 className={sectionTitle}>Lời rao của bạn</h3>
               <ul className="space-y-1.5">
                 {mine.map((t) => (
-                  <li key={t.id} className="flex items-center gap-2 rounded-2xl bg-white p-2 text-xs ring-1 ring-stone-100">
+                  <li key={t.id} className={`${card} flex items-center gap-2 p-2 text-xs`}>
                     <p className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-stone-700">
                       Đưa <Ing id={t.offerIng} qty={t.offerQty} /> lấy <Ing id={t.wantIng} qty={t.wantQty} />
                     </p>
@@ -159,7 +157,7 @@ export function PantryPanel(props: {
               </ul>
             </>
           )}
-          <h3 className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-stone-500">Người khác đang rao</h3>
+          <h3 className={sectionTitle}>Người khác đang rao</h3>
           {props.trades === null ? (
             <p className="text-sm text-stone-500">Đang tải chợ…</p>
           ) : others.length ? (
@@ -167,14 +165,14 @@ export function PantryPanel(props: {
               {others.map((t) => {
                 const can = (props.pantry[t.wantIng] ?? 0) >= t.wantQty;
                 return (
-                  <li key={t.id} className="flex items-center gap-2 rounded-2xl bg-white p-2 text-xs ring-1 ring-stone-100">
+                  <li key={t.id} className={`${card} flex items-center gap-2 p-2 text-xs`}>
                     <div className="min-w-0 flex-1 text-stone-700">
                       <p className="font-black text-stone-800">{t.owner}</p>
                       <p className="flex flex-wrap items-center gap-1">
                         Cho <Ing id={t.offerIng} qty={t.offerQty} /> · cần <Ing id={t.wantIng} qty={t.wantQty} />
                       </p>
                     </div>
-                    <button type="button" className={primary} disabled={props.busy || !can} onClick={() => props.onAccept(t.id)}>
+                    <button type="button" className={btnCoral} disabled={props.busy || !can} onClick={() => props.onAccept(t.id)}>
                       {can ? "Đổi" : "Chưa đủ"}
                     </button>
                   </li>
@@ -196,12 +194,18 @@ type FriendAction = "request" | "accept" | "remove";
 
 function PlayerRow({ p, children, rank, me }: { p: PlayerView; children?: React.ReactNode; rank?: number; me?: boolean }) {
   return (
-    <li className={`flex items-center gap-2 rounded-2xl p-2.5 ring-1 ${me ? "bg-rose-50 ring-rose-200" : "bg-amber-50 ring-amber-100"}`}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-sm font-black text-rose-600 ring-1 ring-rose-100">{rank ?? p.level}</span>
+    <li className={`${me ? cardHot : card} flex items-center gap-2 p-2.5`}>
+      <span
+        className={`grid size-10 shrink-0 place-items-center rounded-xl border-b-[3px] text-sm font-black ${
+          rank === 1 ? "border-amber-700 bg-gradient-to-b from-yellow-200 to-amber-400 text-amber-950" : rank === 2 ? "border-slate-500 bg-gradient-to-b from-slate-100 to-slate-300 text-slate-800" : rank === 3 ? "border-orange-800 bg-gradient-to-b from-orange-200 to-orange-400 text-orange-950" : "border-rose-200 bg-white text-rose-600"
+        }`}
+      >
+        {rank ?? p.level}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-black text-stone-800">{p.name}</p>
         <p className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-stone-500">
-          {me ? "Quán của bạn" : `của ${p.owner}`} · Cấp {p.level} · <StarIcon className="size-3" fill="#facc15" /> {starsOf(p.popularity)}
+          {me ? "Quán của bạn" : `của ${p.owner}`} · Cấp {p.level} · <StarIcon className="size-3.5" /> {rating(p.popularity)}
           {rank !== undefined && <span className="font-black text-violet-700">· {fmt(p.weekExp)} EXP tuần</span>}
           {p.doneToday.length > 0 && <span className="text-emerald-600">· đã giúp {p.doneToday.length}/3</span>}
         </p>
@@ -221,7 +225,7 @@ export function SocialPanel(props: {
   const d = props.data;
   const [tab, setTab] = useState<"ban" | "tim" | "moi" | "bxh">("ban");
   const visit = (p: PlayerView) => (
-    <button type="button" className={primary} disabled={props.busy} onClick={() => props.onVisit(p.restaurantId)}>
+    <button type="button" className={btnCoral} disabled={props.busy} onClick={() => props.onVisit(p.restaurantId)}>
       Ghé
     </button>
   );
@@ -263,7 +267,7 @@ export function SocialPanel(props: {
           <ul className="space-y-2">
             {d.suggestions.map((p) => (
               <PlayerRow key={p.userId} p={p}>
-                <button type="button" className={soft} disabled={props.busy} onClick={() => props.onFriend("request", p.userId)}>
+                <button type="button" className={btnPlain} disabled={props.busy} onClick={() => props.onFriend("request", p.userId)}>
                   Kết bạn
                 </button>
                 {visit(p)}
@@ -275,12 +279,12 @@ export function SocialPanel(props: {
         )
       ) : tab === "moi" ? (
         <>
-          <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-stone-500">Mời bạn</h3>
+          <h3 className={sectionTitle}>Mời bạn</h3>
           {d.incoming.length ? (
             <ul className="space-y-2">
               {d.incoming.map((p) => (
                 <PlayerRow key={p.userId} p={p}>
-                  <button type="button" className={primary} disabled={props.busy} onClick={() => props.onFriend("accept", p.userId)}>
+                  <button type="button" className={btnGo} disabled={props.busy} onClick={() => props.onFriend("accept", p.userId)}>
                     Đồng ý
                   </button>
                   <button type="button" className={ghost} disabled={props.busy} onClick={() => props.onFriend("remove", p.userId)}>
@@ -292,7 +296,7 @@ export function SocialPanel(props: {
           ) : (
             <p className="text-sm text-stone-500">Chưa có lời mời nào.</p>
           )}
-          <h3 className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-stone-500">Bạn đã mời</h3>
+          <h3 className={sectionTitle}>Bạn đã mời</h3>
           {d.outgoing.length ? (
             <ul className="space-y-2">
               {d.outgoing.map((p) => (
@@ -339,9 +343,9 @@ export function QuizModal(props: { question: QuizView | null; result: QuizResult
   const q = props.question;
   const r = props.result;
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-stone-900/40 p-4" onClick={props.onClose}>
-      <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-violet-50 to-amber-50 p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <p className="text-xs font-black uppercase tracking-widest text-violet-600">
+    <Modal onClose={props.onClose} tone="violet">
+        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-violet-600">
+          <QuizScrollIcon className="size-7" />
           Đố vui ẩm thực {q ? `· câu ${q.index}/${q.total}` : ""}
         </p>
         {!q ? (
@@ -358,8 +362,8 @@ export function QuizModal(props: { question: QuizView | null; result: QuizResult
                       type="button"
                       disabled={props.busy || !!r}
                       onClick={() => props.onAnswer(i)}
-                      className={`w-full rounded-2xl px-4 py-2.5 text-left text-sm font-bold ring-2 transition ${
-                        state === "right" ? "bg-emerald-100 text-emerald-900 ring-emerald-400" : state === "wrong" ? "bg-rose-100 text-rose-900 ring-rose-400" : "bg-white text-stone-800 ring-stone-100 hover:ring-violet-300"
+                      className={`w-full rounded-2xl border-b-4 px-4 py-2.5 text-left text-sm font-bold ring-2 transition-all active:translate-y-[3px] active:border-b-0 disabled:active:translate-y-0 disabled:active:border-b-4 ${
+                        state === "right" ? "border-emerald-500 bg-emerald-100 text-emerald-900 ring-emerald-400" : state === "wrong" ? "border-rose-500 bg-rose-100 text-rose-900 ring-rose-400" : "border-[#e7d5c0] bg-white text-stone-800 ring-[#e7d5c0] hover:ring-violet-300"
                       }`}
                     >
                       {o}
@@ -386,12 +390,11 @@ export function QuizModal(props: { question: QuizView | null; result: QuizResult
             Đóng
           </button>
           {r && r.quizLeft > 0 && (
-            <button type="button" className={primary} disabled={props.busy} onClick={props.onNext}>
+            <button type="button" className={`${btnGo} ${btnBig}`} disabled={props.busy} onClick={props.onNext}>
               Câu tiếp ({r.quizLeft})
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
