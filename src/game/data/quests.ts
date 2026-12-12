@@ -30,19 +30,20 @@ export interface DailyQuestDef {
   goal: number;
   coins: number;
   exp: number;
+  gems: number;
 }
 
 export const DAILY_QUESTS: readonly DailyQuestDef[] = [
-  { id: "cook", title: "Nấu 3 mẻ món", goal: 3, coins: 60, exp: 15 },
-  { id: "serve", title: "Phục vụ 15 khách", goal: 15, coins: 80, exp: 20 },
-  { id: "earn", title: "Thu 500 vàng từ bán món", goal: 500, coins: 70, exp: 20 },
-  { id: "clean", title: "Dọn 10 đĩa bẩn", goal: 10, coins: 50, exp: 15 },
-  { id: "help", title: "Phụ quán 2 bạn bè", goal: 2, coins: 60, exp: 25 },
+  { id: "cook", title: "Nấu 3 mẻ món", goal: 3, coins: 60, exp: 15, gems: 2 },
+  { id: "serve", title: "Phục vụ 15 khách", goal: 15, coins: 80, exp: 20, gems: 3 },
+  { id: "earn", title: "Thu 500 vàng từ bán món", goal: 500, coins: 70, exp: 20, gems: 2 },
+  { id: "clean", title: "Dọn 10 đĩa bẩn", goal: 10, coins: 50, exp: 15, gems: 2 },
+  { id: "help", title: "Phụ quán 2 bạn bè", goal: 2, coins: 60, exp: 25, gems: 3 },
 ];
 export const QUEST_KINDS = DAILY_QUESTS.map((q) => q.id);
 
 /** Xong cả 5 nhiệm vụ ngày */
-export const DIAMOND_CHEST = { id: "chest", title: "Rương Kim Cương", coins: 250, rare: 2 } as const;
+export const DIAMOND_CHEST = { id: "chest", title: "Rương Kim Cương", coins: 250, rare: 2, gems: 15 } as const;
 
 export type AchievementMetric = "popularity" | "served" | "dishMax" | "friends" | "pantryKinds" | "level" | "batches" | "vip" | "pests" | "decor";
 
@@ -55,6 +56,7 @@ export interface AchievementDef {
   /** Đồ trang trí độc quyền (furniture.ts, exclusive) */
   item?: string;
   coins?: number;
+  gems?: number;
 }
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
@@ -78,5 +80,12 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: "pest_80", title: "Khắc tinh của chuột", description: "Đuổi 80 con chuột", metric: "pests", goal: 80, coins: 600 },
   { id: "decor_120", title: "Kỳ quan phố cổ", description: "Đạt 120 điểm trang trí", metric: "decor", goal: 120, coins: 900 },
   { id: "level_12", title: "Ông trùm ẩm thực", description: "Đạt cấp 12", metric: "level", goal: 12, coins: 2000 },
+  { id: "gem_lv5", title: "Chủ quán khởi sắc", description: "Đạt cấp độ 5", metric: "level", goal: 5, coins: 300, gems: 12 },
+  { id: "gem_lv10", title: "Thương hiệu nổi tiếng", description: "Đạt cấp độ 10", metric: "level", goal: 10, coins: 800, gems: 25 },
+  { id: "gem_decor_80", title: "Không gian check-in", description: "Đạt 80 Điểm Đẹp cho quán", metric: "decor", goal: 80, coins: 400, gems: 15 },
+  { id: "gem_decor_250", title: "Kiến trúc sư ẩm thực", description: "Đạt 250 Điểm Đẹp cho quán", metric: "decor", goal: 250, coins: 1200, gems: 35 },
+  { id: "gem_batches_30", title: "Bếp đỏ lửa quanh năm", description: "Nấu thành công 30 mẻ món", metric: "batches", goal: 30, coins: 350, gems: 12 },
+  { id: "gem_vip_15", title: "Chiều lòng thượng đế", description: "Phục vụ 15 khách VIP", metric: "vip", goal: 15, coins: 600, gems: 20 },
+
 ];
 export const ACHIEVEMENT_BY_ID: Record<string, AchievementDef> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

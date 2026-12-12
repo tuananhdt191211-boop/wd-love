@@ -140,6 +140,7 @@ export interface ExteriorItemDef {
   name: string;
   description: string;
   price: number;
+  gemPrice?: number;
   unlockLevel: number;
   colors: { main: string; top: string; accent: string };
   decorBonus: number;

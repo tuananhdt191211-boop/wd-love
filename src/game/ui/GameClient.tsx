@@ -1284,6 +1284,8 @@ export default function GameClient() {
         </>
       )}
       {toast && <Toast key={toast.id} text={toast.text} tone={toast.tone} />}
+    
+      
     </div>
   );
 }

@@ -127,6 +127,7 @@ export function exteriorCost(prev: ExteriorState, next: ExteriorState, level: nu
   const owned = new Set(prev.owned);
   const bought: string[] = [];
   let cost = 0;
+  let gemCost = 0;
   for (const slot of EXTERIOR_SLOTS) {
     const id = next[exteriorSlotKey(slot)];
     const def = EXTERIOR_ITEMS[id];
@@ -137,13 +138,14 @@ export function exteriorCost(prev: ExteriorState, next: ExteriorState, level: nu
     if (!owned.has(id)) {
       if (def.unlockLevel > level) errors.push(`${def.name} mở ở cấp ${def.unlockLevel}.`);
       else {
-        cost += def.price;
+        if (def.gemPrice && def.gemPrice > 0) gemCost += def.gemPrice;
+      else cost += def.price;
         owned.add(id);
         bought.push(id);
       }
     }
   }
-  return { ok: errors.length === 0, errors: [...new Set(errors)], cost, bought, nextOwned: [...owned] };
+  return { ok: errors.length === 0, errors: [...new Set(errors)], cost, gemCost, bought, nextOwned: [...owned] };
 }
 
 export function floorTilesCost(

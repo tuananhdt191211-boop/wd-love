@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { EXTERIOR_ITEMS, EXTERIOR_SLOTS, EXTERIOR_SLOT_LABEL, FLOOR2_UNLOCK, FLOOR_TILE_LIST, exteriorSlotKey } from "../data/exterior";
 import { FURNITURE, FURNITURE_LIST, QUALITY_LABEL, SELL_RATE, WORLD_COLLECTIONS } from "../data/furniture";
@@ -419,6 +420,171 @@ const SHOP_GROUPS = [
   ["fun", "Giải trí & Nghỉ"],
 ] as const;
 
+const strokeText: React.CSSProperties = {
+  paintOrder: "stroke fill",
+  WebkitTextStroke: "3px #2d2015",
+  textShadow: "0 2px 0 rgba(45,32,21,0.45)",
+};
+
+const strokeTextGreen: React.CSSProperties = {
+  paintOrder: "stroke fill",
+  WebkitTextStroke: "3px #14532d",
+  textShadow: "0 2px 0 rgba(20,83,45,0.45)",
+};
+
+const strokeTextAmber: React.CSSProperties = {
+  paintOrder: "stroke fill",
+  WebkitTextStroke: "3px #78350f",
+  textShadow: "0 2px 0 rgba(120,53,15,0.45)",
+};
+
+function CartoonLockIcon({ className = "size-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} aria-hidden>
+      <path
+        d="M11 16v-4.5a7 7 0 0 1 14 0V16"
+        fill="none"
+        stroke="#2d2015"
+        strokeWidth="5.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M11 16v-4.5a7 7 0 0 1 14 0V16"
+        fill="none"
+        stroke="#94a3b8"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <rect
+        x="7"
+        y="15"
+        width="22"
+        height="17"
+        rx="4"
+        fill="url(#lockGrad)"
+        stroke="#2d2015"
+        strokeWidth="2.6"
+      />
+      <rect x="9.5" y="17" width="17" height="3.5" rx="1.5" fill="#fef08a" opacity="0.65" />
+      <circle cx="18" cy="22.5" r="2.3" fill="#2d2015" />
+      <path d="M18 24v3.5" stroke="#2d2015" strokeWidth="2.4" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="lockGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fde047" />
+          <stop offset="100%" stopColor="#ca8a04" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
+function ShopGroupIcon({ id }: { id: string }) {
+  switch (id) {
+    case "kitchen":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <rect x="4" y="8" width="20" height="15" rx="3" fill="#f87171" stroke="#2d2015" strokeWidth="2.2" />
+          <rect x="7" y="13" width="14" height="7" rx="1.5" fill="#fef3c7" stroke="#2d2015" strokeWidth="1.8" />
+          <circle cx="9" cy="10.5" r="1.2" fill="#2d2015" />
+          <circle cx="14" cy="10.5" r="1.2" fill="#2d2015" />
+          <circle cx="19" cy="10.5" r="1.2" fill="#2d2015" />
+          <path d="M9 5h10" stroke="#2d2015" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case "seating":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <rect x="5" y="10" width="18" height="4.5" rx="2" fill="#f59e0b" stroke="#2d2015" strokeWidth="2.2" />
+          <path d="M8 14.5V23M20 14.5V23M14 14.5V22" stroke="#2d2015" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M9 7h10" stroke="#92400e" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case "decor":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <path d="M14 21v-7" stroke="#15803d" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M14 15c-5 0-7-3.5-6-7 3.5-1 6 1.5 6 7Z" fill="#4ade80" stroke="#2d2015" strokeWidth="2" />
+          <path d="M14 14c5 0 7-3.5 6-7-3.5-1-6 1.5-6 7Z" fill="#22c55e" stroke="#2d2015" strokeWidth="2" />
+          <path d="M9 19h10l-1.5 5h-7L9 19Z" fill="#fb923c" stroke="#2d2015" strokeWidth="2" />
+        </svg>
+      );
+    case "fun":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <path
+            d="M14 4l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L14 18.8 8.2 21.9l1.1-6.5-4.7-4.6 6.5-.9L14 4Z"
+            fill="#facc15"
+            stroke="#2d2015"
+            strokeWidth="2.1"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <rect x="4" y="4" width="8.5" height="8.5" rx="2" fill="#38bdf8" stroke="#2d2015" strokeWidth="2" />
+          <rect x="15.5" y="4" width="8.5" height="8.5" rx="2" fill="#fb7185" stroke="#2d2015" strokeWidth="2" />
+          <rect x="4" y="15.5" width="8.5" height="8.5" rx="2" fill="#4ade80" stroke="#2d2015" strokeWidth="2" />
+          <rect x="15.5" y="15.5" width="8.5" height="8.5" rx="2" fill="#facc15" stroke="#2d2015" strokeWidth="2" />
+        </svg>
+      );
+  }
+}
+
+function MainTabIcon({ id }: { id: "shop" | "exterior" | "tiles" | "inv" | "theme" | "plan" }) {
+  switch (id) {
+    case "shop":
+      return (
+        <svg viewBox="0 0 28 28" className="size-5 shrink-0" aria-hidden>
+          <path d="M4 11l2-6h16l2 6H4Z" fill="#38bdf8" stroke="#2d2015" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="5.5" y="11" width="17" height="12" rx="1.5" fill="#fef3c7" stroke="#2d2015" strokeWidth="2" />
+          <rect x="11" y="15" width="6" height="8" fill="#60a5fa" stroke="#2d2015" strokeWidth="1.8" />
+        </svg>
+      );
+    case "exterior":
+      return (
+        <svg viewBox="0 0 28 28" className="size-5 shrink-0" aria-hidden>
+          <path d="M3 13l11-8 11 8H3Z" fill="#f97316" stroke="#2d2015" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="6" y="13" width="16" height="10" fill="#fde68a" stroke="#2d2015" strokeWidth="2" />
+          <rect x="11.5" y="16" width="5" height="7" fill="#92400e" stroke="#2d2015" strokeWidth="1.6" />
+        </svg>
+      );
+    case "tiles":
+      return (
+        <svg viewBox="0 0 28 28" className="size-5 shrink-0" aria-hidden>
+          <path d="M14 4l10 6-10 6L4 10l10-6Z" fill="#a78bfa" stroke="#2d2015" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M4 15l10 6 10-6" fill="none" stroke="#2d2015" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "inv":
+      return (
+        <svg viewBox="0 0 28 28" className="size-5 shrink-0" aria-hidden>
+          <path d="M4 11l10-6 10 6v12H4V11Z" fill="#cbd5e1" stroke="#2d2015" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="8.5" y="14" width="11" height="9" fill="#64748b" stroke="#2d2015" strokeWidth="1.8" />
+          <rect x="11" y="17" width="6" height="6" fill="#e2e8f0" stroke="#2d2015" strokeWidth="1.5" />
+        </svg>
+      );
+    case "theme":
+      return (
+        <svg viewBox="0 0 28 28" className="size-5 shrink-0" aria-hidden>
+          <circle cx="14" cy="14" r="9.5" fill="#fde68a" stroke="#2d2015" strokeWidth="2" />
+          <circle cx="10.5" cy="11" r="2" fill="#ef4444" />
+          <circle cx="15.5" cy="9.5" r="2" fill="#3b82f6" />
+          <circle cx="18.5" cy="14" r="2" fill="#22c55e" />
+          <circle cx="13" cy="17.5" r="2" fill="#a855f7" />
+        </svg>
+      );
+    case "plan":
+      return (
+        <svg viewBox="0 0 28 28" className="size-5 shrink-0" aria-hidden>
+          <rect x="4.5" y="5.5" width="19" height="17" rx="2.5" fill="#60a5fa" stroke="#2d2015" strokeWidth="2" />
+          <path d="M9 10h10M9 14h6M9 18h10" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+  }
+}
+
 export function BuildPanel(props: {
   draft: Draft;
   prev: PrevFull;
@@ -447,6 +613,8 @@ export function BuildPanel(props: {
   onDeletePreset: (slot: number) => void;
   onExpand: () => void;
 }) {
+  void TIER_BADGE;
+  const [showFilters, setShowFilters] = useState(false);
   const [tab, setTab] = useState<"shop" | "exterior" | "tiles" | "inv" | "theme" | "plan">("shop");
   const [extSlot, setExtSlot] = useState<ExteriorSlot>("roof");
   const [collapsed, setCollapsed] = useState(false);
@@ -466,7 +634,7 @@ export function BuildPanel(props: {
   const tCost2 = props.floors >= 2 ? floorTilesCost(props.prev.floorTilesFloor2, draft.floorTilesFloor2, props.level, props.gridSize) : { ok: true, errors: [], cost: 0 };
   const extCost = exteriorCost(props.prev.exterior, draft.exterior, props.level);
   const totalDelta = itemCost.delta - tCost1.cost - tCost2.cost - extCost.cost;
-  const totalDeltaGems = itemCost.deltaGems ?? 0;
+  const totalDeltaGems = (itemCost.deltaGems ?? 0) - (extCost.gemCost ?? 0);
   const costOk = itemCost.ok && tCost1.ok && tCost2.ok && extCost.ok;
   const firstCostErr = itemCost.errors[0] ?? tCost1.errors[0] ?? tCost2.errors[0] ?? extCost.errors[0];
   const after = props.coins + totalDelta;
@@ -475,11 +643,22 @@ export function BuildPanel(props: {
   const activeLayout = draft.activeFloor === 2 ? draft.layoutFloor2 : draft.layout;
   const sel = draft.selected ? activeLayout.find((i) => i.uid === draft.selected) : null;
   const selDef = sel ? FURNITURE[sel.itemId] : null;
+  const hasActiveFilter = Boolean(search.trim() || colFilter !== "all" || currFilter !== "all");
+  const errorMsg =
+    props.errors[0] ??
+    (!costOk ? firstCostErr : undefined) ??
+    (afterGems < 0 ? `Không đủ Kim Cương (cần ${-totalDeltaGems} 💎, đang có ${props.gems} 💎).` : undefined);
+  const saveDisabled = props.busy || after < 0 || afterGems < 0 || !costOk || props.errors.length > 0;
 
   const switchTab = (next: typeof tab) => {
     setTab(next);
     setCollapsed(false);
     if (next !== "tiles" && draft.paintTileId !== null) props.onPaintMode(null);
+  };
+
+  const scrollStrip = (btn: HTMLButtonElement, delta: number) => {
+    const ul = btn.parentElement?.querySelector("ul");
+    if (ul) ul.scrollBy({ left: delta, behavior: "smooth" });
   };
 
   const q = search.trim().toLowerCase();
@@ -499,438 +678,674 @@ export function BuildPanel(props: {
     return true;
   });
 
-  return (
-    <section
-      className={`gm-sheet absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-3xl border-x border-t-[3px] border-[#e7d5c0] bg-[#fffbf5] shadow-[0_-10px_30px_rgba(63,46,33,.25)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[440px] sm:rounded-3xl sm:border-[3px] ${
-        collapsed ? "max-h-fit" : "max-h-[52dvh] sm:max-h-[calc(100dvh-7rem)]"
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2 rounded-t-[1.3rem] border-b border-[#e7d5c0] bg-amber-50/90 px-3 py-1.5">
-        <div className="flex items-center gap-1.5">
-          {props.floors >= 2 ? (
-            <>
-              <span className="text-[11px] font-black text-amber-900">Sửa:</span>
-              {([1, 2] as const).map((fl) => (
-                <button key={fl} type="button" onClick={() => props.onSwitchFloor(fl)} className={chip(draft.activeFloor === fl)}>
-                  Tầng {fl}
-                </button>
-              ))}
-            </>
-          ) : (
-            <span className="text-[11px] font-black text-amber-900">Chế độ Trang trí</span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-black text-amber-900 ring-1 ring-[#e7d5c0]"
-        >
-          {collapsed ? "▲ Mở bảng" : "▼ Thu gọn"}
-        </button>
-      </div>
+  const mainTabs: readonly [typeof tab, string][] = [
+    ["shop", "Cửa hàng"],
+    ["exterior", "Mặt tiền"],
+    ["tiles", "Lát sàn"],
+    ["inv", `Kho (${draft.inventory.length})`],
+    ["theme", "Chủ đề"],
+    ["plan", "Tầng"],
+  ];
 
-      {sel && selDef ? (
-        <div className="gm-wood-light flex flex-wrap items-center gap-1.5 border-b-2 border-[#e7d5c0] px-3 py-2">
-          <FurnitureIllustration def={selDef} className="size-10" />
-          <p className="min-w-0 flex-1 truncate text-sm font-black text-stone-800">
-            {selDef.name}
-            <span className="block text-[11px] font-semibold text-stone-500">Kéo để di chuyển · Xoay, cất kho, bán ở thanh nổi</span>
-          </p>
-          <button type="button" className={ghost} onClick={props.onDeselect}>
-            Xong
-          </button>
-        </div>
-      ) : (
-        <div className="gm-wood-light flex gap-1 overflow-x-auto border-b-2 border-[#e7d5c0] px-2.5 py-2">
-          {(
-            [
-              ["shop", `Nội thất (${filteredShop.length})`],
-              ["exterior", "Mặt tiền"],
-              ["tiles", "Lát sàn"],
-              ["inv", `Kho (${draft.inventory.length})`],
-              ["theme", "Chủ đề"],
-              ["plan", "Tầng & Bố cục"],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => switchTab(id)} className={`${chip(tab === id)} shrink-0`}>
-              {label}
-            </button>
-          ))}
+  return (
+    <section className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[940px] flex-col px-1.5 pb-[max(env(safe-area-inset-bottom),0.45rem)] sm:bottom-2 sm:px-3">
+      {errorMsg && (
+        <div className="pointer-events-auto mx-auto mb-1.5 rounded-full border-2 border-[#7f1d1d] bg-gradient-to-b from-rose-500 to-rose-600 px-3.5 py-1 text-xs font-black text-white shadow-md">
+          ⚠ {errorMsg}
         </div>
       )}
 
-      {!collapsed && (
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
-          {!sel && tab === "shop" && (
-            <div className="space-y-2">
-              <div className="sticky top-0 z-10 -mx-3 space-y-1.5 border-b border-[#e7d5c0] bg-[#fffbf5]/95 px-3 pb-2 pt-0.5 backdrop-blur">
-                <div className="flex items-center gap-1.5">
-                  <input
-                    value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value);
-                      setPageSize(32);
-                    }}
-                    placeholder="Tìm nội thất, phong cách (Nhật, VIP, bếp...)"
-                    className="min-w-0 flex-1 rounded-xl border border-[#e7d5c0] bg-white px-2.5 py-1.5 text-xs font-bold text-stone-800 outline-none focus:border-amber-400"
-                  />
-                  <select
-                    value={currFilter}
-                    onChange={(e) => {
-                      setCurrFilter(e.target.value as "all" | "coins" | "gems");
-                      setPageSize(32);
-                    }}
-                    className="rounded-xl border border-[#e7d5c0] bg-white px-2 py-1.5 text-xs font-black text-stone-700 outline-none"
-                  >
-                    <option value="all">Vàng & 💎</option>
-                    <option value="coins">Chỉ Vàng</option>
-                    <option value="gems">Chỉ 💎</option>
-                  </select>
-                </div>
-                <div className="flex gap-1 overflow-x-auto pb-0.5">
-                  {SHOP_GROUPS.map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setGroupFilter(id);
-                        setPageSize(32);
-                      }}
-                      className={`${chip(groupFilter === id)} shrink-0`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex gap-1 overflow-x-auto pb-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setColFilter("all");
-                      setPageSize(32);
-                    }}
-                    className={`${chip(colFilter === "all")} shrink-0`}
-                  >
-                    Mọi vùng
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setColFilter("base");
-                      setPageSize(32);
-                    }}
-                    className={`${chip(colFilter === "base")} shrink-0`}
-                  >
-                    Cơ bản
-                  </button>
-                  {WORLD_COLLECTIONS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        setColFilter(c.id);
-                        setPageSize(32);
-                      }}
-                      className={`${chip(colFilter === c.id)} shrink-0`}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
+      {/* Tầng 1: Tab nhô mép trên + cụm nút Lưu (tích xanh) / Huỷ nổi góc phải */}
+      <div className="flex items-end justify-between gap-2 px-1.5 sm:px-3">
+        <div className="pointer-events-auto flex items-end gap-1 overflow-x-auto pt-1">
+          {!sel &&
+            mainTabs.map(([id, label]) => {
+              const active = tab === id && !collapsed;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => switchTab(id)}
+                  className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-t-2xl border-[3px] px-2.5 transition-all sm:px-3 ${
+                    active
+                      ? "-mb-[3px] z-20 border-[#c9b396] border-b-0 bg-[#fffcf7] pb-2 pt-1.5 text-amber-950 shadow-[0_-3px_8px_rgba(63,46,33,0.12)]"
+                      : "mb-0.5 border-[#5c4838] bg-gradient-to-b from-[#f8efe2] to-[#dfd0bc] py-1 text-stone-700 shadow-[0_2px_0_#5c4838] hover:brightness-105"
+                  }`}
+                >
+                  <MainTabIcon id={id} />
+                  <span className="hidden text-[11px] font-black sm:inline">{label}</span>
+                  {id === "inv" && draft.inventory.length > 0 && (
+                    <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-black text-white sm:hidden">
+                      {draft.inventory.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+        </div>
 
-              {filteredShop.length === 0 ? (
-                <p className="py-6 text-center text-xs font-bold text-stone-500">Không tìm thấy món phù hợp bộ lọc hiện tại.</p>
-              ) : (
-                <>
-                  <ul className="grid grid-cols-2 gap-2">
-                    {filteredShop.slice(0, pageSize).map((f) => {
-                      const locked = f.unlockLevel > props.level;
-                      const isGem = !!(f.gemPrice && f.gemPrice > 0);
-                      return (
-                        <li key={f.id} className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border-2 ${isGem ? "border-sky-300 shadow-[0_3px_0_#7dd3fc]" : "border-[#e7d5c0] shadow-[0_3px_0_#e7d5c0]"} bg-[#fffbf5] ${locked ? "opacity-60 grayscale" : ""}`}>
-                          <div className="relative grid h-22 place-items-center border-b border-[#e7d5c0]" style={pastel(f.colors.main)}>
-                            <FurnitureIllustration def={f} className="size-18" />
-                            {f.tier && (
-                              <span className={`absolute left-1.5 top-1 rounded-full px-1.5 py-0.5 text-[9px] font-black ${TIER_BADGE[f.tier] ?? ""}`}>
-                                {QUALITY_LABEL[f.tier]}
-                              </span>
-                            )}
-                            {buffs(f).length > 0 && (
-                              <span className="absolute inset-x-1 bottom-1 flex flex-wrap justify-center gap-0.5">
-                                {buffs(f).map((b) => (
-                                  <span key={b} className="rounded-full bg-white/95 px-1.5 text-[9px] font-black leading-4 text-emerald-700 ring-1 ring-emerald-200">
-                                    {b}
-                                  </span>
-                                ))}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-1 flex-col gap-1 p-2">
-                            <span className="text-xs font-black leading-tight text-stone-800">{f.name}</span>
-                            <span className="text-[10px] font-semibold leading-snug text-stone-500">{f.description}</span>
-                            <div className="mt-auto pt-1 [&>*]:w-full">
-                              {locked ? (
-                                <span className="block rounded-xl bg-stone-200 py-1.5 text-center text-[11px] font-black text-stone-500">Mở ở cấp {f.unlockLevel}</span>
-                              ) : isGem ? (
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center justify-center gap-1 rounded-xl border-b-[3px] border-sky-700 bg-gradient-to-b from-sky-400 to-sky-600 px-3 py-1.5 text-xs font-black text-white shadow-sm active:translate-y-[2px] active:border-b-0"
-                                  onClick={() => props.onBuy(f.id)}
+        <div className="pointer-events-auto mb-1.5 flex shrink-0 items-center gap-1.5">
+          {props.floors >= 2 && (
+            <div className="flex items-center gap-1 rounded-xl border-2 border-[#5c4838] bg-[#fff9ee]/95 p-0.5 shadow-sm">
+              {([1, 2] as const).map((fl) => (
+                <button
+                  key={fl}
+                  type="button"
+                  onClick={() => props.onSwitchFloor(fl)}
+                  className={`cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-black transition ${
+                    draft.activeFloor === fl
+                      ? "bg-amber-500 text-white shadow-inner"
+                      : "text-amber-900 hover:bg-amber-100"
+                  }`}
+                >
+                  T{fl}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Viên hiển thị chi phí thay đổi */}
+          <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#5c4838] bg-[#fff9ee]/95 px-2.5 py-1 text-[11px] font-black text-stone-700 shadow-sm md:flex">
+            {totalDelta === 0 && totalDeltaGems === 0 ? (
+              <span className="text-emerald-700">Miễn phí</span>
+            ) : (
+              <>
+                {totalDelta !== 0 && (
+                  <span className={totalDelta < 0 ? "text-amber-800" : "text-emerald-700"}>
+                    {totalDelta < 0 ? "−" : "+"}
+                    <Price n={Math.abs(totalDelta)} />
+                  </span>
+                )}
+                {totalDeltaGems < 0 && (
+                  <span className={afterGems < 0 ? "text-rose-600" : "text-sky-700"}>
+                    −{Math.abs(totalDeltaGems)}💎
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            title={collapsed ? "Mở bảng trang trí" : "Thu gọn bảng"}
+            className="grid size-9 cursor-pointer place-items-center rounded-xl border-[3px] border-[#5c4838] bg-gradient-to-b from-[#fffbeb] to-[#fde68a] text-xs font-black text-amber-950 shadow-[0_3px_0_#5c4838] active:translate-y-0.5 active:shadow-none"
+          >
+            {collapsed ? "▲" : "▼"}
+          </button>
+
+          <button
+            type="button"
+            onClick={props.onCancel}
+            disabled={props.busy}
+            title="Huỷ thay đổi"
+            className="grid size-9 cursor-pointer place-items-center rounded-xl border-[3px] border-[#7f1d1d] bg-gradient-to-b from-[#fb7185] to-[#e11d48] text-sm font-black text-white shadow-[0_3px_0_#7f1d1d] hover:brightness-105 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+          >
+            ✕
+          </button>
+
+          {/* Nút Tích Xanh 3D Lưu quán giống ảnh mẫu */}
+          <button
+            type="button"
+            onClick={props.onSave}
+            disabled={saveDisabled}
+            title="Lưu quán"
+            className="grid h-10 w-12 cursor-pointer place-items-center rounded-2xl border-[3px] border-[#14532d] bg-gradient-to-b from-[#4ade80] via-[#22c55e] to-[#16a34a] text-white shadow-[0_4px_0_#14532d,inset_0_2px_0_rgba(255,255,255,0.55)] hover:brightness-105 active:translate-y-0.5 active:shadow-[0_1px_0_#14532d] disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale"
+          >
+            <svg viewBox="0 0 28 28" className="size-7 drop-shadow-[0_1.5px_0_rgba(20,83,45,0.7)]" aria-hidden>
+              <path
+                d="M6 14.5l5.5 5.5L22.5 8.5"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="4.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* Tầng 2 & 3: Khung Dock Trắng Kem bo tròn kiểu Game 2D */}
+      {!collapsed && (
+        <div className="pointer-events-auto relative z-10 flex max-h-[46dvh] flex-col overflow-hidden rounded-3xl border-[3px] border-[#c9b396] bg-[#fffcf7] shadow-[0_10px_28px_rgba(45,32,21,0.28),inset_0_3px_0_#ffffff] sm:max-h-[42vh]">
+          {sel && selDef ? (
+            <div className="flex items-center gap-3 px-4 py-2.5">
+              <div className="grid size-12 shrink-0 place-items-center rounded-2xl border-2 border-[#c9b396] bg-amber-50">
+                <FurnitureIllustration def={selDef} className="size-10" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-black text-stone-800">{selDef.name}</p>
+                <p className="truncate text-xs font-bold text-stone-500">Kéo để di chuyển · Xoay, cất kho, bán ở thanh nổi</p>
+              </div>
+              <button type="button" className={ghost} onClick={props.onDeselect}>
+                Xong
+              </button>
+            </div>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2 sm:px-3">
+              {tab === "shop" && (
+                <div className="space-y-1.5">
+                  {/* Hàng Icon Danh mục con + Nút Lọc mép trái */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowFilters((v) => !v)}
+                      title="Tìm kiếm & Lọc theo vùng"
+                      className={`relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-2xl border-[2.5px] transition active:scale-95 ${
+                        showFilters || hasActiveFilter
+                          ? "border-[#92400e] bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_2px_0_#92400e]"
+                          : "border-[#8b7355] bg-gradient-to-b from-[#f8f3eb] to-[#e5d9c8] text-stone-700 shadow-[0_2px_0_#8b7355]"
+                      }`}
+                    >
+                      <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+                        <circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2.6" />
+                        <path d="M15 15l4.5 4.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                      </svg>
+                      {hasActiveFilter && (
+                        <span className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-white bg-rose-500" />
+                      )}
+                    </button>
+
+                    <div className="flex flex-1 items-center gap-2 overflow-x-auto px-1 py-1">
+                      {SHOP_GROUPS.map(([id, label]) => {
+                        const active = groupFilter === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            title={label}
+                            onClick={() => {
+                              setGroupFilter(id);
+                              setPageSize(32);
+                            }}
+                            className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-[2.5px] px-2.5 py-1 transition-all ${
+                              active
+                                ? "scale-105 border-[#b45309] bg-gradient-to-b from-[#fef08a] via-[#facc15] to-[#f59e0b] text-amber-950 shadow-[0_0_0_3px_rgba(250,204,21,0.45),0_2px_0_#b45309]"
+                                : "border-[#b8a388] bg-gradient-to-b from-[#ffffff] to-[#f3eadb] text-stone-700 hover:border-amber-400"
+                            }`}
+                          >
+                            <ShopGroupIcon id={id} />
+                            <span className="hidden text-[11px] font-black md:inline">{label}</span>
+                          </button>
+                        );
+                      })}
+                      {hasActiveFilter && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearch("");
+                            setColFilter("all");
+                            setCurrFilter("all");
+                            setPageSize(32);
+                          }}
+                          className="ml-auto shrink-0 cursor-pointer rounded-full border-2 border-rose-300 bg-rose-50 px-2.5 py-1 text-[11px] font-black text-rose-700 hover:bg-rose-100"
+                        >
+                          Xoá lọc
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="hidden shrink-0 items-center gap-1 rounded-xl border-2 border-[#e2d4c0] bg-amber-50/80 px-2 py-1 text-[11px] font-black text-amber-900 sm:flex">
+                      <span>{filteredShop.length} món</span>
+                    </div>
+                  </div>
+
+                  {/* Thanh lọc mở rộng khi bấm kính lúp */}
+                  {showFilters && (
+                    <div className="space-y-1.5 rounded-2xl border-2 border-[#e2d4c0] bg-amber-50/75 p-2">
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          value={search}
+                          onChange={(e) => {
+                            setSearch(e.target.value);
+                            setPageSize(32);
+                          }}
+                          placeholder="Tìm nội thất, phong cách (Nhật, VIP, bếp...)"
+                          className="min-w-0 flex-1 rounded-xl border-2 border-[#d8c4a8] bg-white px-2.5 py-1 text-xs font-bold text-stone-800 outline-none focus:border-amber-500"
+                        />
+                        <select
+                          value={currFilter}
+                          onChange={(e) => {
+                            setCurrFilter(e.target.value as "all" | "coins" | "gems");
+                            setPageSize(32);
+                          }}
+                          className="rounded-xl border-2 border-[#d8c4a8] bg-white px-2 py-1 text-xs font-black text-stone-700 outline-none"
+                        >
+                          <option value="all">Vàng & 💎</option>
+                          <option value="coins">Chỉ Vàng</option>
+                          <option value="gems">Chỉ 💎</option>
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                        <button type="button" onClick={() => { setColFilter("all"); setPageSize(32); }} className={`${chip(colFilter === "all")} shrink-0`}>
+                          Mọi vùng
+                        </button>
+                        <button type="button" onClick={() => { setColFilter("base"); setPageSize(32); }} className={`${chip(colFilter === "base")} shrink-0`}>
+                          Cơ bản
+                        </button>
+                        {WORLD_COLLECTIONS.map((c) => (
+                          <button key={c.id} type="button" onClick={() => { setColFilter(c.id); setPageSize(32); }} className={`${chip(colFilter === c.id)} shrink-0`}>
+                            {c.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Dải ô vật phẩm vuông 2D + 2 mũi tên cam */}
+                  {filteredShop.length === 0 ? (
+                    <p className="py-6 text-center text-xs font-bold text-stone-500">Không tìm thấy món phù hợp bộ lọc hiện tại.</p>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label="Cuộn trái"
+                        onClick={(e) => scrollStrip(e.currentTarget, -320)}
+                        className="hidden size-9 shrink-0 cursor-pointer place-items-center transition hover:scale-110 active:scale-95 sm:grid"
+                      >
+                        <svg viewBox="0 0 28 32" className="size-7 drop-shadow-sm" aria-hidden>
+                          <path
+                            d="M21 5L6 16l15 11V5Z"
+                            fill="url(#arrowOrangeL)"
+                            stroke="#7c2d12"
+                            strokeWidth="2.8"
+                            strokeLinejoin="round"
+                          />
+                          <defs>
+                            <linearGradient id="arrowOrangeL" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#fde047" />
+                              <stop offset="100%" stopColor="#f97316" />
+                            </linearGradient>
+                          </defs>
+                        </svg>
+                      </button>
+
+                      <ul className="flex flex-1 flex-nowrap items-center gap-2.5 overflow-x-auto px-1 pb-2 pt-3 snap-x">
+                        {filteredShop.slice(0, pageSize).map((f) => {
+                          const locked = f.unlockLevel > props.level;
+                          const isGem = !!(f.gemPrice && f.gemPrice > 0);
+                          const isFree = !isGem && f.price === 0;
+                          const statHint = [f.tier ? QUALITY_LABEL[f.tier] : "", ...buffs(f)].filter(Boolean).join(" · ");
+                          const tip = `${f.name}${statHint ? ` (${statHint})` : ""} — ${f.description}`;
+                          return (
+                            <li key={f.id} className="shrink-0 snap-start">
+                              <button
+                                type="button"
+                                title={tip}
+                                disabled={locked}
+                                onClick={() => !locked && props.onBuy(f.id)}
+                                className={`group relative flex h-[92px] w-[92px] flex-col items-center justify-center rounded-2xl border-[3px] transition-all sm:h-[98px] sm:w-[98px] ${
+                                  locked
+                                    ? "cursor-not-allowed border-[#64748b] bg-gradient-to-b from-[#e2e8f0] via-[#cbd5e1] to-[#b8c4d4]"
+                                    : isGem
+                                      ? "cursor-pointer border-[#0284c7] bg-gradient-to-b from-[#e0f2fe] via-[#bae6fd] to-[#7dd3fc] shadow-[0_3px_0_#0369a1,inset_0_3px_0_rgba(255,255,255,0.85)] hover:-translate-y-0.5 active:translate-y-0.5"
+                                      : "cursor-pointer border-[#64748b] bg-gradient-to-b from-[#f8fafc] via-[#e2e8f0] to-[#cbd5e1] shadow-[0_3px_0_#475569,inset_0_3px_0_rgba(255,255,255,0.9)] hover:-translate-y-0.5 hover:border-[#f59e0b] active:translate-y-0.5"
+                                }`}
+                              >
+                                {/* Vệt sáng bóng kiểu ô game 2D */}
+                                <span
+                                  className="pointer-events-none absolute inset-1 overflow-hidden rounded-xl"
+                                  aria-hidden
                                 >
-                                  Mua 💎 {f.gemPrice}
-                                </button>
-                              ) : (
-                                <button type="button" className={`${btnBuy} ${btnBig}`} onClick={() => props.onBuy(f.id)}>
-                                  Mua <Price n={f.price} />
-                                </button>
+                                  <span
+                                    className="absolute -left-3 -top-3 h-10 w-24 -rotate-12 opacity-40"
+                                    style={pastel(f.colors.main)}
+                                  />
+                                  <span className="absolute bottom-1 right-1.5 h-3 w-6 rounded-full bg-white/60 blur-[1px]" />
+                                </span>
+
+                                {/* Nhãn giá tiền / Free nổi góc trên phải */}
+                                <span
+                                  style={isFree ? strokeTextGreen : strokeText}
+                                  className={`pointer-events-none absolute -right-1.5 -top-3 z-20 flex items-center gap-0.5 text-[13px] font-black tracking-tight ${
+                                    isFree ? "text-[#4ade80]" : isGem ? "text-[#7dd3fc]" : "text-white"
+                                  }`}
+                                >
+                                  {isFree ? (
+                                    "Free"
+                                  ) : isGem ? (
+                                    <>💎{f.gemPrice}</>
+                                  ) : (
+                                    <>
+                                      <span className="inline-block size-3.5 rounded-full border border-[#78350f] bg-gradient-to-b from-yellow-300 to-amber-500 shadow-xs" />
+                                      {fmt(f.price)}
+                                    </>
+                                  )}
+                                </span>
+
+                                {/* Hình minh họa món đồ rõ nét ở giữa */}
+                                <FurnitureIllustration
+                                  def={f}
+                                  className={`relative z-10 size-14 transition-transform duration-150 sm:size-15 ${
+                                    locked ? "opacity-55 grayscale" : "group-hover:scale-110"
+                                  }`}
+                                />
+
+                                {/* Tên gọn 1 dòng ở mép đáy */}
+                                <span className="relative z-10 -mt-0.5 w-full truncate px-1.5 text-center text-[10px] font-black text-stone-800/90">
+                                  {f.name}
+                                </span>
+
+                                {/* Ổ khóa vàng + cấp độ nếu chưa mở */}
+                                {locked && (
+                                  <>
+                                    <span className="pointer-events-none absolute -bottom-1.5 -left-1.5 z-20">
+                                      <CartoonLockIcon className="size-8 drop-shadow-sm" />
+                                    </span>
+                                    <span
+                                      style={strokeTextAmber}
+                                      className="pointer-events-none absolute -bottom-2 -right-1 z-20 text-[11px] font-black text-[#fde047]"
+                                    >
+                                      Lv.{f.unlockLevel}
+                                    </span>
+                                  </>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+
+                        {filteredShop.length > pageSize && (
+                          <li className="shrink-0 snap-start">
+                            <button
+                              type="button"
+                              onClick={() => setPageSize((n) => n + 32)}
+                              className="flex h-[92px] w-[92px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] border-dashed border-amber-400 bg-amber-50 text-center text-xs font-black text-amber-900 hover:bg-amber-100 sm:h-[98px] sm:w-[98px]"
+                            >
+                              <span className="text-xl leading-none">+</span>
+                              <span>Xem thêm</span>
+                              <span className="text-[10px] font-bold text-amber-700">({filteredShop.length - pageSize})</span>
+                            </button>
+                          </li>
+                        )}
+                      </ul>
+
+                      <button
+                        type="button"
+                        aria-label="Cuộn phải"
+                        onClick={(e) => scrollStrip(e.currentTarget, 320)}
+                        className="hidden size-9 shrink-0 cursor-pointer place-items-center transition hover:scale-110 active:scale-95 sm:grid"
+                      >
+                        <svg viewBox="0 0 28 32" className="size-7 drop-shadow-sm" aria-hidden>
+                          <path
+                            d="M7 5l15 11L7 27V5Z"
+                            fill="url(#arrowOrangeR)"
+                            stroke="#7c2d12"
+                            strokeWidth="2.8"
+                            strokeLinejoin="round"
+                          />
+                          <defs>
+                            <linearGradient id="arrowOrangeR" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#fde047" />
+                              <stop offset="100%" stopColor="#f97316" />
+                            </linearGradient>
+                          </defs>
+                        </svg>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === "exterior" && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                    {EXTERIOR_SLOTS.map((s) => (
+                      <button key={s} type="button" onClick={() => setExtSlot(s)} className={`${chip(extSlot === s)} shrink-0`}>
+                        {EXTERIOR_SLOT_LABEL[s]}
+                      </button>
+                    ))}
+                  </div>
+                  <ul className="flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1 pb-2 pt-3 snap-x">
+                    {Object.values(EXTERIOR_ITEMS)
+                      .filter((x) => x.slot === extSlot)
+                      .map((x) => {
+                        const locked = x.unlockLevel > props.level;
+                        const equipped = draft.exterior[exteriorSlotKey(extSlot)] === x.id;
+                        const owned = props.prev.exterior.owned.includes(x.id);
+                        return (
+                          <li key={x.id} className="shrink-0 snap-start">
+                            <button
+                              type="button"
+                              title={x.description}
+                              disabled={locked}
+                              onClick={() => !locked && props.onExterior(extSlot, x.id)}
+                              className={`relative flex h-[92px] w-[104px] flex-col items-center justify-center gap-1.5 rounded-2xl border-[3px] p-1.5 transition-all ${
+                                locked
+                                  ? "cursor-not-allowed border-[#64748b] bg-slate-200"
+                                  : equipped
+                                    ? "cursor-pointer border-[#16a34a] bg-emerald-50 shadow-[0_3px_0_#15803d]"
+                                    : "cursor-pointer border-[#64748b] bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#475569] hover:-translate-y-0.5"
+                              }`}
+                            >
+                              {equipped && (
+                                <span className="absolute -left-1.5 -top-2 z-20 grid size-6 place-items-center rounded-lg border-2 border-[#14532d] bg-[#22c55e] text-[11px] font-black text-white">
+                                  ✓
+                                </span>
                               )}
-                            </div>
-                          </div>
+                              <span
+                                style={owned ? strokeTextGreen : strokeText}
+                                className={`absolute -right-1 -top-3 z-20 text-[12px] font-black ${
+                                  owned ? "text-[#4ade80]" : x.gemPrice ? "text-[#7dd3fc]" : "text-white"
+                                }`}
+                              >
+                                {owned ? "Đã có" : x.gemPrice ? `💎${x.gemPrice}` : fmt(x.price)}
+                              </span>
+                              <span className={`grid h-10 w-16 grid-cols-3 overflow-hidden rounded-xl border-2 border-[#2d2015] ${locked ? "opacity-50 grayscale" : ""}`} aria-hidden>
+                                <span style={{ background: x.colors.main }} />
+                                <span style={{ background: x.colors.top }} />
+                                <span style={{ background: x.colors.accent }} />
+                              </span>
+                              <span className="w-full truncate text-center text-[10.5px] font-black text-stone-800">{x.name}</span>
+                              {locked && (
+                                <>
+                                  <span className="absolute -bottom-1.5 -left-1.5 z-20">
+                                    <CartoonLockIcon className="size-7" />
+                                  </span>
+                                  <span style={strokeTextAmber} className="absolute -bottom-2 -right-1 z-20 text-[11px] font-black text-[#fde047]">
+                                    Lv.{x.unlockLevel}
+                                  </span>
+                                </>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              )}
+
+              {tab === "tiles" && (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+                    <span>{draft.paintTileId !== null ? "Chạm hoặc kéo trên sàn quán để lát gạch từng ô!" : "Chọn mẫu gạch rồi chạm lên từng ô sàn."}</span>
+                    <div className="flex items-center gap-1">
+                      {draft.paintTileId !== null && (
+                        <button type="button" className={`${ghost} !py-0.5 !text-[11px]`} onClick={() => props.onPaintMode(null)}>
+                          Tắt cọ
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={`${draft.paintTileId === "" ? btnCoral : soft} !py-0.5 !text-[11px]`}
+                        onClick={() => props.onPaintMode(draft.paintTileId === "" ? null : "")}
+                      >
+                        {draft.paintTileId === "" ? "Đang tẩy gạch" : "Tẩy mặc định"}
+                      </button>
+                    </div>
+                  </div>
+                  <ul className="flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1 pb-2 pt-3 snap-x">
+                    {FLOOR_TILE_LIST.map((t) => {
+                      const locked = t.unlockLevel > props.level;
+                      const active = draft.paintTileId === t.id;
+                      return (
+                        <li key={t.id} className="shrink-0 snap-start">
+                          <button
+                            type="button"
+                            title={t.description}
+                            disabled={locked}
+                            onClick={() => !locked && props.onPaintMode(active ? null : t.id)}
+                            className={`relative flex h-[88px] w-[94px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] p-1.5 transition-all ${
+                              locked
+                                ? "cursor-not-allowed border-[#64748b] bg-slate-200"
+                                : active
+                                  ? "cursor-pointer border-[#16a34a] bg-emerald-50 shadow-[0_3px_0_#15803d]"
+                                  : "cursor-pointer border-[#64748b] bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#475569] hover:-translate-y-0.5"
+                            }`}
+                          >
+                            {active && (
+                              <span className="absolute -left-1.5 -top-2 z-20 grid size-6 place-items-center rounded-lg border-2 border-[#14532d] bg-[#22c55e] text-[11px] font-black text-white">
+                                ✓
+                              </span>
+                            )}
+                            <span style={strokeText} className="absolute -right-1 -top-3 z-20 text-[12px] font-black text-white">
+                              {fmt(t.price)}/ô
+                            </span>
+                            <span className={`grid size-11 grid-cols-2 overflow-hidden rounded-xl border-2 border-[#2d2015] ${locked ? "opacity-50 grayscale" : ""}`}>
+                              <span style={{ background: t.colors.a }} />
+                              <span style={{ background: t.colors.b }} />
+                              <span style={{ background: t.colors.b }} />
+                              <span style={{ background: t.colors.a }} />
+                            </span>
+                            <span className="w-full truncate text-center text-[10px] font-black text-stone-800">{t.name}</span>
+                            {locked && (
+                              <>
+                                <span className="absolute -bottom-1.5 -left-1.5 z-20">
+                                  <CartoonLockIcon className="size-7" />
+                                </span>
+                                <span style={strokeTextAmber} className="absolute -bottom-2 -right-1 z-20 text-[11px] font-black text-[#fde047]">
+                                  Lv.{t.unlockLevel}
+                                </span>
+                              </>
+                            )}
+                          </button>
                         </li>
                       );
                     })}
                   </ul>
-                  {filteredShop.length > pageSize && (
-                    <div className="pt-2 text-center">
-                      <button type="button" className={soft} onClick={() => setPageSize((n) => n + 32)}>
-                        Xem thêm ({filteredShop.length - pageSize} món nữa)
-                      </button>
-                    </div>
-                  )}
-                </>
+                </div>
               )}
-            </div>
-          )}
 
-          {!sel && tab === "exterior" && (
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap gap-1">
-                {EXTERIOR_SLOTS.map((s) => (
-                  <button key={s} type="button" onClick={() => setExtSlot(s)} className={chip(extSlot === s)}>
-                    {EXTERIOR_SLOT_LABEL[s]}
-                  </button>
-                ))}
-              </div>
-              <ul className="space-y-2">
-                {Object.values(EXTERIOR_ITEMS)
-                  .filter((x) => x.slot === extSlot)
-                  .map((x) => {
-                    const locked = x.unlockLevel > props.level;
-                    const equipped = draft.exterior[exteriorSlotKey(extSlot)] === x.id;
-                    const owned = props.prev.exterior.owned.includes(x.id);
-                    return (
-                      <li key={x.id} className={`${equipped ? cardHot : card} flex items-center gap-2.5 p-2.5 ${locked ? "opacity-60" : ""}`}>
-                        <span className="grid size-12 shrink-0 grid-cols-3 overflow-hidden rounded-xl ring-1 ring-black/15" aria-hidden>
-                          <span style={{ background: x.colors.main }} />
-                          <span style={{ background: x.colors.top }} />
-                          <span style={{ background: x.colors.accent }} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-black text-stone-800">{x.name}</p>
-                          <p className="text-[11px] font-semibold text-stone-500">{x.description}</p>
-                          <p className="mt-0.5 text-[11px] font-bold text-emerald-700">
-                            +{x.decorBonus} Điểm đẹp · {locked ? `Mở ở cấp ${x.unlockLevel}` : owned ? "Đã sở hữu" : <Price n={x.price} />}
-                          </p>
-                        </div>
-                        {!locked && (
-                          <button type="button" className={equipped ? primary : btnBuy} onClick={() => props.onExterior(extSlot, x.id)}>
-                            {equipped ? "Đang lắp" : owned ? "Lắp" : "Chọn mua"}
+              {tab === "inv" &&
+                (draft.inventory.length ? (
+                  <ul className="flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1 pb-2 pt-3 snap-x">
+                    {draft.inventory.map((i) => {
+                      const f = FURNITURE[i.itemId];
+                      if (!f) return null;
+                      return (
+                        <li key={i.uid} className="shrink-0 snap-start">
+                          <button
+                            type="button"
+                            onClick={() => props.onPlace(i.uid)}
+                            className={`relative flex h-[92px] w-[92px] cursor-pointer flex-col items-center justify-center rounded-2xl border-[3px] p-1.5 transition-all hover:-translate-y-0.5 ${
+                              f.exclusive
+                                ? "border-amber-500 bg-gradient-to-b from-amber-50 to-yellow-200 shadow-[0_3px_0_#b45309]"
+                                : "border-[#64748b] bg-gradient-to-b from-white to-slate-200 shadow-[0_3px_0_#475569]"
+                            }`}
+                          >
+                            <span style={strokeTextGreen} className="absolute -right-1 -top-3 z-20 text-[12px] font-black text-[#4ade80]">
+                              Đặt
+                            </span>
+                            <FurnitureIllustration def={f} className="size-14" />
+                            <span className="w-full truncate text-center text-[10px] font-black text-stone-800">{f.name}</span>
                           </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="py-6 text-center text-xs font-bold text-stone-500">Kho trống. Chọn một món trong quán rồi bấm “Cất kho”.</p>
+                ))}
+
+              {tab === "theme" && (
+                <ul className="flex flex-nowrap items-stretch gap-2.5 overflow-x-auto px-1 pb-2 pt-3 snap-x">
+                  {THEME_LIST.map((t) => {
+                    const locked = t.unlockLevel > props.level;
+                    const owned = props.prev.wallTheme === t.id || props.prev.floorTheme === t.id;
+                    const onWall = draft.wallTheme === t.id;
+                    const onFloor = draft.floorTheme === t.id;
+                    return (
+                      <li
+                        key={t.id}
+                        title={t.description}
+                        className={`relative flex w-[176px] shrink-0 snap-start flex-col justify-between gap-2 rounded-2xl border-[3px] p-2 ${
+                          onWall || onFloor
+                            ? "border-[#16a34a] bg-emerald-50 shadow-[0_3px_0_#15803d]"
+                            : "border-[#64748b] bg-gradient-to-b from-white to-slate-100 shadow-[0_3px_0_#475569]"
+                        } ${locked ? "opacity-65" : ""}`}
+                      >
+                        <span
+                          style={owned || !t.price ? strokeTextGreen : strokeText}
+                          className={`absolute -right-1 -top-3 z-20 text-[12px] font-black ${
+                            owned || !t.price ? "text-[#4ade80]" : "text-white"
+                          }`}
+                        >
+                          {owned ? "Đã có" : t.price ? fmt(t.price) : "Free"}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="grid size-10 shrink-0 grid-rows-2 overflow-hidden rounded-xl border-2 border-[#2d2015]" aria-hidden>
+                            <span className="grid grid-cols-2">
+                              <span style={{ background: t.wall.a }} />
+                              <span style={{ background: t.wall.b }} />
+                            </span>
+                            <span className="grid grid-cols-2">
+                              <span style={{ background: t.floor.a }} />
+                              <span style={{ background: t.floor.b }} />
+                            </span>
+                          </span>
+                          <span className="truncate text-xs font-black text-stone-800">{t.name}</span>
+                        </div>
+                        {locked ? (
+                          <div className="flex items-center justify-between text-[11px] font-black text-amber-800">
+                            <span>🔒 Mở ở cấp {t.unlockLevel}</span>
+                          </div>
+                        ) : (
+                          <div className="flex gap-1">
+                            <button type="button" className={`${onWall && onFloor ? primary : soft} flex-1 !px-1.5 !py-1 !text-[10.5px]`} onClick={() => props.onTheme("both", t.id)}>
+                              Cả bộ
+                            </button>
+                            <button type="button" className={`${onWall ? primary : ghost} !px-2 !py-1 !text-[10.5px]`} onClick={() => props.onTheme("wall", t.id)}>
+                              Tường
+                            </button>
+                            <button type="button" className={`${onFloor ? primary : ghost} !px-2 !py-1 !text-[10.5px]`} onClick={() => props.onTheme("floor", t.id)}>
+                              Sàn
+                            </button>
+                          </div>
                         )}
                       </li>
                     );
                   })}
-              </ul>
+                </ul>
+              )}
+
+              {tab === "plan" && (
+                <LayoutTools
+                  unsaved={
+                    JSON.stringify(draft.layout) !== JSON.stringify(props.prev.layout) ||
+                    JSON.stringify(draft.layoutFloor2) !== JSON.stringify(props.prev.layoutFloor2) ||
+                    draft.wallTheme !== props.prev.wallTheme ||
+                    draft.floorTheme !== props.prev.floorTheme
+                  }
+                  level={props.level}
+                  coins={props.coins}
+                  floors={props.floors}
+                  onUnlockFloor2={props.onUnlockFloor2}
+                  gridSize={props.gridSize}
+                  presets={props.presets}
+                  friendCount={props.friendCount}
+                  busy={props.busy}
+                  onStoreAll={props.onStoreAll}
+                  onApply={props.onApplyPreset}
+                  onSave={props.onSavePreset}
+                  onDelete={props.onDeletePreset}
+                  onExpand={props.onExpand}
+                />
+              )}
             </div>
-          )}
-
-          {!sel && tab === "tiles" && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-2.5 py-2 text-xs font-bold text-amber-900">
-                <span>{draft.paintTileId !== null ? "Chạm hoặc kéo trên sàn quán để lát gạch từng ô!" : "Chọn mẫu gạch bên dưới rồi chạm lên từng ô sàn."}</span>
-                {draft.paintTileId !== null && (
-                  <button type="button" className={ghost} onClick={() => props.onPaintMode(null)}>
-                    Tắt cọ
-                  </button>
-                )}
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  className={draft.paintTileId === "" ? btnCoral : soft}
-                  onClick={() => props.onPaintMode(draft.paintTileId === "" ? null : "")}
-                >
-                  {draft.paintTileId === "" ? "Đang tẩy gạch (chạm ô để xóa)" : "Tẩy về gạch mặc định"}
-                </button>
-              </div>
-              <ul className="grid grid-cols-2 gap-2">
-                {FLOOR_TILE_LIST.map((t) => {
-                  const locked = t.unlockLevel > props.level;
-                  const active = draft.paintTileId === t.id;
-                  return (
-                    <li key={t.id} className={`${active ? cardHot : card} flex flex-col gap-1.5 p-2 ${locked ? "opacity-60" : ""}`}>
-                      <div className="flex items-center gap-2">
-                        <span className="grid size-9 shrink-0 grid-cols-2 overflow-hidden rounded-lg ring-1 ring-black/15">
-                          <span style={{ background: t.colors.a }} />
-                          <span style={{ background: t.colors.b }} />
-                          <span style={{ background: t.colors.b }} />
-                          <span style={{ background: t.colors.a }} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-black text-stone-800">{t.name}</p>
-                          <p className="text-[10.5px] font-bold text-amber-700">{locked ? `Cấp ${t.unlockLevel}` : <><Price n={t.price} />/ô</>}</p>
-                        </div>
-                      </div>
-                      <p className="text-[10px] font-semibold leading-snug text-stone-500">{t.description}</p>
-                      {!locked && (
-                        <button type="button" className={`${active ? primary : btnBuy} mt-auto w-full`} onClick={() => props.onPaintMode(active ? null : t.id)}>
-                          {active ? "Đang lát..." : "Chọn cọ lát"}
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {!sel && tab === "inv" &&
-            (draft.inventory.length ? (
-              <ul className="grid grid-cols-2 gap-2">
-                {draft.inventory.map((i) => {
-                  const f = FURNITURE[i.itemId];
-                  if (!f) return null;
-                  return (
-                    <li key={i.uid} className={`${f.exclusive ? "rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-50 to-yellow-50 shadow-[0_2px_0_#fcd34d]" : card} flex items-center gap-2 p-2`}>
-                      <FurnitureIllustration def={f} className="size-10" />
-                      <span className="min-w-0 flex-1 text-xs font-black text-stone-800">
-                        {f.name}
-                        {f.exclusive && <span className="block text-[10px] font-black text-amber-700">Độc quyền thành tựu</span>}
-                      </span>
-                      <button type="button" className={btnGo} onClick={() => props.onPlace(i.uid)}>
-                        Đặt
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="py-4 text-center text-sm text-stone-500">Kho trống. Chọn một món trong quán rồi bấm “Cất kho”.</p>
-            ))}
-
-          {!sel && tab === "plan" && (
-            <LayoutTools
-              unsaved={
-                JSON.stringify(draft.layout) !== JSON.stringify(props.prev.layout) ||
-                JSON.stringify(draft.layoutFloor2) !== JSON.stringify(props.prev.layoutFloor2) ||
-                draft.wallTheme !== props.prev.wallTheme ||
-                draft.floorTheme !== props.prev.floorTheme
-              }
-              level={props.level}
-              coins={props.coins}
-              floors={props.floors}
-              onUnlockFloor2={props.onUnlockFloor2}
-              gridSize={props.gridSize}
-              presets={props.presets}
-              friendCount={props.friendCount}
-              busy={props.busy}
-              onStoreAll={props.onStoreAll}
-              onApply={props.onApplyPreset}
-              onSave={props.onSavePreset}
-              onDelete={props.onDeletePreset}
-              onExpand={props.onExpand}
-            />
-          )}
-
-          {!sel && tab === "theme" && (
-            <>
-              <p className="mb-2 text-[11px] font-semibold text-stone-500">Mỗi bộ trả tiền một lần khi bắt đầu dùng; tường quyết định tiểu cảnh vỉa hè, sàn có thể phối bộ khác.</p>
-              <ul className="space-y-2">
-                {THEME_LIST.map((t) => {
-                  const locked = t.unlockLevel > props.level;
-                  const owned = props.prev.wallTheme === t.id || props.prev.floorTheme === t.id;
-                  const onWall = draft.wallTheme === t.id;
-                  const onFloor = draft.floorTheme === t.id;
-                  return (
-                    <li key={t.id} className={`${onWall || onFloor ? cardHot : card} p-2.5 ${locked ? "opacity-60" : ""}`}>
-                      <div className="flex items-center gap-2.5">
-                        <span className="grid size-12 shrink-0 grid-rows-2 overflow-hidden rounded-xl ring-1 ring-black/10" aria-hidden>
-                          <span className="grid grid-cols-2">
-                            <span style={{ background: t.wall.a }} />
-                            <span style={{ background: t.wall.b }} />
-                          </span>
-                          <span className="grid grid-cols-2">
-                            <span style={{ background: t.floor.a }} />
-                            <span style={{ background: t.floor.b }} />
-                          </span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-black text-stone-800">{t.name}</span>
-                          <span className="block text-[11px] font-semibold leading-snug text-stone-500">{t.description}</span>
-                          <span className="block text-[11px] font-bold text-stone-600">
-                            {locked ? `Mở ở cấp ${t.unlockLevel}` : owned ? "Đã có" : t.price ? <Price n={t.price} /> : "Miễn phí"}
-                          </span>
-                        </span>
-                      </div>
-                      {!locked && (
-                        <div className="mt-2 flex flex-wrap justify-end gap-1.5">
-                          <button type="button" className={onWall && onFloor ? primary : soft} onClick={() => props.onTheme("both", t.id)}>
-                            Cả bộ
-                          </button>
-                          <button type="button" className={onWall ? primary : ghost} onClick={() => props.onTheme("wall", t.id)}>
-                            Tường
-                          </button>
-                          <button type="button" className={onFloor ? primary : ghost} onClick={() => props.onTheme("floor", t.id)}>
-                            Sàn
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
           )}
         </div>
       )}
-
-      <footer className="space-y-1.5 border-t-2 border-[#e7d5c0] px-3 py-2 pb-[max(env(safe-area-inset-bottom),0.55rem)]">
-        {props.errors.length > 0 && <p className="rounded-xl bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">{props.errors[0]}</p>}
-        {!costOk && firstCostErr && <p className="rounded-xl bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">{firstCostErr}</p>}
-        {afterGems < 0 && <p className="rounded-xl bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">Không đủ Kim Cương (cần {-totalDeltaGems} 💎, đang có {props.gems} 💎).</p>}
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1 text-xs font-bold text-stone-600">
-            <div>
-              {totalDelta === 0 && totalDeltaGems === 0 ? (
-                "Không tốn phí"
-              ) : (
-                <>
-                  {totalDelta !== 0 && (
-                    <>
-                      {totalDelta < 0 ? "Chi" : "Thu"} <Price n={Math.abs(totalDelta)} />
-                    </>
-                  )}
-                  {totalDeltaGems < 0 && (
-                    <span className={`ml-1.5 font-black ${afterGems < 0 ? "text-rose-600" : "text-sky-700"}`}>
-                      −{Math.abs(totalDeltaGems)} 💎
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="text-[10.5px] text-stone-500">
-              Còn <span className={after < 0 ? "text-rose-600" : ""}><Price n={after} /></span> · <span className={afterGems < 0 ? "text-rose-600" : "text-sky-700"}>💎 {afterGems}</span>
-            </div>
-          </div>
-          <button type="button" className={ghost} onClick={props.onCancel} disabled={props.busy}>
-            Huỷ
-          </button>
-          <button type="button" className={`${btnGo} ${btnBig}`} onClick={props.onSave} disabled={props.busy || after < 0 || afterGems < 0 || !costOk || props.errors.length > 0}>
-            Lưu quán
-          </button>
-        </div>
-      </footer>
     </section>
   );
 }
@@ -957,11 +1372,11 @@ function LayoutTools(props: {
   const free = !!ex && (props.level >= ex.level || friends >= ex.friends);
   const canEarly = !!ex && props.level >= ex.earlyLevel;
   return (
-    <div>
+    <div className="space-y-2 pb-1">
       <SectionTitle>Xây Tầng 2 (Không gian VIP & Ban công)</SectionTitle>
       {props.floors >= 2 ? (
         <div className={`${cardHot} p-2.5 text-xs font-bold text-emerald-800`}>
-          Quán đã có 2 tầng! Chọn nút <strong>Tầng 2</strong> ở thanh trên cùng của bảng Trang trí để bày bàn ghế VIP và lát sàn gỗ lên lầu.
+          Quán đã có 2 tầng! Chọn nút <strong>T2</strong> ở thanh trên cùng của bảng Trang trí để bày bàn ghế VIP và lát sàn gỗ lên lầu.
         </div>
       ) : (
         <div className={`${card} p-2.5`}>
@@ -1001,7 +1416,7 @@ function LayoutTools(props: {
       </div>
 
       <SectionTitle>Mẫu bố cục ({props.presets.length}/{MAX_PRESETS})</SectionTitle>
-      {props.unsaved && <p className="mb-2 rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800">Mẫu lưu bố cục đã lưu gần nhất: bấm Lưu quán trước nếu muốn giữ thay đổi đang làm.</p>}
+      {props.unsaved && <p className="mb-2 rounded-xl bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">Mẫu lưu bố cục đã lưu gần nhất: bấm Lưu quán trước nếu muốn giữ thay đổi đang làm.</p>}
       <ul className="space-y-2">
         {Array.from({ length: MAX_PRESETS }, (_, i) => {
           const p = props.presets[i];
@@ -1015,7 +1430,7 @@ function LayoutTools(props: {
                   maxLength={24}
                   onChange={(e) => setNames((n) => n.map((x, k) => (k === i ? e.target.value : x)))}
                   aria-label={`Tên mẫu ${i + 1}`}
-                  className="min-w-0 flex-1 rounded-lg border border-[#e7d5c0] bg-white px-2 py-1 text-base font-bold text-stone-800 outline-none focus:border-amber-400 sm:text-sm"
+                  className="min-w-0 flex-1 rounded-lg border border-[#e7d5c0] bg-white px-2 py-1 text-sm font-bold text-stone-800 outline-none focus:border-amber-400"
                 />
                 {p && <span className="text-[10px] font-bold text-stone-400">{p.layout.length} đồ</span>}
               </div>
@@ -1074,6 +1489,7 @@ function LayoutTools(props: {
     </div>
   );
 }
+
 
 export function BuildToolbar(props: { draft: Draft; prev: PrevFull | null; anchor: () => { x: number; y: number } | null; onRotate: () => void; onStore: () => void; onSell: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -1308,105 +1724,513 @@ const HAIR_COLORS = ["#1c1917", "#3f2a1d", "#5b3a29", "#7c2d12", "#b45309", "#fa
 const SKIN_TONES = ["#fbe0c8", "#f6d3b3", "#f1c29b", "#e8b48a", "#d39b72", "#a86b47"];
 const APRON_COLORS = ["#ffffff", "#fde68a", "#fecdd3", "#bae6fd", "#bbf7d0", "#1e293b"];
 
-function Swatches({ list, value, onPick, label }: { list: string[]; value: string; onPick: (c: string) => void; label: string }) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {list.map((c) => (
-        <button key={c} type="button" onClick={() => onPick(c)} className={`size-7 rounded-full ring-2 ring-offset-1 ${value === c ? "ring-stone-800" : "ring-[#e7d5c0]"}`} style={{ background: c }} aria-label={`${label} ${c}`} aria-pressed={value === c} />
-      ))}
-    </div>
-  );
+const WARDROBE_STROKE_WHITE: React.CSSProperties = {
+  paintOrder: "stroke fill",
+  WebkitTextStroke: "3px #2d2015",
+  textShadow: "0 2px 0 rgba(45,32,21,0.45)",
+};
+
+const WARDROBE_STROKE_GREEN: React.CSSProperties = {
+  paintOrder: "stroke fill",
+  WebkitTextStroke: "3px #14532d",
+  textShadow: "0 2px 0 rgba(20,83,45,0.45)",
+};
+
+const SKIN_PALETTE = Array.from(
+  new Set([
+    ...SKIN_TONES,
+    "#ffebe0", "#f5cba7", "#c68642", "#8d5524",
+    "#a7f3d0", "#f9a8d4", "#86efac", "#cbd5e1",
+    "#c7d2fe", "#fef08a",
+  ]),
+).slice(0, 16);
+
+const HAIR_PALETTE = Array.from(
+  new Set([
+    ...HAIR_COLORS,
+    "#fef3c7", "#d6c7b2", "#9ca3af", "#475569",
+    "#0f172a", "#dc2626", "#9333ea", "#ec4899",
+  ]),
+).slice(0, 16);
+
+function WardrobeCatIcon({ id }: { id: "eyes" | "hair" | "hat" | "shirt" }) {
+  switch (id) {
+    case "eyes":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <circle cx="14" cy="14" r="9.5" fill="#fde0c8" stroke="#2d2015" strokeWidth="2.2" />
+          <path d="M9.5 13.5c1-1.6 2.5-1.6 3.5 0M15 13.5c1-1.6 2.5-1.6 3.5 0" fill="none" stroke="#2d2015" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M11 18c1.6 1.5 4.4 1.5 6 0" fill="none" stroke="#2d2015" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case "hair":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <circle cx="14" cy="15.5" r="8" fill="#fde0c8" stroke="#2d2015" strokeWidth="2.1" />
+          <path d="M5.5 14.5C5.5 8.5 9.5 5 14.5 5c4.8 0 8 3 8 9.2-2.5-2.2-5.5-2.8-8.5-2-3.2.8-5.5 1.8-8.5 2.3Z" fill="#6b3f23" stroke="#2d2015" strokeWidth="2.1" strokeLinejoin="round" />
+        </svg>
+      );
+    case "hat":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <path d="M8.5 17V9.5c0-2 2.2-3.5 5.5-3.5s5.5 1.5 5.5 3.5V17" fill="#3b82f6" stroke="#2d2015" strokeWidth="2.2" />
+          <ellipse cx="14" cy="18.5" rx="9.5" ry="3.2" fill="#60a5fa" stroke="#2d2015" strokeWidth="2.2" />
+        </svg>
+      );
+    case "shirt":
+      return (
+        <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+          <path d="M9.5 6.5h9l4.5 4-2.8 3.5-2.2-1.5V22h-8v-9.5L7.8 14 5 10.5l4.5-4Z" fill="#ffffff" stroke="#2d2015" strokeWidth="2.2" strokeLinejoin="round" />
+        </svg>
+      );
+  }
 }
 
-/** Tuỳ chỉnh nhân viên: tên, tóc, màu tóc, mắt, da, mũ, áo, màu áo, tạp dề, có hình xem trước trực tiếp */
+/** Tuỳ chỉnh nhân viên phong cách Game 2D: sân khấu giữa, 2 bảng màu 4×4 hai bên, thanh dock chọn đồ phía dưới */
 function StaffCustomizeModal(props: { s: StaffView; busy: boolean; onClose: () => void; onSave: (name: string, outfit: Outfit) => void }) {
   const { s } = props;
   const base = staffBase(s.id);
-  const [name, setName] = useState(s.name);
-  const [o, setO] = useState<Outfit>({
+  const initialOutfit: Outfit = {
     ...s.outfit,
     hairStyle: s.outfit.hairStyle ?? defaultHairStyle(s.id, s.role),
     hairColor: s.outfit.hairColor ?? base.hair,
     eyeStyle: s.outfit.eyeStyle ?? "dot",
     skinTone: s.outfit.skinTone ?? base.skin,
     apronColor: s.outfit.apronColor ?? (s.outfit.shirt === "apron" ? s.outfit.color : "#ffffff"),
-  });
+  };
+
+  const [name, setName] = useState(s.name);
+  const [o, setO] = useState<Outfit>(initialOutfit);
+  const [cat, setCat] = useState<"eyes" | "hair" | "hat" | "shirt">("eyes");
+  const [colorTab, setColorTab] = useState<"hair" | "shirt" | "apron">("hair");
+  const [flipped, setFlipped] = useState(false);
+
   const set = (p: Partial<Outfit>) => setO((x) => ({ ...x, ...p }));
-  const label = "text-[11px] font-black uppercase tracking-wider text-stone-500";
-  return (
-    <Modal onClose={props.onClose}>
-      <div className="-m-1 max-h-[78dvh] overflow-y-auto p-1">
-        <h2 className="text-base font-black text-stone-800">Tuỳ chỉnh nhân viên</h2>
-        <div className="mt-2 flex items-center gap-3">
-          <span className="gm-preview grid size-28 shrink-0 place-items-center rounded-3xl bg-[radial-gradient(circle_at_50%_40%,#fff,#fde68a)] ring-2 ring-[#e7d5c0]">
-            <ChibiPreview id={s.id} role={s.role} outfit={o} className="size-28" />
+
+  const scrollStrip = (btn: HTMLButtonElement, delta: number) => {
+    const ul = btn.parentElement?.querySelector("ul");
+    if (ul) ul.scrollBy({ left: delta, behavior: "smooth" });
+  };
+
+  const randomize = () => {
+    const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
+    const eyes = Object.keys(EYE_LABEL) as EyeStyle[];
+    const hats = Object.keys(HAT_LABEL) as HatStyle[];
+    const shirts = Object.keys(SHIRT_LABEL) as ShirtStyle[];
+    set({
+      hairStyle: pick(HAIRS),
+      hairColor: pick(HAIR_PALETTE),
+      eyeStyle: pick(eyes),
+      skinTone: pick(SKIN_PALETTE.slice(0, 10)),
+      hat: pick(hats),
+      shirt: pick(shirts),
+      color: pick(COLORS),
+      apronColor: pick(APRON_COLORS),
+    });
+  };
+
+  const cycleColorTab = () => {
+    setColorTab((prev) => (prev === "hair" ? "shirt" : prev === "shirt" ? "apron" : "hair"));
+  };
+
+  const rightPalette =
+    colorTab === "hair" ? HAIR_PALETTE : colorTab === "shirt" ? COLORS : APRON_COLORS;
+  const rightValue =
+    colorTab === "hair" ? (o.hairColor ?? "") : colorTab === "shirt" ? o.color : (o.apronColor ?? "");
+  const rightTitle =
+    colorTab === "hair" ? "Màu tóc" : colorTab === "shirt" ? "Màu áo" : "Màu tạp dề";
+  const onPickRight = (c: string) => {
+    if (colorTab === "hair") set({ hairColor: c });
+    else if (colorTab === "shirt") set({ color: c });
+    else set({ apronColor: c });
+  };
+
+  const categories: readonly ["eyes" | "hair" | "hat" | "shirt", string][] = [
+    ["eyes", "Mắt"],
+    ["hair", "Kiểu tóc"],
+    ["hat", "Mũ"],
+    ["shirt", "Áo"],
+  ];
+
+  const items: { key: string; label: string; active: boolean; preview: Outfit; onPick: () => void }[] =
+    cat === "eyes"
+      ? (Object.keys(EYE_LABEL) as EyeStyle[]).map((e) => ({
+          key: e,
+          label: EYE_LABEL[e],
+          active: o.eyeStyle === e,
+          preview: { ...o, eyeStyle: e },
+          onPick: () => set({ eyeStyle: e }),
+        }))
+      : cat === "hair"
+        ? HAIRS.map((h) => ({
+            key: h,
+            label: HAIR_LABEL[h],
+            active: o.hairStyle === h,
+            preview: { ...o, hairStyle: h },
+            onPick: () => set({ hairStyle: h }),
+          }))
+        : cat === "hat"
+          ? (Object.keys(HAT_LABEL) as HatStyle[]).map((h) => ({
+              key: h,
+              label: HAT_LABEL[h],
+              active: o.hat === h,
+              preview: { ...o, hat: h },
+              onPick: () => set({ hat: h }),
+            }))
+          : (Object.keys(SHIRT_LABEL) as ShirtStyle[]).map((sh) => ({
+              key: sh,
+              label: SHIRT_LABEL[sh],
+              active: o.shirt === sh,
+              preview: { ...o, shirt: sh },
+              onPick: () => set({ shirt: sh }),
+            }));
+
+  const content = (
+    <div className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#96aee8] via-[#a7b9e6] to-[#98aac4] p-2 select-none sm:p-4">
+      {/* Thanh trên cùng: Tên nhân viên + nút Đóng */}
+      <div className="mx-auto flex w-full max-w-[960px] items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 rounded-2xl border-[3px] border-[#2d2015] bg-[#fffcf7]/95 px-2.5 py-1 shadow-[0_3px_0_rgba(45,32,21,0.35)]">
+          <span className="shrink-0 rounded-xl bg-amber-400 px-2 py-0.5 text-[11px] font-black text-amber-950">
+            {STAFF_ROLE_LABEL[s.role]}
           </span>
-          <label className="min-w-0 flex-1">
-            <span className={label}>Tên</span>
-            <input
-              value={name}
-              maxLength={20}
-              disabled={!!s.friend}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#e7d5c0] bg-white px-2.5 py-1.5 text-base font-bold text-stone-800 outline-none focus:border-amber-400 disabled:bg-stone-100 sm:text-sm"
-            />
-            {s.friend && <span className="mt-1 block text-[11px] font-semibold text-stone-500">Bạn chơi giữ tên thật</span>}
-          </label>
+          <input
+            value={name}
+            maxLength={20}
+            disabled={!!s.friend}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Tên nhân viên"
+            className="w-32 min-w-0 bg-transparent text-sm font-black text-stone-800 outline-none disabled:text-stone-500 sm:w-48"
+          />
         </div>
-        <div className="mt-3 space-y-2">
-          <p className={label}>Kiểu tóc</p>
-          <div className="flex flex-wrap gap-1">
-            {HAIRS.map((h) => (
-              <button key={h} type="button" className={chip(o.hairStyle === h)} onClick={() => set({ hairStyle: h })}>
-                {HAIR_LABEL[h]}
-              </button>
-            ))}
-          </div>
-          <p className={label}>Màu tóc</p>
-          <Swatches list={HAIR_COLORS} value={o.hairColor ?? ""} onPick={(c) => set({ hairColor: c })} label="Màu tóc" />
-          <p className={label}>Mắt</p>
-          <div className="flex flex-wrap gap-1">
-            {(Object.keys(EYE_LABEL) as EyeStyle[]).map((e) => (
-              <button key={e} type="button" className={chip(o.eyeStyle === e)} onClick={() => set({ eyeStyle: e })}>
-                {EYE_LABEL[e]}
-              </button>
-            ))}
-          </div>
-          <p className={label}>Màu da</p>
-          <Swatches list={SKIN_TONES} value={o.skinTone ?? ""} onPick={(c) => set({ skinTone: c })} label="Màu da" />
-          <p className={label}>Mũ</p>
-          <div className="flex flex-wrap gap-1">
-            {(Object.keys(HAT_LABEL) as HatStyle[]).map((h) => (
-              <button key={h} type="button" className={chip(o.hat === h)} onClick={() => set({ hat: h })}>
-                {HAT_LABEL[h]}
-              </button>
-            ))}
-          </div>
-          <p className={label}>Áo</p>
-          <div className="flex flex-wrap gap-1">
-            {(Object.keys(SHIRT_LABEL) as ShirtStyle[]).map((h) => (
-              <button key={h} type="button" className={chip(o.shirt === h)} onClick={() => set({ shirt: h })}>
-                {SHIRT_LABEL[h]}
-              </button>
-            ))}
-          </div>
-          <p className={label}>Màu áo</p>
-          <Swatches list={COLORS} value={o.color} onPick={(c) => set({ color: c })} label="Màu áo" />
-          <p className={label}>Màu tạp dề</p>
-          <Swatches list={APRON_COLORS} value={o.apronColor ?? ""} onPick={(c) => set({ apronColor: c })} label="Màu tạp dề" />
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" className={ghost} onClick={props.onClose}>
-            Huỷ
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={randomize}
+            title="Phối đồ ngẫu nhiên"
+            className="cursor-pointer rounded-xl border-[3px] border-[#78350f] bg-gradient-to-b from-[#fde047] to-[#f59e0b] px-2.5 py-1.5 text-xs font-black text-amber-950 shadow-[0_3px_0_#78350f] hover:brightness-105 active:translate-y-0.5 active:shadow-none"
+          >
+            🎲 Ngẫu nhiên
           </button>
-          <button type="button" className={`${btnGo} ${btnBig}`} disabled={props.busy || name.trim().length < 1} onClick={() => props.onSave(name.trim(), o)}>
-            Lưu
+          <button
+            type="button"
+            onClick={props.onClose}
+            title="Đóng"
+            className="grid size-9 cursor-pointer place-items-center rounded-xl border-[3px] border-[#7c2d12] bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-sm font-black text-white shadow-[0_3px_0_#7c2d12] hover:brightness-105 active:translate-y-0.5 active:shadow-none"
+          >
+            ✕
           </button>
         </div>
       </div>
-    </Modal>
+
+      {/* Sân khấu giữa: Bảng màu da | Nhân vật + mũi tên xoay | Bảng màu tóc/áo/tạp dề */}
+      <div className="mx-auto flex min-h-0 w-full max-w-[960px] flex-1 items-center justify-center gap-2 py-2 sm:gap-6">
+        {/* Bảng Màu Da (trái) */}
+        <div className="rounded-2xl bg-[#5a6c8e]/45 p-2 shadow-inner backdrop-blur-xs sm:p-3.5">
+          <p style={WARDROBE_STROKE_WHITE} className="mb-1.5 text-xs font-black tracking-wide text-white sm:mb-2 sm:text-sm">
+            Màu da
+          </p>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
+            {SKIN_PALETTE.map((c) => {
+              const active = (o.skinTone ?? "").toLowerCase() === c.toLowerCase();
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => set({ skinTone: c })}
+                  aria-label={`Màu da ${c}`}
+                  aria-pressed={active}
+                  style={{ background: c }}
+                  className={`size-6 cursor-pointer rounded-md border-[2.5px] transition-transform sm:size-8 ${
+                    active
+                      ? "z-10 scale-115 border-[#2d2015] ring-[3px] ring-[#fef08a] shadow-md"
+                      : "border-[#2d2015] hover:scale-105"
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Nhân vật đứng giữa + 2 mũi tên xoay xanh 3D */}
+        <div className="flex flex-col items-center justify-center">
+          <div className="relative flex items-center justify-center">
+            <span
+              className="pointer-events-none absolute bottom-2 h-5 w-24 rounded-full bg-black/20 blur-[1px] sm:h-6 sm:w-32"
+              aria-hidden
+            />
+            <div className={`transition-transform duration-200 ${flipped ? "-scale-x-100" : ""}`}>
+              <ChibiPreview id={s.id} role={s.role} outfit={o} className="size-36 drop-shadow-[0_6px_8px_rgba(30,41,59,0.28)] sm:size-52" />
+            </div>
+          </div>
+          <div className="-mt-1 flex items-center gap-8 sm:gap-14">
+            <button
+              type="button"
+              onClick={() => setFlipped((v) => !v)}
+              title="Xoay nhân vật"
+              className="cursor-pointer transition hover:scale-110 active:scale-95"
+            >
+              <svg viewBox="0 0 44 30" className="h-7 w-10 drop-shadow-sm sm:h-8 sm:w-12" aria-hidden>
+                <path
+                  d="M40 12c-5 8-15 11-24 9v5L4 14 16 4v5c9 2 18 0 24 3Z"
+                  fill="url(#turnArrowL)"
+                  stroke="#14532d"
+                  strokeWidth="2.8"
+                  strokeLinejoin="round"
+                />
+                <defs>
+                  <linearGradient id="turnArrowL" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#86efac" />
+                    <stop offset="100%" stopColor="#16a34a" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFlipped((v) => !v)}
+              title="Xoay nhân vật"
+              className="cursor-pointer transition hover:scale-110 active:scale-95"
+            >
+              <svg viewBox="0 0 44 30" className="h-7 w-10 drop-shadow-sm sm:h-8 sm:w-12" aria-hidden>
+                <path
+                  d="M4 12c5 8 15 11 24 9v5l12-12L28 4v5c-9 2-18 0-24 3Z"
+                  fill="url(#turnArrowR)"
+                  stroke="#14532d"
+                  strokeWidth="2.8"
+                  strokeLinejoin="round"
+                />
+                <defs>
+                  <linearGradient id="turnArrowR" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#86efac" />
+                    <stop offset="100%" stopColor="#16a34a" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Bảng Màu Tóc / Áo / Tạp dề (phải) + nút áo xanh dương nổi */}
+        <div className="relative rounded-2xl bg-[#5a6c8e]/45 p-2 shadow-inner backdrop-blur-xs sm:p-3.5">
+          <button
+            type="button"
+            onClick={cycleColorTab}
+            title="Chuyển bảng màu (Tóc / Áo / Tạp dề)"
+            className="absolute -left-3 -top-3 grid size-9 cursor-pointer place-items-center rounded-xl border-[2.5px] border-[#1e3a8a] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] text-white shadow-[0_3px_0_#1e3a8a] hover:brightness-110 active:translate-y-0.5 sm:-left-11 sm:top-0 sm:size-10"
+          >
+            <svg viewBox="0 0 28 28" className="size-6" aria-hidden>
+              <path d="M9.5 7.5h9l4 3.5-2.5 3-2-1.2V21h-8v-8.2L8 14l-2.5-3 4-3.5Z" fill="#ffffff" />
+            </svg>
+          </button>
+
+          <div className="mb-1.5 flex items-center justify-between gap-1 sm:mb-2">
+            <p style={WARDROBE_STROKE_WHITE} className="pl-5 text-xs font-black tracking-wide text-white sm:pl-0 sm:text-sm">
+              {rightTitle}
+            </p>
+            <div className="hidden gap-1 sm:flex">
+              {(
+                [
+                  ["hair", "Tóc"],
+                  ["shirt", "Áo"],
+                  ["apron", "Dề"],
+                ] as const
+              ).map(([id, lb]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setColorTab(id)}
+                  className={`cursor-pointer rounded-md px-1.5 py-0.5 text-[10px] font-black transition ${
+                    colorTab === id ? "bg-amber-400 text-amber-950" : "bg-white/25 text-white hover:bg-white/40"
+                  }`}
+                >
+                  {lb}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
+            {rightPalette.map((c) => {
+              const active = rightValue.toLowerCase() === c.toLowerCase();
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => onPickRight(c)}
+                  aria-label={`${rightTitle} ${c}`}
+                  aria-pressed={active}
+                  style={{ background: c }}
+                  className={`size-6 cursor-pointer rounded-md border-[2.5px] transition-transform sm:size-8 ${
+                    active
+                      ? "z-10 scale-115 border-[#2d2015] ring-[3px] ring-[#fef08a] shadow-md"
+                      : "border-[#2d2015] hover:scale-105"
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Thanh Dock dưới 3 tầng giống hệt BuildPanel */}
+      <div className="mx-auto flex w-full max-w-[900px] flex-col">
+        {/* Tầng 1: Tab nhô mép trên + Nút Tích Xanh Lưu */}
+        <div className="flex items-end justify-between gap-2 px-2 sm:px-4">
+          <div className="flex items-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => setO(initialOutfit)}
+              title="Khôi phục trang phục ban đầu"
+              className="mb-1 flex cursor-pointer items-center gap-1 rounded-t-2xl border-[3px] border-dashed border-[#475569] bg-white/80 px-2.5 py-1 text-[11px] font-black text-stone-700 hover:bg-white"
+            >
+              ↺ <span className="hidden sm:inline">Mặc định</span>
+            </button>
+            <div className="relative z-20 -mb-[3px] flex items-center gap-1.5 rounded-t-2xl border-[3px] border-b-0 border-[#c9b396] bg-[#fffcf7] px-3.5 pb-2 pt-1.5 text-xs font-black text-amber-950 shadow-[0_-3px_8px_rgba(45,32,21,0.12)]">
+              <span>👕</span>
+              <span>Tủ đồ</span>
+            </div>
+          </div>
+
+          <div className="mb-1.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={props.onClose}
+              className="grid h-10 w-10 cursor-pointer place-items-center rounded-2xl border-[3px] border-[#7f1d1d] bg-gradient-to-b from-[#fb7185] to-[#e11d48] text-sm font-black text-white shadow-[0_3px_0_#7f1d1d] hover:brightness-105 active:translate-y-0.5 active:shadow-none"
+              title="Huỷ"
+            >
+              ✕
+            </button>
+            <button
+              type="button"
+              disabled={props.busy || name.trim().length < 1}
+              onClick={() => props.onSave(name.trim(), o)}
+              title="Lưu ngoại hình"
+              className="grid h-11 w-14 cursor-pointer place-items-center rounded-2xl border-[3px] border-[#14532d] bg-gradient-to-b from-[#4ade80] via-[#22c55e] to-[#16a34a] text-white shadow-[0_4px_0_#14532d,inset_0_2px_0_rgba(255,255,255,0.55)] hover:brightness-105 active:translate-y-0.5 active:shadow-[0_1px_0_#14532d] disabled:opacity-50"
+            >
+              <svg viewBox="0 0 28 28" className="size-7 drop-shadow-[0_1.5px_0_rgba(20,83,45,0.7)]" aria-hidden>
+                <path
+                  d="M6 14.5l5.5 5.5L22.5 8.5"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Tầng 2 & 3: Thân Dock trắng kem bo tròn */}
+        <div className="relative z-10 rounded-3xl border-[3px] border-[#c9b396] bg-[#fffcf7] px-2.5 py-2 shadow-[0_10px_28px_rgba(45,32,21,0.3),inset_0_3px_0_#ffffff] sm:px-3.5">
+          {/* Hàng Icon danh mục (Mắt / Tóc / Mũ / Áo) */}
+          <div className="flex items-center justify-center gap-2.5 pb-1 sm:gap-3">
+            {categories.map(([id, label]) => {
+              const active = cat === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setCat(id);
+                    if (id === "hair") setColorTab("hair");
+                    if (id === "shirt") setColorTab("shirt");
+                  }}
+                  title={label}
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[2.5px] px-2.5 py-1 transition-all ${
+                    active
+                      ? "scale-105 border-[#b45309] bg-gradient-to-b from-[#fef08a] via-[#facc15] to-[#f59e0b] text-amber-950 shadow-[0_0_0_3px_rgba(250,204,21,0.5),0_2px_0_#b45309]"
+                      : "border-[#b8a388] bg-gradient-to-b from-[#ffffff] to-[#f3eadb] text-stone-700 hover:border-amber-400"
+                  }`}
+                >
+                  <WardrobeCatIcon id={id} />
+                  <span className="hidden text-xs font-black sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Dải ô vuông bóng bẩy + 2 mũi tên cam */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Cuộn trái"
+              onClick={(e) => scrollStrip(e.currentTarget, -280)}
+              className="hidden size-9 shrink-0 cursor-pointer place-items-center transition hover:scale-110 active:scale-95 sm:grid"
+            >
+              <svg viewBox="0 0 28 32" className="size-7 drop-shadow-sm" aria-hidden>
+                <path d="M21 5L6 16l15 11V5Z" fill="#fb923c" stroke="#7c2d12" strokeWidth="2.8" strokeLinejoin="round" />
+              </svg>
+            </button>
+
+            <ul className="flex flex-1 flex-nowrap items-center gap-2.5 overflow-x-auto px-1 pb-1.5 pt-3 snap-x">
+              {items.map((it) => (
+                <li key={it.key} className="shrink-0 snap-start">
+                  <button
+                    type="button"
+                    onClick={it.onPick}
+                    className={`group relative flex h-[88px] w-[88px] cursor-pointer flex-col items-center justify-end overflow-visible rounded-2xl border-[3px] pb-1 transition-all sm:h-[96px] sm:w-[96px] ${
+                      it.active
+                        ? "border-[#16a34a] bg-gradient-to-b from-[#f0fdf4] via-[#dcfce7] to-[#bbf7d0] shadow-[0_3px_0_#15803d,inset_0_3px_0_rgba(255,255,255,0.9)]"
+                        : "border-[#64748b] bg-gradient-to-b from-[#f8fafc] via-[#e2e8f0] to-[#cbd5e1] shadow-[0_3px_0_#475569,inset_0_3px_0_rgba(255,255,255,0.9)] hover:-translate-y-0.5 hover:border-[#f59e0b]"
+                    }`}
+                  >
+                    {/* Huy hiệu đang mặc góc trên trái */}
+                    {it.active && (
+                      <span className="pointer-events-none absolute -left-1.5 -top-2 z-20 grid size-6 place-items-center rounded-lg border-2 border-[#14532d] bg-[#22c55e] text-[11px] font-black text-white shadow-xs">
+                        ✓
+                      </span>
+                    )}
+
+                    {/* Nhãn Free viền xanh góc trên phải */}
+                    <span
+                      style={WARDROBE_STROKE_GREEN}
+                      className="pointer-events-none absolute -right-1 -top-3 z-20 text-[12px] font-black text-[#4ade80]"
+                    >
+                      Free
+                    </span>
+
+                    {/* Khung xem trước trực tiếp Chibi */}
+                    <div className="pointer-events-none flex h-[64px] w-full items-center justify-center overflow-hidden rounded-t-xl">
+                      <ChibiPreview
+                        id={s.id}
+                        role={s.role}
+                        outfit={it.preview}
+                        className={
+                          cat === "eyes" || cat === "hair" || cat === "hat"
+                            ? "size-20 translate-y-2.5 transition-transform group-hover:scale-105"
+                            : "size-16 transition-transform group-hover:scale-105"
+                        }
+                      />
+                    </div>
+
+                    <span className="relative z-10 w-full truncate px-1 text-center text-[10px] font-black text-stone-800">
+                      {it.label}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              aria-label="Cuộn phải"
+              onClick={(e) => scrollStrip(e.currentTarget, 280)}
+              className="hidden size-9 shrink-0 cursor-pointer place-items-center transition hover:scale-110 active:scale-95 sm:grid"
+            >
+              <svg viewBox="0 0 28 32" className="size-7 drop-shadow-sm" aria-hidden>
+                <path d="M7 5l15 11L7 27V5Z" fill="#fb923c" stroke="#7c2d12" strokeWidth="2.8" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
+  return typeof document !== "undefined" ? createPortal(content, document.body) : content;
 }
+
 
 /* ───────── Hộp thoại nhỏ ───────── */
 

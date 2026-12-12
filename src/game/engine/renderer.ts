@@ -1256,7 +1256,7 @@ export class GameRenderer {
       const g = new Graphics();
       prism(g, { x, y: n - 0.1, w: 1, h: 0.1 }, 0, 5, wTrim, wTrim);
       prism(g, { x, y: n - 0.1, w: 1, h: 0.1 }, 5, 18, wTop, wMain);
-      g.zIndex = zOf(x + n - 1, 9);
+      g.zIndex = zOf(x + n - 1 - 0.6, 0);
       this.objects.addChild(g);
       this.extras.push(g);
     }
@@ -1265,7 +1265,7 @@ export class GameRenderer {
       const g = new Graphics();
       prism(g, { x: n - 0.1, y, w: 0.1, h: 1 }, 0, 5, wTrim, wTrim);
       prism(g, { x: n - 0.1, y, w: 0.1, h: 1 }, 5, 18, wTop, wMain);
-      g.zIndex = zOf(n - 1 + y, 9);
+      g.zIndex = zOf(n - 1 + y - 0.6, 0);
       this.objects.addChild(g);
       this.extras.push(g);
     }
@@ -1281,7 +1281,7 @@ export class GameRenderer {
       prism(g, { x: px - 0.14, y: py - 0.14, w: 0.28, h: 0.28 }, 0, 8, wTrim, wTrim);
       prism(g, { x: px - 0.11, y: py - 0.11, w: 0.22, h: 0.22 }, 8, pillarH, wTop, wMain);
       prism(g, { x: px - 0.15, y: py - 0.15, w: 0.3, h: 0.3 }, pillarH, pillarH + 6, wTop, wTrim);
-      g.zIndex = zOf(px + py, 10);
+      g.zIndex = zOf(px + py - 0.6, 0);
       this.objects.addChild(g);
       this.extras.push(g);
     }
@@ -1320,7 +1320,7 @@ export class GameRenderer {
           g.moveTo(e0.x, e0.y).quadraticCurveTo(m.x, m.y + 9, e1.x, e1.y).lineTo(e0.x, e0.y).fill(col).stroke({ width: 1, color: OUTLINE, alpha: 0.35 });
         }
       }
-      g.zIndex = zOf(door.gx + n, 11);
+      g.zIndex = zOf(door.gx + n - 0.6, 0);
       this.objects.addChild(g);
       this.extras.push(g);
     }
@@ -1348,7 +1348,7 @@ export class GameRenderer {
         this.emitters.push({ kind: "glow", x: p.x, y: p.y + 6, seed: lx * 17, color: 0xfb923c });
       }
     }
-    deco.zIndex = zOf(n + n, 12);
+    deco.zIndex = door ? zOf(door.gx + n - 0.35, 1) : zOf(n + 2, 1);
     this.objects.addChild(deco);
     this.extras.push(deco);
   }
@@ -1521,10 +1521,8 @@ export class GameRenderer {
   private drawStreet(n: number, layout: readonly PlacedItem[], wall: ThemeDef, ext: ExteriorState, night: boolean) {
     const door = layout.find((i) => FURNITURE[i.itemId]?.kind === "door");
     const spots: [number, number, number][] = [
-      [n + 1.6, n - 0.9, 0],
-      [n + 3.6, n - 2.2, 1],
-      [-2.5, n + 1.05, 1],
-      [n + 2.5, n + 1.05, 0],
+      [n + 2.2, n - 1.2, 0],
+      [n + 4.0, n - 2.6, 1],
     ];
     spots.forEach(([gx, gy, v]) => {
       const g = new Graphics();
@@ -1556,7 +1554,7 @@ export class GameRenderer {
     for (const gx of [door.gx - 0.55, door.gx + 1.55]) {
       const pot = new Graphics();
       drawPlanter(pot, gx, n + 0.34, hex(wall.street.accent));
-      pot.zIndex = zOf(gx + n + 0.34, 4);
+      pot.zIndex = zOf(gx + n - 0.15, 0);
       this.objects.addChild(pot);
       this.extras.push(pot);
     }
@@ -1584,7 +1582,7 @@ export class GameRenderer {
     }
 
     // Bãi cỏ bên phải quán
-    g.poly(flat(P(n, -1), P(n + 7, -1), P(n + 7, n), P(n, n))).fill(0xbbf7d0);
+    g.poly(flat(P(n, -1), P(n + 7, -1), P(n + 7, n), P(n, n))).fill(0x95d5a2);
     for (let i = 0; i < 4; i++) {
       const p = P(n + 1.4 + (i % 2) * 2.4, 0.4 + i * ((n - 2.5) / 3));
       g.circle(p.x, p.y - 8, 12).fill(0x86efac);

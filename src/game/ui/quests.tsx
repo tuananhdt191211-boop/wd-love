@@ -48,7 +48,7 @@ export function QuestsPanel({ quests, busy, onClose, onClaim }: { quests: Quests
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-black text-stone-800">{def.title}</span>
                     <span className="flex items-center gap-1 text-[11px] font-bold text-stone-500">
-                      {fmt(Math.min(q.progress, q.goal))}/{fmt(q.goal)} · +{def.coins} <CoinIcon className="size-3.5" /> +{def.exp} EXP
+                      {fmt(Math.min(q.progress, q.goal))}/{fmt(q.goal)} · +{def.coins} <CoinIcon className="size-3.5" /> +{def.exp} EXP · 💎 +{def.gems}
                     </span>
                     <Bar value={q.progress} goal={q.goal} />
                   </span>
@@ -70,7 +70,7 @@ export function QuestsPanel({ quests, busy, onClose, onClaim }: { quests: Quests
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-black text-indigo-900">{DIAMOND_CHEST.title}</span>
               <span className="block text-xs font-semibold text-stone-500">
-                Xong cả 5 nhiệm vụ: +{DIAMOND_CHEST.coins} vàng và {DIAMOND_CHEST.rare} nguyên liệu hiếm
+                Xong cả 5 nhiệm vụ: +{DIAMOND_CHEST.coins} · 💎 +{DIAMOND_CHEST.gems} vàng và {DIAMOND_CHEST.rare} nguyên liệu hiếm
               </span>
             </span>
             {quests.chestClaimed ? (

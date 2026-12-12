@@ -90,7 +90,7 @@ export async function POST(req: Request) {
           reward.ingredients = Object.entries(got).map(([id, qty]) => ({ id, name: INGREDIENTS[id]?.name ?? id, qty }));
           await tx.gameRestaurant.update({
             where: { id: r.id },
-            data: { coins: { increment: DIAMOND_CHEST.coins }, questClaimed: [...q.claimed, DIAMOND_CHEST.id], ingredients: json(addPantry(parsePantry(r.ingredients), got)) },
+            data: { coins: { increment: DIAMOND_CHEST.coins }, gems: { increment: DIAMOND_CHEST.gems }, questClaimed: [...q.claimed, DIAMOND_CHEST.id], ingredients: json(addPantry(parsePantry(r.ingredients), got)) },
           });
           break;
         }

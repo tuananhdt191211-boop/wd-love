@@ -789,7 +789,13 @@ const WORLD_FURNITURE: FurnitureDef[] = WORLD_COLLECTIONS.flatMap((col, ci) =>
   }))
 );
 
-const ALL_FURNITURE: FurnitureDef[] = [...LIST, ...WORLD_FURNITURE];
+const SPECIAL_GEM_FURNITURE: FurnitureDef[] = [
+  { id: "vip_piano_gem", name: "Đàn Piano Grand Hoàng Gia", kind: "stage", style: "stage_vip", tier: "royal", description: "Tạo không gian nhạc sống đẳng cấp, khách rất thích chờ bàn.", price: 0, gemPrice: 18, unlockLevel: 2, w: 2, h: 2, colors: { main: "#1c1917", top: "#fef08a", accent: "#f59e0b" }, buyable: true, sellable: false, decorBonus: 24, patienceBonus: 8 },
+  { id: "vip_koi_pond_gem", name: "Hồ cá Koi Nhật Bản VIP", kind: "decor", style: "fountain", tier: "royal", description: "Hồ cá Koi trong nhà mang lại tài lộc và điểm đẹp cực cao.", price: 0, gemPrice: 16, unlockLevel: 2, w: 2, h: 2, colors: { main: "#0e7490", top: "#bae6fd", accent: "#f97316" }, buyable: true, sellable: false, decorBonus: 22, patienceBonus: 6 },
+  { id: "vip_wine_tower_gem", name: "Tháp Rượu Vang Pha Lê", kind: "decor", style: "bookshelf", tier: "luxury", description: "Tủ rượu vang chiếu sáng sang trọng cho góc tiệc tối.", price: 0, gemPrice: 12, unlockLevel: 3, w: 2, h: 1, colors: { main: "#581c87", top: "#fde68a", accent: "#dc2626" }, buyable: true, sellable: false, decorBonus: 16, patienceBonus: 4 },
+  { id: "vip_bar_counter_gem", name: "Quầy Bar Pha Chế Hoàng Gia", kind: "counter", style: "counter", tier: "royal", description: "Bày được tới 4 món cùng lúc với ánh đèn bar nổi bật.", price: 0, gemPrice: 15, unlockLevel: 2, w: 2, h: 1, colors: { main: "#312e81", top: "#fef08a", accent: "#38bdf8" }, buyable: true, sellable: false, capacity: 4, decorBonus: 15 },
+];
+const ALL_FURNITURE: FurnitureDef[] = [...LIST, ...SPECIAL_GEM_FURNITURE, ...WORLD_FURNITURE];
 
 export const FURNITURE: Record<string, FurnitureDef> = Object.fromEntries(ALL_FURNITURE.map((f) => [f.id, f]));
 
